@@ -446,3 +446,8 @@ ml/data/feedback.csv
 
 # The search-by-meaning model (~200 MB): downloaded by ml/scripts/download-search-model.sh, never committed
 ml/models/semantic-search/
+
+# Graphify & Claude
+graphify-out/
+.claude/
+CLAUDE.md
