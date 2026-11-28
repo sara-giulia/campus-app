@@ -34,8 +34,9 @@ public class GetPhotoFileHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.ContentType.Should().Be("image/webp");
+        result.Value.RedirectUrl.Should().BeNull();
         using var reader = new MemoryStream();
-        await result.Value.Content.CopyToAsync(reader);
+        await result.Value.Content!.CopyToAsync(reader);
         reader.ToArray().Should().Equal(PngBytes);
     }
 
@@ -82,10 +83,11 @@ public class GetPhotoFileHandlerTests
         return Photo.CreateGenerated(listing, 0, SvgBytes, PhotoFormat.Svg, Now).Value;
     }
 
-    private static async Task<byte[]> ReadAll(Stream stream)
+    private static async Task<byte[]> ReadAll(Stream? stream)
     {
+        stream.Should().NotBeNull();
         using var reader = new MemoryStream();
-        await stream.CopyToAsync(reader);
+        await stream!.CopyToAsync(reader);
         return reader.ToArray();
     }
 
@@ -172,5 +174,38 @@ public class GetPhotoFileHandlerTests
         result.Error.Type.Should().Be(ErrorType.NotFound);
         result.Error.Code.Should().Be("Photo.NotFound");
         result.Error.Message.Should().Be($"Photo '{photoId}' was not found.");
+    }
+
+    [Fact]
+    public async Task Given_StorageWithPublicUrl_When_Handling_Then_ReturnsRedirectAndNoStream()
+    {
+        var photo = BuildPhoto();
+        var photos = new FakePhotoRepository();
+        photos.Items.Add(photo);
+        // S3-compatible storage: the row alone is enough, the handler must not open the file itself.
+        var storage = new FakePhotoStorage { PublicBaseUrl = "https://bucket.example.com/photos" };
+        var handler = new GetPhotoFileHandler(photos, storage);
+
+        var result = await handler.HandleAsync(new GetPhotoFileQuery(photo.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.RedirectUrl.Should().Be($"https://bucket.example.com/photos/{photo.ListingId}/{photo.FileName}");
+        result.Value.Content.Should().BeNull();
+        result.Value.ContentType.Should().Be("image/webp");
+    }
+
+    [Fact]
+    public async Task Given_StorageWithPublicUrl_When_ThumbnailRequested_Then_RedirectsToTheThumbnailKey()
+    {
+        var photo = BuildPhoto();
+        var photos = new FakePhotoRepository();
+        photos.Items.Add(photo);
+        var storage = new FakePhotoStorage { PublicBaseUrl = "https://bucket.example.com/photos" };
+        var handler = new GetPhotoFileHandler(photos, storage);
+
+        var result = await handler.HandleAsync(new GetPhotoFileQuery(photo.Id, Thumbnail: true), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.RedirectUrl.Should().Be($"https://bucket.example.com/photos/{photo.ListingId}/{photo.ThumbnailFileName}");
     }
 }

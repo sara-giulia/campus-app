@@ -43,4 +43,10 @@ public sealed class FakePhotoStorage : IPhotoStorage
         DeletedListings.Add(listingId);
         return Task.CompletedTask;
     }
+
+    // When set, TryGetPublicUrl returns "<PublicBaseUrl>/<listingId>/<fileName>" (same shape as S3PhotoStorage).
+    public string? PublicBaseUrl { get; set; }
+
+    public string? TryGetPublicUrl(Guid listingId, string fileName) =>
+        PublicBaseUrl is null ? null : $"{PublicBaseUrl.TrimEnd('/')}/{listingId}/{fileName}";
 }
