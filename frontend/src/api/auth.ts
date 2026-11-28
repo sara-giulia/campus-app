@@ -19,9 +19,42 @@ export interface RegisterResponse {
   createdAt: string
 }
 
-export async function login(email: string, password: string): Promise<void> {
-  const tokens = await api.post<Tokens>('/auth/login', { email, password }, { auth: false })
+// POST /auth/login answers either with tokens (one-step login) or with a
+// two-factor challenge id when the member needs to enter an email code first.
+interface LoginResponse {
+  token: string | null
+  expiresAt: string | null
+  refreshToken: string | null
+  requiresTwoFactor: boolean
+  challengeId: string | null
+}
+
+// What LoginPage needs to know after step one: go straight into the app, or move to the
+// 6-digit code step. Returning the challenge id in the "twoFactor" case keeps the tokens
+// out of the component state (they never land there) when a code is required.
+export type LoginStartResult =
+  | { kind: 'loggedIn' }
+  | { kind: 'twoFactor'; challengeId: string }
+
+export async function login(email: string, password: string): Promise<LoginStartResult> {
+  const response = await api.post<LoginResponse>('/auth/login', { email, password }, { auth: false })
+  if (response.requiresTwoFactor && response.challengeId) {
+    return { kind: 'twoFactor', challengeId: response.challengeId }
+  }
+  if (response.token && response.expiresAt && response.refreshToken) {
+    setTokens({ token: response.token, expiresAt: response.expiresAt, refreshToken: response.refreshToken })
+    return { kind: 'loggedIn' }
+  }
+  throw new Error('The server answer did not contain tokens or a two-factor challenge.')
+}
+
+export async function verifyTwoFactorCode(challengeId: string, code: string): Promise<void> {
+  const tokens = await api.post<Tokens>('/auth/login/verify-code', { challengeId, code }, { auth: false })
   setTokens(tokens)
+}
+
+export function resendTwoFactorCode(challengeId: string): Promise<void> {
+  return api.post<void>('/auth/login/resend-code', { challengeId }, { auth: false })
 }
 
 export function register(body: RegisterRequest): Promise<RegisterResponse> {
@@ -44,6 +77,15 @@ export interface ResetPasswordRequest {
 
 export function resetPassword(body: ResetPasswordRequest): Promise<void> {
   return api.post<void>('/auth/reset-password', body, { auth: false })
+}
+
+export interface UpdateTwoFactorRequest {
+  enabled: boolean
+  currentPassword: string
+}
+
+export function updateTwoFactor(body: UpdateTwoFactorRequest): Promise<void> {
+  return api.put<void>('/members/me/two-factor', body)
 }
 
 // Revokes the refresh token on the server, then forgets the tokens locally.

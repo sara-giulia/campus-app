@@ -1,5 +1,6 @@
-import { useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { resendTwoFactorCode } from '../../api/auth'
 import { ApiError } from '../../api/errors'
 import { ACCOUNT_SUSPENDED, clearAccountSuspended, isAccountSuspended, onAccountSuspendedChange } from '../../api/suspension'
 import { formatDate } from '../../i18n/format'
@@ -27,6 +28,27 @@ function loginErrorMessage(error: unknown): string {
   }
 }
 
+// Messages for the error codes POST /auth/login/verify-code and /resend-code can return.
+function twoFactorErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return translate('common.unexpectedError')
+  switch (error.code) {
+    case 'Auth.InvalidTwoFactorCode':
+      return translate('login.twoFactor.error.invalidCode')
+    case 'Auth.TwoFactorChallengeExpired':
+      return translate('login.twoFactor.error.expired')
+    case 'Auth.TwoFactorResendTooSoon':
+      return translate('login.twoFactor.error.resendTooSoon')
+    case ACCOUNT_SUSPENDED:
+      return suspendedMessage(error.message)
+    case 'Request.TooManyRequests':
+      return translate('login.error.TooManyRequests')
+    case 'Network.Unreachable':
+      return translate('common.networkUnreachable')
+    default:
+      return error.message
+  }
+}
+
 // The 403 of login says "...suspended until 2026-12-31 21:59 UTC." or "...suspended permanently.";
 // the date is shown in the user's time and language. The reason is only in the email the member got.
 function suspendedMessage(apiMessage: string): string {
@@ -40,8 +62,22 @@ function suspendedMessage(apiMessage: string): string {
   return translate('login.suspended')
 }
 
+// Keeps only the digits of what the user typed, capped at six (the API expects exactly six).
+function sanitizeCode(input: string): string {
+  return input.replace(/\D/g, '').slice(0, 6)
+}
+
+// Server throttle on /auth/login/resend-code is 60 seconds between codes; the button is disabled
+// for that long after each successful send so the user cannot waste a click.
+const RESEND_COUNTDOWN_SECONDS = 60
+
+interface TwoFactorState {
+  challengeId: string
+  email: string
+}
+
 export function LoginPage() {
-  const { user, login } = useAuth()
+  const { user, login, verifyTwoFactorCode } = useAuth()
   const t = useT()
   const navigate = useNavigate()
   const location = useLocation()
@@ -57,6 +93,9 @@ export function LoginPage() {
   // Set when the client logged the user out because the account was suspended (see api/suspension.ts).
   const suspended = useSyncExternalStore(onAccountSuspendedChange, isAccountSuspended)
 
+  // When step one of login tells us 2FA is required, we switch to the code form instead of navigating.
+  const [twoFactor, setTwoFactor] = useState<TwoFactorState | null>(null)
+
   if (user) return <Navigate to={from} replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -64,7 +103,12 @@ export function LoginPage() {
     setError(null)
     setSubmitting(true)
     try {
-      await login(email.trim(), password)
+      const result = await login(email.trim(), password)
+      if (result.kind === 'twoFactor') {
+        setTwoFactor({ challengeId: result.challengeId, email: email.trim() })
+        setPassword('')
+        return
+      }
       clearLoginNotice()
       clearAccountSuspended()
       navigate(from, { replace: true })
@@ -75,6 +119,11 @@ export function LoginPage() {
     }
   }
 
+  function handleBackFromTwoFactor() {
+    setTwoFactor(null)
+    setError(null)
+  }
+
   return (
     <div className="login">
       <div className="login__form-side">
@@ -82,18 +131,32 @@ export function LoginPage() {
         <p className="login__subtitle">{t('login.subtitle')}</p>
         {suspended && !error && <Alert tone="error">{t('login.suspended')}</Alert>}
 
-        <form onSubmit={handleSubmit} className="login__form">
-          {notice && <Alert tone="info">{t(loginNoticeText[notice])}</Alert>}
-          <TextField label={t('login.email')} type="email" autoComplete="email" placeholder={t('login.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
-          <TextField label={t('login.password')} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          <p className="login__forgot">
-            <Link to="/forgot-password">{t('login.forgot')}</Link>
-          </p>
-          {error && <Alert tone="error">{error}</Alert>}
-          <Button type="submit" size="lg" block loading={submitting}>
-            {submitting ? t('login.checking') : t('login.submit')}
-          </Button>
-        </form>
+        {twoFactor ? (
+          <TwoFactorStep
+            challengeId={twoFactor.challengeId}
+            email={twoFactor.email}
+            onBack={handleBackFromTwoFactor}
+            onSuccess={() => {
+              clearLoginNotice()
+              clearAccountSuspended()
+              navigate(from, { replace: true })
+            }}
+            verify={verifyTwoFactorCode}
+          />
+        ) : (
+          <form onSubmit={handleSubmit} className="login__form">
+            {notice && <Alert tone="info">{t(loginNoticeText[notice])}</Alert>}
+            <TextField label={t('login.email')} type="email" autoComplete="email" placeholder={t('login.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+            <TextField label={t('login.password')} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <p className="login__forgot">
+              <Link to="/forgot-password">{t('login.forgot')}</Link>
+            </p>
+            {error && <Alert tone="error">{error}</Alert>}
+            <Button type="submit" size="lg" block loading={submitting}>
+              {submitting ? t('login.checking') : t('login.submit')}
+            </Button>
+          </form>
+        )}
       </div>
 
       <div className="login__picture" aria-hidden="true">
@@ -103,5 +166,112 @@ export function LoginPage() {
         </p>
       </div>
     </div>
+  )
+}
+
+interface TwoFactorStepProps {
+  challengeId: string
+  email: string
+  onBack: () => void
+  onSuccess: () => void
+  verify: (challengeId: string, code: string) => Promise<void>
+}
+
+function TwoFactorStep({ challengeId, email, onBack, onSuccess, verify }: TwoFactorStepProps) {
+  const t = useT()
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [verifying, setVerifying] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [info, setInfo] = useState<string | null>(null)
+  const [cooldown, setCooldown] = useState(RESEND_COUNTDOWN_SECONDS)
+  // Keep the active timer so we can clear it on every state change (new send, unmount, etc.).
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  useEffect(() => {
+    if (timerRef.current) clearInterval(timerRef.current)
+    timerRef.current = setInterval(() => {
+      setCooldown((previous) => (previous <= 1 ? 0 : previous - 1))
+    }, 1000)
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (cooldown === 0 && timerRef.current) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+  }, [cooldown])
+
+  async function handleVerify(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    setInfo(null)
+    setVerifying(true)
+    try {
+      await verify(challengeId, code)
+      onSuccess()
+    } catch (err) {
+      setError(twoFactorErrorMessage(err))
+    } finally {
+      setVerifying(false)
+    }
+  }
+
+  async function handleResend() {
+    if (cooldown > 0 || resending) return
+    setError(null)
+    setInfo(null)
+    setResending(true)
+    try {
+      await resendTwoFactorCode(challengeId)
+      setInfo(t('login.twoFactor.resent'))
+      setCooldown(RESEND_COUNTDOWN_SECONDS)
+      if (timerRef.current) clearInterval(timerRef.current)
+      timerRef.current = setInterval(() => {
+        setCooldown((previous) => (previous <= 1 ? 0 : previous - 1))
+      }, 1000)
+    } catch (err) {
+      setError(twoFactorErrorMessage(err))
+    } finally {
+      setResending(false)
+    }
+  }
+
+  const resendLabel =
+    cooldown > 0
+      ? t('login.twoFactor.resendIn', { seconds: String(cooldown) })
+      : t('login.twoFactor.resend')
+
+  return (
+    <form onSubmit={handleVerify} className="login__form" noValidate>
+      <p className="login__subtitle">{t('login.twoFactor.sentTo', { email })}</p>
+      <TextField
+        label={t('login.twoFactor.codeLabel')}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="\d{6}"
+        placeholder="123456"
+        value={code}
+        onChange={(e) => setCode(sanitizeCode(e.target.value))}
+        required
+        autoFocus
+      />
+      {info && <Alert tone="info">{info}</Alert>}
+      {error && <Alert tone="error">{error}</Alert>}
+      <Button type="submit" size="lg" block loading={verifying} disabled={code.length !== 6}>
+        {verifying ? t('login.twoFactor.verifying') : t('login.twoFactor.submit')}
+      </Button>
+      <div className="login__two-factor-actions">
+        <Button type="button" variant="ghost" onClick={handleResend} disabled={cooldown > 0 || resending}>
+          {resendLabel}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onBack}>
+          {t('login.twoFactor.useDifferentAccount')}
+        </Button>
+      </div>
+    </form>
   )
 }
