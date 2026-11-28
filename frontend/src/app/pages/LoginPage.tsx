@@ -6,6 +6,7 @@ import { formatDate } from '../../i18n/format'
 import { useT } from '../../i18n/LanguageContext'
 import { translate } from '../../i18n/store'
 import { useAuth } from '../auth/AuthContext'
+import { clearLoginNotice, getLoginNotice, loginNoticeText } from '../auth/loginNotice'
 import { Alert, Button, TextField } from '../ui'
 import './login.css'
 
@@ -51,6 +52,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // Why the user was sent here (e.g. after a password change); gone after a successful login.
+  const [notice] = useState(getLoginNotice)
   // Set when the client logged the user out because the account was suspended (see api/suspension.ts).
   const suspended = useSyncExternalStore(onAccountSuspendedChange, isAccountSuspended)
 
@@ -62,6 +65,7 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await login(email.trim(), password)
+      clearLoginNotice()
       clearAccountSuspended()
       navigate(from, { replace: true })
     } catch (err) {
@@ -79,6 +83,7 @@ export function LoginPage() {
         {suspended && !error && <Alert tone="error">{t('login.suspended')}</Alert>}
 
         <form onSubmit={handleSubmit} className="login__form">
+          {notice && <Alert tone="info">{t(loginNoticeText[notice])}</Alert>}
           <TextField label={t('login.email')} type="email" autoComplete="email" placeholder={t('login.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
           <TextField label={t('login.password')} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <p className="login__forgot">

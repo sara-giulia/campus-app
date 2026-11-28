@@ -8,7 +8,9 @@ namespace CampusMarket.Api.Features.Auth.ChangePassword;
 public sealed class ChangePasswordHandler(
     IMemberRepository repository,
     IPasswordHasher passwordHasher,
-    IUnitOfWork unitOfWork)
+    IRefreshTokenRepository refreshTokens,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
     : ICommandHandler<ChangePasswordCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(ChangePasswordCommand command, CancellationToken ct)
@@ -35,6 +37,15 @@ public sealed class ChangePasswordHandler(
         var changed = member.ChangePassword(passwordHasher.Hash(command.NewPassword));
         if (changed.IsFailure)
             return Result<Guid>.Failure(changed.Error);
+
+        // 3. Revoke every active refresh token so sessions from the old password can't survive
+        //    (same as ResetPassword); saved in the same CommitAsync as the new password.
+        var now = timeProvider.GetUtcNow();
+        foreach (var active in await refreshTokens.GetActiveByMemberAsync(member.Id, now, ct))
+        {
+            active.Revoke(now);
+            refreshTokens.Update(active);
+        }
 
         repository.Update(member);
         await unitOfWork.CommitAsync(ct);
