@@ -17,4 +17,9 @@ public interface IPhotoStorage
 
     // Removes every file of the listing; nothing happens when it has none.
     Task DeleteListingAsync(Guid listingId, CancellationToken ct = default);
+
+    // Public URL a browser can load directly (a Supabase public bucket). Null when the storage is only
+    // reachable through OpenReadAsync (local disk, test fakes). GetPhotoFileEndpoint uses this to answer
+    // a 302 instead of streaming the file through the API, so the browser downloads it from the bucket.
+    string? TryGetPublicUrl(Guid listingId, string fileName);
 }
