@@ -1042,6 +1042,18 @@ Tests to add (status, body, then the database):
 - a token of a member that is not in the database → 404 `Member.NotFound`.
 - no token → 401; the member is unchanged.
 
+### Sessions are revoked (branch fix/change-password-revokes-sessions)
+Production code: `ChangePasswordHandler` revokes **every active refresh token of the member** (`RevokedAt` = now, from the API's real clock), only when the change succeeds (204), in the same `CommitAsync` as the new hash, as `ResetPassword` does. Every failure (400, 404, 401) revokes nothing. Refresh tokens of other members are never touched. The access token (JWT, 15 minutes) is not revoked: it keeps working until it expires.
+
+Arrange: here the sessions are real: log in twice with `POST /api/v1/auth/login` (two `LoginResponse`s, check the 200 in the Arrange; 2–3 logins per test stay under the login rate limit of 5) and send the change with the **access token of the first session** (`Authorization: Bearer <first.Token>`, not `AuthenticateAs`). Another member is seeded with an active `RefreshToken.Create(other.Id, "other-refresh-token", DateTimeOffset.UtcNow)`.
+
+Tests to add (status, body, then `db.Set<RefreshToken>()`):
+- two sessions, change with the first → 204; both tokens of the member have `RevokedAt` set; the other member's token has `RevokedAt` null.
+- after the change, `POST /api/v1/auth/refresh` with the refresh token of either session (`[Theory]` on the session index) → 401 `Auth.InvalidRefreshToken`, type `Validation`; still exactly 2 tokens for the member, both revoked (no new token).
+- after the change, the access token used for it still works: `GET /api/v1/members/me` with it → 200 with the member's id.
+- after the change, login with the new password (Arrange, 200 with a new `refreshToken`), then `POST /api/v1/auth/refresh` with that new token → 200; the new token is now revoked (rotation) and the member has one active token, the rotated one.
+- wrong current password with two open sessions → 400 `Auth.InvalidCredentials`; no refresh token is revoked (the member's two and the other member's one all have `RevokedAt` null).
+
 Rules for this feature:
 - If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
 
