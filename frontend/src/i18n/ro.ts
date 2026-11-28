@@ -98,6 +98,7 @@ export const ro = {
   'login.forgot': 'Ai uitat parola?',
   'login.checking': 'Se verifică…',
   'login.submit': 'Intră în cont',
+  'login.notice.passwordChanged': 'Parola a fost schimbată. Autentifică-te din nou cu parola nouă.',
 
   // --- not found page ---
   'notFound.title': 'Pagina nu există',
@@ -172,7 +173,6 @@ export const ro = {
   'profile.password.current': 'Parola actuală',
   'profile.password.new': 'Parola nouă',
   'profile.password.confirm': 'Confirmă parola nouă',
-  'profile.password.changed': 'Parola a fost schimbată.',
   'profile.password.submit': 'Schimbă parola',
   'blocks.confirm': 'Blochezi {name}? Nu îți va mai putea scrie, face oferte sau rezerva anunțurile tale, iar anunțurile lui nu îți vor mai apărea în căutare. Ofertele în așteptare dintre voi se refuză.',
   'blocks.unblock': 'Deblochează',

@@ -99,6 +99,7 @@ export const en: Record<TKey, string> = {
   'login.forgot': 'Forgot your password?',
   'login.checking': 'Checking…',
   'login.submit': 'Log in',
+  'login.notice.passwordChanged': 'Your password was changed. Log in again with the new password.',
 
   // --- not found page ---
   'notFound.title': 'Page not found',
@@ -173,7 +174,6 @@ export const en: Record<TKey, string> = {
   'profile.password.current': 'Current password',
   'profile.password.new': 'New password',
   'profile.password.confirm': 'Confirm the new password',
-  'profile.password.changed': 'The password was changed.',
   'profile.password.submit': 'Change the password',
   'blocks.confirm': 'Block {name}? They will no longer be able to message you, make offers or reserve your listings, and their listings will no longer show up in your search. Pending offers between you are rejected.',
   'blocks.unblock': 'Unblock',

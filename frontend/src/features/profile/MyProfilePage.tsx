@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
+import { useAuth } from '../../app/auth/AuthContext'
+import { setLoginNotice } from '../../app/auth/loginNotice'
 import { Alert, Badge, Button, Card, Loading, PageHeader, TextField } from '../../app/ui'
 import { formatDate } from '../../i18n/format'
 import { BlockedMembersCard } from '../blocks/BlockedMembersCard'
@@ -58,6 +60,7 @@ function formatMemberDate(iso: string): string {
 
 export function MyProfilePage() {
   const t = useT()
+  const { logout } = useAuth()
   const [profile, setProfile] = useState<MyProfile | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -75,7 +78,6 @@ export function MyProfilePage() {
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [passwordErrors, setPasswordErrors] = useState<{ current?: string; next?: string; confirm?: string }>({})
   const [passwordFormError, setPasswordFormError] = useState<string | null>(null)
-  const [passwordSuccess, setPasswordSuccess] = useState(false)
   const [passwordSaving, setPasswordSaving] = useState(false)
 
   useEffect(() => {
@@ -126,7 +128,6 @@ export function MyProfilePage() {
     event.preventDefault()
     setPasswordErrors({})
     setPasswordFormError(null)
-    setPasswordSuccess(false)
     setPasswordSaving(true)
     try {
       await api.post<void>('/auth/change-password', {
@@ -134,10 +135,10 @@ export function MyProfilePage() {
         newPassword,
         confirmNewPassword,
       })
-      setCurrentPassword('')
-      setNewPassword('')
-      setConfirmNewPassword('')
-      setPasswordSuccess(true)
+      // The API revoked every refresh token of the member, so log out now and let
+      // RequireAuth send the user to /login, where the notice tells them why.
+      setLoginNotice('passwordChanged')
+      await logout()
     } catch (err) {
       if (err instanceof ApiError) {
         const placed = passwordErrorMessage(err)
@@ -248,7 +249,6 @@ export function MyProfilePage() {
             required
           />
           {passwordFormError && <Alert tone="error">{passwordFormError}</Alert>}
-          {passwordSuccess && <Alert tone="success">{t('profile.password.changed')}</Alert>}
           <div className="profile__form-actions">
             <Button type="submit" loading={passwordSaving}>
               {passwordSaving ? t('profile.saving') : t('profile.password.submit')}
