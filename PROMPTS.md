@@ -1494,7 +1494,7 @@ The skill was improved three times before its run, by comparing it with the real
     - None in the code. The handler tests were put in a slice folder (`Features/Listings/SuggestPhotoCategory/`), the way the project already does it, not where the section said.
     - The EXIF helper of `SkiaPhotoProcessorTests` is private, so it was copied into `ClipImageTests`.
     - One extra test, not in the section: with both files present the registration picks `ClipPhotoCategorySuggester` (only the descriptor, the model is not loaded).
-- **Change to SKILL.md after the run:** none.
+- **Change to SKILL.md after the run:** after the SonarCloud analysis of PR #167, general rule 13: a private helper that uses no instance field is `static` (CA1822), and a `Type` is checked with `Be<T>()`, not `Be(typeof(T))`. `PhotoCategoryRegistrationTests` was fixed by hand the same way (4 lines).
 - **Commits:** cdd9e9b (skill section in aa81678)
 
 ## integration-testing
@@ -4070,3 +4070,13 @@ Weeks 9–10, Anca's task "Categoria după poză": the first photo picked in the
     - The failing `docker` check was not from this branch: `apt-get` in the `aspnet:11.0` image could not reach `archive.ubuntu.com` at that time.
 - **Checks:** build 0 warnings; 10 architecture, 1969 unit and 1038 integration tests pass; ML 103/105 (the two `PriceSuggesterTests` that depend on the Romanian number format, as on main); the files of this task at 100% lines and branches; frontend `tsc`, lint and build clean. Newman on a fresh database: the 7 `SuggestPhotoCategory` requests pass; the requests that log in as Admin fail locally because the Admin login now asks for the email code (#166), not because of this branch.
 - **Commits:** the merge commit of this run
+
+### Run 4 (SonarCloud on PR #167, merge with main after #172)
+
+- **Prompt:** `verifica iar ca tot nu merge, uite, si vezi uita te ca s au mai bagat chestii pe main. hai fa sa mearag de data asta` (with the SonarCloud issue list of the PR)
+- **Findings and decisions:**
+    - build, docker and ml passed; only the SonarCloud quality gate failed, on "Security Rating on New Code" B: the regular expression of `ClipTokenizer` had no timeout. It is now a `[GeneratedRegex]` with a 1 s timeout (this also fixes the second issue on the same line).
+    - The other four issues were in the generated `PhotoCategoryRegistrationTests`: `AddMl` made `static`, three `Be(typeof(T))` changed to `Be<T>()`. Rule 13 added to the unit-testing skill so the next runs follow it.
+    - Main merged again (#172, share listing), no conflicts.
+- **Checks:** build 0 errors (the 5 warnings are in `ChangePasswordTests.cs` from main); the tokenizer tests in ML.Tests still give the reference ids; unit, architecture and integration tests pass.
+- **Commits:** the merge commit and the commit of this run

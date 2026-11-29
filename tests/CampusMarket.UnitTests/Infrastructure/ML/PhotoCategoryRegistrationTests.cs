@@ -17,7 +17,7 @@ public sealed class PhotoCategoryRegistrationTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    private ServiceCollection AddMl(Dictionary<string, string?> settings, ServiceCollection? services = null)
+    private static ServiceCollection AddMl(Dictionary<string, string?> settings, ServiceCollection? services = null)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         services ??= new ServiceCollection();
@@ -78,7 +78,7 @@ public sealed class PhotoCategoryRegistrationTests : IDisposable
 
         var descriptor = SuggesterDescriptor(services);
 
-        descriptor.ImplementationType.Should().Be(typeof(NoPhotoCategorySuggester));
+        descriptor.ImplementationType.Should().Be<NoPhotoCategorySuggester>();
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class PhotoCategoryRegistrationTests : IDisposable
 
         var descriptor = SuggesterDescriptor(services);
 
-        descriptor.ImplementationType.Should().Be(typeof(ClipPhotoCategorySuggester));
+        descriptor.ImplementationType.Should().Be<ClipPhotoCategorySuggester>();
         descriptor.Lifetime.Should().Be(ServiceLifetime.Singleton);
     }
 
@@ -101,7 +101,7 @@ public sealed class PhotoCategoryRegistrationTests : IDisposable
 
         AddMl(ModelSettings("false"), services);
 
-        SuggesterDescriptor(services).ImplementationType.Should().Be(typeof(KeptSuggester));
+        SuggesterDescriptor(services).ImplementationType.Should().Be<KeptSuggester>();
     }
 
     [Theory]

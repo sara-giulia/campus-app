@@ -56,12 +56,14 @@ public static class PhotoPrompts
 // end of a word, between <|startoftext|> and <|endoftext|>. Through the BpeTokenizer of Microsoft.ML.Tokenizers
 // with the vocab.json and merges.txt of the same model revision; the ids are checked against the reference
 // tokenizer in ML.Tests. Enough for the English texts of the prompts (plain ASCII).
-public sealed class ClipTokenizer
+public sealed partial class ClipTokenizer
 {
     public const long StartOfText = 49406;
     public const long EndOfText = 49407;
 
-    private static readonly Regex Words = new(@"'s|'t|'re|'ve|'m|'ll|'d|\p{L}+|\p{N}|[^\s\p{L}\p{N}]+", RegexOptions.IgnoreCase);
+    // Generated at compile time, with a timeout so that no input can keep it running.
+    [GeneratedRegex(@"'s|'t|'re|'ve|'m|'ll|'d|\p{L}+|\p{N}|[^\s\p{L}\p{N}]+", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Words();
 
     private readonly BpeTokenizer _bpe;
 
@@ -76,7 +78,7 @@ public sealed class ClipTokenizer
         {
             Merges = merges,
             EndOfWordSuffix = "</w>",
-            PreTokenizer = new RegexPreTokenizer(Words, null),
+            PreTokenizer = new RegexPreTokenizer(Words(), null),
             Normalizer = new LowerCaseNormalizer()
         };
         return new ClipTokenizer(BpeTokenizer.Create(options));
