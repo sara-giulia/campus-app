@@ -42,7 +42,10 @@ public sealed class SeedAdminTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>(Json);
-        body!.Token.Should().NotBeNullOrWhiteSpace();
+        // Admin always needs 2FA: the first login step returns a challenge, not tokens.
+        body!.RequiresTwoFactor.Should().BeTrue();
+        body.ChallengeId.Should().NotBeNull().And.NotBe(Guid.Empty);
+        body.Token.Should().BeNull();
 
         var members = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().ToListAsync());
         members.Should().HaveCount(1);

@@ -16,6 +16,14 @@ public sealed class Member
 
     public bool IsAdmin => Role == MemberRole.Admin;
 
+    // Opt-in email-code 2FA for non-Admin members; Admin is always on (see TwoFactorRequired).
+    // Flipped from the profile (PUT /members/me/two-factor) after the current password is verified.
+    public bool TwoFactorEnabled { get; private set; }
+
+    // The Admin role always requires 2FA; everyone else follows the TwoFactorEnabled flag.
+    // Google sign-in later will also go through the 2FA step when this is true.
+    public bool TwoFactorRequired => IsAdmin || TwoFactorEnabled;
+
     public const int MaxSuspensionReasonLength = 500;
     // A temporary suspension lasts at most this long; anything longer is a permanent one (no end date).
     public static readonly TimeSpan MaxSuspensionLength = TimeSpan.FromDays(365);
@@ -113,6 +121,11 @@ public sealed class Member
 
         return this;
     }
+
+    // Turns email-code 2FA on or off for this member. The Admin role already requires it
+    // (TwoFactorRequired), so turning it off there is a no-op — same answer whether the flag
+    // ends true or false. The handler checks the current password before calling this.
+    public void SetTwoFactorEnabled(bool enabled) => TwoFactorEnabled = enabled;
 
     // Replaces the password hash; the handler checks the current password and the rules first.
     public Result<Member> ChangePassword(string newPasswordHash)

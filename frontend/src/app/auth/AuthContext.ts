@@ -1,10 +1,14 @@
 import { createContext, useContext } from 'react'
+import type { LoginStartResult } from '../../api/auth'
 import type { CurrentUser } from '../../api/jwt'
 
 export interface AuthState {
   // null when nobody is logged in
   user: CurrentUser | null
-  login: (email: string, password: string) => Promise<void>
+  // Either logs the user in and stores the tokens, or returns a 2FA challenge id for the second step.
+  login: (email: string, password: string) => Promise<LoginStartResult>
+  // Finishes a 2FA sign-in with the 6-digit code sent to the member's email.
+  verifyTwoFactorCode: (challengeId: string, code: string) => Promise<void>
   logout: () => Promise<void>
 }
 

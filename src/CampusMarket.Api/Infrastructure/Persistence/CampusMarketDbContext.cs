@@ -33,6 +33,7 @@ public sealed class CampusMarketDbContext : DbContext
     public DbSet<SaleRecord> SaleRecords => Set<SaleRecord>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<TwoFactorChallenge> TwoFactorChallenges => Set<TwoFactorChallenge>();
     public DbSet<Photo> Photos => Set<Photo>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<ListingCategory> Categories => Set<ListingCategory>();

@@ -15,6 +15,8 @@ public class LoginHandlerSuspendedTests
     private readonly FakePasswordHasher _hasher = new();
     private readonly FakeTokenService _tokens = new();
     private readonly FakeRefreshTokenRepository _refreshTokens = new();
+    private readonly FakeTwoFactorChallengeRepository _twoFactor = new();
+    private readonly FakeEmailSender _emails = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly MovableTimeProvider _clock = new(Now);
     private readonly LoginHandler _handler;
@@ -23,7 +25,7 @@ public class LoginHandlerSuspendedTests
     {
         _member = Member.Register("Ana Pop", "ana@campus.ro", _hasher.Hash("secret12"), Now.AddDays(-30)).Value;
         _members.Items[_member.Id] = _member;
-        _handler = new LoginHandler(_members, _hasher, _tokens, _refreshTokens, _unitOfWork, _clock);
+        _handler = new LoginHandler(_members, _hasher, _tokens, _refreshTokens, _twoFactor, _emails, _unitOfWork, _clock);
     }
 
     private Task<Result<LoginResponse>> LoginAsync(string password) =>

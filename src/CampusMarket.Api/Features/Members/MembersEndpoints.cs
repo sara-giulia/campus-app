@@ -7,6 +7,7 @@ using CampusMarket.Api.Features.Members.GetMyReservations;
 using CampusMarket.Api.Features.Members.GetMyListings;
 using CampusMarket.Api.Features.Members.GetMyProfile;
 using CampusMarket.Api.Features.Members.UpdateMyProfile;
+using CampusMarket.Api.Features.Members.UpdateMyTwoFactor;
 using CampusMarket.Api.Features.Members.GetPublicProfile;
 using CampusMarket.Api.Features.Members.StreamMyEvents;
 
@@ -27,6 +28,7 @@ public static class MembersEndpoints
         GetMyListingsEndpoint.Map(group);
         GetMyProfileEndpoint.Map(group);
         UpdateMyProfileEndpoint.Map(group);
+        UpdateMyTwoFactorEndpoint.Map(group);
         GetPublicProfileEndpoint.Map(group);
         StreamMyEventsEndpoint.Map(group);
 

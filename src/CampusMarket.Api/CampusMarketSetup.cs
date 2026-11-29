@@ -96,6 +96,7 @@ public static class CampusMarketSetup
         services.AddScoped<IMemberBlockRepository, EfMemberBlockRepository>();
         services.AddScoped<IListingViewRepository, EfListingViewRepository>();
         services.AddScoped<IPasswordResetTokenRepository, EfPasswordResetTokenRepository>();
+        services.AddScoped<ITwoFactorChallengeRepository, EfTwoFactorChallengeRepository>();
         services.AddScoped<IPhotoRepository, EfPhotoRepository>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
         AddPhotoStorage(services, configuration);
