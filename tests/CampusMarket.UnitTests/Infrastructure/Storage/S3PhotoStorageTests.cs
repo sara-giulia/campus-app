@@ -220,7 +220,9 @@ public sealed class S3PhotoStorageTests
     public void Given_NullPublicBaseUrl_When_BuildingUrl_Then_UsesEmptyBase()
     {
         var s3 = new Mock<IAmazonS3>(MockBehavior.Strict);
-        Build(s3, null!).TryGetPublicUrl(ListingId, "cover.webp");
+        var url = Build(s3, null!).TryGetPublicUrl(ListingId, "cover.webp");
+
+        url.Should().Be($"/{ListingId}/cover.webp");
     }
 
     [Fact]
