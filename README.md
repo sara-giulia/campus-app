@@ -448,6 +448,17 @@ Listings (with their reservations) and members are stored in PostgreSQL through 
 - A wrong email and a wrong password get the same 401 `Auth.InvalidCredentials`, so nobody can find out which emails have an account.
 - Login allows 5 attempts per minute from the same IP, then 429.
 - Roles: `Student` and `Admin`. In the Development environment an Admin account is created at startup from `Seed:AdminEmail` / `Seed:AdminPassword` in `appsettings.Development.json`. The JWT key is also there, for development only.
+
+### Two-factor sign-in (email code)
+
+Email-code 2FA is required for every Admin and optional for Students (opt-in from the profile page under "Verificare în doi pași"). When it is on, `POST /api/v1/auth/login` with the right password answers **200** with `{ "requiresTwoFactor": true, "challengeId": "<guid>" }` and no tokens. A 6-digit code is emailed through `IEmailSender`; only its SHA-256 hash is stored (`TwoFactorChallenges` table, migration `AddTwoFactor`), valid 10 minutes, at most 5 attempts, single use. The code is generated with `RandomNumberGenerator.GetInt32` and compared with `CryptographicOperations.FixedTimeEquals`.
+
+- `POST /api/v1/auth/login/verify-code { challengeId, code }` → **200** with the normal `{ token, expiresAt, refreshToken }`. A wrong code → **400** `Auth.InvalidTwoFactorCode` (attempts counted); expired, already used, too many attempts, or an unknown `challengeId` → **400** `Auth.TwoFactorChallengeExpired` (same answer to all of them so ids never leak).
+- `POST /api/v1/auth/login/resend-code { challengeId }` → **204** with a fresh code; the old one stops working. Throttled to one resend per 60 seconds (`Auth.TwoFactorResendTooSoon`).
+- Verify-code and resend-code are rate-limited the same as login (5 per minute per IP).
+- `PUT /api/v1/members/me/two-factor { enabled, currentPassword }` (logged in) flips the opt-in flag after the current password is checked. The Admin role is always on regardless of the stored flag, and the profile page shows it as always on.
+- `GET /api/v1/members/me` returns `twoFactorEnabled` (the stored flag) and `twoFactorRequired` (`role == "Admin" || twoFactorEnabled`).
+- Codes are never logged. In the Development environment with `LoggingEmailSender` the log line only says `email to {to}: {subject}`, so the plain code only exists in the SMTP transport and in the member's inbox.
 - CORS: browsers may call the API only from the origins in `Cors:AllowedOrigins` (the web frontend: `http://localhost:5173` in development, `https://campus-app-pucf.onrender.com` deployed). Any header and method is allowed, `Location` is readable by the frontend, and no cookies are used: the token always goes in the `Authorization` header. The CORS headers are also on error answers (401, 404, 500), so the frontend can read the error.
 
 ### Email

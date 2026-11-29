@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128150241_AddMemberReportsAndSuspension";
+    public override string LastMigrationId => "20261128191254_AddTwoFactor";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -355,6 +355,11 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
 
+                b.Property<bool>("TwoFactorEnabled")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
                 b.HasKey("Id");
 
                 b.HasIndex("Email")
@@ -425,6 +430,41 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("RefreshTokens");
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.Members.TwoFactorChallenge", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer");
+
+                b.Property<string>("CodeHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTimeOffset?>("ConsumedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("LastSentAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("MemberId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MemberId");
+
+                b.ToTable("TwoFactorChallenges");
             });
 
         modelBuilder.Entity("CampusMarket.Api.Domain.Notifications.Notification", b =>

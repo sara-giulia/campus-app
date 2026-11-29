@@ -32,5 +32,8 @@ public sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
         builder.Property(m => m.SuspendedUntil);
         builder.Property(m => m.SuspensionReason).HasMaxLength(Member.MaxSuspensionReasonLength);
         builder.Property(m => m.SuspendedById);
+
+        // Opt-in email-code 2FA; Admin is always on regardless of this flag (Member.TwoFactorRequired).
+        builder.Property(m => m.TwoFactorEnabled).HasDefaultValue(false);
     }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { login as apiLogin, logout as apiLogout } from '../../api/auth'
+import { login as apiLogin, logout as apiLogout, verifyTwoFactorCode as apiVerifyTwoFactorCode } from '../../api/auth'
 import { readUser, type CurrentUser } from '../../api/jwt'
 import { getTokens, onTokensChange } from '../../api/tokens'
 import { AuthContext, type AuthState } from './AuthContext'
@@ -16,7 +16,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => onTokensChange((tokens) => setUser(tokens ? readUser(tokens.token) : null)), [])
 
-  const value = useMemo<AuthState>(() => ({ user, login: apiLogin, logout: apiLogout }), [user])
+  const value = useMemo<AuthState>(
+    () => ({ user, login: apiLogin, verifyTwoFactorCode: apiVerifyTwoFactorCode, logout: apiLogout }),
+    [user]
+  )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

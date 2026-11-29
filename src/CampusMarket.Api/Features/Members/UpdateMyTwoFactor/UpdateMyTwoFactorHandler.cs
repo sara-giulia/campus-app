@@ -1,0 +1,34 @@
+using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Domain.Members;
+
+namespace CampusMarket.Api.Features.Members.UpdateMyTwoFactor;
+
+// Turns email-code 2FA on or off for the signed-in member. The current password must be right
+// (same error code as a wrong login password). Admin always has 2FA on — Member.TwoFactorRequired
+// enforces that whatever the stored flag says; writing false there is still accepted but keeps
+// having no effect on sign-in. The GET of the profile shows "always on" for Admin regardless.
+public sealed class UpdateMyTwoFactorHandler(
+    IMemberRepository repository,
+    IPasswordHasher passwordHasher,
+    IUnitOfWork unitOfWork)
+    : ICommandHandler<UpdateMyTwoFactorCommand, Guid>
+{
+    public async Task<Result<Guid>> HandleAsync(UpdateMyTwoFactorCommand command, CancellationToken ct)
+    {
+        var member = await repository.GetByIdAsync(command.MemberId, ct);
+        if (member is null)
+            return Result<Guid>.Failure(
+                Error.NotFound("Member.NotFound", $"Member '{command.MemberId}' was not found."));
+
+        if (member.PasswordHash is null || !passwordHasher.Verify(member.PasswordHash, command.CurrentPassword))
+            return Result<Guid>.Failure(
+                Error.Validation("Auth.InvalidCredentials", "The email or the password is wrong."));
+
+        member.SetTwoFactorEnabled(command.Enabled);
+        repository.Update(member);
+        await unitOfWork.CommitAsync(ct);
+
+        return member.Id;
+    }
+}

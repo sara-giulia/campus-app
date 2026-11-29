@@ -1,7 +1,9 @@
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Email;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Features.Auth.TwoFactor;
 
 namespace CampusMarket.Api.Features.Auth.Login;
 
@@ -10,6 +12,8 @@ public sealed class LoginHandler(
     IPasswordHasher passwordHasher,
     ITokenService tokenService,
     IRefreshTokenRepository refreshTokens,
+    ITwoFactorChallengeRepository twoFactorChallenges,
+    IEmailSender emailSender,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<LoginCommand, LoginResponse>
@@ -35,6 +39,24 @@ public sealed class LoginHandler(
         if (member.IsSuspended(now))
             return Result<LoginResponse>.Failure(member.AccountSuspendedError());
 
+        // Admin is always 2FA; every other member follows the TwoFactorEnabled flag they chose in the profile.
+        if (member.TwoFactorRequired)
+        {
+            var (challenge, plain) = TwoFactorChallenge.Create(member.Id, now);
+            twoFactorChallenges.Add(challenge);
+            await unitOfWork.CommitAsync(ct);
+
+            // The code is only sent, never logged or returned, so a copy of the database or of the logs
+            // cannot be used to complete the login.
+            await emailSender.SendAsync(
+                member.Email.Value,
+                TwoFactorEmail.Subject,
+                TwoFactorEmail.Body(member.Name, plain),
+                ct);
+
+            return LoginResponse.WithChallenge(challenge.Id);
+        }
+
         var (token, expiresAt) = tokenService.CreateToken(member);
 
         // Only the hash is saved; the plain refresh token is returned once, here.
@@ -42,6 +64,6 @@ public sealed class LoginHandler(
         refreshTokens.Add(RefreshToken.Create(member.Id, refreshToken, now));
         await unitOfWork.CommitAsync(ct);
 
-        return new LoginResponse(token, expiresAt, refreshToken);
+        return LoginResponse.WithTokens(token, expiresAt, refreshToken);
     }
 }
