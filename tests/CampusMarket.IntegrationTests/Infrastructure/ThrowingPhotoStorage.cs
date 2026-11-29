@@ -14,4 +14,6 @@ public sealed class ThrowingPhotoStorage : IPhotoStorage
     public Task DeleteAsync(Guid listingId, string fileName, CancellationToken ct = default) => Task.CompletedTask;
 
     public Task DeleteListingAsync(Guid listingId, CancellationToken ct = default) => Task.CompletedTask;
+
+    public string? TryGetPublicUrl(Guid listingId, string fileName) => null;
 }

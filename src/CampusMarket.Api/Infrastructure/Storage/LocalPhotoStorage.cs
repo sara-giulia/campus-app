@@ -37,5 +37,8 @@ public sealed class LocalPhotoStorage(IOptions<PhotoStorageOptions> options, IWe
         return Task.CompletedTask;
     }
 
+    // The local disk is not reachable from the browser: the file has to stream through the API endpoint.
+    public string? TryGetPublicUrl(Guid listingId, string fileName) => null;
+
     private string ListingFolder(Guid listingId) => Path.Combine(_root, listingId.ToString());
 }
