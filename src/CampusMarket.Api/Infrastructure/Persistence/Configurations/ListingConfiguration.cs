@@ -23,6 +23,11 @@ public sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(l => l.Price)
             .HasConversion(money => money.Amount, amount => Money.Create(amount).Value);
 
+        // No foreign key on purpose: deactivating or deleting a pickup point does not touch
+        // old listings that still reference it. The frontend resolves the name/coords via GetPickupPoints.
+        builder.Property(l => l.PickupPointId);
+        builder.HasIndex(l => l.PickupPointId);
+
         builder.Property(l => l.Version).IsConcurrencyToken();
 
         builder.HasMany(l => l.Reservations)

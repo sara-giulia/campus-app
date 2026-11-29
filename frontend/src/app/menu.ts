@@ -28,4 +28,5 @@ export const menuItems: MenuItem[] = [
   { to: '/admin/price-accuracy', label: 'menu.priceAccuracy', show: 'Admin', place: 'account' },
   { to: '/admin/metrics', label: 'menu.metrics', show: 'Admin', place: 'account' },
   { to: '/admin/members', label: 'menu.reportedMembers', show: 'Admin', place: 'account' },
+  { to: '/admin/pickup-points', label: 'menu.pickupPoints', show: 'Admin', place: 'account' },
 ]

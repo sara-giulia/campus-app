@@ -1503,6 +1503,99 @@ Rules for this feature:
 - Then run the tests with coverage as this skill says: every new or changed file in `Domain/` and every changed handler at 100% lines and branches, and `dotnet stryker` stays at 100%. A branch that no input can reach is reported, never forced. `SuspensionEmails.cs` is outside the report but stays at 100% lines and branches: the UTC fallback is tested with `SuspendedBody(member, reason, null)` (an end with a non-zero offset is shown in UTC), and a custom `TimeZoneInfo` shows the zone is the one passed in; never change the machine's time zone in a test.
 - If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
 
+## Feature: Pickup points on the map (Sara)
+
+Production code (branch feature/pickup-points, not committed yet; read it before generating):
+- `Domain/PickupPoints/PickupPointKind.cs`: `enum PickupPointKind { Dorm, Faculty, Library, Other }`.
+- `Domain/PickupPoints/PickupPoint.cs`: an admin-managed public place on campus. `Create(name, kind, latitude, longitude, createdAt, isActive = true)` and `Update(name, kind, latitude, longitude, isActive)` share a private `Validate` in this exact order: undefined `kind` → `PickupPoint.KindInvalid` ("Unknown pickup point kind."); name null, empty or blank → `PickupPoint.NameEmpty` ("Name must not be empty."); longer than `MaxNameLength` (100) after trim → `PickupPoint.NameTooLong` ("Name must have at most 100 characters."); `latitude` `NaN`, infinity, `< -90` or `> 90` → `PickupPoint.LatitudeInvalid` ("Latitude must be between -90 and 90."); `longitude` `NaN`, infinity, `< -180` or `> 180` → `PickupPoint.LongitudeInvalid` ("Longitude must be between -180 and 180."). All failures are `Validation`. Success: `Create` returns a new `Id`, the trimmed `Name`, the `Kind`, the coordinates, `IsActive` (default `true`), `CreatedAt` = the argument; `Update` writes the five fields on the same instance and returns it. A failed `Update` changes nothing. `CheckAcceptsListings()` returns `null` when active, otherwise `Validation` `PickupPoint.Inactive` with the message `"The pickup point '{Name}' is not active, a listing cannot be put in it."`. `NotFound(id)` is `NotFound` `PickupPoint.NotFound` with message `"Pickup point '{id}' was not found."`.
+- `Domain/PickupPoints/IPickupPointRepository.cs`: `GetAllAsync(activeOnly)` (snapshot ordered by `Name`), `GetByIdAsync(id)` (null when missing), `AddAsync(point)` (false = duplicate `Id`), `Update(point)`.
+- `Domain/Listings/Listing.cs`: new optional `PickupPointId` (`Guid?`). `Listing.Create(... , pickupPointId = null)` sets it; `Listing.UpdateDetails(... , pickupPointId = null)` writes it on every call (so sending `null` clears the location). A `Sold` listing refuses `UpdateDetails` first with `Listing.Sold`, before the pickup point is touched.
+- `Features/PickupPoints/GetPickupPoints/`: `GetPickupPointsQuery(IncludeInactive)` (query handler, no unit of work). The handler calls `GetAllAsync(activeOnly: !IncludeInactive)` and maps each point to `GetPickupPointsItem(Id, Name, Kind, Latitude, Longitude, IsActive)`; `Count` = the number of items. Never fails.
+- `Features/PickupPoints/CreatePickupPoint/`: `CreatePickupPointCommand(Name, Kind, Latitude, Longitude, IsActive)`. Order: `Kind` null → `Validation` `PickupPoint.KindRequired` ("Kind is required."); the errors of `PickupPoint.Create` (name, coordinates); then `AddAsync` returning false → `Conflict` `PickupPoint.Duplicate` with message `$"A pickup point with id '{point.Id}' already exists."`; then one `CommitAsync`. Returns `CreatePickupPointResponse` built with every field.
+- `Features/PickupPoints/UpdatePickupPoint/`: `UpdatePickupPointCommand(Id, Name, Kind, Latitude, Longitude, IsActive)`. Order: `Kind` null → `Validation` `PickupPoint.KindRequired`; `IsActive` null → `Validation` `PickupPoint.IsActiveRequired` ("isActive is required."); unknown id → `NotFound` `PickupPoint.NotFound`; then the `Update` errors; then `repository.Update` and one `CommitAsync`, and it returns the id.
+- `Features/Listings/CreateListing/CreateListingHandler.cs`: new constructor parameter `IPickupPointRepository`, between `ICategoryRepository` and `ITrainingExampleRepository`. After the category check, when `PickupPointId` is not null: unknown id → `PickupPoint.NotFound`; the point `CheckAcceptsListings()` is `Inactive` → that error. The point id is passed through to `Listing.Create`. No validation when `PickupPointId` is null (the point is optional).
+- `Features/Listings/UpdateListing/UpdateListingHandler.cs`: new constructor parameter `IPickupPointRepository`, between `ICategoryRepository` and `ITrainingExampleRepository`. After the category check and only when `PickupPointId` is not null and `PickupPointId != listing.PickupPointId` (same rule as the category: keeping the existing one, even inactive, is allowed): unknown id → `PickupPoint.NotFound`; inactive → `PickupPoint.Inactive`. The id is passed through to `listing.UpdateDetails`, so sending `null` clears the location on the listing without any lookup.
+- `Features/Listings/GetListings/GetListingsQuery.cs`: new optional `PickupPointId` (`Guid?`, last parameter). The handler keeps only the listings with that `PickupPointId` when it is set; the "closest" sort stays on the client (no coordinates reach the server).
+- `Features/Listings/GetListings/GetListingsResponse.cs`: `GetListingsItem` has a new `PickupPointId` (`Guid?`) right before `Match`.
+- `Features/Listings/GetListingById/GetListingByIdResponse.cs`: new last field `PickupPointId` (`Guid?`).
+
+New fake `Fakes/FakePickupPointRepository.cs` (hand-written, no business logic):
+- `Items`: `Dictionary<Guid, PickupPoint>` by `Id`; starts empty.
+- `UpdateCount`: incremented in `Update`.
+- `Seed(name = "Library", kind = PickupPointKind.Library, latitude = 45.75, longitude = 21.23, isActive = true)`: builds a point with `PickupPoint.Create` (fixed `CreatedAt` = 2026-01-01 UTC), stores it in `Items`, returns its `Id` so tests can reference it.
+- `GetAllAsync(activeOnly, ct)`: `activeOnly` true → filter on `IsActive` true; a snapshot ordered by `Name`.
+- `GetByIdAsync(id, ct)`: null when missing.
+- `AddAsync(point, ct)`: false when `Items.ContainsKey(point.Id)`, otherwise stores and returns true.
+- `Update(point)`: stores by `Id` and increments `UpdateCount`.
+
+Update the existing tests (keep every test and assertion): `CreateListingHandlerTests` and `UpdateListingHandlerTests` only get the new `new FakePickupPointRepository()` argument in every `new ...Handler(...)` call (between the category fake and the training-examples fake); `GetListingByIdTests` (integration) sends `null` as the new last field of `GetListingByIdResponse`; any `GetListingsItem` built by hand in another test gets the new `PickupPointId` field (`null` for listings that have none).
+
+Files (new): `Domain/PickupPoints/PickupPointTests.cs`, `Features/PickupPoints/CreatePickupPoint/CreatePickupPointHandlerTests.cs`, `Features/PickupPoints/UpdatePickupPoint/UpdatePickupPointHandlerTests.cs`, `Features/PickupPoints/GetPickupPoints/GetPickupPointsHandlerTests.cs`; add tests in `CreateListingHandlerTests` and `UpdateListingHandlerTests` for the pickup-point branches.
+
+Arrange: fixed `Now` (`new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero)`), fixed named ids (`SellerId`, `OtherMemberId`). Build a pickup point through the domain (`PickupPoint.Create(...).Value`) or through `FakePickupPointRepository.Seed(...)`. Build a listing through `Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)`.
+
+Tests to add:
+- `PickupPoint`:
+  - `Create` valid (`"  Biblioteca Centrală  "`, `Library`, `45.75`, `21.23`) → success with every field: new non-empty `Id`, name trimmed, kind, coordinates, `IsActive` true, `CreatedAt` = `Now`.
+  - `Create` with `isActive: false` → `IsActive` false; the other fields unchanged.
+  - `Create` with name 100 characters → success, exactly 101 → `NameTooLong` (exact message); 100 characters with spaces around → success (checked after trim); `[Theory]` `null`, `""`, `"   "` → `NameEmpty`.
+  - `Create` with `kind = (PickupPointKind)99` → `KindInvalid`.
+  - `[Theory]` latitude `-90.1`, `90.1`, `double.NaN`, `double.PositiveInfinity`, `double.NegativeInfinity` → `LatitudeInvalid`; `[Theory]` latitude `-90`, `90`, `0` → success.
+  - `[Theory]` longitude `-180.1`, `180.1`, `double.NaN`, `double.PositiveInfinity`, `double.NegativeInfinity` → `LongitudeInvalid`; `[Theory]` longitude `-180`, `180`, `0` → success.
+  - Order: `kind = (PickupPointKind)99` **and** empty name → `KindInvalid`; valid kind and empty name with invalid latitude → `NameEmpty`; valid kind and name with invalid latitude and invalid longitude → `LatitudeInvalid`.
+  - `Update` success → `Name` trimmed, kind, coordinates, `IsActive` all changed, returns the same instance (`BeSameAs`); `CreatedAt` unchanged.
+  - `Update` with invalid latitude → `LatitudeInvalid`, name, kind, coordinates and `IsActive` unchanged.
+  - `Update` with empty name → `NameEmpty`, same fields unchanged.
+  - `CheckAcceptsListings`: active → `null`; inactive → `PickupPoint.Inactive` with the exact message built from `Name`.
+  - `NotFound(id)` → type, code, message built from the id.
+  - Two `Create` calls → different `Id`s.
+
+- `CreatePickupPointHandler`:
+  - Success → the response has the right `Name` (trimmed), `Kind`, coordinates, `IsActive`; the repository has exactly one point with that `Id`; `SaveCount` 1.
+  - `Kind` null → `PickupPoint.KindRequired` (exact message); nothing stored; `SaveCount` 0.
+  - Invalid name (`"  "`) → `PickupPoint.NameEmpty`; nothing stored; `SaveCount` 0.
+  - Name too long → `PickupPoint.NameTooLong`; `SaveCount` 0.
+  - Invalid latitude (`91.0`) → `PickupPoint.LatitudeInvalid`; nothing stored; `SaveCount` 0.
+  - Invalid longitude (`-181.0`) → `PickupPoint.LongitudeInvalid`; nothing stored.
+  - `IsActive` false in the command → the point is stored as inactive.
+  - Order: `Kind` null and empty name → `PickupPoint.KindRequired` (kind first).
+
+- `UpdatePickupPointHandler`:
+  - Success → the stored point has the new name (trimmed), kind, coordinates, `IsActive`; returns the id; `UpdateCount` 1; `SaveCount` 1.
+  - `Kind` null → `PickupPoint.KindRequired`; the point unchanged; `UpdateCount` 0, `SaveCount` 0.
+  - `IsActive` null → `PickupPoint.IsActiveRequired`; unchanged; `UpdateCount` 0, `SaveCount` 0.
+  - Unknown id → `PickupPoint.NotFound` with the exact message built from the id; `UpdateCount` 0; `SaveCount` 0.
+  - Invalid coordinates on an existing point → the domain error with the exact message; name, kind and coordinates unchanged (seed with `"Keep"`, check the stored name is `"Keep"`); `UpdateCount` 0; `SaveCount` 0.
+  - Order: `Kind` null on an unknown id → `PickupPoint.KindRequired` (kind first, before the lookup); `IsActive` null on an unknown id → `PickupPoint.IsActiveRequired` (before the lookup).
+
+- `GetPickupPointsHandler`:
+  - `IncludeInactive: false` with one active and one inactive point → only the active one; `Count` 1.
+  - `IncludeInactive: true` with three points (two active, one inactive, names mixed-case: `"Library"`, `"Căminul 1"`, `"Automatică"`) → all three, ordered by `Name` ordinal ascending; `Count` 3.
+  - No points → empty `Items`, `Count` 0.
+  - The repository is unchanged after every call (`UpdateCount` 0).
+
+- `CreateListingHandler` (add tests, do not change the existing ones):
+  - `PickupPointId` null → success, the stored listing has `PickupPointId` null (every other existing assertion unchanged).
+  - A `PickupPointId` that points to an active seeded point → success, the stored listing has that `PickupPointId`; one listing in the repository; `SaveCount` 1.
+  - A `PickupPointId` that is not in the fake → `PickupPoint.NotFound` with the exact message; nothing stored; `SaveCount` 0.
+  - A `PickupPointId` that points to an inactive seeded point → `PickupPoint.Inactive` with the exact message built from the point's `Name`; nothing stored; `SaveCount` 0.
+  - Order: an inactive **category** and an inactive pickup point together → `Listing.CategoryInactive` (category first).
+
+- `UpdateListingHandler` (add tests, do not change the existing ones):
+  - Changing `PickupPointId` to an active point → success, the listing has the new id, `UpdateCount` 1, `SaveCount` 1.
+  - Clearing `PickupPointId` (sending `null` for a listing that had one) → success, the listing has `PickupPointId` null, no pickup point lookup happens.
+  - `PickupPointId` equal to the listing's current one on an **inactive** point → success (a listing already tied to an inactive point can still be edited while it stays there); the stored listing keeps the id.
+  - `PickupPointId` pointing to an unknown id (different from the listing's current one) → `PickupPoint.NotFound`; listing unchanged (`Version`, `PickupPointId`); `UpdateCount` 0; `SaveCount` 0.
+  - `PickupPointId` pointing to an inactive point (different from the current one, if any) → `PickupPoint.Inactive`; listing unchanged; `UpdateCount` 0; `SaveCount` 0.
+  - Order: moving to an inactive **category** and to an inactive pickup point together → `Listing.CategoryInactive` (category check first).
+
+Rules for this feature:
+- Every failure test asserts `ErrorType`, the exact `Error.Code` **and** the exact `Error.Message` from the production code (build the length messages from `PickupPoint.MaxNameLength`, the `NotFound` message from the id, the `Inactive` message from the point's `Name`).
+- Use fixed ids and a fixed `DateTimeOffset`; never real time.
+- Build `PickupPoint` only through the domain factory (`PickupPoint.Create`) or through `FakePickupPointRepository.Seed`, never by reflection.
+- Never pass a constant array literal as an argument (CA1861): put it in a `private static readonly` field.
+- Then run the tests with coverage as this skill says: `Domain/PickupPoints/PickupPoint.cs`, `GetPickupPointsHandler.cs`, `CreatePickupPointHandler.cs`, `UpdatePickupPointHandler.cs`, and the pickup-point branches of `CreateListingHandler.cs` and `UpdateListingHandler.cs` are at 100% for lines and branches.
+
 ## Feature: Email two-factor login (Sara)
 
 Production code (read it before generating):

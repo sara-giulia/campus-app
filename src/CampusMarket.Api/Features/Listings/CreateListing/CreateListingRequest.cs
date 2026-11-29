@@ -13,4 +13,5 @@ public sealed record CreateListingRequest(
     Condition? Condition,
     decimal Price,
     string? Description = null,
-    string? SuggestedCategory = null);
+    string? SuggestedCategory = null,
+    Guid? PickupPointId = null);

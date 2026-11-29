@@ -20,6 +20,7 @@ export interface ListingDetail {
   version: number
   createdAt: string
   description: string | null
+  pickupPointId: string | null
 }
 
 // How the search found a listing: its title has the searched words, or only its meaning is close.
@@ -33,6 +34,8 @@ export interface ListingSummary {
   condition: Condition
   price: number
   status: ListingStatus
+  // Links the listing to a pickup point (features/pickup-points), null when the seller did not pick one.
+  pickupPointId: string | null
   // Only with a search (GET /listings?search=…).
   match?: SearchMatch | null
 }
@@ -97,6 +100,7 @@ export interface CreateListingResponse {
   version: number
   createdAt: string
   description: string | null
+  pickupPointId: string | null
 }
 
 // Only the fallback for the category names: the real ones come from GET /api/v1/categories
