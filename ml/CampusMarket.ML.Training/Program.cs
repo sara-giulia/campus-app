@@ -18,6 +18,13 @@ if (args.Contains("--messages"))
     return;
 }
 
+// "--photo-prompts" only writes the CLIP vectors of the category texts (no training, nothing else changes).
+if (args.Contains("--photo-prompts"))
+{
+    PhotoPrompts.Run(mlDir, modelsDir);
+    return;
+}
+
 Console.WriteLine($"Loading dataset from {csvPath}");
 
 var data = mlContext.Data.LoadFromTextFile<ListingRow>(

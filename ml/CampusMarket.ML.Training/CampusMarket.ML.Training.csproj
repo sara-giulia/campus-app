@@ -17,6 +17,9 @@
     <PackageReference Include="Microsoft.ML" Version="5.0.1" />
     <PackageReference Include="Microsoft.ML.FastTree" Version="5.0.1" />
     <PackageReference Include="Microsoft.ML.LightGbm" Version="5.0.1" />
+    <!-- Only for the photo prompts mode: the text part of CLIP and its tokenizer (same versions as the API) -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageReference Include="Microsoft.ML.Tokenizers" Version="3.0.0" />
   </ItemGroup>
 
 </Project>

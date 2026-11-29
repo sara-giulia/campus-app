@@ -9,6 +9,15 @@ This folder holds the trained ML.NET models used by the CampusMarket API:
 - `message-spam.zip` - flags a chat message as spam or a scam (`ml/data/messages.csv`,
   see `docs/ml/message-spam.md`). Only this one: `dotnet run --project ml/CampusMarket.ML.Training -- --messages`.
 
+Also here:
+
+- `photo-category-prompts.json` - the CLIP vectors of the category texts of `ml/data/photo-prompts.json`,
+  for the category from a photo (see `docs/ml/photo-category.md`). Only this file:
+  `dotnet run --project ml/CampusMarket.ML.Training -- --photo-prompts` (needs
+  `ml/scripts/download-photo-model.sh --with-text`).
+- `semantic-search/` and `photo-category/` - downloaded pretrained models, not in git
+  (`ml/scripts/download-search-model.sh`, `ml/scripts/download-photo-model.sh`).
+
 The `.zip` files are committed so the API works out of the box without training
 anything. The API loads them through `PredictionEnginePool` on startup.
 

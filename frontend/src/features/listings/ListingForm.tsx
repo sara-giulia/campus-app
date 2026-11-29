@@ -7,6 +7,7 @@ import { Alert, Button, ButtonLink, TextField } from '../../app/ui'
 import { useCategories } from './categories'
 import type { PhotoEntry } from './photoEntries'
 import { PhotoPicker } from './PhotoPicker'
+import { usePhotoCategorySuggestion } from './usePhotoCategorySuggestion'
 import { placeListingError, type FieldErrors } from './errors'
 import {
   CONDITIONS,
@@ -186,6 +187,32 @@ export function ListingForm({
     // runPriceSuggestion reads title/description from refs, so it doesn't need to be a dep.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showSuggestions, category, condition])
+
+  const photoCategory = usePhotoCategorySuggestion(photos, showSuggestions)
+
+  function applyCategory(key: Category) {
+    setCategory(key)
+    setFieldErrors((prev) => ({ ...prev, category: undefined }))
+  }
+
+  function describeSuggestion(suggestion: SuggestCategoryResponse): string {
+    if (suggestion.category === null)
+      return t('listingForm.noSureCategory', { percent: (suggestion.confidence * 100).toFixed(0) })
+    const name = canUseCategory(suggestion.category)
+      ? labelOf(suggestion.category)
+      : t('listingForm.inactive', { name: labelOf(suggestion.category) })
+    return t('listingForm.categoryConfidence', { name, percent: (suggestion.confidence * 100).toFixed(0) })
+  }
+
+  function categoryButton(suggestion: SuggestCategoryResponse | null | undefined) {
+    const key = suggestion?.category
+    if (!key || !canUseCategory(key)) return null
+    return (
+      <Button type="button" variant="secondary" size="sm" onClick={() => applyCategory(key)}>
+        {t('listingForm.useCategory', { name: labelOf(key) })}
+      </Button>
+    )
+  }
 
   async function handleSuggestCategory() {
     setCategorySuggestionError(null)
@@ -386,28 +413,10 @@ export function ListingForm({
           <div className="listings-form__suggestion">
             <span className="listings-form__suggestion-label">{t('listingForm.categorySuggestion')}</span>
             <span>
-              {suggestedCategory
-                ? suggestedCategory.category
-                  ? t('listingForm.categoryConfidence', { name: canUseCategory(suggestedCategory.category) ? labelOf(suggestedCategory.category) : t('listingForm.inactive', { name: labelOf(suggestedCategory.category) }), percent: (suggestedCategory.confidence * 100).toFixed(0) })
-                  : t('listingForm.noSureCategory', { percent: (suggestedCategory.confidence * 100).toFixed(0) })
-                : categorySuggestionError ?? t('listingForm.noSuggestion')}
+              {suggestedCategory ? describeSuggestion(suggestedCategory) : categorySuggestionError ?? t('listingForm.noSuggestion')}
             </span>
             <div style={{ display: 'flex', gap: 8 }}>
-              {suggestedCategory?.category && canUseCategory(suggestedCategory.category) && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    if (suggestedCategory.category) {
-                      setCategory(suggestedCategory.category)
-                      setFieldErrors((prev) => ({ ...prev, category: undefined }))
-                    }
-                  }}
-                >
-                  {t('listingForm.useCategory', { name: labelOf(suggestedCategory.category) })}
-                </Button>
-              )}
+              {categoryButton(suggestedCategory)}
               <Button
                 type="button"
                 variant="ghost"
@@ -422,6 +431,18 @@ export function ListingForm({
               </Button>
             </div>
           </div>
+
+          {photoCategory.status !== 'idle' && (
+            <div className="listings-form__suggestion">
+              <span className="listings-form__suggestion-label">{t('listingForm.photoCategorySuggestion')}</span>
+              <span>
+                {photoCategory.status === 'loading' && t('listingForm.photoCategoryLoading')}
+                {photoCategory.status === 'done' && describeSuggestion(photoCategory.suggestion)}
+                {photoCategory.status === 'error' && photoCategory.message}
+              </span>
+              {photoCategory.status === 'done' && categoryButton(photoCategory.suggestion)}
+            </div>
+          )}
         </div>
       )}
 
