@@ -10,6 +10,10 @@ public sealed class FakePickupPointRepository : IPickupPointRepository
 
     public int UpdateCount { get; private set; }
 
+    // When true, AddAsync returns false without storing: the only way to reach the
+    // Conflict branch, because PickupPoint.Create generates a fresh Id every time.
+    public bool RejectAdd { get; set; }
+
     // Builds and stores a point (active by default), returning its id so tests can reference it.
     public Guid Seed(string name = "Library", PickupPointKind kind = PickupPointKind.Library,
         double latitude = 45.75, double longitude = 21.23, bool isActive = true)
@@ -36,7 +40,7 @@ public sealed class FakePickupPointRepository : IPickupPointRepository
 
     public Task<bool> AddAsync(PickupPoint pickupPoint, CancellationToken ct = default)
     {
-        if (Items.ContainsKey(pickupPoint.Id))
+        if (RejectAdd || Items.ContainsKey(pickupPoint.Id))
             return Task.FromResult(false);
 
         Items[pickupPoint.Id] = pickupPoint;

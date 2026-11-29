@@ -138,6 +138,26 @@ public class CreatePickupPointHandlerTests
     }
 
     [Fact]
+    public async Task Given_RepositoryRejectsId_When_Handling_Then_ReturnsConflictAndDoesNotSave()
+    {
+        var repository = new FakePickupPointRepository { RejectAdd = true };
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new CreatePickupPointHandler(repository, unitOfWork, new FixedTimeProvider(Now));
+        var command = new CreatePickupPointCommand(
+            "Library", PickupPointKind.Library, 45.0, 21.0, true);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Code.Should().Be("PickupPoint.Duplicate");
+        result.Error.Message.Should().StartWith("A pickup point with id '");
+        result.Error.Message.Should().EndWith("' already exists.");
+        repository.Items.Should().BeEmpty();
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Given_NullKindAndBlankName_When_Handling_Then_ReturnsKindRequiredFirst()
     {
         var repository = new FakePickupPointRepository();
