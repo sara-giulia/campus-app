@@ -1,6 +1,7 @@
 using CampusMarket.Api.Domain.Favorites;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Domain.Reviews;
 using CampusMarket.Api.Infrastructure.Persistence;
@@ -228,6 +229,45 @@ public sealed class RepositoryTests : IntegrationTestBase
         await db.SaveChangesAsync();
         var count = await QueryDbAsync(d => d.Set<Review>().CountAsync(r => r.Id == review.Id));
         count.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_PickupPointAlreadySaved_When_AddingItAgain_Then_ReturnsFalseAndKeepsOneRow()
+    {
+        // Arrange
+        var point = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
+        await SeedAsync(point);
+        await using var scope = NewScope(out var db);
+        var repository = new EfPickupPointRepository(db);
+        var loaded = await db.Set<PickupPoint>().SingleAsync(p => p.Id == point.Id);
+
+        // Act
+        var added = await repository.AddAsync(loaded);
+
+        // Assert
+        added.Should().BeFalse();
+        await db.SaveChangesAsync();
+        var count = await QueryDbAsync(d => d.Set<PickupPoint>().CountAsync(p => p.Id == point.Id));
+        count.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_NewPickupPoint_When_Adding_Then_ReturnsTrueAndSavesIt()
+    {
+        // Arrange
+        var point = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
+        await using var scope = NewScope(out var db);
+        var repository = new EfPickupPointRepository(db);
+
+        // Act
+        var added = await repository.AddAsync(point);
+
+        // Assert
+        added.Should().BeTrue();
+        await db.SaveChangesAsync();
+        var saved = await QueryDbAsync(d => d.Set<PickupPoint>().AsNoTracking().SingleAsync());
+        saved.Id.Should().Be(point.Id);
+        saved.Name.Should().Be("Biblioteca");
     }
 
     [Fact]

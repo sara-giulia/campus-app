@@ -23,6 +23,9 @@ public sealed class Listing
     public DateTimeOffset CreatedAt { get; private set; }
     // Set when the listing is published or renewed; null for a draft that was never published.
     public DateTimeOffset? ExpiresAt { get; private set; }
+    // Optional: the public campus pickup point the seller chose for the handoff.
+    // Null when the seller did not pick one; no personal address is ever stored here.
+    public Guid? PickupPointId { get; private set; }
 
     private Listing() { }
 
@@ -33,7 +36,8 @@ public sealed class Listing
         Condition condition,
         decimal price,
         DateTimeOffset createdAt,
-        string? description = null)
+        string? description = null,
+        Guid? pickupPointId = null)
     {
         if (sellerId == Guid.Empty)
             return Result<Listing>.Failure(
@@ -54,11 +58,19 @@ public sealed class Listing
             Price = details.Value,
             Status = ListingStatus.Draft,
             Version = 1,
-            CreatedAt = createdAt
+            CreatedAt = createdAt,
+            PickupPointId = pickupPointId
         };
     }
 
-    public Result<Listing> UpdateDetails(string title, Category category, Condition condition, decimal price, string? description = null)    {
+    public Result<Listing> UpdateDetails(
+        string title,
+        Category category,
+        Condition condition,
+        decimal price,
+        string? description = null,
+        Guid? pickupPointId = null)
+    {
         if (Status == ListingStatus.Sold)
             return Result<Listing>.Failure(
                 Error.Validation("Listing.Sold", "A sold listing cannot be changed."));
@@ -72,6 +84,7 @@ public sealed class Listing
         Category = category;
         Condition = condition;
         Price = details.Value;
+        PickupPointId = pickupPointId;
         Version++;
 
         return this;

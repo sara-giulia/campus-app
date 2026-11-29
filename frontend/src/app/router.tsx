@@ -10,6 +10,7 @@ import { reviewsRoutes } from '../features/reviews/routes'
 import { adminCategoriesRoutes } from '../features/admin-categories/routes'
 import { adminMlRoutes } from '../features/admin-ml/routes'
 import { adminMembersRoutes } from '../features/admin-members/routes'
+import { adminPickupPointsRoutes } from '../features/admin-pickup-points/routes'
 import { Layout } from './Layout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -33,6 +34,7 @@ const featureRoutes: RouteObject[] = [
   ...adminMlRoutes,
   ...notificationsRoutes,
   ...adminMembersRoutes,
+  ...adminPickupPointsRoutes,
 ]
 
 export const router = createBrowserRouter([

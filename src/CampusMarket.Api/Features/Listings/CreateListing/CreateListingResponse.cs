@@ -12,7 +12,8 @@ public sealed record CreateListingResponse(
     ListingStatus Status,
     int Version,
     DateTimeOffset CreatedAt,
-    string? Description)
+    string? Description,
+    Guid? PickupPointId)
 {
     public static CreateListingResponse From(Listing listing) => new(
         listing.Id,
@@ -24,5 +25,6 @@ public sealed record CreateListingResponse(
         listing.Status,
         listing.Version,
         listing.CreatedAt,
-        listing.Description);
+        listing.Description,
+        listing.PickupPointId);
 }

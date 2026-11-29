@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128191254_AddTwoFactor";
+    public override string LastMigrationId => "20261129084926_AddPickupPoints";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -228,6 +228,9 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("ExpiresAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<Guid?>("PickupPointId")
+                    .HasColumnType("uuid");
+
                 b.Property<decimal>("Price")
                     .HasColumnType("numeric");
 
@@ -248,6 +251,8 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.HasKey("Id");
+
+                b.HasIndex("PickupPointId");
 
                 b.ToTable("Listings");
             });
@@ -587,6 +592,40 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ListingId");
 
                 b.ToTable("Photos");
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.PickupPoints.PickupPoint", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<double>("Latitude")
+                    .HasColumnType("double precision");
+
+                b.Property<double>("Longitude")
+                    .HasColumnType("double precision");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name");
+
+                b.ToTable("PickupPoints");
             });
 
         modelBuilder.Entity("CampusMarket.Api.Domain.Reports.MemberReport", b =>
