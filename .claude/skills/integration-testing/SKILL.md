@@ -1872,3 +1872,39 @@ Rules for this feature:
 - Never replace the `DbContext`, `ISuspensionCheck` or `IMemoryCache` in the test host; only `TimeProvider` and `IEmailSender`, in a copy.
 - Then run all the tests with coverage as the CI does (all test projects merged): every new or changed file of this feature outside `Domain/` and the handlers (the five endpoints, `ModerationEndpoints.cs`, `LoginEndpoint.cs`, `SendMessageEndpoint.cs`, `GetPublicProfileEndpoint.cs`, `EfMemberReportRepository.cs`, `EfMemberRepository.cs`, `EfOfferRepository.cs`, `MemberReportConfiguration.cs`, `MemberConfiguration.cs`, `CachedSuspensionCheck.cs`, `SuspensionJwtEvents.cs`, `InMemoryLiveEvents.cs`, `SuspensionEmails.cs`) at 100% lines and branches. A branch no input can reach (for example a race in `InMemoryLiveEvents.Disconnect`, or the UTC fallback of `SuspensionEmails` on a machine with time zone data): stop and report it, never force it.
 - If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
+
+## Feature: Email two-factor login (Sara)
+
+Production code (read it before generating):
+- `POST /api/v1/auth/login` with a Student whose `TwoFactorEnabled` is false → 200 with `(token, expiresAt, refreshToken)` and `requiresTwoFactor` false, `challengeId` null. Same request with the flag true, or with an Admin (regardless of the flag) → 200 with `requiresTwoFactor: true`, a `challengeId` (a `Guid`), `token`/`expiresAt`/`refreshToken` null. Wrong email or password → 401 `Auth.InvalidCredentials` (unchanged). The endpoint keeps `RequireRateLimiting("login")` (5 per minute per IP, same window).
+- `POST /api/v1/auth/login/verify-code` with the `challengeId` and a right code → 200 `LoginResponse` with real tokens, and the stored `TwoFactorChallenges` row has `ConsumedAt` set. Wrong code → 400 `Auth.InvalidTwoFactorCode`, `Attempts` is +1. After 5 wrongs the 6th call → 400 `Auth.TwoFactorChallengeExpired` (the message is the Expired one, not the Invalid one). After `ExpiresAt` (10 min) → 400 `Auth.TwoFactorChallengeExpired`. Reusing a consumed challenge → 400 `Auth.TwoFactorChallengeExpired`. Unknown `challengeId` → 400 `Auth.TwoFactorChallengeExpired` (not 404: no leaking which ids exist). Also rate-limited with `login`.
+- `POST /api/v1/auth/login/resend-code`: first call within the challenge's first minute → 400 `Auth.TwoFactorResendTooSoon` and no new email. After 60 s (advance the clock) → 204, the challenge row has a new `CodeHash`, `Attempts = 0`, `ExpiresAt = now + 10 min`, `LastSentAt = now`; the old code no longer verifies. Unknown id → 204 with no email (the response never tells whether the id exists). Rate-limited with `login`.
+- `PUT /api/v1/members/me/two-factor { enabled, currentPassword }`: 401 without a token. 404 for a deleted member (`Member.NotFound`). 400 `Auth.InvalidCredentials` for a wrong password (the stored flag is unchanged). 204 for a valid change: the stored `TwoFactorEnabled` is the new value; `GET /members/me` then shows `twoFactorEnabled` matching it and `twoFactorRequired = role == "Admin" || twoFactorEnabled`. An Admin that sends `enabled: false` with the right password → 204 and `twoFactorRequired` is still true.
+- `GET /api/v1/members/me` of the Admin seeded by `Seed:AdminEmail` always has `twoFactorRequired: true`. A fresh Student has `twoFactorEnabled: false` and `twoFactorRequired: false`.
+
+Host setup:
+- The test factory already replaces `IEmailSender` with a recording fake; assert the code in the test by reading the last `SentEmail.Body` (the 6-digit `\d{6}` match), then POST it to verify-code. Never scrape logs for the code.
+- The rate limiter runs; call verify-code with a brand-new IP partition (or raise the per-minute limit in the test config, like the register tests do) so the 5-per-minute window does not swallow the brute-force test.
+
+Files: `Auth/TwoFactorLoginTests.cs`, `Auth/ResendTwoFactorCodeTests.cs`, `Members/UpdateMyTwoFactorTests.cs` (next to the existing `Auth/ChangePasswordTests.cs` and `Members/UpdateMyProfileTests.cs`).
+
+Tests to add:
+- Success (Student with 2FA on): POST login → 200 `requiresTwoFactor: true`; read the sent email's body, pull the 6-digit code with a regex, POST verify-code → 200 with usable tokens; GET `/members/me` with the new token works.
+- Success (Admin): same, with the Admin seeded in the factory (Admin never gets a one-step login even when the stored flag is false).
+- One-step Student (default): the flag is false → 200 with tokens straight away, no challenge in the DB.
+- Wrong code: POST verify-code with `000000` (unlikely to be the random code; the test asserts it is not the one in the email too) → 400 `Auth.InvalidTwoFactorCode`; the DB row has `Attempts == 1`. The next correct code still works until the attempts reach 5.
+- Attempts limit: 5 wrong codes → 400 `Auth.InvalidTwoFactorCode` each; the 6th call (with the right code) → 400 `Auth.TwoFactorChallengeExpired`; no tokens issued; no refresh token stored.
+- Expiry: advance the server clock by 11 minutes (`AdjustableTimeProvider`); verify-code → 400 `Auth.TwoFactorChallengeExpired`.
+- Single use: right code → 200; the same right code sent again → 400 `Auth.TwoFactorChallengeExpired`, no new tokens.
+- Resend throttle: resend immediately after login → 400 `Auth.TwoFactorResendTooSoon`, exactly one email in total (the login one). Advance the clock by 60 s and resend → 204; the sent email list is +1; the old code no longer works; the new code works. Resend on a consumed challenge → 400 `Auth.TwoFactorChallengeExpired`. Resend with an unknown `Guid.NewGuid()` id → 204 with no new email.
+- Admin always: a brand-new Admin profile has `twoFactorRequired: true`; login goes through the code step; `PUT /members/me/two-factor { enabled: false, currentPassword: ... }` returns 204 but a second login still asks for the code and `GET /members/me` still shows `twoFactorRequired: true`.
+- Member opt-in: a Student opts in with `PUT /members/me/two-factor { enabled: true, currentPassword }`; `GET /members/me` shows both flags true; a new login goes through the code step. The same Student opts out → both flags false; a new login returns tokens straight away.
+- Rate limit: six logins in quick succession from the same IP partition (test host) → 429 `Request.TooManyRequests`. The same for six verify-code calls. Keep this separate from the attempts test (the brute-force test should not share the window).
+
+Rules for this feature:
+- Pull the code from `FakeEmailSender.Items[^1].Body` with `Regex.Match(body, @"\b(\d{6})\b")`; never persist or log it. A test that writes the plain code to the console fails the feature.
+- Read the stored challenge with the `DbContext` to check `Attempts`, `ConsumedAt` and the fact that `CodeHash` is 64 hex chars; compare it with `TwoFactorChallenge.Hash(plain)`.
+- Compare times read from PostgreSQL with `ToMicroseconds()`; use `AdjustableTimeProvider` for the resend cooldown and the 10-minute expiry.
+- Never replace the `DbContext` or `ISuspensionCheck` in the test host; only `TimeProvider` and `IEmailSender`, in a copy.
+- Then run all the tests with coverage: every new or changed file outside `Domain/` and the handlers (`VerifyTwoFactorCodeEndpoint.cs`, `ResendTwoFactorCodeEndpoint.cs`, `UpdateMyTwoFactorEndpoint.cs`, `LoginEndpoint.cs`, `AuthEndpoints.cs`, `MembersEndpoints.cs`, `EfTwoFactorChallengeRepository.cs`, `TwoFactorChallengeConfiguration.cs`, `MemberConfiguration.cs`, `GetMyProfileResponse.cs`) at 100% lines and branches.
+- If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.

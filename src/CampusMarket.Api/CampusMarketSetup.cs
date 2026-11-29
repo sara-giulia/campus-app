@@ -52,6 +52,7 @@ using CampusMarket.Api.Domain.Views;
 using CampusMarket.Api.Features.Views;
 using CampusMarket.Api.Features.Offers;
 using CampusMarket.Api.Infrastructure.Search;
+using Amazon.S3;
 
 namespace CampusMarket.Api;
 
@@ -93,9 +94,10 @@ public static class CampusMarketSetup
         services.AddScoped<IMemberBlockRepository, EfMemberBlockRepository>();
         services.AddScoped<IListingViewRepository, EfListingViewRepository>();
         services.AddScoped<IPasswordResetTokenRepository, EfPasswordResetTokenRepository>();
+        services.AddScoped<ITwoFactorChallengeRepository, EfTwoFactorChallengeRepository>();
         services.AddScoped<IPhotoRepository, EfPhotoRepository>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
-        services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
+        AddPhotoStorage(services, configuration);
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
         services.AddScoped<INotificationRepository, EfNotificationRepository>();
         services.AddOptions<LiveEventsOptions>()
@@ -241,6 +243,41 @@ public static class CampusMarketSetup
         return services;
     }
 
+    // Photo storage: S3-compatible (Supabase on Render) when Storage:S3:ServiceUrl and the two
+    // Storage__S3__AccessKey / Storage__S3__SecretKey env vars are set, local disk otherwise. The
+    // access key and the secret key are never read from appsettings, so a copy of the configuration
+    // file cannot be used to sign requests to the bucket. Keeping both branches here makes the switch
+    // configuration-only; the handlers depend on IPhotoStorage and do not change.
+    internal static void AddPhotoStorage(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<S3PhotoStorageOptions>().Bind(configuration.GetSection(S3PhotoStorageOptions.SectionName));
+
+        var s3ServiceUrl = configuration[$"{S3PhotoStorageOptions.SectionName}:{nameof(S3PhotoStorageOptions.ServiceUrl)}"];
+        var s3AccessKey = Environment.GetEnvironmentVariable("Storage__S3__AccessKey");
+        var s3SecretKey = Environment.GetEnvironmentVariable("Storage__S3__SecretKey");
+
+        if (string.IsNullOrWhiteSpace(s3ServiceUrl)
+            || string.IsNullOrWhiteSpace(s3AccessKey)
+            || string.IsNullOrWhiteSpace(s3SecretKey))
+        {
+            services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
+            return;
+        }
+
+        services.AddSingleton<IAmazonS3>(sp =>
+        {
+            var s3Options = sp.GetRequiredService<IOptions<S3PhotoStorageOptions>>().Value;
+            var config = new AmazonS3Config
+            {
+                ServiceURL = s3Options.ServiceUrl,
+                ForcePathStyle = true,
+                AuthenticationRegion = s3Options.Region
+            };
+            return new AmazonS3Client(s3AccessKey, s3SecretKey, config);
+        });
+        services.AddSingleton<IPhotoStorage, S3PhotoStorage>();
+    }
+
     // Generated images for listings without photos: the SVG by default, Ollama when
     // ImageGeneration:Provider is "Ollama" (it falls back to the SVG). The background service only
     // runs when ImageGeneration:Enabled is true (the tests turn it off to keep the host quiet).
@@ -313,8 +350,33 @@ public static class CampusMarketSetup
             }
         }
 
+        // Photo storage: Supabase is set on Render by the three Storage__S3__* env vars plus the Storage:S3
+        // config section. Not a fail-fast (a demo deployment can still run on local disk), only a warning,
+        // because the container's filesystem is wiped on every Render deploy: uploaded and generated photos
+        // are lost then. Logged once at startup through LoggerMessage.Define, so no allocation per request.
+        var s3ServiceUrl = app.Configuration[$"{S3PhotoStorageOptions.SectionName}:{nameof(S3PhotoStorageOptions.ServiceUrl)}"];
+        var s3AccessKey = Environment.GetEnvironmentVariable("Storage__S3__AccessKey");
+        var s3SecretKey = Environment.GetEnvironmentVariable("Storage__S3__SecretKey");
+        if (string.IsNullOrWhiteSpace(s3ServiceUrl)
+            || string.IsNullOrWhiteSpace(s3AccessKey)
+            || string.IsNullOrWhiteSpace(s3SecretKey))
+        {
+            var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("CampusMarket.Storage");
+            LogLocalStorageInProduction(logger, null);
+        }
+
         return app;
     }
+
+    // One pre-formatted message, so the hot path (none for a startup warning, but the convention keeps
+    // Sonar's "use LoggerMessage for expensive arguments" rule happy) avoids boxing on every log call.
+    private static readonly Action<ILogger, Exception?> LogLocalStorageInProduction = LoggerMessage.Define(
+        LogLevel.Warning,
+        new EventId(1, nameof(LogLocalStorageInProduction)),
+        "Photo storage is local disk in Production (Storage:S3 is not configured). " +
+        "Photos will be lost on every deploy. Set Storage:S3:ServiceUrl, Storage:S3:Region, " +
+        "Storage:S3:Bucket and Storage:S3:PublicBaseUrl, and the Storage__S3__AccessKey / " +
+        "Storage__S3__SecretKey environment variables.");
 
     private const int MinJwtKeyLength = 32;
 
