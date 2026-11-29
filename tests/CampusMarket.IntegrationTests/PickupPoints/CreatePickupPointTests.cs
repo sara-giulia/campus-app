@@ -1,11 +1,15 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Features.PickupPoints.CreatePickupPoint;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CampusMarket.IntegrationTests.PickupPoints;
 
@@ -177,6 +181,35 @@ public sealed class CreatePickupPointTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var count = await QueryDbAsync(db => db.Set<PickupPoint>().CountAsync());
+        count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_RepositoryReportsDuplicateId_When_Creating_Then_Returns409AndSavesNothing()
+    {
+        // Arrange
+        await using var app = Factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPickupPointRepository>();
+                services.AddScoped<IPickupPointRepository, DuplicateIdPickupPointRepository>();
+            }));
+        var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", TestTokens.Create(AdminId, "Admin"));
+        var request = new CreatePickupPointRequest("Biblioteca", PickupPointKind.Library, 45.75, 21.23);
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/v1/pickup-points", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("PickupPoint.Duplicate");
+        error.Type.Should().Be(ErrorType.Conflict);
 
         var count = await QueryDbAsync(db => db.Set<PickupPoint>().CountAsync());
         count.Should().Be(0);

@@ -573,6 +573,33 @@ public class GetListingsHandlerTests
     }
 
     [Fact]
+    public async Task Given_PickupPointFilter_When_Handling_Then_ReturnsOnlyListingsAtThatPickupPoint()
+    {
+        var pickupPointId = Guid.NewGuid();
+        var otherPickupPointId = Guid.NewGuid();
+        var atPickup = Listing.Create(Guid.NewGuid(), "At pickup", Category.Textbook, Condition.Good, 10m, Now, pickupPointId: pickupPointId).Value;
+        atPickup.Publish(Now.AddDays(30));
+        var atOther = Listing.Create(Guid.NewGuid(), "At other", Category.Textbook, Condition.Good, 20m, Now.AddHours(1), pickupPointId: otherPickupPointId).Value;
+        atOther.Publish(Now.AddDays(30));
+        var noPickup = Listing.Create(Guid.NewGuid(), "No pickup", Category.Textbook, Condition.Good, 30m, Now.AddHours(2)).Value;
+        noPickup.Publish(Now.AddDays(30));
+        var repository = new FakeListingRepository();
+        repository.Items[atPickup.Id] = atPickup;
+        repository.Items[atOther.Id] = atOther;
+        repository.Items[noPickup.Id] = noPickup;
+        var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FixedTimeProvider(Now));
+        var query = new GetListingsQuery(PickupPointId: pickupPointId);
+
+        var result = await handler.HandleAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Should().HaveCount(1);
+        result.Value.Items.Single().Id.Should().Be(atPickup.Id);
+        result.Value.TotalCount.Should().Be(1);
+        repository.Items.Should().HaveCount(3);
+    }
+
+    [Fact]
     public async Task Given_NoConditionFilter_When_Handling_Then_ReturnsEveryActiveListing()
     {
         var newBook = Listing.Create(Guid.NewGuid(), "New book", Category.Textbook, Condition.New, 10m, Now).Value;
