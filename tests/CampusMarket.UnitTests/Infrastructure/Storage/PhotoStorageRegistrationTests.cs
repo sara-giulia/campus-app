@@ -35,7 +35,7 @@ public sealed class PhotoStorageRegistrationTests : IDisposable
         return new ConfigurationBuilder().AddInMemoryCollection(dict).Build();
     }
 
-    private static IServiceCollection ServicesWith(IConfiguration configuration)
+    private static ServiceCollection ServicesWith(IConfiguration configuration)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IWebHostEnvironment>(new FakeWebHostEnvironment());

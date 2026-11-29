@@ -89,6 +89,30 @@ public sealed class S3PhotoStorageTests
     }
 
     [Fact]
+    public async Task Given_NonNotFoundS3Error_When_Reading_Then_PropagatesTheException()
+    {
+        var s3 = new Mock<IAmazonS3>(MockBehavior.Strict);
+        s3.Setup(c => c.GetObjectAsync(It.IsAny<GetObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AmazonS3Exception("boom") { StatusCode = HttpStatusCode.InternalServerError });
+
+        var act = async () => await Build(s3).OpenReadAsync(ListingId, "cover.webp");
+
+        await act.Should().ThrowAsync<AmazonS3Exception>().Where(ex => ex.StatusCode == HttpStatusCode.InternalServerError);
+    }
+
+    [Fact]
+    public async Task Given_NonNotFoundS3Error_When_Deleting_Then_PropagatesTheException()
+    {
+        var s3 = new Mock<IAmazonS3>(MockBehavior.Strict);
+        s3.Setup(c => c.DeleteObjectAsync(It.IsAny<DeleteObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AmazonS3Exception("boom") { StatusCode = HttpStatusCode.Forbidden });
+
+        var act = async () => await Build(s3).DeleteAsync(ListingId, "cover.webp");
+
+        await act.Should().ThrowAsync<AmazonS3Exception>().Where(ex => ex.StatusCode == HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Given_MissingObject_When_Deleting_Then_SwallowsTheNotFound()
     {
         var s3 = new Mock<IAmazonS3>(MockBehavior.Strict);
