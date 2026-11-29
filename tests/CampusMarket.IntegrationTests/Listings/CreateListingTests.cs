@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.TrainingExamples;
 using CampusMarket.Api.Features.Listings.CreateListing;
 using CampusMarket.Api.Features.Listings.GetListingById;
@@ -18,6 +19,7 @@ namespace CampusMarket.IntegrationTests.Listings;
 public sealed class CreateListingTests : IntegrationTestBase
 {
     private static readonly Guid SellerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public async Task Given_ValidListing_When_CreatingListing_Then_Returns201AndSavesListing()
@@ -297,6 +299,74 @@ public sealed class CreateListingTests : IntegrationTestBase
         var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
         saved.Id.Should().Be(body.Id);
         saved.Category.Should().Be(Category.Textbook);
+    }
+
+    [Fact]
+    public async Task Given_ActivePickupPoint_When_CreatingListing_Then_Returns201AndSavesWithThatPoint()
+    {
+        // Arrange
+        var point = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
+        await SeedAsync(point);
+        AuthenticateAs(SellerId);
+        var request = new CreateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m, PickupPointId: point.Id);
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/v1/listings", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
+        saved.PickupPointId.Should().Be(point.Id);
+    }
+
+    [Fact]
+    public async Task Given_UnknownPickupPoint_When_CreatingListing_Then_Returns404AndSavesNothing()
+    {
+        // Arrange
+        AuthenticateAs(SellerId);
+        var unknownId = Guid.NewGuid();
+        var request = new CreateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m, PickupPointId: unknownId);
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/v1/listings", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("PickupPoint.NotFound");
+        error.Type.Should().Be(ErrorType.NotFound);
+
+        var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
+        count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_InactivePickupPoint_When_CreatingListing_Then_Returns400AndSavesNothing()
+    {
+        // Arrange
+        var point = PickupPoint.Create(
+            "Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt, isActive: false).Value;
+        await SeedAsync(point);
+        AuthenticateAs(SellerId);
+        var request = new CreateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m, PickupPointId: point.Id);
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/v1/listings", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("PickupPoint.Inactive");
+        error.Type.Should().Be(ErrorType.Validation);
+
+        var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
+        count.Should().Be(0);
     }
 
     [Theory]
