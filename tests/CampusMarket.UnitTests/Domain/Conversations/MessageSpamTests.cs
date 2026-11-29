@@ -1,3 +1,4 @@
+using System.Reflection;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
 
@@ -8,6 +9,20 @@ public class MessageSpamTests
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
     private static readonly Guid SellerId = new("11111111-1111-1111-1111-111111111111");
     private static readonly Guid BuyerId = new("22222222-2222-2222-2222-222222222222");
+
+    // EF Core calls the parameterless constructor when it rehydrates a Message from the database;
+    // this test invokes the same one so unit-test coverage reaches that line too (the integration
+    // tests already hit it every time a conversation row is loaded).
+    [Fact]
+    public void Given_EfLikeConstruction_When_InvokingPrivateConstructor_Then_FieldsHaveTheirDefaults()
+    {
+        var ctor = typeof(Message).GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, Type.EmptyTypes)!;
+        var message = (Message)ctor.Invoke(null);
+
+        message.Text.Should().Be(string.Empty);
+        message.SpamProbability.Should().BeNull();
+        message.IsSuspicious.Should().BeFalse();
+    }
 
     private static Message BuildMessage()
     {
