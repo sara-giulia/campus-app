@@ -34,8 +34,8 @@ public sealed class GoogleSignInTests : IntegrationTestBase
         return member;
     }
 
-    private static Member BuildAdmin() =>
-        Member.Register("Admin", Email, Hasher.Hash("secret12"), CreatedAt, MemberRole.Admin).Value;
+    private static Member BuildAdmin(string email = Email) =>
+        Member.Register("Admin", email, Hasher.Hash("secret12"), CreatedAt, MemberRole.Admin).Value;
 
     private WebApplicationFactory<Program> WithFakes(FakeGoogleIdTokenVerifier verifier, RecordingEmailSender? emails = null) =>
         Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
@@ -174,7 +174,7 @@ public sealed class GoogleSignInTests : IntegrationTestBase
     [Fact]
     public async Task Given_SuspendedMember_When_SigningInWithGoogle_Then_Returns403()
     {
-        var admin = BuildAdmin();
+        var admin = BuildAdmin("admin@student.ro");
         var student = BuildStudent(twoFactorEnabled: false);
         student.Suspend(admin.Id, "spam", until: null, CreatedAt);
         await SeedAsync(admin, student);
