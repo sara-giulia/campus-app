@@ -233,5 +233,9 @@ public sealed class S3PhotoStorageTests
             .ReturnsAsync(new ListObjectsV2Response { S3Objects = null, IsTruncated = false });
 
         await Build(s3).DeleteListingAsync(ListingId);
+
+        s3.Verify(
+            c => c.DeleteObjectAsync(It.IsAny<DeleteObjectRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 }
