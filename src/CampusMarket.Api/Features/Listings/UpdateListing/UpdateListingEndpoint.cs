@@ -27,7 +27,7 @@ public static class UpdateListingEndpoint
         var command = new UpdateListingCommand(
             id, user.GetMemberId(), user.IsAdmin(),
             request.Title, request.Category, request.Condition, request.Price, request.Description,
-            request.SuggestedCategory);
+            request.SuggestedCategory, request.PickupPointId);
 
         var result = await handler.HandleAsync(command, ct);
 

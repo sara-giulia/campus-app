@@ -2,6 +2,7 @@ using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Domain.Categories;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.TrainingExamples;
 
 namespace CampusMarket.Api.Features.Listings.UpdateListing;
@@ -10,6 +11,7 @@ public sealed class UpdateListingHandler(
     IListingRepository repository,
     IUnitOfWork unitOfWork,
     ICategoryRepository categories,
+    IPickupPointRepository pickupPoints,
     ITrainingExampleRepository trainingExamples,
     TimeProvider timeProvider)
     : ICommandHandler<UpdateListingCommand, Guid>
@@ -42,8 +44,20 @@ public sealed class UpdateListingHandler(
                 return Result<Guid>.Failure(categoryError);
         }
 
+        // Moving the listing to a new pickup point must land on an active one; keeping the
+        // existing (even deactivated) point is allowed, matching the category rule above.
+        if (command.PickupPointId is { } pickupPointId && pickupPointId != listing.PickupPointId)
+        {
+            var point = await pickupPoints.GetByIdAsync(pickupPointId, ct);
+            if (point is null)
+                return Result<Guid>.Failure(PickupPoint.NotFound(pickupPointId));
+            var pointError = point.CheckAcceptsListings();
+            if (pointError is not null)
+                return Result<Guid>.Failure(pointError);
+        }
+
         var updated = listing.UpdateDetails(
-            command.Title, categoryKey, condition, command.Price, command.Description);
+            command.Title, categoryKey, condition, command.Price, command.Description, command.PickupPointId);
 
         if (updated.IsFailure)
             return Result<Guid>.Failure(updated.Error);

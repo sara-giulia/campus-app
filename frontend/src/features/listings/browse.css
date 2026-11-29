@@ -400,3 +400,11 @@
   font-size: 0.72rem;
   font-weight: 600;
 }
+
+.browse__closest {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}

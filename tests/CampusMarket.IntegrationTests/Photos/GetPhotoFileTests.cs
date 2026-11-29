@@ -11,8 +11,11 @@ using CampusMarket.Api.Features.Photos;
 using CampusMarket.Api.Features.Photos.GetListingPhotos;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CampusMarket.IntegrationTests.Photos;
 
@@ -203,6 +206,61 @@ public sealed class GetPhotoFileTests : IntegrationTestBase
 
         var count = await QueryDbAsync(db => db.Set<Photo>().CountAsync());
         count.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_StorageWithPublicUrl_When_GettingPhotoFile_Then_Returns302ToTheBucket()
+    {
+        // Arrange: a stand-in IPhotoStorage that reports a public URL (same shape as S3PhotoStorage on
+        // Supabase), so the endpoint takes the 302 redirect branch instead of streaming the bytes.
+        const string publicBaseUrl = "https://bucket.example.com/photos";
+        await using var redirectFactory = Factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPhotoStorage>();
+                services.AddSingleton<IPhotoStorage>(new PublicUrlPhotoStorage(publicBaseUrl));
+            }));
+        redirectFactory.ClientOptions.AllowAutoRedirect = false;
+        var client = redirectFactory.CreateClient();
+
+        var listing = await SeedListingAsync();
+        var photo = Photo.Create(listing, new ProcessedPhoto([0x89, 0x50, 0x4E, 0x47], [1, 2]), CreatedAt);
+        await SeedAsync(photo);
+
+        // Act
+        var response = await client.GetAsync($"/api/v1/photos/{photo.Id}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Found);
+        response.Headers.Location!.ToString()
+            .Should().Be($"{publicBaseUrl}/{listing.Id}/{photo.FileName}");
+        response.Headers.CacheControl!.Public.Should().BeTrue();
+        response.Headers.CacheControl.MaxAge.Should().Be(TimeSpan.FromSeconds(86400));
+    }
+
+    [Fact]
+    public async Task Given_UploadedPng_When_GettingPhotoFile_Then_SendsCspAndNosniffHeaders()
+    {
+        // Arrange: the normal file branch sets Content-Security-Policy and X-Content-Type-Options.
+        var listing = await SeedListingAsync();
+        var photo = await UploadAsSellerAsync(listing, PngImage, "image/png");
+        Client.DefaultRequestHeaders.Authorization = null;
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/photos/{photo.Id}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        AssertPhotoHeaders(response);
+    }
+
+    private sealed class PublicUrlPhotoStorage(string publicBaseUrl) : IPhotoStorage
+    {
+        public Task SaveAsync(Guid listingId, string fileName, byte[] content, string contentType, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<Stream?> OpenReadAsync(Guid listingId, string fileName, CancellationToken ct = default) => Task.FromResult<Stream?>(null);
+        public Task DeleteAsync(Guid listingId, string fileName, CancellationToken ct = default) => Task.CompletedTask;
+        public Task DeleteListingAsync(Guid listingId, CancellationToken ct = default) => Task.CompletedTask;
+        public string TryGetPublicUrl(Guid listingId, string fileName) => $"{publicBaseUrl}/{listingId}/{fileName}";
     }
 
     [Fact]

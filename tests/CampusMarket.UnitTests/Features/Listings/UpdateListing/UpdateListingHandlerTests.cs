@@ -1,5 +1,6 @@
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.TrainingExamples;
 using CampusMarket.Api.Features.Listings.UpdateListing;
 using CampusMarket.UnitTests.Fakes;
@@ -25,7 +26,7 @@ public class UpdateListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, listing.SellerId, false, "Linear algebra", Category.Textbook, Condition.New, 30m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -45,7 +46,7 @@ public class UpdateListingHandlerTests
     {
         var repository = new FakeListingRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var unknownId = Guid.NewGuid();
         var command = new UpdateListingCommand(unknownId, Guid.NewGuid(), false, "Linear algebra", Category.Textbook, Condition.New, 30m);
 
@@ -65,7 +66,7 @@ public class UpdateListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, listing.SellerId, false, " ", Category.Textbook, Condition.New, 30m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -86,7 +87,7 @@ public class UpdateListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OtherMemberId, false, "Linear algebra", Category.Textbook, Condition.New, 30m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -110,7 +111,7 @@ public class UpdateListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, AdminId, true, "Linear algebra", Category.Textbook, Condition.New, 30m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -131,7 +132,7 @@ public class UpdateListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(
             listing.Id, listing.SellerId, false,
             "Linear algebra", Category.Textbook, Condition.New, 30m, "  Second edition.  ");
@@ -150,7 +151,7 @@ public class UpdateListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(
             listing.Id, listing.SellerId, false,
             "Linear algebra", Category.Textbook, Condition.New, 30m);
@@ -168,7 +169,7 @@ public class UpdateListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var description = new string('a', 1001);
         var command = new UpdateListingCommand(
             listing.Id, listing.SellerId, false,
@@ -191,7 +192,7 @@ public class UpdateListingHandlerTests
     {
         var repository = new FakeListingRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var unknownId = Guid.NewGuid();
         var command = new UpdateListingCommand(unknownId, OtherMemberId, false, "Linear algebra", Category.Textbook, Condition.New, 30m);
 
@@ -213,7 +214,7 @@ public class UpdateListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var categories = new FakeCategoryRepository();
         categories.Deactivate(Category.Notes);
-        var handler = new UpdateListingHandler(repository, unitOfWork, categories, new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, categories, new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Linear algebra", Category.Notes, Condition.New, 30m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -240,7 +241,7 @@ public class UpdateListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var categories = new FakeCategoryRepository();
         categories.Deactivate(Category.Textbook);
-        var handler = new UpdateListingHandler(repository, unitOfWork, categories, new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, categories, new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Linear algebra", Category.Notes, Condition.New, 30m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -262,7 +263,7 @@ public class UpdateListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var categories = new FakeCategoryRepository();
         categories.Deactivate(Category.Textbook);
-        var handler = new UpdateListingHandler(repository, unitOfWork, categories, new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, categories, new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Linear algebra", Category.Textbook, Condition.New, 30m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -285,7 +286,7 @@ public class UpdateListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Linear algebra", (Category)99, Condition.New, 30m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -307,7 +308,7 @@ public class UpdateListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Linear algebra", null, Condition.New, 30m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -330,7 +331,7 @@ public class UpdateListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Linear algebra", Category.Textbook, null, 30m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -354,7 +355,7 @@ public class UpdateListingHandlerTests
         repository.Items[listing.Id] = listing;
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), examples, new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), examples, new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Notes, Condition.Good, 25m);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -377,7 +378,7 @@ public class UpdateListingHandlerTests
         repository.Items[listing.Id] = listing;
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), examples, new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), examples, new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Notes, Condition.Good, 25m, null, suggested);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -397,7 +398,7 @@ public class UpdateListingHandlerTests
         repository.Items[listing.Id] = listing;
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), examples, new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), examples, new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Notes, Condition.Good, 25m, null, suggested);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -415,7 +416,7 @@ public class UpdateListingHandlerTests
         repository.Items[listing.Id] = listing;
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), examples, new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), examples, new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Lab goggles", Category.LabEquipment, Condition.Good, 25m, "Never used", "Electronics");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -445,7 +446,7 @@ public class UpdateListingHandlerTests
         repository.Items[listing.Id] = listing;
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), examples, new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), examples, new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, AdminId, true, "Algebra book", Category.Notes, Condition.Good, 25m, null, "Textbook");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -465,7 +466,7 @@ public class UpdateListingHandlerTests
         var examples = new FakeTrainingExampleRepository();
         var existing = TrainingExample.ForCategoryChoice(listing, "Notes", OwnerId, Now.AddDays(-1)).Value;
         examples.Items.Add(existing);
-        var handler = new UpdateListingHandler(repository, new FakeUnitOfWork(), new FakeCategoryRepository(), examples, new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, new FakeUnitOfWork(), new FakeCategoryRepository(), new FakePickupPointRepository(), examples, new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, AdminId, true, "Algebra book", Category.Electronics, Condition.Good, 25m, null, "Notes");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -486,7 +487,7 @@ public class UpdateListingHandlerTests
         var examples = new FakeTrainingExampleRepository();
         var clock = new MovableTimeProvider(Now);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), examples, clock);
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), examples, clock);
         var first = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Notes, Condition.Good, 25m, null, "Textbook");
         await handler.HandleAsync(first, CancellationToken.None);
         var example = examples.Items.Single();
@@ -515,7 +516,7 @@ public class UpdateListingHandlerTests
         var existing = TrainingExample.ForCategoryChoice(listing, "Notes", OwnerId, Now.AddDays(-1)).Value;
         examples.Items.Add(existing);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), examples, new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), examples, new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Electronics, Condition.Good, 25m, null, "Electronics");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -536,7 +537,7 @@ public class UpdateListingHandlerTests
         repository.Items[listing.Id] = listing;
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), examples, new FixedTimeProvider(Now));
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), examples, new FixedTimeProvider(Now));
         var command = new UpdateListingCommand(listing.Id, OwnerId, false, " ", Category.Notes, Condition.Good, 25m, null, "Textbook");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -544,6 +545,136 @@ public class UpdateListingHandlerTests
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Listing.TitleEmpty");
         examples.Items.Should().BeEmpty();
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_PickupPointIdChangedToActive_When_Handling_Then_UpdatesListingWithNewPickupPointId()
+    {
+        var listing = BuildListing();
+        var repository = new FakeListingRepository();
+        repository.Items[listing.Id] = listing;
+        var unitOfWork = new FakeUnitOfWork();
+        var pickupPoints = new FakePickupPointRepository();
+        var newPickupPointId = pickupPoints.Seed();
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), pickupPoints, new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Textbook, Condition.Good, 25m, PickupPointId: newPickupPointId);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.PickupPointId.Should().Be(newPickupPointId);
+        repository.UpdateCount.Should().Be(1);
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_ListingWithPickupPoint_When_HandlingWithNullPickupPointId_Then_ClearsPickupPointIdWithoutLookup()
+    {
+        var pickupPoints = new FakePickupPointRepository();
+        var oldPickupPointId = pickupPoints.Seed();
+        var listing = Listing.Create(OwnerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, pickupPointId: oldPickupPointId).Value;
+        var repository = new FakeListingRepository();
+        repository.Items[listing.Id] = listing;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), pickupPoints, new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Textbook, Condition.Good, 25m, PickupPointId: null);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.PickupPointId.Should().BeNull();
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_PickupPointIdEqualToCurrentInactive_When_Handling_Then_SucceedsAndKeepsPickupPointId()
+    {
+        var pickupPoints = new FakePickupPointRepository();
+        var existingPickupPointId = pickupPoints.Seed(name: "Old Dorm", isActive: false);
+        var listing = Listing.Create(OwnerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, pickupPointId: existingPickupPointId).Value;
+        var repository = new FakeListingRepository();
+        repository.Items[listing.Id] = listing;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), pickupPoints, new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Updated title", Category.Textbook, Condition.Good, 25m, PickupPointId: existingPickupPointId);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.PickupPointId.Should().Be(existingPickupPointId);
+        listing.Title.Should().Be("Updated title");
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_UnknownPickupPointId_When_Handling_Then_ReturnsNotFoundAndChangesNothing()
+    {
+        var listing = BuildListing();
+        var repository = new FakeListingRepository();
+        repository.Items[listing.Id] = listing;
+        var originalVersion = listing.Version;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var unknownPickupPointId = new Guid("99999999-9999-9999-9999-999999999999");
+        var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Textbook, Condition.Good, 25m, PickupPointId: unknownPickupPointId);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.NotFound);
+        result.Error.Code.Should().Be("PickupPoint.NotFound");
+        result.Error.Message.Should().Be($"Pickup point '{unknownPickupPointId}' was not found.");
+        listing.PickupPointId.Should().BeNull();
+        listing.Version.Should().Be(originalVersion);
+        repository.UpdateCount.Should().Be(0);
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_InactivePickupPointIdDifferentFromCurrent_When_Handling_Then_ReturnsInactiveAndChangesNothing()
+    {
+        var listing = BuildListing();
+        var repository = new FakeListingRepository();
+        repository.Items[listing.Id] = listing;
+        var originalVersion = listing.Version;
+        var unitOfWork = new FakeUnitOfWork();
+        var pickupPoints = new FakePickupPointRepository();
+        var inactivePickupPointId = pickupPoints.Seed(name: "Old Dorm", isActive: false);
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), pickupPoints, new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Textbook, Condition.Good, 25m, PickupPointId: inactivePickupPointId);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Code.Should().Be("PickupPoint.Inactive");
+        result.Error.Message.Should().Be("The pickup point 'Old Dorm' is not active, a listing cannot be put in it.");
+        listing.PickupPointId.Should().BeNull();
+        listing.Version.Should().Be(originalVersion);
+        repository.UpdateCount.Should().Be(0);
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_InactiveCategoryAndInactivePickupPoint_When_Handling_Then_ReturnsCategoryInactiveFirst()
+    {
+        var listing = BuildListing();
+        var repository = new FakeListingRepository();
+        repository.Items[listing.Id] = listing;
+        var unitOfWork = new FakeUnitOfWork();
+        var categories = new FakeCategoryRepository();
+        categories.Deactivate(Category.Notes);
+        var pickupPoints = new FakePickupPointRepository();
+        var inactivePickupPointId = pickupPoints.Seed(name: "Old Dorm", isActive: false);
+        var handler = new UpdateListingHandler(repository, unitOfWork, categories, pickupPoints, new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Notes", Category.Notes, Condition.Good, 25m, PickupPointId: inactivePickupPointId);
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Listing.CategoryInactive");
+        repository.UpdateCount.Should().Be(0);
         unitOfWork.SaveCount.Should().Be(0);
     }
 }

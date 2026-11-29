@@ -8,6 +8,7 @@ import { useCategories } from './categories'
 import type { PhotoEntry } from './photoEntries'
 import { PhotoPicker } from './PhotoPicker'
 import { placeListingError, type FieldErrors } from './errors'
+import { PickupPointPicker } from '../pickup-points/PickupPointPicker'
 import {
   CONDITIONS,
   CONDITION_LABELS,
@@ -25,6 +26,8 @@ export interface ListingFormValues {
   category: Category
   condition: Condition
   price: number
+  // The pickup point id the seller picked; null when none is chosen.
+  pickupPointId: string | null
   // The category the suggestion showed to the seller (not the chosen one), only when one was shown.
   suggestedCategory?: Category
 }
@@ -48,6 +51,7 @@ export interface ListingFormInitialValues {
   category?: Category
   condition?: Condition
   price?: string
+  pickupPointId?: string | null
 }
 
 interface ListingFormProps {
@@ -100,6 +104,7 @@ export function ListingForm({
   const [category, setCategory] = useState<Category | null>(initialValues?.category ?? null)
   const [condition, setCondition] = useState<Condition | null>(initialValues?.condition ?? null)
   const [price, setPrice] = useState(initialValues?.price ?? '')
+  const [pickupPointId, setPickupPointId] = useState<string | null>(initialValues?.pickupPointId ?? null)
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -229,6 +234,7 @@ export function ListingForm({
         category,
         condition,
         price: priceValue,
+        pickupPointId,
         ...(suggestedCategory?.category ? { suggestedCategory: suggestedCategory.category } : {}),
       },
       intent,
@@ -343,6 +349,8 @@ export function ListingForm({
       />
 
       <PhotoPicker photos={photos} onChange={onPhotosChange} disabled={submitting !== null} />
+
+      <PickupPointPicker value={pickupPointId} onChange={setPickupPointId} />
 
       {showSuggestions && (
         <div className="listings-form__suggestions">

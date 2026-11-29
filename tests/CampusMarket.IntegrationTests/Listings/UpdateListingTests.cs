@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.TrainingExamples;
 using CampusMarket.Api.Features.Listings.UpdateListing;
 using CampusMarket.IntegrationTests.Infrastructure;
@@ -342,5 +343,77 @@ public sealed class UpdateListingTests : IntegrationTestBase
         saved.Version.Should().Be(2);
         var examples = await QueryDbAsync(db => db.Set<TrainingExample>().CountAsync());
         examples.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_MovingToActivePickupPoint_When_UpdatingListing_Then_Returns204AndSavesPoint()
+    {
+        // Arrange
+        var point = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
+        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        await SeedAsync(point, listing);
+        AuthenticateAs(SellerId);
+        var request = new UpdateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m, PickupPointId: point.Id);
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.Id}", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
+        saved.PickupPointId.Should().Be(point.Id);
+    }
+
+    [Fact]
+    public async Task Given_MovingToUnknownPickupPoint_When_UpdatingListing_Then_Returns404AndKeepsListing()
+    {
+        // Arrange
+        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        await SeedAsync(listing);
+        AuthenticateAs(SellerId);
+        var unknownId = Guid.NewGuid();
+        var request = new UpdateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m, PickupPointId: unknownId);
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.Id}", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("PickupPoint.NotFound");
+
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
+        saved.PickupPointId.Should().BeNull();
+        saved.Version.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_MovingToInactivePickupPoint_When_UpdatingListing_Then_Returns400AndKeepsListing()
+    {
+        // Arrange
+        var point = PickupPoint.Create(
+            "Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt, isActive: false).Value;
+        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        await SeedAsync(point, listing);
+        AuthenticateAs(SellerId);
+        var request = new UpdateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m, PickupPointId: point.Id);
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.Id}", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("PickupPoint.Inactive");
+
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
+        saved.PickupPointId.Should().BeNull();
+        saved.Version.Should().Be(1);
     }
 }

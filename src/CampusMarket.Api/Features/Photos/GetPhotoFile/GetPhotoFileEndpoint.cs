@@ -19,7 +19,7 @@ public static class GetPhotoFileEndpoint
             .WithName("GetPhotoThumbnail");
     }
 
-    private static async Task<Results<FileStreamHttpResult, NotFound<Error>>> Handle(
+    private static async Task<Results<FileStreamHttpResult, RedirectHttpResult, NotFound<Error>>> Handle(
         GetPhotoFileQuery query,
         HttpContext context,
         IQueryHandler<GetPhotoFileQuery, PhotoFile> handler,
@@ -30,13 +30,22 @@ public static class GetPhotoFileEndpoint
         if (result.IsFailure)
             return TypedResults.NotFound(result.Error);
 
+        var file = result.Value;
+
         // A photo never changes (a new one gets a new id), so the browser can keep it for a day.
         context.Response.Headers.CacheControl = "public, max-age=86400";
+
+        // S3-compatible storage with public URLs: the browser downloads the file straight from the bucket.
+        // The security headers (CSP / nosniff) do not apply to the redirect response itself; the bucket
+        // serves the file with its own type, and Supabase sends X-Content-Type-Options: nosniff.
+        if (file.RedirectUrl is not null)
+            return TypedResults.Redirect(file.RedirectUrl, permanent: false, preserveMethod: false);
+
         // A generated image is an SVG, which a browser could run scripts from when opened directly: the
         // policy allows nothing at all (the SVG draws with attributes, not style sheets, so it still shows),
         // and the type is never guessed from the content.
         context.Response.Headers.ContentSecurityPolicy = "default-src 'none'";
         context.Response.Headers.XContentTypeOptions = "nosniff";
-        return TypedResults.Stream(result.Value.Content, result.Value.ContentType);
+        return TypedResults.Stream(file.Content!, file.ContentType);
     }
 }

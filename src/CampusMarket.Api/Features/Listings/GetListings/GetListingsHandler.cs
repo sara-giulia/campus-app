@@ -51,6 +51,8 @@ public sealed class GetListingsHandler(
             filtered = filtered.Where(l => l.Price.Amount >= query.MinPrice);
         if (query.MaxPrice is not null)
             filtered = filtered.Where(l => l.Price.Amount <= query.MaxPrice);
+        if (query.PickupPointId is { } pickupPointId)
+            filtered = filtered.Where(l => l.PickupPointId == pickupPointId);
 
         var found = await SearchAsync(filtered, query.Search?.Trim(), ct);
 

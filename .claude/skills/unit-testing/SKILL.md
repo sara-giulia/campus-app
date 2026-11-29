@@ -1503,6 +1503,132 @@ Rules for this feature:
 - Then run the tests with coverage as this skill says: every new or changed file in `Domain/` and every changed handler at 100% lines and branches, and `dotnet stryker` stays at 100%. A branch that no input can reach is reported, never forced. `SuspensionEmails.cs` is outside the report but stays at 100% lines and branches: the UTC fallback is tested with `SuspendedBody(member, reason, null)` (an end with a non-zero offset is shown in UTC), and a custom `TimeZoneInfo` shows the zone is the one passed in; never change the machine's time zone in a test.
 - If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
 
+## Feature: Pickup points on the map (Sara)
+
+Production code (branch feature/pickup-points, not committed yet; read it before generating):
+- `Domain/PickupPoints/PickupPointKind.cs`: `enum PickupPointKind { Dorm, Faculty, Library, Other }`.
+- `Domain/PickupPoints/PickupPoint.cs`: an admin-managed public place on campus. `Create(name, kind, latitude, longitude, createdAt, isActive = true)` and `Update(name, kind, latitude, longitude, isActive)` share a private `Validate` in this exact order: undefined `kind` → `PickupPoint.KindInvalid` ("Unknown pickup point kind."); name null, empty or blank → `PickupPoint.NameEmpty` ("Name must not be empty."); longer than `MaxNameLength` (100) after trim → `PickupPoint.NameTooLong` ("Name must have at most 100 characters."); `latitude` `NaN`, infinity, `< -90` or `> 90` → `PickupPoint.LatitudeInvalid` ("Latitude must be between -90 and 90."); `longitude` `NaN`, infinity, `< -180` or `> 180` → `PickupPoint.LongitudeInvalid` ("Longitude must be between -180 and 180."). All failures are `Validation`. Success: `Create` returns a new `Id`, the trimmed `Name`, the `Kind`, the coordinates, `IsActive` (default `true`), `CreatedAt` = the argument; `Update` writes the five fields on the same instance and returns it. A failed `Update` changes nothing. `CheckAcceptsListings()` returns `null` when active, otherwise `Validation` `PickupPoint.Inactive` with the message `"The pickup point '{Name}' is not active, a listing cannot be put in it."`. `NotFound(id)` is `NotFound` `PickupPoint.NotFound` with message `"Pickup point '{id}' was not found."`.
+- `Domain/PickupPoints/IPickupPointRepository.cs`: `GetAllAsync(activeOnly)` (snapshot ordered by `Name`), `GetByIdAsync(id)` (null when missing), `AddAsync(point)` (false = duplicate `Id`), `Update(point)`.
+- `Domain/Listings/Listing.cs`: new optional `PickupPointId` (`Guid?`). `Listing.Create(... , pickupPointId = null)` sets it; `Listing.UpdateDetails(... , pickupPointId = null)` writes it on every call (so sending `null` clears the location). A `Sold` listing refuses `UpdateDetails` first with `Listing.Sold`, before the pickup point is touched.
+- `Features/PickupPoints/GetPickupPoints/`: `GetPickupPointsQuery(IncludeInactive)` (query handler, no unit of work). The handler calls `GetAllAsync(activeOnly: !IncludeInactive)` and maps each point to `GetPickupPointsItem(Id, Name, Kind, Latitude, Longitude, IsActive)`; `Count` = the number of items. Never fails.
+- `Features/PickupPoints/CreatePickupPoint/`: `CreatePickupPointCommand(Name, Kind, Latitude, Longitude, IsActive)`. Order: `Kind` null → `Validation` `PickupPoint.KindRequired` ("Kind is required."); the errors of `PickupPoint.Create` (name, coordinates); then `AddAsync` returning false → `Conflict` `PickupPoint.Duplicate` with message `$"A pickup point with id '{point.Id}' already exists."`; then one `CommitAsync`. Returns `CreatePickupPointResponse` built with every field.
+- `Features/PickupPoints/UpdatePickupPoint/`: `UpdatePickupPointCommand(Id, Name, Kind, Latitude, Longitude, IsActive)`. Order: `Kind` null → `Validation` `PickupPoint.KindRequired`; `IsActive` null → `Validation` `PickupPoint.IsActiveRequired` ("isActive is required."); unknown id → `NotFound` `PickupPoint.NotFound`; then the `Update` errors; then `repository.Update` and one `CommitAsync`, and it returns the id.
+- `Features/Listings/CreateListing/CreateListingHandler.cs`: new constructor parameter `IPickupPointRepository`, between `ICategoryRepository` and `ITrainingExampleRepository`. After the category check, when `PickupPointId` is not null: unknown id → `PickupPoint.NotFound`; the point `CheckAcceptsListings()` is `Inactive` → that error. The point id is passed through to `Listing.Create`. No validation when `PickupPointId` is null (the point is optional).
+- `Features/Listings/UpdateListing/UpdateListingHandler.cs`: new constructor parameter `IPickupPointRepository`, between `ICategoryRepository` and `ITrainingExampleRepository`. After the category check and only when `PickupPointId` is not null and `PickupPointId != listing.PickupPointId` (same rule as the category: keeping the existing one, even inactive, is allowed): unknown id → `PickupPoint.NotFound`; inactive → `PickupPoint.Inactive`. The id is passed through to `listing.UpdateDetails`, so sending `null` clears the location on the listing without any lookup.
+- `Features/Listings/GetListings/GetListingsQuery.cs`: new optional `PickupPointId` (`Guid?`, last parameter). The handler keeps only the listings with that `PickupPointId` when it is set; the "closest" sort stays on the client (no coordinates reach the server).
+- `Features/Listings/GetListings/GetListingsResponse.cs`: `GetListingsItem` has a new `PickupPointId` (`Guid?`) right before `Match`.
+- `Features/Listings/GetListingById/GetListingByIdResponse.cs`: new last field `PickupPointId` (`Guid?`).
+
+New fake `Fakes/FakePickupPointRepository.cs` (hand-written, no business logic):
+- `Items`: `Dictionary<Guid, PickupPoint>` by `Id`; starts empty.
+- `UpdateCount`: incremented in `Update`.
+- `Seed(name = "Library", kind = PickupPointKind.Library, latitude = 45.75, longitude = 21.23, isActive = true)`: builds a point with `PickupPoint.Create` (fixed `CreatedAt` = 2026-01-01 UTC), stores it in `Items`, returns its `Id` so tests can reference it.
+- `GetAllAsync(activeOnly, ct)`: `activeOnly` true → filter on `IsActive` true; a snapshot ordered by `Name`.
+- `GetByIdAsync(id, ct)`: null when missing.
+- `AddAsync(point, ct)`: false when `Items.ContainsKey(point.Id)`, otherwise stores and returns true.
+- `Update(point)`: stores by `Id` and increments `UpdateCount`.
+
+Update the existing tests (keep every test and assertion): `CreateListingHandlerTests` and `UpdateListingHandlerTests` only get the new `new FakePickupPointRepository()` argument in every `new ...Handler(...)` call (between the category fake and the training-examples fake); `GetListingByIdTests` (integration) sends `null` as the new last field of `GetListingByIdResponse`; any `GetListingsItem` built by hand in another test gets the new `PickupPointId` field (`null` for listings that have none).
+
+Files (new): `Domain/PickupPoints/PickupPointTests.cs`, `Features/PickupPoints/CreatePickupPoint/CreatePickupPointHandlerTests.cs`, `Features/PickupPoints/UpdatePickupPoint/UpdatePickupPointHandlerTests.cs`, `Features/PickupPoints/GetPickupPoints/GetPickupPointsHandlerTests.cs`; add tests in `CreateListingHandlerTests` and `UpdateListingHandlerTests` for the pickup-point branches.
+
+Arrange: fixed `Now` (`new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero)`), fixed named ids (`SellerId`, `OtherMemberId`). Build a pickup point through the domain (`PickupPoint.Create(...).Value`) or through `FakePickupPointRepository.Seed(...)`. Build a listing through `Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)`.
+
+Tests to add:
+- `PickupPoint`:
+  - `Create` valid (`"  Biblioteca Centrală  "`, `Library`, `45.75`, `21.23`) → success with every field: new non-empty `Id`, name trimmed, kind, coordinates, `IsActive` true, `CreatedAt` = `Now`.
+  - `Create` with `isActive: false` → `IsActive` false; the other fields unchanged.
+  - `Create` with name 100 characters → success, exactly 101 → `NameTooLong` (exact message); 100 characters with spaces around → success (checked after trim); `[Theory]` `null`, `""`, `"   "` → `NameEmpty`.
+  - `Create` with `kind = (PickupPointKind)99` → `KindInvalid`.
+  - `[Theory]` latitude `-90.1`, `90.1`, `double.NaN`, `double.PositiveInfinity`, `double.NegativeInfinity` → `LatitudeInvalid`; `[Theory]` latitude `-90`, `90`, `0` → success.
+  - `[Theory]` longitude `-180.1`, `180.1`, `double.NaN`, `double.PositiveInfinity`, `double.NegativeInfinity` → `LongitudeInvalid`; `[Theory]` longitude `-180`, `180`, `0` → success.
+  - Order: `kind = (PickupPointKind)99` **and** empty name → `KindInvalid`; valid kind and empty name with invalid latitude → `NameEmpty`; valid kind and name with invalid latitude and invalid longitude → `LatitudeInvalid`.
+  - `Update` success → `Name` trimmed, kind, coordinates, `IsActive` all changed, returns the same instance (`BeSameAs`); `CreatedAt` unchanged.
+  - `Update` with invalid latitude → `LatitudeInvalid`, name, kind, coordinates and `IsActive` unchanged.
+  - `Update` with empty name → `NameEmpty`, same fields unchanged.
+  - `CheckAcceptsListings`: active → `null`; inactive → `PickupPoint.Inactive` with the exact message built from `Name`.
+  - `NotFound(id)` → type, code, message built from the id.
+  - Two `Create` calls → different `Id`s.
+
+- `CreatePickupPointHandler`:
+  - Success → the response has the right `Name` (trimmed), `Kind`, coordinates, `IsActive`; the repository has exactly one point with that `Id`; `SaveCount` 1.
+  - `Kind` null → `PickupPoint.KindRequired` (exact message); nothing stored; `SaveCount` 0.
+  - Invalid name (`"  "`) → `PickupPoint.NameEmpty`; nothing stored; `SaveCount` 0.
+  - Name too long → `PickupPoint.NameTooLong`; `SaveCount` 0.
+  - Invalid latitude (`91.0`) → `PickupPoint.LatitudeInvalid`; nothing stored; `SaveCount` 0.
+  - Invalid longitude (`-181.0`) → `PickupPoint.LongitudeInvalid`; nothing stored.
+  - `IsActive` false in the command → the point is stored as inactive.
+  - Order: `Kind` null and empty name → `PickupPoint.KindRequired` (kind first).
+
+- `UpdatePickupPointHandler`:
+  - Success → the stored point has the new name (trimmed), kind, coordinates, `IsActive`; returns the id; `UpdateCount` 1; `SaveCount` 1.
+  - `Kind` null → `PickupPoint.KindRequired`; the point unchanged; `UpdateCount` 0, `SaveCount` 0.
+  - `IsActive` null → `PickupPoint.IsActiveRequired`; unchanged; `UpdateCount` 0, `SaveCount` 0.
+  - Unknown id → `PickupPoint.NotFound` with the exact message built from the id; `UpdateCount` 0; `SaveCount` 0.
+  - Invalid coordinates on an existing point → the domain error with the exact message; name, kind and coordinates unchanged (seed with `"Keep"`, check the stored name is `"Keep"`); `UpdateCount` 0; `SaveCount` 0.
+  - Order: `Kind` null on an unknown id → `PickupPoint.KindRequired` (kind first, before the lookup); `IsActive` null on an unknown id → `PickupPoint.IsActiveRequired` (before the lookup).
+
+- `GetPickupPointsHandler`:
+  - `IncludeInactive: false` with one active and one inactive point → only the active one; `Count` 1.
+  - `IncludeInactive: true` with three points (two active, one inactive, names mixed-case: `"Library"`, `"Căminul 1"`, `"Automatică"`) → all three, ordered by `Name` ordinal ascending; `Count` 3.
+  - No points → empty `Items`, `Count` 0.
+  - The repository is unchanged after every call (`UpdateCount` 0).
+
+- `CreateListingHandler` (add tests, do not change the existing ones):
+  - `PickupPointId` null → success, the stored listing has `PickupPointId` null (every other existing assertion unchanged).
+  - A `PickupPointId` that points to an active seeded point → success, the stored listing has that `PickupPointId`; one listing in the repository; `SaveCount` 1.
+  - A `PickupPointId` that is not in the fake → `PickupPoint.NotFound` with the exact message; nothing stored; `SaveCount` 0.
+  - A `PickupPointId` that points to an inactive seeded point → `PickupPoint.Inactive` with the exact message built from the point's `Name`; nothing stored; `SaveCount` 0.
+  - Order: an inactive **category** and an inactive pickup point together → `Listing.CategoryInactive` (category first).
+
+- `UpdateListingHandler` (add tests, do not change the existing ones):
+  - Changing `PickupPointId` to an active point → success, the listing has the new id, `UpdateCount` 1, `SaveCount` 1.
+  - Clearing `PickupPointId` (sending `null` for a listing that had one) → success, the listing has `PickupPointId` null, no pickup point lookup happens.
+  - `PickupPointId` equal to the listing's current one on an **inactive** point → success (a listing already tied to an inactive point can still be edited while it stays there); the stored listing keeps the id.
+  - `PickupPointId` pointing to an unknown id (different from the listing's current one) → `PickupPoint.NotFound`; listing unchanged (`Version`, `PickupPointId`); `UpdateCount` 0; `SaveCount` 0.
+  - `PickupPointId` pointing to an inactive point (different from the current one, if any) → `PickupPoint.Inactive`; listing unchanged; `UpdateCount` 0; `SaveCount` 0.
+  - Order: moving to an inactive **category** and to an inactive pickup point together → `Listing.CategoryInactive` (category check first).
+
+Rules for this feature:
+- Every failure test asserts `ErrorType`, the exact `Error.Code` **and** the exact `Error.Message` from the production code (build the length messages from `PickupPoint.MaxNameLength`, the `NotFound` message from the id, the `Inactive` message from the point's `Name`).
+- Use fixed ids and a fixed `DateTimeOffset`; never real time.
+- Build `PickupPoint` only through the domain factory (`PickupPoint.Create`) or through `FakePickupPointRepository.Seed`, never by reflection.
+- Never pass a constant array literal as an argument (CA1861): put it in a `private static readonly` field.
+- Then run the tests with coverage as this skill says: `Domain/PickupPoints/PickupPoint.cs`, `GetPickupPointsHandler.cs`, `CreatePickupPointHandler.cs`, `UpdatePickupPointHandler.cs`, and the pickup-point branches of `CreateListingHandler.cs` and `UpdateListingHandler.cs` are at 100% for lines and branches.
+
+## Feature: Email two-factor login (Sara)
+
+Production code (read it before generating):
+- `Domain/Members/TwoFactorChallenge.cs`: `Lifetime` 10 minutes, `MaxAttempts` 5, `CodeLength` 6, `ResendCooldown` 60 seconds. `Create(memberId, now)` returns the challenge and the plain 6-digit code (sampled with `RandomNumberGenerator.GetInt32(0, 1_000_000)`, formatted `D6` invariant), the stored `CodeHash` is SHA-256 hex, `CreatedAt = now`, `ExpiresAt = now + Lifetime`, `Attempts = 0`, `LastSentAt = now`, `ConsumedAt = null`. `IsValid(now)` = `ConsumedAt is null && now < ExpiresAt && Attempts < MaxAttempts`. `TryConsume(code, now)`: `IsValid` false → false, unchanged; a wrong code bumps `Attempts` and returns false (`ConsumedAt` stays null); a right code sets `ConsumedAt = now` once and returns true; a second `TryConsume` on a consumed challenge returns false and does not bump `Attempts`. The code comparison is constant-time on the two 64-char hex hashes (`CryptographicOperations.FixedTimeEquals` of their ASCII bytes). `Resend(now)` → `Expired` when `ConsumedAt is not null`; `ResendTooSoon` when `now - LastSentAt < ResendCooldown`; otherwise picks a new plain code, resets `CodeHash`, `ExpiresAt = now + Lifetime`, `Attempts = 0`, `LastSentAt = now`, returns the plain code. Errors: `Expired` (`Auth.TwoFactorChallengeExpired`), `InvalidCode` (`Auth.InvalidTwoFactorCode`), `ResendTooSoon` (`Auth.TwoFactorResendTooSoon`), all `Validation`.
+- `Domain/Members/ITwoFactorChallengeRepository.cs`: `Add`, `GetByIdAsync(id)`, `Update`.
+- `Domain/Members/Member.cs`: new `TwoFactorEnabled` (opt-in flag) and `TwoFactorRequired` (= `IsAdmin || TwoFactorEnabled`, so Admin is always 2FA). `SetTwoFactorEnabled(bool)` writes the flag.
+- `Features/Auth/Login/LoginHandler.cs`: after the password check and the suspension check, when `member.TwoFactorRequired` is true, builds a challenge with `TwoFactorChallenge.Create`, saves it, commits, sends the email with `TwoFactorEmail.Subject` / `.Body(member.Name, plain)` and returns `LoginResponse.WithChallenge(challenge.Id)` (no access token, no refresh token). When the flag is false it still returns `LoginResponse.WithTokens(...)` exactly like today.
+- `Features/Auth/TwoFactor/VerifyTwoFactorCodeHandler.cs`: blank code → `InvalidCode`; unknown id or invalid challenge → `Expired`; a wrong code bumps `Attempts`, `Update`s, commits and returns `InvalidCode`; a right code with a missing member → `Expired`; a suspended member → `AccountSuspendedError()` (Forbidden); on success issues `tokenService.CreateToken(member)` + `CreateRefreshToken()`, adds the refresh token, `Update`s the (consumed) challenge, one commit, returns `LoginResponse.WithTokens(...)`.
+- `Features/Auth/TwoFactor/ResendTwoFactorCodeHandler.cs`: unknown id → returns the id with no email and no commit; `Resend` failure → the error (`ResendTooSoon` or `Expired`); missing member → returns the id with no email; otherwise `Update`s the challenge, one commit, sends the same `TwoFactorEmail` body.
+- `Features/Auth/TwoFactor/TwoFactorEmail.cs` (`internal`): `Subject = "Your CampusMarket sign-in code"`; `Body(name, code)` is the English body with `Environment.NewLine`, the code once in the sign-in line. Never used in logs.
+- `Features/Members/UpdateMyTwoFactor/UpdateMyTwoFactorHandler.cs`: `Member.NotFound`; `Auth.InvalidCredentials` for a wrong current password; on success `SetTwoFactorEnabled(command.Enabled)`, `Update`, one commit, returns the member id. The handler never returns a different answer for an Admin; the role already makes `TwoFactorRequired` true whatever the flag is.
+- `GetMyProfileResponse` now carries `TwoFactorEnabled` and `TwoFactorRequired`.
+
+Fakes:
+- New `FakeTwoFactorChallengeRepository`: `Items` (`Dictionary<Guid, TwoFactorChallenge>`), `UpdateCount`, `Add` / `GetByIdAsync` / `Update` like `FakePasswordResetTokenRepository`.
+- `FakeEmailSender` already records sent emails (reuse it, assert the exact recipient and subject; the body MUST contain the plain code).
+
+Files: `Domain/Members/TwoFactorChallengeTests.cs`, `Features/Auth/Login/LoginHandlerTwoFactorTests.cs` (next to the existing `LoginHandlerTests.cs`), `Features/Auth/TwoFactor/VerifyTwoFactorCodeHandlerTests.cs`, `Features/Auth/TwoFactor/ResendTwoFactorCodeHandlerTests.cs`, `Features/Members/UpdateMyTwoFactor/UpdateMyTwoFactorHandlerTests.cs`.
+
+Tests to add:
+- `TwoFactorChallenge`: `Create` sets every field (plain is 6 digits, hash = `Hash(plain)`, expiry = now + 10 min, attempts 0, last sent = now, consumed null). `IsValid` true just before expiry, false at expiry and after. `IsValid` false after `MaxAttempts` wrong tries. `TryConsume` with the right code once → true, consumed is set, a second call → false, attempts unchanged. `TryConsume` with a wrong code → false, attempts +1, consumed still null; after 5 wrongs the 6th call (right code) → false (max attempts reached). Constant-time comparison is covered by giving a one-byte-different hash of the same length. `Resend` before 60 s → `ResendTooSoon`, nothing changes. `Resend` on a consumed challenge → `Expired`. `Resend` after 60 s → new plain code (different from the old one in practice — compare with the old hash, not two random values), new expiry = now + 10 min, attempts reset to 0, last sent = now.
+- `LoginHandler` two-factor path (one new file so the existing tests stay untouched): a member with `TwoFactorEnabled` true → the result is `RequiresTwoFactor` true with a non-empty `ChallengeId`, `Token` and `RefreshToken` null; one challenge is stored, one email is sent (`To` = member email, `Subject` = `TwoFactorEmail.Subject`, body contains the 6-digit code; do NOT log the code), one commit, no refresh token stored, the token service is not called. An Admin always → same answer even with the flag false. A suspended member with 2FA on → `AccountSuspendedError()` (the existing suspended test still passes). A member with the flag off → the usual tokens path, no challenge saved, no email sent.
+- `VerifyTwoFactorCodeHandler`: blank code → `InvalidCode`, no `Update`, no commit. Unknown id → `Expired`, no commit. Expired challenge (now at/after `ExpiresAt`) → `Expired`, no bump. Consumed challenge → `Expired`. `MaxAttempts` reached → `Expired` (no new bump). Wrong code on a valid challenge → `InvalidCode`, attempts +1, `Update` once, one commit, no tokens issued. Right code → tokens issued (`FakeTokenService`), one refresh token stored (hash of the returned plain), challenge marked consumed, one commit. Right code but the member was deleted → `Expired`. Right code but the member is suspended → `Auth.AccountSuspended` (Forbidden), no tokens, no new refresh token.
+- `ResendTwoFactorCodeHandler`: unknown id → success with no email and no commit. Within cooldown → `ResendTooSoon`, no email, no commit. Consumed challenge → `Expired`, no email, no commit. Success → the same challenge id, the stored challenge has a new hash, `ExpiresAt`, `Attempts == 0`, `LastSentAt`, one email with the new code in the body, one commit.
+- `UpdateMyTwoFactorHandler`: `Member.NotFound`. Wrong current password → `Auth.InvalidCredentials`, the flag is not changed, no commit. Right password with `Enabled: true` → the flag is true, `TwoFactorRequired` true, one `Update`, one commit. Right password with `Enabled: false` on a Student → the flag is false, `TwoFactorRequired` false. Right password on an Admin with `Enabled: false` → the flag is false, but `TwoFactorRequired` stays true (Admin).
+
+Rules for this feature:
+- Never assert on the plain code value (it is random): compare hashes (`TwoFactorChallenge.Hash(plain)`), length (6 digits), the regex `^\d{6}$`, and `SentEmail.Body.Contains(plain)`.
+- Never log the plain code anywhere in `src/`: if coverage ever hits a log line with the code, the test fails the feature.
+- Use `FixedTimeProvider(Now)` for every "right now" and `MovableTimeProvider` (move the clock forward) for expiry and cooldown boundaries; never real time.
+- Then run the tests with coverage as this skill says: every new file at 100% lines and branches, and `dotnet stryker` stays at 100%.
+- If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
+
 ## Feature: Duplicate listings (Carina)
 
 Production code (written by hand, read it before generating; commit 3e7ba57):
