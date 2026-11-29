@@ -2309,6 +2309,278 @@
           ]
         },
         {
+          "name": "GetListingDuplicates",
+          "description": "GET /api/v1/listings/{id}/duplicates: before publishing a draft, the seller sees their own Active, Reserved or Expired listings with almost the same title and description (similarity >= Ml:Duplicates:Threshold, 0.88). Only a warning: the draft can still be published. With the search model off the answer is checked: false and no items; the 200 test accepts both and says in its name which one it got.",
+          "item": [
+            {
+              "name": "Setup: create a draft that duplicates the active listing (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/listings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "listings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Calculus textbook\",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 40,\n  \"description\": \"Looks almost new, no highlights.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"The copy starts as Draft\", () => pm.expect(pm.response.json().status).to.eql(\"Draft\"));",
+                      "pm.collectionVariables.set(\"duplicateDraftId\", pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Duplicates - the seller checks the draft (200)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/listings/{{duplicateDraftId}}/duplicates",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "listings",
+                    "{{duplicateDraftId}}",
+                    "duplicates"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"checked is a boolean, at most 3 items\", () => {",
+                      "  pm.expect(body.checked).to.be.a(\"boolean\");",
+                      "  pm.expect(body.items).to.be.an(\"array\");",
+                      "  pm.expect(body.items.length).to.be.at.most(3);",
+                      "});",
+                      "if (body.checked) {",
+                      "  pm.test(\"Got checked: true (search model on): the active listing with the same text is in the items\", () => {",
+                      "    const item = body.items.find(i => i.id === pm.collectionVariables.get(\"listingId\"));",
+                      "    pm.expect(item, \"the active listing\").to.not.be.undefined;",
+                      "    pm.expect(item.status).to.eql(\"Active\");",
+                      "    pm.expect(item.similarity).to.be.within(0.88, 1);",
+                      "    pm.expect(body.items.map(i => i.id)).to.not.include(pm.collectionVariables.get(\"duplicateDraftId\"));",
+                      "    for (let k = 1; k < body.items.length; k++) pm.expect(body.items[k - 1].similarity).to.be.at.least(body.items[k].similarity);",
+                      "  });",
+                      "} else {",
+                      "  pm.test(\"Got checked: false (search model off): no items\", () => pm.expect(body.items).to.eql([]));",
+                      "}",
+                      "console.log(\"Duplicate check: checked = \" + body.checked + \", items = \" + body.items.length);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Duplicates - another member (403 Listing.NotOwner)",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{otherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/listings/{{duplicateDraftId}}/duplicates",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "listings",
+                    "{{duplicateDraftId}}",
+                    "duplicates"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                      "pm.test(\"Error code is Listing.NotOwner\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotOwner\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Duplicates - an active listing (400 Listing.NotDraft)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/listings/{{listingId}}/duplicates",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "listings",
+                    "{{listingId}}",
+                    "duplicates"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Error code is Listing.NotDraft\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotDraft\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Duplicates - random id (404 Listing.NotFound)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/listings/00000000-0000-0000-0000-000000000001/duplicates",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "listings",
+                    "00000000-0000-0000-0000-000000000001",
+                    "duplicates"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Duplicates - no token (401)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/listings/{{duplicateDraftId}}/duplicates",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "listings",
+                    "{{duplicateDraftId}}",
+                    "duplicates"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Publish the duplicate draft anyway (204)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/listings/{{duplicateDraftId}}/publish",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "listings",
+                    "{{duplicateDraftId}}",
+                    "publish"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
           "name": "Reservations",
           "item": [
             {
@@ -14413,6 +14685,10 @@
     },
     {
       "key": "adminMemberId",
+      "value": ""
+    },
+    {
+      "key": "duplicateDraftId",
       "value": ""
     },
     {
