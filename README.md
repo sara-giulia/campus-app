@@ -296,6 +296,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Listing | `SuggestPrice` | `POST /api/v1/listings/price-suggestion` | anyone logged in | 200 `{ suggestedPrice }` (whole lei, ≥ 1), 400 (also `Listing.CategoryRequired`, `Listing.ConditionRequired`), 401 |
 | Listing | `SuggestCategory` | `POST /api/v1/listings/category-suggestion` | anyone logged in | 200 `{ category, confidence }` (confidence 0–1; `category` is null when the confidence is below `Ml:Category:MinConfidence`, 0.6, chosen on validation data), 400, 401 |
 | Listing | `GetSimilarListings` | `GET /api/v1/listings/{id}/similar` | everyone | 200 `{ items: [{ id, title, category, condition, price, similarity }] }` (at most 5 Active listings, never the listing itself, most similar first, similarity 0–1), 404 `Listing.NotFound` |
+| Listing | `GetListingDuplicates` | `GET /api/v1/listings/{id}/duplicates` | the seller only (not an Admin) | 200 `{ checked, items: [{ id, title, status, price, createdAt, expiresAt, similarity }] }` (at most 3 of the seller's `Active` / `Reserved` / `Expired` listings with similarity ≥ `Ml:Duplicates:Threshold`, most similar first, similarity 0–1 with 2 decimals; `checked: false` and no items when the search model is off), 400 `Listing.NotDraft`, 401, 403 `Listing.NotOwner`, 404 `Listing.NotFound`; see [Duplicate listings](#duplicate-listings) |
 | Report | `ReportListing` | `POST /api/v1/listings/{id}/reports` | anyone logged in; the reporter is the user in the token | 201, 400, 401, 404, 409 `Report.AlreadyExists` |
 | Moderation | `GetReportedListings` | `GET /api/v1/moderation/listings?page=&pageSize=` | Admins only | 200, 400, 401, 403 |
 | Moderation | `HideListing` | `POST /api/v1/moderation/listings/{id}/hide` | Admins only | 204, 400 `Listing.AlreadyHidden` / `Listing.CannotHide`, 401, 403, 404 |
@@ -400,6 +401,16 @@ A search also finds listings whose title has other words with the same meaning: 
 - Found by meaning: cosine similarity at least 0.36, at most 0.15 under the best one, at most 10, after the matches by words; the filters apply to them too. On the demo seed this finds a right listing among the first three for 70% of the searches written with other words, against 4% before. Searches shorter than 3 characters use the words only.
 - Settings `SemanticSearch:Enabled` (true), `ModelPath`, `Threads` (1), `MinSimilarity`, `MaxDistanceFromBest`, `MaxResults`. Without the model files the API starts, logs `Search by meaning is off` and searches by words only; an error of the model during a search is logged and the words still answer.
 - In the frontend the cards found by meaning have the label "Găsit după sens", and the order "Cele mai relevante" is the default when searching.
+
+### Duplicate listings
+
+Before a draft is published, the frontend asks `GET /api/v1/listings/{id}/duplicates` and, if the seller already has an almost identical listing, shows a warning with it.
+
+- **Only a warning.** `POST /api/v1/listings/{id}/publish` does not look at it: the seller can publish anyway, cancel (the draft stays saved) or, for an `Expired` duplicate, renew the old listing instead (`POST /api/v1/listings/{id}/renew`). A failed check never blocks publishing.
+- **Same seller only**, and only the seller can ask (403 `Listing.NotOwner`, also for an Admin); only a draft can be checked (400 `Listing.NotDraft`). Candidates: the seller's `Active`, `Reserved` and `Expired` listings, never the draft itself; other drafts, `Sold` and `Hidden` listings are not compared.
+- **Same vectors as the search by meaning** (EmbeddingGemma, title and description): the stored vector of a candidate is used when it is up to date, otherwise it is computed on the spot (at most 10). Duplicate: cosine similarity at least `Ml:Duplicates:Threshold` (0.88), at most 3 items.
+- **`checked: false`**, with no items, when the search model is off (no model files, `SemanticSearch:Enabled` false) or fails; the seller then publishes without a warning.
+- **Limit:** the threshold was measured on synthetic data (`CampusMarket.ML.Tests/DuplicateListingThresholdTests`). There the closest pair of *different* products is at 0.869, so the margin to 0.88 is only 0.011: a slightly lower threshold or another model would start warning about different items. The threshold must be watched on real reposts after launch.
 
 ### Listings cache
 
@@ -1563,6 +1574,11 @@ model's `.json` file, and configured in `src/CampusMarket.Api/appsettings.json`:
   has the best F1, 0.959 (below 0.25 good listings start to be flagged, above 0.50 more spam
   is missed), so the middle of that range is kept, as far as possible from both edges. On
   test, at 0.35: precision 1.000, recall 0.747, F1 0.855.
+- **`Ml:Duplicates:Threshold` = 0.88** (`DuplicateListingOptions`, between 0 and 1, the API
+  refuses to start otherwise; environment variable `Ml__Duplicates__Threshold`): the cosine
+  similarity from which a listing of the same seller counts as a duplicate of the draft (see
+  [Duplicate listings](#duplicate-listings)). Not trained: measured with the search model on
+  synthetic reposts; the closest pair of different products is at 0.869.
 - `SuggestCategoryHandler` and `SpamDetector` read them through `IOptions`
   (`CategorySuggestionOptions`, `SpamDetectionOptions`); the API refuses to start with a
   value outside 0–1. After retraining, copy the two "API setting" lines printed by the

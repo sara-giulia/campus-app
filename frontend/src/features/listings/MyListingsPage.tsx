@@ -13,6 +13,7 @@ import {
   type ListingStatus,
   type ListingSummary,
 } from './types'
+import { useDuplicateCheck } from './useDuplicateCheck'
 import './listings.css'
 import { useT } from '../../i18n/LanguageContext'
 import { translate } from '../../i18n/store'
@@ -64,6 +65,7 @@ export function MyListingsPage() {
   const [rowError, setRowError] = useState<Record<string, string | null>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [statsId, setStatsId] = useState<string | null>(null)
+  const { confirmPublish, dialog } = useDuplicateCheck()
 
   useEffect(() => {
     if (!user) return
@@ -123,7 +125,10 @@ export function MyListingsPage() {
     setRowError((prev) => ({ ...prev, [listing.id]: null }))
     setFormError(null)
     try {
-      await api.post<void>(`/listings/${listing.id}/publish`)
+      // "Renunță": the draft stays as it is. The old listing renewed: the list shows it Active again.
+      const decision = await confirmPublish(listing.id)
+      if (decision === 'cancel') return
+      if (decision === 'publish') await api.post<void>(`/listings/${listing.id}/publish`)
       await reloadMine()
     } catch (err) {
       if (err instanceof ApiError) {
@@ -289,6 +294,7 @@ export function MyListingsPage() {
           </div>
         </div>
       )}
+      {dialog}
     </div>
   )
 }
