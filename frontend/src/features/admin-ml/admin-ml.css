@@ -100,3 +100,9 @@
 .admin-ml__under {
   color: var(--success);
 }
+
+.admin-ml__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

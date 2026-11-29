@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router'
 import { RequireAuth } from '../../app/auth/RequireAuth'
-import { AdminCategoriesPage } from './AdminCategoriesPage'
+import { AdminCategoriesPageRoute } from './lazyPages'
 
 export const adminCategoriesRoutes: RouteObject[] = [
-  { path: 'admin/categories', element: <RequireAuth role="Admin"><AdminCategoriesPage /></RequireAuth> },
+  { path: 'admin/categories', element: <RequireAuth role="Admin"><AdminCategoriesPageRoute /></RequireAuth> },
 ]

@@ -12,6 +12,8 @@ Other commands: `npm run build` (type check + production build in `dist/`), `npm
 
 The API address comes from `VITE_API_URL` (copy `.env.example` to `.env.local`); the default is `http://localhost:5112`. The API must allow the frontend's origin in `Cors:AllowedOrigins`.
 
+The admin metrics page (`/admin/metrics`, Admin only) shows requests, errors and latency per endpoint, plus the ML predictions; OPTIONS rows are hidden unless you tick the toggle.
+
 ## Folders
 
 | Folder | What is there | Who changes it |

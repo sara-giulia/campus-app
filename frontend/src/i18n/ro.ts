@@ -596,6 +596,8 @@ export const ro = {
   'metrics.eyebrow': 'Administrare',
   'metrics.title': 'Metrici',
   'metrics.lead': 'Cereri, erori și timpi de răspuns pe endpoint, plus predicțiile modelelor ML.',
+  'common.loading': 'Se încarcă pagina…',
+  'metrics.showOptions': 'Arată și cererile OPTIONS',
   'metrics.refresh': 'Reîmprospătează',
   'metrics.resetNote': 'Numerele se resetează la fiecare repornire a serverului.',
   'metrics.loading': 'Se încarcă metricile…',

@@ -34,6 +34,11 @@ type SortKey = 'requests' | 'errors' | 'p95Ms'
 // Error rate (0..1) at or above which a row is shown as a problem.
 const HIGH_ERROR_RATE = 0.05
 
+// Route keys look like "OPTIONS /api/v1/listings".
+function isOptionsRoute(route: string): boolean {
+  return route.toUpperCase().startsWith('OPTIONS')
+}
+
 function errorRate(row: EndpointMetric): number {
   return row.requests === 0 ? 0 : row.errors / row.requests
 }
@@ -46,6 +51,7 @@ export function MetricsPage() {
   const [loading, setLoading] = useState(true)
   const [sortKey, setSortKey] = useState<SortKey>('requests')
   const [reloads, setReloads] = useState(0)
+  const [showOptions, setShowOptions] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -70,8 +76,11 @@ export function MetricsPage() {
   }, [])
 
   const sorted = useMemo(
-    () => (data ? [...data.endpoints].sort((a, b) => b[sortKey] - a[sortKey]) : []),
-    [data, sortKey],
+    () =>
+      data
+        ? data.endpoints.filter((e) => showOptions || !isOptionsRoute(e.route)).sort((a, b) => b[sortKey] - a[sortKey])
+        : [],
+    [data, sortKey, showOptions],
   )
 
   return (
@@ -81,6 +90,10 @@ export function MetricsPage() {
         <Button variant="secondary" onClick={refresh} loading={loading && data !== null}>
           {t('metrics.refresh')}
         </Button>
+        <label className="admin-ml__toggle">
+          <input type="checkbox" checked={showOptions} onChange={(e) => setShowOptions(e.target.checked)} />
+          {t('metrics.showOptions')}
+        </label>
         <span className="admin-ml__note">{t('metrics.resetNote')}</span>
       </div>
       {error && <Alert tone="error">{error}</Alert>}
@@ -189,13 +202,13 @@ function SortHeader({
   )
 }
 
-// "200×120 · 404×3 · 500×1", error classes (4xx/5xx) highlighted.
+// "200×120 · 404×3 · 500×1", error classes (4xx/5xx) highlighted; 499 (client closed the request) is not an error.
 function StatusCodes({ codes }: { codes: Record<string, number> }) {
   const entries = Object.entries(codes).sort(([a], [b]) => a.localeCompare(b))
   return (
     <span className="admin-ml__codes">
       {entries.map(([code, count]) => (
-        <span key={code} className={Number(code) >= 400 ? 'admin-ml__over' : undefined}>
+        <span key={code} className={Number(code) >= 400 && Number(code) !== 499 ? 'admin-ml__over' : undefined}>
           {code}×{formatNumber(count)}
         </span>
       ))}

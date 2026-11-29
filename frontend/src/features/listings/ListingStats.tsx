@@ -63,22 +63,24 @@ export function ListingStats({ listingId }: { listingId: string }) {
   const t = useT()
   const [days, setDays] = useState(30)
   const [metric, setMetric] = useState<Metric>('views')
-  const [data, setData] = useState<ListingStatsResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  // The result is tagged with the request it answers, so a stale one is ignored without resetting state in the effect.
+  const requestKey = `${listingId}:${days}`
+  const [result, setResult] = useState<{ key: string; data: ListingStatsResponse | null; error: string | null } | null>(null)
+  const answer = result?.key === requestKey ? result : null
+  const data = answer?.data ?? null
+  const error = answer?.error ?? null
 
   useEffect(() => {
     const controller = new AbortController()
-    setData(null)
-    setError(null)
     api
       .get<ListingStatsResponse>(`/listings/${listingId}/stats?days=${days}`, { signal: controller.signal })
-      .then(setData)
+      .then((d) => setResult({ key: requestKey, data: d, error: null }))
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return
-        setError(err instanceof ApiError ? err.message : translate('stats.failed'))
+        setResult({ key: requestKey, data: null, error: err instanceof ApiError ? err.message : translate('stats.failed') })
       })
     return () => controller.abort()
-  }, [listingId, days])
+  }, [listingId, days, requestKey])
 
   const current = METRICS.find((m) => m.key === metric) ?? METRICS[0]
 

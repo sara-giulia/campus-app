@@ -597,6 +597,8 @@ export const en: Record<TKey, string> = {
   'metrics.eyebrow': 'Administration',
   'metrics.title': 'Metrics',
   'metrics.lead': 'Requests, errors and response times per endpoint, plus the ML model predictions.',
+  'common.loading': 'Loading the page…',
+  'metrics.showOptions': 'Show OPTIONS requests too',
   'metrics.refresh': 'Refresh',
   'metrics.resetNote': 'The numbers reset every time the server restarts.',
   'metrics.loading': 'Loading the metrics…',
