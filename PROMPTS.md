@@ -1446,6 +1446,23 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** none.
 - **Commits:** afe86eb (backend), 50fd234 (frontend), e3a341e and 20ae6b4 (skills), fdf2b63 and c20ab01 (tests)
 
+### Run 60, skill v62 (Feature: Listing translation)
+
+- **Why a new version:** branch `feature/listing-translation`, written by Diana with Claude Code at Sara's request (the listings themselves in Romanian and English, with DeepL). New production code: `ITranslator` / `TranslatedText` / `TranslationUnavailableException` / `TranslationErrors` and `ITranslationQueue` / `TranslationOptions` / `TranslationLanguages` (`Common/Translation/`), the `ListingTranslation` entity and `IListingTranslationRepository` (`Domain/Translations/`), `GetListingTranslationHandler` and `TranslatedTitles` (`Features/Listings/`), `DeepLTranslator`, `FakeTranslator`, `UnavailableTranslator` and `TranslationQueue` (`Infrastructure/Translation/`), and the two background services `TranslationService` and `TranslationBackfillService`. `GetListingsHandler` and `GetSimilarListingsHandler` got a new constructor parameter (`IListingTranslationRepository`) and a `Lang` field in their queries. The skill had nothing about any of it.
+
+#### Change to SKILL.md (v61 → v62) and why
+
+| # | v61 (before) | v62 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the listing translation. | New section *"Feature: Listing translation (Diana)"*: the production code to read first (the order of the checks in `GetListingTranslationHandler`, the cache by `SourceHash`, `IsOriginal` rows, `Translation.QuotaExceeded` vs `Translation.Unavailable`, what `TranslatedTitles` keeps, the request `DeepLTranslator` sends and how it maps 456, 429, 5xx, timeouts and a bad body, what the two background services do and when they stop); what to test per class (the handler cases with a counting translator, `DeepLTranslator` with a fake `HttpMessageHandler`, the services with a real `ServiceCollection` and the fakes); rules: no network and no real key, the key and the listing text never in a log, `FixedTimeProvider(Now)`, pause 0 and a timeout in the background tests. | The feature has a cache, two error paths and two background services; without the rules a run would test only the happy path and would not check that the key stays out of the logs. |
+
+- **Prompt:** `Now write the tests for the two "Listing translation (Diana)" sections you just wrote, following the existing patterns, seeding real members. Docker is running. Run the new and changed test classes (dotnet test --filter); if production code is wrong, do not fix it: tell me. Answer in 3 lines. Do not commit. Do not push.`
+- **Skill version:** v62 (the section was written in a separate step before the tests, skill commit d42e477; the last unit-testing version was v61, Run 59)
+- **Result:** 93 new unit tests, 1874 in total (1781 before), all pass: `ListingTranslationTests` 8, `GetListingTranslationHandlerTests` 19, `TranslatedTitlesTests` 7, `GetListingsHandlerTranslationTests` 4, `GetSimilarListingsHandlerTranslationTests` 2, `DeepLTranslatorTests` 29, `TranslatorsAndQueueTests` 8, `TranslationServiceTests` 6, `TranslationBackfillServiceTests` 10; new helpers `StubTranslator`, `FakeHttpMessageHandler`, `ConcurrentFakeLogger` (in `Fakes/`) and `TranslationTestHost`. No production fix was needed. The existing tests of `GetListingsHandler` and `GetSimilarListingsHandler` already had the new constructor parameter (`FakeListingTranslationRepository`) from the code commit.
+- **Problems seen:** none. Coverage and Stryker were not run for this entry (only the new and changed test classes).
+- **Change to SKILL.md after the run:** none.
+- **Commits:** code b4e9bbf, 5f3cde1; skill section d42e477; tests generated in ec62a4a
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -2737,6 +2754,24 @@ saved.Should().BeEquivalentTo(listing);
 - **Problems seen:** none in the API. Newman must be run from the repository root (the upload files are `postman/files/...`), and a second run within a minute hits the login rate limit (429) unless the API is restarted.
 - **Change to SKILL.md after the run:** none.
 - **Commits:** afe86eb (backend), 50fd234 (frontend), e3a341e and 20ae6b4 (skills), fdf2b63 and c20ab01 (tests)
+
+### Run 70, skill v69 (Feature: Listing translation)
+
+- **Why a new version:** branch `feature/listing-translation` (same feature as unit-testing Run 60). `GET /api/v1/listings/{id}/translation?lang=en` (public, rate limited, only for listings the caller may see, 503 `Translation.Unavailable` / `Translation.QuotaExceeded`), `lang=en` on `GET /listings` and `GET /listings/{id}/similar`, the table `ListingTranslations` (migration `AddListingTranslations`, deleted with the listing), and the background translation after publish and update plus the backfill at startup. The skill had nothing about any of it.
+
+#### Change to SKILL.md (v68 → v69) and why
+
+| # | v68 (before) | v69 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the listing translation. | New section *"Feature: Listing translation (Diana)"*: the endpoint (200 with the fake translator, 404 for a listing the caller may not see, 400 for another language, the cache, stale after an edit, source equal to target, 503 for both codes, 429 from the `translation` rate limit policy), `lang=en` on the list and similar endpoints (fresh row, stale row, `IsOriginal` row, no `lang`), the migration, the cascade delete, and the background cases (publish, update, a draft, a quota error, the backfill) with a counting translator in a copy of the host; the factory settings the tests rely on (`Translation:BackgroundEnabled` false, `RateLimiting:TranslationPermitLimit` high); rules: never DeepL or a real key, compare times with `ToMicroseconds()`, poll with a timeout. | The behaviour is spread over four endpoints, a migration and three hosted services; the host copies and the factory settings are not obvious. |
+| 2 | In row 1 the section said the response carries `sourceLanguage` `RO` (the fake translator's value). | `sourceLanguage` is `ro`: the response carries the stored, lower-cased value (skill commit 5c145d4). | Found by the first test run: `GetListingTranslationHandler` saves `SourceLanguage` lower-cased and answers with the stored row, so the skill text was wrong, not the code. |
+
+- **Prompt:** `Now write the tests for the two "Listing translation (Diana)" sections you just wrote, following the existing patterns, seeding real members. Docker is running. Run the new and changed test classes (dotnet test --filter); if production code is wrong, do not fix it: tell me. Answer in 3 lines. Do not commit. Do not push.`
+- **Skill version:** v69 (the section was written in a separate step before the tests, skill commit d42e477, and corrected by this run, 5c145d4; the last integration-testing version was v68, Run 69)
+- **Result:** 37 new integration tests, all pass (999 in total, 962 before): `Listings/GetListingTranslationTests` 17, `Listings/ListingTranslationListsTests` 7, `Listings/ListingTranslationBackgroundTests` 7, `Persistence/AddListingTranslationsMigrationTests` 6, and the helper `Infrastructure/CountingTranslator.cs`. The members are real (`Member.Create`, saved with the listings; one suspended before saving). No production fix was needed. No existing test changed.
+- **Problems seen:** (1) the two failures of the first run were wrong expectations in the tests and in the skill (`sourceLanguage` `RO` instead of `ro`), not in the code; fixed in 5c145d4 and in the test. (2) A run of the whole integration project was started after the new tests passed and then failed with 538 errors, all `Docker.DotNet.DockerApiException ... read-only file system` from the PostgreSQL container; it is the Docker Desktop installation of that machine, not the code, so the totals above come from the test list and the classes of the feature, not from a full passing run.
+- **Change to SKILL.md after the run:** row 2 of the table above.
+- **Commits:** code b4e9bbf, 5f3cde1; skill section d42e477, fix 5c145d4; tests generated in ec62a4a
 
 ## code-review
 
