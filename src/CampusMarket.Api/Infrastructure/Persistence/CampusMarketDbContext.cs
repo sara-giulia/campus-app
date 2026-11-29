@@ -5,6 +5,7 @@ using CampusMarket.Api.Domain.Favorites;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Photos;
+using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.Notifications;
 using CampusMarket.Api.Domain.Offers;
 using CampusMarket.Api.Domain.Reports;
@@ -35,6 +36,7 @@ public sealed class CampusMarketDbContext : DbContext
     public DbSet<Photo> Photos => Set<Photo>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<ListingCategory> Categories => Set<ListingCategory>();
+    public DbSet<PickupPoint> PickupPoints => Set<PickupPoint>();
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<MemberBlock> MemberBlocks => Set<MemberBlock>();
     public DbSet<ListingView> ListingViews => Set<ListingView>();
