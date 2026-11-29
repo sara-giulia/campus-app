@@ -15,7 +15,10 @@ public sealed record GetListingsQuery(
     // The logged-in member, when there is one: the listings of the members they blocked are left out.
     Guid? ViewerId = null,
     // "en": the title is the cached English translation when there is a fresh one, otherwise the original.
-    string? Lang = null) : IQuery<GetListingsResponse>
+    string? Lang = null,
+    // Filter: only listings tied to this pickup point. The "closest" sort is client-side,
+    // so this is just an exact-match filter (no coordinates reach the server).
+    Guid? PickupPointId = null) : IQuery<GetListingsResponse>
 {
     public const int DefaultPage = 1;
     public const int DefaultPageSize = 20;

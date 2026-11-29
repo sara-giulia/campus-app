@@ -40,6 +40,8 @@ using CampusMarket.Api.Domain.Notifications;
 using CampusMarket.Api.Features.Notifications;
 using CampusMarket.Api.Domain.Categories;
 using CampusMarket.Api.Features.Categories;
+using CampusMarket.Api.Domain.PickupPoints;
+using CampusMarket.Api.Features.PickupPoints;
 using CampusMarket.Api.Common.Events;
 using CampusMarket.Api.Infrastructure.Events;
 using CampusMarket.Api.Common.Images;
@@ -111,6 +113,7 @@ public static class CampusMarketSetup
         // One instance for the whole app: every request and the unit of work see the same open connections.
         services.AddSingleton<ILiveEvents, InMemoryLiveEvents>();
         services.AddScoped<ICategoryRepository, EfCategoryRepository>();
+        services.AddScoped<IPickupPointRepository, EfPickupPointRepository>();
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddOptions<JwtOptions>().BindConfiguration("Jwt");
         services.AddSingleton<ITokenService, JwtTokenService>();
@@ -582,6 +585,7 @@ public static class CampusMarketSetup
         api.MapPhotosEndpoints();
         api.MapNotificationsEndpoints();
         api.MapCategoriesEndpoints();
+        api.MapPickupPointsEndpoints();
 
         return app;
     }

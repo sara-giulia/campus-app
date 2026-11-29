@@ -12,4 +12,5 @@ public sealed record UpdateListingCommand(
     Condition? Condition,
     decimal Price,
     string? Description = null,
-    string? SuggestedCategory = null) : ICommand<Guid>;
+    string? SuggestedCategory = null,
+    Guid? PickupPointId = null) : ICommand<Guid>;

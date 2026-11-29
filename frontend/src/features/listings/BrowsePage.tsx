@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { errorMessage, isAbort } from '../../app/errorMessage'
@@ -6,17 +6,22 @@ import { Alert, Button, EmptyState, Loading, PageHeader, Pagination, TextField }
 import { ListingGrid } from './ListingCard'
 import { SORT_LABELS, type SortOption } from './publicTypes'
 import { useCategories } from './categories'
-import { CATEGORIES, CONDITIONS, CONDITION_LABELS, type GetListingsResponse } from './types'
+import { CATEGORIES, CONDITIONS, CONDITION_LABELS, type GetListingsResponse, type ListingSummary } from './types'
 import './browse.css'
 import { useLanguage, useT } from '../../i18n/LanguageContext'
+import { usePickupPoints } from '../pickup-points/pickupPoints'
+import { haversineKm, useGeolocation } from '../pickup-points/distance'
+import { kindLabel } from '../pickup-points/labels'
 
 const PAGE_SIZE = 12
 // With a search the default order is "relevance" (the words first, then the meaning); without one, "newest".
 const PRICE_SORTS: SortOption[] = ['price_asc', 'price_desc']
-const FILTER_KEYS = ['search', 'category', 'condition', 'minPrice', 'maxPrice', 'sort'] as const
+const FILTER_KEYS = ['search', 'category', 'condition', 'minPrice', 'maxPrice', 'sort', 'pickupPointId'] as const
 
 // Search and filters live in the address (?search=…&category=…&page=2), so a search can be
 // shared, the back button works and a refresh keeps it. GET /api/v1/listings returns only Active listings.
+// The "closest" sort is a UI-only toggle: when on, the viewer's browser geolocation is used to sort
+// the current page client-side. The coordinates NEVER leave the browser (no server call with them).
 export function BrowsePage() {
   const t = useT()
   const { language } = useLanguage()
@@ -27,9 +32,34 @@ export function BrowsePage() {
   const [form, setForm] = useState(() => readForm(params))
   const [data, setData] = useState<GetListingsResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [closestOn, setClosestOn] = useState(false)
 
   // On the English site the cards show the cached English titles (the API keeps the original when there is none).
   const query = buildQuery(params, page) + (language === 'en' ? '&lang=en' : '')
+  const { points: pickupPoints } = usePickupPoints()
+  const activePickupPoints = pickupPoints.filter((p) => p.isActive)
+  const geo = useGeolocation(closestOn)
+
+  // Client-side sort by distance: map each listing to its pickup point (if any) and the
+  // haversine distance between that point and the viewer's current location. Listings
+  // without a pickup point, or whose point is not in the cache yet, come last in their
+  // original order.
+  const sortedItems = useMemo<ListingSummary[]>(() => {
+    const items = data?.items ?? []
+    if (!closestOn || geo.status !== 'ready' || geo.coords === null) return items
+    const viewer = geo.coords
+    const byId = new Map(pickupPoints.map((p) => [p.id, p]))
+    return items
+      .map((listing, index): { listing: ListingSummary; distance: number; index: number } => {
+        const point = listing.pickupPointId ? byId.get(listing.pickupPointId) ?? null : null
+        const distance = point
+          ? haversineKm(viewer, { latitude: point.latitude, longitude: point.longitude })
+          : Number.POSITIVE_INFINITY
+        return { listing, distance, index }
+      })
+      .sort((a, b) => (a.distance - b.distance) || (a.index - b.index))
+      .map((entry) => entry.listing)
+  }, [data, closestOn, geo, pickupPoints])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -108,6 +138,26 @@ export function BrowsePage() {
             </option>
           ))}
         </SelectField>
+        <SelectField
+          label={t('pickupPoints.browse.filterLabel')}
+          value={form.pickupPointId}
+          onChange={(v) => setForm({ ...form, pickupPointId: v })}
+        >
+          <option value="">{t('pickupPoints.browse.filterAll')}</option>
+          {activePickupPoints.map((p) => (
+            <option key={p.id} value={p.id}>
+              {kindLabel(p.kind)} · {p.name}
+            </option>
+          ))}
+        </SelectField>
+        <label className="browse__closest">
+          <input
+            type="checkbox"
+            checked={closestOn}
+            onChange={(e) => setClosestOn(e.target.checked)}
+          />
+          <span>{t('pickupPoints.browse.sortClosest')}</span>
+        </label>
         <div className="browse__filter-actions">
           <Button type="submit">{t('listings.browse.search')}</Button>
           <Button variant="ghost" onClick={reset}>
@@ -121,15 +171,23 @@ export function BrowsePage() {
       {!error && data !== null && data.totalCount === 0 && (
         <EmptyState title={t('listings.browse.noneTitle')}>{t('listings.browse.noneText')}</EmptyState>
       )}
+      {closestOn && geo.status === 'loading' && <p className="browse__hint">{t('pickupPoints.distance.checking')}</p>}
+      {closestOn && geo.status === 'denied' && <p className="browse__hint">{t('pickupPoints.distance.denied')}</p>}
+      {closestOn && (geo.status === 'unavailable' || geo.status === 'error') && (
+        <p className="browse__hint">{t('pickupPoints.distance.unavailable')}</p>
+      )}
+      {closestOn && geo.status === 'ready' && (
+        <p className="browse__hint">{t('pickupPoints.browse.sortClosestHint')}</p>
+      )}
       {!error && data !== null && data.totalCount > 0 && (
         <>
           <p className="browse__count">
             {data.totalCount === 1 ? t('listings.browse.countOne') : t('listings.browse.countMany', { count: data.totalCount })}
           </p>
-          {data.items.some((l) => l.match === 'Meaning') && (
+          {sortedItems.some((l) => l.match === 'Meaning') && (
             <p className="browse__hint">{t('listings.browse.meaningHint')}</p>
           )}
-          <ListingGrid listings={data.items} />
+          <ListingGrid listings={sortedItems} />
           <Pagination page={page} totalPages={totalPages} onChange={goToPage} />
         </>
       )}
@@ -145,6 +203,7 @@ function readForm(params: URLSearchParams) {
     minPrice: params.get('minPrice') ?? '',
     maxPrice: params.get('maxPrice') ?? '',
     sort: params.get('sort') ?? '',
+    pickupPointId: params.get('pickupPointId') ?? '',
   }
 }
 

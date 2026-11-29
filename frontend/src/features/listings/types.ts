@@ -20,6 +20,7 @@ export interface ListingDetail {
   version: number
   createdAt: string
   description: string | null
+  pickupPointId: string | null
 }
 
 // GET /listings/{id}/translation?lang=en. isOriginal: the listing was already written in that language.
@@ -43,6 +44,8 @@ export interface ListingSummary {
   condition: Condition
   price: number
   status: ListingStatus
+  // Links the listing to a pickup point (features/pickup-points), null when the seller did not pick one.
+  pickupPointId: string | null
   // Only with a search (GET /listings?search=…).
   match?: SearchMatch | null
 }
@@ -107,6 +110,7 @@ export interface CreateListingResponse {
   version: number
   createdAt: string
   description: string | null
+  pickupPointId: string | null
 }
 
 // Only the fallback for the category names: the real ones come from GET /api/v1/categories

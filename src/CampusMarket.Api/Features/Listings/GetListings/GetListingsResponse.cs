@@ -12,6 +12,7 @@ public sealed record GetListingsItem(
     Condition Condition,
     decimal Price,
     ListingStatus Status,
+    Guid? PickupPointId,
     // How the search found it (Text or Meaning); null when there is no search.
     SearchMatch? Match = null)
 {
@@ -23,5 +24,6 @@ public sealed record GetListingsItem(
         listing.Condition,
         listing.Price.Amount,
         listing.Status,
+        listing.PickupPointId,
         match);
 }

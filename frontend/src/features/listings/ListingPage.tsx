@@ -21,6 +21,7 @@ import {
 import { useCategories } from './categories'
 import { CONDITION_LABELS, LISTING_STATUS_LABELS, type ListingDetail, type ListingTranslation } from './types'
 import { recordListingView } from './views'
+import { PickupPointSection } from '../pickup-points/PickupPointSection'
 import './browse.css'
 import { useLanguage, useT } from '../../i18n/LanguageContext'
 
@@ -370,6 +371,8 @@ function ListingView({ id }: { id: string }) {
           <p className="listing-page__description">{description}</p>
         </section>
       )}
+
+      <PickupPointSection pickupPointId={listing.pickupPointId} />
 
       {similar.length > 0 && (
         <section className="listing-page__section">

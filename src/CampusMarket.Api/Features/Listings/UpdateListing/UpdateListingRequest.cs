@@ -12,5 +12,6 @@ public sealed record UpdateListingRequest(
     Condition? Condition,
     decimal Price,
     string? Description = null,
-    string? SuggestedCategory = null);
+    string? SuggestedCategory = null,
+    Guid? PickupPointId = null);
     
