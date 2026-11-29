@@ -85,6 +85,21 @@ public sealed class SearchServiceCollectionExtensionsTests : IDisposable
     }
 
     [Fact]
+    public async Task Given_NoEmbedder_When_ResolvingDuplicateListingFinder_Then_ReturnsNoDuplicateListingFinder()
+    {
+        var services = AddSearch(enabled: false);
+        services.AddLogging();
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        var finder = scope.ServiceProvider.GetRequiredService<IDuplicateListingFinder>();
+
+        finder.Should().BeOfType<NoDuplicateListingFinder>();
+        services.Should().ContainSingle(d => d.ServiceType == typeof(IDuplicateListingFinder))
+            .Which.Lifetime.Should().Be(ServiceLifetime.Scoped);
+    }
+
+    [Fact]
     public void Given_DefaultNumbers_When_ResolvingOptions_Then_PassesValidation()
     {
         using var provider = AddSearch(enabled: false).BuildServiceProvider();

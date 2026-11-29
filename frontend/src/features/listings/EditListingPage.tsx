@@ -14,6 +14,7 @@ import {
 } from './ListingForm'
 import { loadServerPhotos, syncPhotos, type PhotoEntry } from './photoEntries'
 import type { ListingDetail, ListingStatus } from './types'
+import { useDuplicateCheck } from './useDuplicateCheck'
 import './listings.css'
 import { useT } from '../../i18n/LanguageContext'
 import { translate } from '../../i18n/store'
@@ -22,7 +23,8 @@ import { translate } from '../../i18n/store'
 // refuses the change for anyone but the owner (Listing.NotOwner) and for sold
 // listings (Listing.Sold). The field errors come from Listing.UpdateDetails.
 // The photos are saved with the form: the removed ones are deleted, the new ones are uploaded one by one,
-// then the order is sent (PUT /listings/{id}/photos/order). A draft also has "Publică".
+// then the order is sent (PUT /listings/{id}/photos/order). A draft also has "Publică", which first
+// warns about almost identical listings of the seller (useDuplicateCheck).
 
 const ACTIONS: ListingFormAction[] = [{ intent: 'save', label: 'listings.action.saveChanges', submittingLabel: 'listings.action.saving' }]
 const DRAFT_ACTIONS: ListingFormAction[] = [...ACTIONS, { intent: 'publish', label: 'listings.action.publish', submittingLabel: 'listings.action.publishing' }]
@@ -37,6 +39,7 @@ export function EditListingPage() {
   const [photos, setPhotos] = useState<PhotoEntry[]>([])
   // The photos the server has, in its order: what was removed or moved is found by comparing with it.
   const serverIds = useRef<string[]>([])
+  const { confirmPublish, dialog } = useDuplicateCheck()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -79,7 +82,11 @@ export function EditListingPage() {
         return { ok: false, formError: t('listings.edit.savedButUpload', { error: uploadError }) }
       }
 
-      if (intent === 'publish') await api.post<void>(`/listings/${id}/publish`)
+      if (intent === 'publish') {
+        const decision = await confirmPublish(id)
+        if (decision === 'cancel') return { ok: false, formError: t('listings.duplicate.keptDraft') }
+        if (decision === 'publish') await api.post<void>(`/listings/${id}/publish`)
+      }
 
       navigate('/my/listings')
       return { ok: true }
@@ -122,6 +129,7 @@ export function EditListingPage() {
           cancelTo="/my/listings"
         />
       </Card>
+      {dialog}
     </div>
   )
 }

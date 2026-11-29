@@ -1909,6 +1909,47 @@ Rules for this feature:
 - Then run all the tests with coverage: every new or changed file outside `Domain/` and the handlers (`VerifyTwoFactorCodeEndpoint.cs`, `ResendTwoFactorCodeEndpoint.cs`, `UpdateMyTwoFactorEndpoint.cs`, `LoginEndpoint.cs`, `AuthEndpoints.cs`, `MembersEndpoints.cs`, `EfTwoFactorChallengeRepository.cs`, `TwoFactorChallengeConfiguration.cs`, `MemberConfiguration.cs`, `GetMyProfileResponse.cs`) at 100% lines and branches.
 - If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
 
+## Feature: Duplicate listings (Carina)
+
+Endpoint and code (commit 3e7ba57; read them before generating): `GET /api/v1/listings/{id}/duplicates` (`Features/Listings/GetListingDuplicates/`), `Common/Search/IDuplicateListingFinder.cs`, `Common/Search/DuplicateListingOptions.cs` (`Ml:Duplicates:Threshold`, 0.88 in `appsettings.json`), `Infrastructure/Search/DuplicateListingFinder.cs` (`DuplicateListingFinder` and `NoDuplicateListingFinder`), the `IDuplicateListingFinder` registration in `SearchServiceCollectionExtensions.cs` and the options validation in `MlServiceCollectionExtensions.cs`. `POST /api/v1/listings/{id}/publish` did not change: the check is only a warning the frontend shows.
+
+| Who | Answer |
+|---|---|
+| the seller, on their draft | 200 `{ checked, items: [{ id, title, status, price, createdAt, expiresAt, similarity }] }`; at most 3 items with `similarity >= threshold`, two decimals |
+| no token | 401 ProblemDetails `Auth.Unauthorized` |
+| another member, **an Admin too** | 403 `Listing.NotOwner` (our `Error`, type `Forbidden`) |
+| unknown id | 404 `Listing.NotFound` |
+| a listing that is not a `Draft` | 400 `Listing.NotDraft` |
+
+Facts:
+- Candidates: the **same seller's** `Active`, `Reserved` and `Expired` listings, never the draft itself, other drafts, `Sold` or `Hidden`, newest `CreatedAt` first. Another seller's identical listing is never a candidate. With no candidate the finder answers `checked` true and embeds nothing.
+- `checked` false and empty `items` when there is no `ITextEmbedder` (the base `Factory`: `NoDuplicateListingFinder`) or when the embedder throws (`DuplicateListingFinder` logs the Error `Duplicate listing check failed; the seller publishes without a warning` and answers `checked` false).
+- `DuplicateListingFinder`: the draft's vector is always computed (`EmbedListing`). A candidate's row in `ListingEmbeddings` is reused only when its `Model` is the embedder's `ModelName` **and** its `TextHash` is `ListingEmbedding.HashOf(title, description)` of the current text; otherwise the vector is computed on the fly, at most `DuplicateListingFinder.MaxComputed` (10) of them in the candidates' order, and the others without a current vector are skipped. Nothing is ever saved (the row of a stale vector stays as it was).
+
+Test host: a copy `Factory.WithWebHostBuilder(...)` with `ConfigureTestServices(s => s.AddSingleton<ITextEmbedder>(fake))` (the existing `FakeTextEmbedder`) and `ConfigureLogging` with a `CapturingLoggerProvider`, as in "Feature: Search by meaning (Anca)". In the same `ConfigureTestServices`, remove the `IHostedService` descriptor whose `ImplementationType` is `ListingIndexService`: with an embedder it would index the `Active` listings at start, save vectors and move `ListingCalls`, while these tests decide which vectors are stored. Log in on the copy's client with `TestTokens.Create(...)` (`AuthenticateAs` only changes `Client`). The 401/403/404/400 and the "model off" cases use the base `Factory` and `Client`.
+
+Known vectors (never the real model): `FakeTextEmbedder` gives two laptops (`"Laptop Dell Latitude"`, `"Laptop Lenovo ThinkPad"`) similarity 1, a laptop and `"Umbrela neagra"` 0, and `"Laptop si casti"` 1/√2 ≈ 0.71 with a laptop. A stored vector is `ListingEmbedding.Create(listingId, new FakeTextEmbedder().EmbedListing(text, null), model, textHash, CreatedAt)`, seeded with the listings in one `SeedAsync` (a separate `FakeTextEmbedder` instance, so the test's counters do not move). "Reused" is proven by a stored vector that does not match the current text (an umbrella with a laptop's vector is returned) and `ListingCalls` = 1; "recomputed" by a stale vector that would give 0 while the current text gives 1, `ListingCalls` = 2 and the row unchanged.
+
+File: `Listings/GetListingDuplicatesTests.cs` (new), class `GetListingDuplicatesTests : IntegrationTestBase`, fixed `SellerId`, `OtherSellerId`, `BuyerId` (not seeded: `Reservations` has no FK to `Members`), `CreatedAt`.
+
+Tests to add (status, body, then the database: the draft still `Draft` with `Version` 1, `ListingEmbeddings` unchanged):
+- no token → 401; another member and an Admin (`[Theory]`) → 403 `Listing.NotOwner`; unknown id → 404; `Active`, `Reserved`, `Sold`, `Hidden`, `Expired` (`[Theory]`) → 400 `Listing.NotDraft`.
+- base `Factory` with a near-duplicate → 200, `checked` false, empty `items`.
+- a near-duplicate `Active` listing of the seller → 200, `checked` true, one item with every field (`similarity` 1.0), `ListingCalls` 2, no row saved. `Reserved` and `Expired` ones are returned too.
+- another seller's identical listing; the seller's identical `Sold`, `Hidden` and another `Draft` (`[Theory]`) → 200, `checked` true, empty `items`, `ListingCalls` 0.
+- a stored vector of the current model and text → reused; a stale one (other `TextHash`; other `Model`) → recomputed and not saved (`Model`, `TextHash`, `Embedding`, `IndexedAt` unchanged).
+- 10 newer candidates without a vector and the 2 oldest laptops without one → empty `items`, `ListingCalls` 1 + 10; the same with the 2 laptops having current vectors → both returned, newest first, `ListingCalls` 1 + 10.
+- `ThrowOnListing` → 200, `checked` false, the Error above logged with the `InvalidOperationException`.
+- the threshold is the configured one: `Ml:Duplicates:Threshold` `0.7` → the 0.71 pair is returned with `similarity` 0.71; with the default (read from `IOptions<DuplicateListingOptions>` of the copy, never written as a number) it is not. `1.5` and `-0.1` (`[Theory]`) → `CreateClient()` throws `OptionsValidationException` with `Ml:Duplicates:Threshold must be between 0 and 1.`.
+- publishing after the check: the check (Arrange, 200 with the duplicate) then `POST /api/v1/listings/{id}/publish` → 204, the draft `Active` with `Version` 2 and `ExpiresAt` set; the duplicate unchanged.
+
+Rules for this feature:
+- Never load the real model (`DuplicateListingThresholdTests` in `ML.Tests` measures the threshold with it, as a `[SearchModelFact]` skipped when `ml/models/semantic-search` is missing).
+- Never assert a similarity other than the known ones of `FakeTextEmbedder` (1, 0, 0.71).
+- Then run all the tests with coverage as the CI does (all test projects merged): `GetListingDuplicatesEndpoint.cs`, `GetListingDuplicatesHandler.cs`, `DuplicateListingFinder.cs`, `DuplicateListingOptions.cs`, `SearchServiceCollectionExtensions.cs` and `MlServiceCollectionExtensions.cs` at 100% lines and branches. A branch no input can reach: stop and report it, never force it.
+
+- If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
+
 ## Feature: Listing translation (Diana)
 
 Production code (read it before generating):

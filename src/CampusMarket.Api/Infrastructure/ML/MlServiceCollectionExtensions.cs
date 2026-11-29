@@ -1,6 +1,7 @@
 using CampusMarket.Api.Common.Categories;
 using CampusMarket.Api.Common.Moderation;
 using CampusMarket.Api.Common.Pricing;
+using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Common.Similarity;
 using Microsoft.Extensions.ML;
 
@@ -26,6 +27,10 @@ public static class MlServiceCollectionExtensions
             .Bind(configuration.GetSection(MessageSpamOptions.SectionName))
             .Validate(o => IsProbability(o.Threshold) && IsProbability(o.BlockThreshold) && o.BlockThreshold >= o.Threshold,
                 "Ml:MessageSpam:Threshold and BlockThreshold must be between 0 and 1, and BlockThreshold not below Threshold.")
+            .ValidateOnStart();
+        services.AddOptions<DuplicateListingOptions>()
+            .Bind(configuration.GetSection(DuplicateListingOptions.SectionName))
+            .Validate(o => IsProbability(o.Threshold), "Ml:Duplicates:Threshold must be between 0 and 1.")
             .ValidateOnStart();
 
         // GetValue with the default of MlOptions: no "?? new MlOptions()" side that runs only when the Ml section is missing.
