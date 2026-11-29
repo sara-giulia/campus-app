@@ -1487,6 +1487,7 @@ The skill was improved three times before its run, by comparing it with the real
 - **Problems seen:** none. Coverage and Stryker were not run for this entry (only the new and changed test classes).
 - **Change to SKILL.md after the run:** none.
 - **Commits:** code b4e9bbf, 5f3cde1; skill section d42e477; tests generated in ec62a4a
+- **Follow-up:** Sonar fixes: GC.SuppressFinalize in TranslationServiceTests, translator registration tests.
 
 ## integration-testing
 

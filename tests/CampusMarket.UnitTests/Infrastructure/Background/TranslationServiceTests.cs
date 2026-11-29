@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace CampusMarket.UnitTests.Infrastructure.Background;
 
-public class TranslationServiceTests : IDisposable
+public sealed class TranslationServiceTests : IDisposable
 {
     private static readonly DateTimeOffset Now = TranslationTestHost.Now;
 
@@ -27,6 +27,7 @@ public class TranslationServiceTests : IDisposable
     {
         _service.Dispose();
         _host.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     private bool Logged(LogLevel level, string text) =>
