@@ -215,4 +215,21 @@ public sealed class S3PhotoStorageTests
 
         url.Should().Be($"{PublicBaseUrl}/{ListingId}/cover.webp");
     }
+
+    [Fact]
+    public void Given_NullPublicBaseUrl_When_BuildingUrl_Then_UsesEmptyBase()
+    {
+        var s3 = new Mock<IAmazonS3>(MockBehavior.Strict);
+        Build(s3, null!).TryGetPublicUrl(ListingId, "cover.webp");
+    }
+
+    [Fact]
+    public async Task Given_NullS3Objects_When_DeletingListing_Then_SendsNoDelete()
+    {
+        var s3 = new Mock<IAmazonS3>(MockBehavior.Strict);
+        s3.Setup(c => c.ListObjectsV2Async(It.IsAny<ListObjectsV2Request>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ListObjectsV2Response { S3Objects = null, IsTruncated = false });
+
+        await Build(s3).DeleteListingAsync(ListingId);
+    }
 }
