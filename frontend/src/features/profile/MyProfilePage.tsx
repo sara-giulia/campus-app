@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { updateTwoFactor } from '../../api/auth'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
 import { useAuth } from '../../app/auth/AuthContext'
@@ -16,6 +17,8 @@ interface MyProfile {
   email: string
   role: 'Student' | 'Admin'
   createdAt: string
+  twoFactorEnabled: boolean
+  twoFactorRequired: boolean
 }
 
 // Messages for PUT /members/me.
@@ -23,6 +26,18 @@ function nameErrorMessage(error: ApiError): { field?: string; form?: string } {
   switch (error.code) {
     case 'Member.InvalidName':
       return { field: translate('profile.error.InvalidName') }
+    case 'Network.Unreachable':
+      return { form: translate('common.networkUnreachable') }
+    default:
+      return { form: error.message }
+  }
+}
+
+// Messages for PUT /members/me/two-factor.
+function twoFactorErrorMessage(error: ApiError): { current?: string; form?: string } {
+  switch (error.code) {
+    case 'Auth.InvalidCredentials':
+      return { current: translate('profile.error.currentWrong') }
     case 'Network.Unreachable':
       return { form: translate('common.networkUnreachable') }
     default:
@@ -79,6 +94,13 @@ export function MyProfilePage() {
   const [passwordErrors, setPasswordErrors] = useState<{ current?: string; next?: string; confirm?: string }>({})
   const [passwordFormError, setPasswordFormError] = useState<string | null>(null)
   const [passwordSaving, setPasswordSaving] = useState(false)
+
+  // "Two-factor" form.
+  const [twoFactorPassword, setTwoFactorPassword] = useState('')
+  const [twoFactorCurrentError, setTwoFactorCurrentError] = useState<string | null>(null)
+  const [twoFactorFormError, setTwoFactorFormError] = useState<string | null>(null)
+  const [twoFactorSaving, setTwoFactorSaving] = useState(false)
+  const [twoFactorSuccess, setTwoFactorSuccess] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -149,6 +171,35 @@ export function MyProfilePage() {
       }
     } finally {
       setPasswordSaving(false)
+    }
+  }
+
+  async function handleTwoFactorToggle() {
+    if (!profile) return
+    // The Admin role is 2FA-required regardless of the stored flag: the toggle is read-only there,
+    // so this handler never fires. The guard is defensive in case someone manages to click it.
+    if (profile.twoFactorRequired && profile.role === 'Admin') return
+
+    setTwoFactorCurrentError(null)
+    setTwoFactorFormError(null)
+    setTwoFactorSuccess(false)
+    setTwoFactorSaving(true)
+    const enabled = !profile.twoFactorEnabled
+    try {
+      await updateTwoFactor({ enabled, currentPassword: twoFactorPassword })
+      setProfile({ ...profile, twoFactorEnabled: enabled, twoFactorRequired: profile.role === 'Admin' || enabled })
+      setTwoFactorPassword('')
+      setTwoFactorSuccess(true)
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const placed = twoFactorErrorMessage(err)
+        setTwoFactorCurrentError(placed.current ?? null)
+        setTwoFactorFormError(placed.form ?? null)
+      } else {
+        setTwoFactorFormError(translate('common.unexpectedError'))
+      }
+    } finally {
+      setTwoFactorSaving(false)
     }
   }
 
@@ -255,6 +306,51 @@ export function MyProfilePage() {
             </Button>
           </div>
         </form>
+      </Card>
+
+      <Card className="profile__card">
+        <h2 className="profile__card-title">{t('profile.twoFactor.title')}</h2>
+        <p className="profile__two-factor-hint">{t('profile.twoFactor.hint')}</p>
+        {profile.role === 'Admin' ? (
+          <Alert tone="info">{t('profile.twoFactor.adminAlwaysOn')}</Alert>
+        ) : (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              void handleTwoFactorToggle()
+            }}
+            className="profile__form"
+            noValidate
+          >
+            <p className="profile__two-factor-status">
+              {profile.twoFactorEnabled ? t('profile.twoFactor.on') : t('profile.twoFactor.off')}
+            </p>
+            <TextField
+              label={t('profile.password.current')}
+              type="password"
+              autoComplete="current-password"
+              value={twoFactorPassword}
+              onChange={(e) => setTwoFactorPassword(e.target.value)}
+              error={twoFactorCurrentError}
+              required
+            />
+            {twoFactorFormError && <Alert tone="error">{twoFactorFormError}</Alert>}
+            {twoFactorSuccess && (
+              <Alert tone="success">
+                {profile.twoFactorEnabled ? t('profile.twoFactor.enabled') : t('profile.twoFactor.disabled')}
+              </Alert>
+            )}
+            <div className="profile__form-actions">
+              <Button type="submit" loading={twoFactorSaving} disabled={twoFactorPassword.length === 0}>
+                {twoFactorSaving
+                  ? t('profile.saving')
+                  : profile.twoFactorEnabled
+                  ? t('profile.twoFactor.disable')
+                  : t('profile.twoFactor.enable')}
+              </Button>
+            </div>
+          </form>
+        )}
       </Card>
 
       <BlockedMembersCard />

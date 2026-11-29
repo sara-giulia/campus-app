@@ -13,6 +13,7 @@ import {
 } from './ListingForm'
 import { syncPhotos, type PhotoEntry } from './photoEntries'
 import type { CreateListingResponse } from './types'
+import { useDuplicateCheck } from './useDuplicateCheck'
 import './listings.css'
 import { useT } from '../../i18n/LanguageContext'
 
@@ -21,6 +22,8 @@ import { useT } from '../../i18n/LanguageContext'
 // order sent) and only when all of that worked, "Publică" publishes the draft.
 // If a step fails, the id of the draft is kept: the next try updates that same draft, uploads only the
 // photos that are not up yet and goes on. A second listing is never created.
+// Before publishing, the seller is warned about almost identical listings of theirs (useDuplicateCheck):
+// "Renunță" keeps the draft and stays here, renewing the old listing goes to "My listings".
 
 const ACTIONS: ListingFormAction[] = [
   { intent: 'save', label: 'listings.action.saveDraft', submittingLabel: 'listings.action.saving' },
@@ -34,6 +37,7 @@ export function CreateListingPage() {
   const draftId = useRef<string | null>(null)
   // The photos the draft has on the server, in its order.
   const serverIds = useRef<string[]>([])
+  const { confirmPublish, dialog } = useDuplicateCheck()
 
   async function handleSubmit(values: ListingFormValues, intent: ListingFormIntent): Promise<ListingFormSubmitResult> {
     try {
@@ -54,6 +58,12 @@ export function CreateListingPage() {
       }
 
       if (intent === 'publish') {
+        const decision = await confirmPublish(listingId)
+        if (decision === 'cancel') return { ok: false, formError: t('listings.duplicate.keptDraft') }
+        if (decision === 'renewed') {
+          navigate('/my/listings')
+          return { ok: true }
+        }
         try {
           await api.post<void>(`/listings/${listingId}/publish`)
         } catch (publishError) {
@@ -94,6 +104,7 @@ export function CreateListingPage() {
           showSuggestions
         />
       </Card>
+      {dialog}
     </div>
   )
 }

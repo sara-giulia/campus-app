@@ -85,6 +85,12 @@ before Render is wired up and remains idempotent afterwards.
    | `ConnectionStrings__CampusMarket` | yes | Npgsql connection string of the PostgreSQL database, for example `Host=<host>;Port=5432;Database=campusmarket;Username=<user>;Password=<password>` (we use a free Neon or Supabase database: the free Render PostgreSQL expires). Add `SSL Mode=Require` for a hosted database. It must be in this key/value form: a `postgresql://...` URL, as Neon shows it, does not work, and the API refuses to start in Production without this variable. The API runs the migrations on this database at startup. There is no default in Production. |
    | `Seed__DemoData` | optional | `true` seeds a demo member and a few published listings when the database is empty, so a fresh Render instance has something to browse. Off by default and never on in tests. |
    | `Seed__DemoPassword` | optional | Password for the demo student account created when `Seed__DemoData=true`. Must be at least 8 characters. If missing or shorter, the demo listings are still seeded but the demo member is skipped (a warning is written to the log). The demo member always has the `Student` role. |
+   | `Storage__S3__ServiceUrl` | recommended | S3-compatible endpoint. For Supabase Storage: `https://<project>.supabase.co/storage/v1/s3` (one project). When set together with `Storage__S3__AccessKey` and `Storage__S3__SecretKey`, the API saves photos (uploads, thumbnails, WebP, generated illustrations) in the bucket instead of the local disk, so they survive a redeploy. Leave all three unset to use local storage; a warning is logged at startup in Production because Render wipes the container's own filesystem on every deploy. |
+   | `Storage__S3__Region` | with `Storage__S3__ServiceUrl` | Any region (path-style requests are forced), for example `eu-central-1`. Used only for request signing. |
+   | `Storage__S3__Bucket` | with `Storage__S3__ServiceUrl` | Bucket name. Create a bucket in Supabase Storage first and mark it public, for example `photos`. |
+   | `Storage__S3__PublicBaseUrl` | with `Storage__S3__ServiceUrl` | Public base URL of the bucket, used in the 302 answered by `GET /api/v1/photos/{id}`. For Supabase: `https://<project>.supabase.co/storage/v1/object/public/<bucket>`. |
+   | `Storage__S3__AccessKey` | with `Storage__S3__ServiceUrl` | S3 access key for the bucket. **Only set as an env var** — never commit it to `appsettings.*`. For Supabase: generate an S3 access key in **Project Settings → Storage → S3 Connection**. |
+   | `Storage__S3__SecretKey` | with `Storage__S3__ServiceUrl` | S3 secret key paired with `Storage__S3__AccessKey`. **Only set as an env var**, never committed. |
 
 5. Set up the deploy hook (optional but recommended). In Render, open
    **Settings → Deploy Hook** on the service, copy the URL, and add it as a
@@ -98,7 +104,7 @@ before Render is wired up and remains idempotent afterwards.
   sleep wakes the instance; typical cold-start latency is tens of seconds.
   Render's uptime checks keep the service warmer than no traffic at all,
   but there is no hard guarantee it stays up.
-- **No persistent disk on the free tier.** The data is in PostgreSQL, a separate server, so it survives a redeploy or a cold start of the web service (it lasts as long as the PostgreSQL instance does; check the retention limit of the plan you use). The container's own filesystem is reset on every redeploy and every cold start, so the uploaded photos (`/app/data/photos`) are wiped whenever a new image is pulled or the instance is rebuilt; attach a disk (paid tier) if they have to survive. `Seed__DemoData=true` only adds the demo data when the database is empty.
+- **No persistent disk on the free tier.** The data is in PostgreSQL, a separate server, so it survives a redeploy or a cold start of the web service (it lasts as long as the PostgreSQL instance does; check the retention limit of the plan you use). The container's own filesystem is reset on every redeploy and every cold start, so the photos stored only on disk (`/app/data/photos`) are wiped whenever a new image is pulled or the instance is rebuilt; set the `Storage__S3__*` environment variables above to send them to Supabase Storage (S3-compatible) instead, which survives redeploys without a paid Render disk. `Seed__DemoData=true` only adds the demo data when the database is empty.
 - **One instance, no scaling.** Fine for a student demo, not for traffic.
 
 ### Database backup
@@ -291,6 +297,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Listing | `SuggestCategory` | `POST /api/v1/listings/category-suggestion` | anyone logged in | 200 `{ category, confidence }` (confidence 0–1; `category` is null when the confidence is below `Ml:Category:MinConfidence`, 0.6, chosen on validation data), 400, 401 |
 | Listing | `SuggestPhotoCategory` | `POST /api/v1/listings/category-suggestion/photo` (`multipart/form-data`, field `file`) | anyone logged in | 200 `{ category, confidence }` (from the photo, nothing saved; `category` is null below `Ml:PhotoCategory:MinConfidence`, 0.6), 400 `Photo.Empty`, `Photo.TooLarge`, `Photo.InvalidFormat`, `Photo.TooManyPixels`, 401, 415 (not a form), 503 `PhotoCategory.Unavailable` |
 | Listing | `GetSimilarListings` | `GET /api/v1/listings/{id}/similar` | everyone | 200 `{ items: [{ id, title, category, condition, price, similarity }] }` (at most 5 Active listings, never the listing itself, most similar first, similarity 0–1), 404 `Listing.NotFound` |
+| Listing | `GetListingDuplicates` | `GET /api/v1/listings/{id}/duplicates` | the seller only (not an Admin) | 200 `{ checked, items: [{ id, title, status, price, createdAt, expiresAt, similarity }] }` (at most 3 of the seller's `Active` / `Reserved` / `Expired` listings with similarity ≥ `Ml:Duplicates:Threshold`, most similar first, similarity 0–1 with 2 decimals; `checked: false` and no items when the search model is off), 400 `Listing.NotDraft`, 401, 403 `Listing.NotOwner`, 404 `Listing.NotFound`; see [Duplicate listings](#duplicate-listings) |
 | Report | `ReportListing` | `POST /api/v1/listings/{id}/reports` | anyone logged in; the reporter is the user in the token | 201, 400, 401, 404, 409 `Report.AlreadyExists` |
 | Moderation | `GetReportedListings` | `GET /api/v1/moderation/listings?page=&pageSize=` | Admins only | 200, 400, 401, 403 |
 | Moderation | `HideListing` | `POST /api/v1/moderation/listings/{id}/hide` | Admins only | 204, 400 `Listing.AlreadyHidden` / `Listing.CannotHide`, 401, 403, 404 |
@@ -396,6 +403,16 @@ A search also finds listings whose title has other words with the same meaning: 
 - Settings `SemanticSearch:Enabled` (true), `ModelPath`, `Threads` (1), `MinSimilarity`, `MaxDistanceFromBest`, `MaxResults`. Without the model files the API starts, logs `Search by meaning is off` and searches by words only; an error of the model during a search is logged and the words still answer.
 - In the frontend the cards found by meaning have the label "Găsit după sens", and the order "Cele mai relevante" is the default when searching.
 
+### Duplicate listings
+
+Before a draft is published, the frontend asks `GET /api/v1/listings/{id}/duplicates` and, if the seller already has an almost identical listing, shows a warning with it.
+
+- **Only a warning.** `POST /api/v1/listings/{id}/publish` does not look at it: the seller can publish anyway, cancel (the draft stays saved) or, for an `Expired` duplicate, renew the old listing instead (`POST /api/v1/listings/{id}/renew`). A failed check never blocks publishing.
+- **Same seller only**, and only the seller can ask (403 `Listing.NotOwner`, also for an Admin); only a draft can be checked (400 `Listing.NotDraft`). Candidates: the seller's `Active`, `Reserved` and `Expired` listings, never the draft itself; other drafts, `Sold` and `Hidden` listings are not compared.
+- **Same vectors as the search by meaning** (EmbeddingGemma, title and description): the stored vector of a candidate is used when it is up to date, otherwise it is computed on the spot (at most 10). Duplicate: cosine similarity at least `Ml:Duplicates:Threshold` (0.88), at most 3 items.
+- **`checked: false`**, with no items, when the search model is off (no model files, `SemanticSearch:Enabled` false) or fails; the seller then publishes without a warning.
+- **Limit:** the threshold was measured on synthetic data (`CampusMarket.ML.Tests/DuplicateListingThresholdTests`). There the closest pair of *different* products is at 0.869, so the margin to 0.88 is only 0.011: a slightly lower threshold or another model would start warning about different items. The threshold must be watched on real reposts after launch.
+
 ### Category from a photo
 
 When the seller picks the first photo in the form, the API suggests a category from it, with a confidence and a "Folosește" button ("Din poză: Echipament de laborator (încredere 100%)"). Model card, evaluation and memory on Render: [docs/ml/photo-category.md](docs/ml/photo-category.md).
@@ -454,6 +471,17 @@ Listings (with their reservations) and members are stored in PostgreSQL through 
 - A wrong email and a wrong password get the same 401 `Auth.InvalidCredentials`, so nobody can find out which emails have an account.
 - Login allows 5 attempts per minute from the same IP, then 429.
 - Roles: `Student` and `Admin`. In the Development environment an Admin account is created at startup from `Seed:AdminEmail` / `Seed:AdminPassword` in `appsettings.Development.json`. The JWT key is also there, for development only.
+
+### Two-factor sign-in (email code)
+
+Email-code 2FA is required for every Admin and optional for Students (opt-in from the profile page under "Verificare în doi pași"). When it is on, `POST /api/v1/auth/login` with the right password answers **200** with `{ "requiresTwoFactor": true, "challengeId": "<guid>" }` and no tokens. A 6-digit code is emailed through `IEmailSender`; only its SHA-256 hash is stored (`TwoFactorChallenges` table, migration `AddTwoFactor`), valid 10 minutes, at most 5 attempts, single use. The code is generated with `RandomNumberGenerator.GetInt32` and compared with `CryptographicOperations.FixedTimeEquals`.
+
+- `POST /api/v1/auth/login/verify-code { challengeId, code }` → **200** with the normal `{ token, expiresAt, refreshToken }`. A wrong code → **400** `Auth.InvalidTwoFactorCode` (attempts counted); expired, already used, too many attempts, or an unknown `challengeId` → **400** `Auth.TwoFactorChallengeExpired` (same answer to all of them so ids never leak).
+- `POST /api/v1/auth/login/resend-code { challengeId }` → **204** with a fresh code; the old one stops working. Throttled to one resend per 60 seconds (`Auth.TwoFactorResendTooSoon`).
+- Verify-code and resend-code are rate-limited the same as login (5 per minute per IP).
+- `PUT /api/v1/members/me/two-factor { enabled, currentPassword }` (logged in) flips the opt-in flag after the current password is checked. The Admin role is always on regardless of the stored flag, and the profile page shows it as always on.
+- `GET /api/v1/members/me` returns `twoFactorEnabled` (the stored flag) and `twoFactorRequired` (`role == "Admin" || twoFactorEnabled`).
+- Codes are never logged. In the Development environment with `LoggingEmailSender` the log line only says `email to {to}: {subject}`, so the plain code only exists in the SMTP transport and in the member's inbox.
 - CORS: browsers may call the API only from the origins in `Cors:AllowedOrigins` (the web frontend: `http://localhost:5173` in development, `https://campus-app-pucf.onrender.com` deployed). Any header and method is allowed, `Location` is readable by the frontend, and no cookies are used: the token always goes in the `Authorization` header. The CORS headers are also on error answers (401, 404, 500), so the frontend can read the error.
 
 ### Email
@@ -794,7 +822,7 @@ The seller adds up to 5 photos to a listing (any status, a draft too), each a JP
 - `GET /api/v1/photos/{id}/thumbnail` (public, the same headers): the thumbnail, used by the cards, the gallery strip and the edit form (`thumbnailUrl`). A generated image or a photo from before the thumbnails has none: the URL then sends the image itself and `thumbnailUrl` is the same as `url`.
 - `DELETE /api/v1/listings/{id}/photos/{photoId}` (the seller): 204, to make room for another photo; both files go.
 
-The files are on disk, one folder per listing: `<Storage:PhotosPath>/<listingId>/<photoId>.webp` and `<photoId>.thumb.webp` (`IPhotoStorage` in `Common/Storage/`, `LocalPhotoStorage` in `Infrastructure/Storage/`). `Storage:PhotosPath` is `photos` (next to the API) by default and `/app/data/photos` in Docker, on the `campusmarket-data` volume, so the photos survive a restart. The database (`Photos` table, migrations `InitialPostgres`, `AddPhotoPosition` and `AddPhotoThumbnails`) keeps only the file names, type, size and position. Deleting a listing removes its photo rows (cascade) and its folder.
+The files are stored under one key per listing: `<listingId>/<photoId>.webp` and `<photoId>.thumb.webp`. `IPhotoStorage` (in `Common/Storage/`) is implemented twice: `LocalPhotoStorage` (in `Infrastructure/Storage/`) writes them to the local disk under `Storage:PhotosPath` (`photos` next to the API by default, `/app/data/photos` in Docker on the `campusmarket-data` volume), and `S3PhotoStorage` (same folder, uses `AWSSDK.S3`) writes them to an S3-compatible bucket (Supabase Storage on Render). The switch is configuration-only: when `Storage:S3:ServiceUrl` is set together with the `Storage__S3__AccessKey` and `Storage__S3__SecretKey` environment variables, the API picks `S3PhotoStorage`; otherwise it falls back to `LocalPhotoStorage`. The handlers (upload, delete, photo file, generate image, delete listing) depend on `IPhotoStorage` and do not change. The database (`Photos` table, migrations `InitialPostgres`, `AddPhotoPosition` and `AddPhotoThumbnails`) keeps only the file names, type, size and position. Deleting a listing removes its photo rows (cascade) and its files (one `DELETE` per key on disk, one `ListObjectsV2` + `DeleteObjects` in the bucket). With `S3PhotoStorage` the bucket is public (Supabase) and `GET /api/v1/photos/{id}` answers `302` to `Storage:S3:PublicBaseUrl/<listingId>/<fileName>` instead of streaming the bytes through the API, so the frontend `<img src>` keeps working unchanged with one extra hop.
 
 ### Photo processing
 
@@ -1563,6 +1591,11 @@ model's `.json` file, and configured in `src/CampusMarket.Api/appsettings.json`:
   has the best F1, 0.959 (below 0.25 good listings start to be flagged, above 0.50 more spam
   is missed), so the middle of that range is kept, as far as possible from both edges. On
   test, at 0.35: precision 1.000, recall 0.747, F1 0.855.
+- **`Ml:Duplicates:Threshold` = 0.88** (`DuplicateListingOptions`, between 0 and 1, the API
+  refuses to start otherwise; environment variable `Ml__Duplicates__Threshold`): the cosine
+  similarity from which a listing of the same seller counts as a duplicate of the draft (see
+  [Duplicate listings](#duplicate-listings)). Not trained: measured with the search model on
+  synthetic reposts; the closest pair of different products is at 0.869.
 - `SuggestCategoryHandler` and `SpamDetector` read them through `IOptions`
   (`CategorySuggestionOptions`, `SpamDetectionOptions`); the API refuses to start with a
   value outside 0–1. After retraining, copy the two "API setting" lines printed by the

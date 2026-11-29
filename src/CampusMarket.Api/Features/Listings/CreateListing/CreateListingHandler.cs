@@ -2,6 +2,7 @@ using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Domain.Categories;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.TrainingExamples;
 
 namespace CampusMarket.Api.Features.Listings.CreateListing;
@@ -11,6 +12,7 @@ public sealed class CreateListingHandler(
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     ICategoryRepository categories,
+    IPickupPointRepository pickupPoints,
     ITrainingExampleRepository trainingExamples)
     : ICommandHandler<CreateListingCommand, CreateListingResponse>
 {
@@ -29,9 +31,19 @@ public sealed class CreateListingHandler(
         if (categoryError is not null)
             return Result<CreateListingResponse>.Failure(categoryError);
 
+        if (command.PickupPointId is { } pickupPointId)
+        {
+            var point = await pickupPoints.GetByIdAsync(pickupPointId, ct);
+            if (point is null)
+                return Result<CreateListingResponse>.Failure(PickupPoint.NotFound(pickupPointId));
+            var pointError = point.CheckAcceptsListings();
+            if (pointError is not null)
+                return Result<CreateListingResponse>.Failure(pointError);
+        }
+
         var created = Listing.Create(
             command.SellerId, command.Title, categoryKey,
-            condition, command.Price, timeProvider.GetUtcNow(), command.Description);
+            condition, command.Price, timeProvider.GetUtcNow(), command.Description, command.PickupPointId);
 
         if (created.IsFailure)
             return Result<CreateListingResponse>.Failure(created.Error);

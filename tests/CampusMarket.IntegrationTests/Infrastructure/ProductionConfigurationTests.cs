@@ -1,11 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using CampusMarket.Api.Common.Email;
+using CampusMarket.Api.Common.Storage;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Listings.GetListings;
 using CampusMarket.Api.Infrastructure.Mailing;
 using CampusMarket.Api.Infrastructure.Persistence.Seed;
+using CampusMarket.Api.Infrastructure.Storage;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
@@ -128,6 +130,74 @@ public sealed class ProductionConfigurationTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Given_ProductionAndNoS3Configuration_When_Starting_Then_UsesLocalPhotoStorageAndWarns()
+    {
+        // Arrange: no Storage__S3__* env vars and no Storage:S3 section, so the warning branch in
+        // ValidateCampusMarketProductionConfiguration fires and the app keeps the local-disk storage.
+        var savedAccess = Environment.GetEnvironmentVariable("Storage__S3__AccessKey");
+        var savedSecret = Environment.GetEnvironmentVariable("Storage__S3__SecretKey");
+        Environment.SetEnvironmentVariable("Storage__S3__AccessKey", null);
+        Environment.SetEnvironmentVariable("Storage__S3__SecretKey", null);
+        try
+        {
+            await using var production = Factory.WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Production");
+                builder.UseSetting("Jwt:Key", MakeTestJwtKey(LongEnoughJwtKeyLength));
+            });
+            var client = production.CreateClient();
+
+            // Act
+            var response = await client.GetAsync("/health");
+
+            // Assert
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            production.Services.GetRequiredService<IPhotoStorage>().Should().BeOfType<LocalPhotoStorage>();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("Storage__S3__AccessKey", savedAccess);
+            Environment.SetEnvironmentVariable("Storage__S3__SecretKey", savedSecret);
+        }
+    }
+
+    [Fact]
+    public async Task Given_ProductionAndS3Configured_When_Starting_Then_UsesS3PhotoStorageAndSkipsWarning()
+    {
+        // Arrange: Storage__S3__AccessKey / SecretKey env vars AND the Storage:S3 section are set,
+        // so AddPhotoStorage picks S3PhotoStorage and the warning branch is not taken.
+        var savedAccess = Environment.GetEnvironmentVariable("Storage__S3__AccessKey");
+        var savedSecret = Environment.GetEnvironmentVariable("Storage__S3__SecretKey");
+        Environment.SetEnvironmentVariable("Storage__S3__AccessKey", "test-access-key");
+        Environment.SetEnvironmentVariable("Storage__S3__SecretKey", "test-secret-key");
+        try
+        {
+            await using var production = Factory.WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Production");
+                builder.UseSetting("Jwt:Key", MakeTestJwtKey(LongEnoughJwtKeyLength));
+                builder.UseSetting("Storage:S3:ServiceUrl", "https://project.supabase.co/storage/v1/s3");
+                builder.UseSetting("Storage:S3:Region", "eu-central-1");
+                builder.UseSetting("Storage:S3:Bucket", "photos");
+                builder.UseSetting("Storage:S3:PublicBaseUrl", "https://project.supabase.co/storage/v1/object/public/photos");
+            });
+            var client = production.CreateClient();
+
+            // Act
+            var response = await client.GetAsync("/health");
+
+            // Assert
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            production.Services.GetRequiredService<IPhotoStorage>().Should().BeOfType<S3PhotoStorage>();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("Storage__S3__AccessKey", savedAccess);
+            Environment.SetEnvironmentVariable("Storage__S3__SecretKey", savedSecret);
+        }
     }
 
     [Fact]

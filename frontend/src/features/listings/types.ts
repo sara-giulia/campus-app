@@ -20,6 +20,7 @@ export interface ListingDetail {
   version: number
   createdAt: string
   description: string | null
+  pickupPointId: string | null
 }
 
 // How the search found a listing: its title has the searched words, or only its meaning is close.
@@ -33,6 +34,8 @@ export interface ListingSummary {
   condition: Condition
   price: number
   status: ListingStatus
+  // Links the listing to a pickup point (features/pickup-points), null when the seller did not pick one.
+  pickupPointId: string | null
   // Only with a search (GET /listings?search=…).
   match?: SearchMatch | null
 }
@@ -43,6 +46,25 @@ export interface GetListingsResponse {
   totalCount: number
   page: number
   pageSize: number
+}
+
+// GET /listings/{id}/duplicates (a draft of the logged-in seller): the seller's Active, Reserved or
+// Expired listings almost identical to the draft, at most three, the closest first. checked is false
+// when the API could not compare (the model is off): then there is no warning.
+export interface DuplicateListingItem {
+  id: string
+  title: string
+  status: ListingStatus
+  price: number
+  createdAt: string
+  expiresAt: string | null
+  // 0–1, two decimals.
+  similarity: number
+}
+
+export interface GetListingDuplicatesResponse {
+  checked: boolean
+  items: DuplicateListingItem[]
 }
 
 export interface MyReservationItem {
@@ -97,6 +119,7 @@ export interface CreateListingResponse {
   version: number
   createdAt: string
   description: string | null
+  pickupPointId: string | null
 }
 
 // Only the fallback for the category names: the real ones come from GET /api/v1/categories

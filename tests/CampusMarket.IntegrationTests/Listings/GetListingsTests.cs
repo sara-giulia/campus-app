@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Features.Listings.GetListings;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
@@ -419,5 +420,31 @@ public sealed class GetListingsTests : IntegrationTestBase
         var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
         saved.Status.Should().Be(ListingStatus.Expired);
         saved.Version.Should().Be(expired.Version);
+    }
+
+    [Fact]
+    public async Task Given_TwoListingsAtDifferentPickupPoints_When_FilteringByPickupPointId_Then_ReturnsOnlyThatOne()
+    {
+        // Arrange
+        var library = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
+        var dorm = PickupPoint.Create("Căminul", PickupPointKind.Dorm, 45.74, 21.22, CreatedAt).Value;
+        var atLibrary = Listing.Create(
+            SellerId, "At library", Category.Textbook, Condition.Good, 30m, CreatedAt, pickupPointId: library.Id).Value;
+        var atDorm = Listing.Create(
+            SellerId, "At dorm", Category.Textbook, Condition.Good, 30m, CreatedAt.AddHours(1), pickupPointId: dorm.Id).Value;
+        atLibrary.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
+        atDorm.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
+        await SeedAsync(library, dorm, atLibrary, atDorm);
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?pickupPointId={library.Id}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<GetListingsResponse>(Json);
+        body!.TotalCount.Should().Be(1);
+        body.Items.Should().ContainSingle(i => i.Id == atLibrary.Id);
+        body.Items[0].PickupPointId.Should().Be(library.Id);
     }
 }

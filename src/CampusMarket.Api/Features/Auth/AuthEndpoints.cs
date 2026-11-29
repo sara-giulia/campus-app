@@ -5,6 +5,7 @@ using CampusMarket.Api.Features.Auth.Logout;
 using CampusMarket.Api.Features.Auth.ChangePassword;
 using CampusMarket.Api.Features.Auth.ForgotPassword;
 using CampusMarket.Api.Features.Auth.ResetPassword;
+using CampusMarket.Api.Features.Auth.TwoFactor;
 
 namespace CampusMarket.Api.Features.Auth;
 
@@ -16,6 +17,8 @@ public static class AuthEndpoints
 
         RegisterEndpoint.Map(group);
         LoginEndpoint.Map(group);
+        VerifyTwoFactorCodeEndpoint.Map(group);
+        ResendTwoFactorCodeEndpoint.Map(group);
         RefreshEndpoint.Map(group);
         LogoutEndpoint.Map(group);
         ForgotPasswordEndpoint.Map(group);

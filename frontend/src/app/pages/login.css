@@ -40,6 +40,13 @@
   font-size: 0.9rem;
 }
 
+.login__two-factor-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 /* the big picture of the sketch; a soft coral panel until we have real photos */
 .login__picture {
   position: relative;

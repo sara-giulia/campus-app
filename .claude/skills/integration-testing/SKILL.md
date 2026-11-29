@@ -1873,6 +1873,82 @@ Rules for this feature:
 - Then run all the tests with coverage as the CI does (all test projects merged): every new or changed file of this feature outside `Domain/` and the handlers (the five endpoints, `ModerationEndpoints.cs`, `LoginEndpoint.cs`, `SendMessageEndpoint.cs`, `GetPublicProfileEndpoint.cs`, `EfMemberReportRepository.cs`, `EfMemberRepository.cs`, `EfOfferRepository.cs`, `MemberReportConfiguration.cs`, `MemberConfiguration.cs`, `CachedSuspensionCheck.cs`, `SuspensionJwtEvents.cs`, `InMemoryLiveEvents.cs`, `SuspensionEmails.cs`) at 100% lines and branches. A branch no input can reach (for example a race in `InMemoryLiveEvents.Disconnect`, or the UTC fallback of `SuspensionEmails` on a machine with time zone data): stop and report it, never force it.
 - If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
 
+## Feature: Email two-factor login (Sara)
+
+Production code (read it before generating):
+- `POST /api/v1/auth/login` with a Student whose `TwoFactorEnabled` is false → 200 with `(token, expiresAt, refreshToken)` and `requiresTwoFactor` false, `challengeId` null. Same request with the flag true, or with an Admin (regardless of the flag) → 200 with `requiresTwoFactor: true`, a `challengeId` (a `Guid`), `token`/`expiresAt`/`refreshToken` null. Wrong email or password → 401 `Auth.InvalidCredentials` (unchanged). The endpoint keeps `RequireRateLimiting("login")` (5 per minute per IP, same window).
+- `POST /api/v1/auth/login/verify-code` with the `challengeId` and a right code → 200 `LoginResponse` with real tokens, and the stored `TwoFactorChallenges` row has `ConsumedAt` set. Wrong code → 400 `Auth.InvalidTwoFactorCode`, `Attempts` is +1. After 5 wrongs the 6th call → 400 `Auth.TwoFactorChallengeExpired` (the message is the Expired one, not the Invalid one). After `ExpiresAt` (10 min) → 400 `Auth.TwoFactorChallengeExpired`. Reusing a consumed challenge → 400 `Auth.TwoFactorChallengeExpired`. Unknown `challengeId` → 400 `Auth.TwoFactorChallengeExpired` (not 404: no leaking which ids exist). Also rate-limited with `login`.
+- `POST /api/v1/auth/login/resend-code`: first call within the challenge's first minute → 400 `Auth.TwoFactorResendTooSoon` and no new email. After 60 s (advance the clock) → 204, the challenge row has a new `CodeHash`, `Attempts = 0`, `ExpiresAt = now + 10 min`, `LastSentAt = now`; the old code no longer verifies. Unknown id → 204 with no email (the response never tells whether the id exists). Rate-limited with `login`.
+- `PUT /api/v1/members/me/two-factor { enabled, currentPassword }`: 401 without a token. 404 for a deleted member (`Member.NotFound`). 400 `Auth.InvalidCredentials` for a wrong password (the stored flag is unchanged). 204 for a valid change: the stored `TwoFactorEnabled` is the new value; `GET /members/me` then shows `twoFactorEnabled` matching it and `twoFactorRequired = role == "Admin" || twoFactorEnabled`. An Admin that sends `enabled: false` with the right password → 204 and `twoFactorRequired` is still true.
+- `GET /api/v1/members/me` of the Admin seeded by `Seed:AdminEmail` always has `twoFactorRequired: true`. A fresh Student has `twoFactorEnabled: false` and `twoFactorRequired: false`.
+
+Host setup:
+- The test factory already replaces `IEmailSender` with a recording fake; assert the code in the test by reading the last `SentEmail.Body` (the 6-digit `\d{6}` match), then POST it to verify-code. Never scrape logs for the code.
+- The rate limiter runs; call verify-code with a brand-new IP partition (or raise the per-minute limit in the test config, like the register tests do) so the 5-per-minute window does not swallow the brute-force test.
+
+Files: `Auth/TwoFactorLoginTests.cs`, `Auth/ResendTwoFactorCodeTests.cs`, `Members/UpdateMyTwoFactorTests.cs` (next to the existing `Auth/ChangePasswordTests.cs` and `Members/UpdateMyProfileTests.cs`).
+
+Tests to add:
+- Success (Student with 2FA on): POST login → 200 `requiresTwoFactor: true`; read the sent email's body, pull the 6-digit code with a regex, POST verify-code → 200 with usable tokens; GET `/members/me` with the new token works.
+- Success (Admin): same, with the Admin seeded in the factory (Admin never gets a one-step login even when the stored flag is false).
+- One-step Student (default): the flag is false → 200 with tokens straight away, no challenge in the DB.
+- Wrong code: POST verify-code with `000000` (unlikely to be the random code; the test asserts it is not the one in the email too) → 400 `Auth.InvalidTwoFactorCode`; the DB row has `Attempts == 1`. The next correct code still works until the attempts reach 5.
+- Attempts limit: 5 wrong codes → 400 `Auth.InvalidTwoFactorCode` each; the 6th call (with the right code) → 400 `Auth.TwoFactorChallengeExpired`; no tokens issued; no refresh token stored.
+- Expiry: advance the server clock by 11 minutes (`AdjustableTimeProvider`); verify-code → 400 `Auth.TwoFactorChallengeExpired`.
+- Single use: right code → 200; the same right code sent again → 400 `Auth.TwoFactorChallengeExpired`, no new tokens.
+- Resend throttle: resend immediately after login → 400 `Auth.TwoFactorResendTooSoon`, exactly one email in total (the login one). Advance the clock by 60 s and resend → 204; the sent email list is +1; the old code no longer works; the new code works. Resend on a consumed challenge → 400 `Auth.TwoFactorChallengeExpired`. Resend with an unknown `Guid.NewGuid()` id → 204 with no new email.
+- Admin always: a brand-new Admin profile has `twoFactorRequired: true`; login goes through the code step; `PUT /members/me/two-factor { enabled: false, currentPassword: ... }` returns 204 but a second login still asks for the code and `GET /members/me` still shows `twoFactorRequired: true`.
+- Member opt-in: a Student opts in with `PUT /members/me/two-factor { enabled: true, currentPassword }`; `GET /members/me` shows both flags true; a new login goes through the code step. The same Student opts out → both flags false; a new login returns tokens straight away.
+- Rate limit: six logins in quick succession from the same IP partition (test host) → 429 `Request.TooManyRequests`. The same for six verify-code calls. Keep this separate from the attempts test (the brute-force test should not share the window).
+
+Rules for this feature:
+- Pull the code from `FakeEmailSender.Items[^1].Body` with `Regex.Match(body, @"\b(\d{6})\b")`; never persist or log it. A test that writes the plain code to the console fails the feature.
+- Read the stored challenge with the `DbContext` to check `Attempts`, `ConsumedAt` and the fact that `CodeHash` is 64 hex chars; compare it with `TwoFactorChallenge.Hash(plain)`.
+- Compare times read from PostgreSQL with `ToMicroseconds()`; use `AdjustableTimeProvider` for the resend cooldown and the 10-minute expiry.
+- Never replace the `DbContext` or `ISuspensionCheck` in the test host; only `TimeProvider` and `IEmailSender`, in a copy.
+- Then run all the tests with coverage: every new or changed file outside `Domain/` and the handlers (`VerifyTwoFactorCodeEndpoint.cs`, `ResendTwoFactorCodeEndpoint.cs`, `UpdateMyTwoFactorEndpoint.cs`, `LoginEndpoint.cs`, `AuthEndpoints.cs`, `MembersEndpoints.cs`, `EfTwoFactorChallengeRepository.cs`, `TwoFactorChallengeConfiguration.cs`, `MemberConfiguration.cs`, `GetMyProfileResponse.cs`) at 100% lines and branches.
+- If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
+
+## Feature: Duplicate listings (Carina)
+
+Endpoint and code (commit 3e7ba57; read them before generating): `GET /api/v1/listings/{id}/duplicates` (`Features/Listings/GetListingDuplicates/`), `Common/Search/IDuplicateListingFinder.cs`, `Common/Search/DuplicateListingOptions.cs` (`Ml:Duplicates:Threshold`, 0.88 in `appsettings.json`), `Infrastructure/Search/DuplicateListingFinder.cs` (`DuplicateListingFinder` and `NoDuplicateListingFinder`), the `IDuplicateListingFinder` registration in `SearchServiceCollectionExtensions.cs` and the options validation in `MlServiceCollectionExtensions.cs`. `POST /api/v1/listings/{id}/publish` did not change: the check is only a warning the frontend shows.
+
+| Who | Answer |
+|---|---|
+| the seller, on their draft | 200 `{ checked, items: [{ id, title, status, price, createdAt, expiresAt, similarity }] }`; at most 3 items with `similarity >= threshold`, two decimals |
+| no token | 401 ProblemDetails `Auth.Unauthorized` |
+| another member, **an Admin too** | 403 `Listing.NotOwner` (our `Error`, type `Forbidden`) |
+| unknown id | 404 `Listing.NotFound` |
+| a listing that is not a `Draft` | 400 `Listing.NotDraft` |
+
+Facts:
+- Candidates: the **same seller's** `Active`, `Reserved` and `Expired` listings, never the draft itself, other drafts, `Sold` or `Hidden`, newest `CreatedAt` first. Another seller's identical listing is never a candidate. With no candidate the finder answers `checked` true and embeds nothing.
+- `checked` false and empty `items` when there is no `ITextEmbedder` (the base `Factory`: `NoDuplicateListingFinder`) or when the embedder throws (`DuplicateListingFinder` logs the Error `Duplicate listing check failed; the seller publishes without a warning` and answers `checked` false).
+- `DuplicateListingFinder`: the draft's vector is always computed (`EmbedListing`). A candidate's row in `ListingEmbeddings` is reused only when its `Model` is the embedder's `ModelName` **and** its `TextHash` is `ListingEmbedding.HashOf(title, description)` of the current text; otherwise the vector is computed on the fly, at most `DuplicateListingFinder.MaxComputed` (10) of them in the candidates' order, and the others without a current vector are skipped. Nothing is ever saved (the row of a stale vector stays as it was).
+
+Test host: a copy `Factory.WithWebHostBuilder(...)` with `ConfigureTestServices(s => s.AddSingleton<ITextEmbedder>(fake))` (the existing `FakeTextEmbedder`) and `ConfigureLogging` with a `CapturingLoggerProvider`, as in "Feature: Search by meaning (Anca)". In the same `ConfigureTestServices`, remove the `IHostedService` descriptor whose `ImplementationType` is `ListingIndexService`: with an embedder it would index the `Active` listings at start, save vectors and move `ListingCalls`, while these tests decide which vectors are stored. Log in on the copy's client with `TestTokens.Create(...)` (`AuthenticateAs` only changes `Client`). The 401/403/404/400 and the "model off" cases use the base `Factory` and `Client`.
+
+Known vectors (never the real model): `FakeTextEmbedder` gives two laptops (`"Laptop Dell Latitude"`, `"Laptop Lenovo ThinkPad"`) similarity 1, a laptop and `"Umbrela neagra"` 0, and `"Laptop si casti"` 1/√2 ≈ 0.71 with a laptop. A stored vector is `ListingEmbedding.Create(listingId, new FakeTextEmbedder().EmbedListing(text, null), model, textHash, CreatedAt)`, seeded with the listings in one `SeedAsync` (a separate `FakeTextEmbedder` instance, so the test's counters do not move). "Reused" is proven by a stored vector that does not match the current text (an umbrella with a laptop's vector is returned) and `ListingCalls` = 1; "recomputed" by a stale vector that would give 0 while the current text gives 1, `ListingCalls` = 2 and the row unchanged.
+
+File: `Listings/GetListingDuplicatesTests.cs` (new), class `GetListingDuplicatesTests : IntegrationTestBase`, fixed `SellerId`, `OtherSellerId`, `BuyerId` (not seeded: `Reservations` has no FK to `Members`), `CreatedAt`.
+
+Tests to add (status, body, then the database: the draft still `Draft` with `Version` 1, `ListingEmbeddings` unchanged):
+- no token → 401; another member and an Admin (`[Theory]`) → 403 `Listing.NotOwner`; unknown id → 404; `Active`, `Reserved`, `Sold`, `Hidden`, `Expired` (`[Theory]`) → 400 `Listing.NotDraft`.
+- base `Factory` with a near-duplicate → 200, `checked` false, empty `items`.
+- a near-duplicate `Active` listing of the seller → 200, `checked` true, one item with every field (`similarity` 1.0), `ListingCalls` 2, no row saved. `Reserved` and `Expired` ones are returned too.
+- another seller's identical listing; the seller's identical `Sold`, `Hidden` and another `Draft` (`[Theory]`) → 200, `checked` true, empty `items`, `ListingCalls` 0.
+- a stored vector of the current model and text → reused; a stale one (other `TextHash`; other `Model`) → recomputed and not saved (`Model`, `TextHash`, `Embedding`, `IndexedAt` unchanged).
+- 10 newer candidates without a vector and the 2 oldest laptops without one → empty `items`, `ListingCalls` 1 + 10; the same with the 2 laptops having current vectors → both returned, newest first, `ListingCalls` 1 + 10.
+- `ThrowOnListing` → 200, `checked` false, the Error above logged with the `InvalidOperationException`.
+- the threshold is the configured one: `Ml:Duplicates:Threshold` `0.7` → the 0.71 pair is returned with `similarity` 0.71; with the default (read from `IOptions<DuplicateListingOptions>` of the copy, never written as a number) it is not. `1.5` and `-0.1` (`[Theory]`) → `CreateClient()` throws `OptionsValidationException` with `Ml:Duplicates:Threshold must be between 0 and 1.`.
+- publishing after the check: the check (Arrange, 200 with the duplicate) then `POST /api/v1/listings/{id}/publish` → 204, the draft `Active` with `Version` 2 and `ExpiresAt` set; the duplicate unchanged.
+
+Rules for this feature:
+- Never load the real model (`DuplicateListingThresholdTests` in `ML.Tests` measures the threshold with it, as a `[SearchModelFact]` skipped when `ml/models/semantic-search` is missing).
+- Never assert a similarity other than the known ones of `FakeTextEmbedder` (1, 0, 0.71).
+- Then run all the tests with coverage as the CI does (all test projects merged): `GetListingDuplicatesEndpoint.cs`, `GetListingDuplicatesHandler.cs`, `DuplicateListingFinder.cs`, `DuplicateListingOptions.cs`, `SearchServiceCollectionExtensions.cs` and `MlServiceCollectionExtensions.cs` at 100% lines and branches. A branch no input can reach: stop and report it, never force it.
+- If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
+
 ## Feature: Category from a photo (Anca)
 
 Code (branch feature/photo-category, not committed yet; read `Features/Listings/SuggestPhotoCategory/`, `Common/Categories/IPhotoCategorySuggester.cs`, `Common/Categories/PhotoCategoryOptions.cs`, `Common/Http/FormFiles.cs`, `Infrastructure/ML/ClipPhotoCategorySuggester.cs`, `Infrastructure/ML/ClipImage.cs` and `AddPhotoCategory` in `Infrastructure/ML/MlServiceCollectionExtensions.cs` first). Errors are `Error` bodies; 401 is a ProblemDetails `Auth.Unauthorized`.

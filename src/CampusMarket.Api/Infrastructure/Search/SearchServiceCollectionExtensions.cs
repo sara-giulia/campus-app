@@ -33,6 +33,9 @@ public static class SearchServiceCollectionExtensions
         services.AddScoped<ISemanticSearch>(sp => sp.GetService<ITextEmbedder>() is null
             ? new NoSemanticSearch()
             : ActivatorUtilities.CreateInstance<SemanticListingSearch>(sp));
+        services.AddScoped<IDuplicateListingFinder>(sp => sp.GetService<ITextEmbedder>() is null
+            ? new NoDuplicateListingFinder()
+            : ActivatorUtilities.CreateInstance<DuplicateListingFinder>(sp));
         services.AddHostedService<ListingIndexService>();
 
         return services;

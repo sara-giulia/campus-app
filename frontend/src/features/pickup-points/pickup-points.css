@@ -1,0 +1,58 @@
+.pickup-map {
+  width: 100%;
+  height: 320px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--color-border, #d1d5db);
+}
+
+.pickup-map.pickup-map--small {
+  height: 200px;
+}
+
+.pickup-map.pickup-map--large {
+  height: 420px;
+}
+
+.pickup-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.pickup-picker__hint {
+  font-size: 0.875rem;
+  color: var(--color-muted, #6b7280);
+}
+
+.pickup-distance {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--color-muted, #6b7280);
+}
+
+.pickup-distance__button {
+  background: none;
+  border: 1px dashed var(--color-border, #d1d5db);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pickup-distance__button:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+.pickup-kind-badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: var(--color-surface-muted, #f3f4f6);
+  color: var(--color-muted, #6b7280);
+}
