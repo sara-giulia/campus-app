@@ -35,6 +35,8 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ImageGeneration:Enabled", "false");
         // The real embedding model is never loaded in tests; SearchByMeaningTests registers a fake embedder.
         builder.UseSetting("SemanticSearch:Enabled", "false");
+        // The real photo model is never loaded unless a test asks for it; SuggestPhotoCategoryTests uses a fake.
+        builder.UseSetting("Ml:PhotoCategory:Enabled", "false");
         // Tests register many members; the real limit is tested on purpose in RegisterRateLimitTests.
         builder.UseSetting("RateLimiting:RegisterPermitLimit", "1000");
         builder.ConfigureTestServices(services =>

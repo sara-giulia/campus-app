@@ -337,4 +337,76 @@ public class PhotoTests
         result.Value.SizeBytes.Should().Be(Photo.MaxSizeBytes);
         result.Value.IsGenerated.Should().BeTrue();
     }
+
+    private static byte[] BuildJpeg(long length)
+    {
+        var bytes = new byte[length];
+        JpegBytes.AsSpan(0, 3).CopyTo(bytes);
+        return bytes;
+    }
+
+    [Fact]
+    public void Given_EmptyContent_When_CheckingImage_Then_ReturnsEmpty()
+    {
+        var error = Photo.CheckImage([]);
+
+        error.Should().NotBeNull();
+        error!.Type.Should().Be(ErrorType.Validation);
+        error.Code.Should().Be("Photo.Empty");
+        error.Message.Should().Be("No file was sent.");
+    }
+
+    [Fact]
+    public void Given_ContentOneByteOverMaxSize_When_CheckingImage_Then_ReturnsTooLarge()
+    {
+        var error = Photo.CheckImage(BuildJpeg(Photo.MaxSizeBytes + 1));
+
+        error.Should().NotBeNull();
+        error!.Type.Should().Be(ErrorType.Validation);
+        error.Code.Should().Be("Photo.TooLarge");
+        error.Message.Should().Be("A photo must be at most 10 MB.");
+    }
+
+    [Fact]
+    public void Given_Gif_When_CheckingImage_Then_ReturnsInvalidFormat()
+    {
+        var error = Photo.CheckImage(GifBytes);
+
+        error.Should().NotBeNull();
+        error!.Type.Should().Be(ErrorType.Validation);
+        error.Code.Should().Be("Photo.InvalidFormat");
+        error.Message.Should().Be("Only JPEG, PNG and WebP images are allowed.");
+    }
+
+    [Fact]
+    public void Given_JpegOfExactlyMaxSize_When_CheckingImage_Then_ReturnsNull()
+    {
+        var error = Photo.CheckImage(BuildJpeg(10_485_760));
+
+        error.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_JpegStart_When_CheckingImage_Then_ReturnsNull()
+    {
+        var error = Photo.CheckImage(JpegBytes);
+
+        error.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_PngStart_When_CheckingImage_Then_ReturnsNull()
+    {
+        var error = Photo.CheckImage(PngBytes);
+
+        error.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_WebPStart_When_CheckingImage_Then_ReturnsNull()
+    {
+        var error = Photo.CheckImage(WebPBytes);
+
+        error.Should().BeNull();
+    }
 }
