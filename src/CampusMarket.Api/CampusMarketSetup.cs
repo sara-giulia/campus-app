@@ -114,6 +114,15 @@ public static class CampusMarketSetup
         services.AddOptions<JwtOptions>().BindConfiguration("Jwt");
         services.AddSingleton<ITokenService, JwtTokenService>();
 
+        // Google "Continue with Google" sign-in. ClientId, ClientSecret and the allowed RedirectUris
+        // are read from the Google section (with the standard Google__ClientId / Google__ClientSecret
+        // environment variables taking precedence over appsettings.*.json), so no secret ever lives
+        // in a committed file. Only ClientId is used by the ID-token verifier here (to check the
+        // token's audience); the other two document the OAuth configuration for later flows.
+        services.AddOptions<GoogleOptions>().Bind(configuration.GetSection(GoogleOptions.SectionName));
+        services.AddHttpClient<IGoogleIdTokenVerifier, GoogleIdTokenVerifier>(client =>
+            client.BaseAddress = new Uri("https://oauth2.googleapis.com/"));
+
         // Suspension check on every authenticated request (SuspensionJwtEvents), cached for 30 seconds.
         services.AddMemoryCache();
         services.AddScoped<ISuspensionCheck, CachedSuspensionCheck>();
