@@ -28,6 +28,11 @@ public sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(l => l.PickupPointId);
         builder.HasIndex(l => l.PickupPointId);
 
+        // Null when the listing has never been promoted or when the promotion has already ended.
+        // Indexed because the search uses it in the OrderBy that puts promoted listings first.
+        builder.Property(l => l.PromotedUntil);
+        builder.HasIndex(l => l.PromotedUntil);
+
         builder.Property(l => l.Version).IsConcurrencyToken();
 
         builder.HasMany(l => l.Reservations)

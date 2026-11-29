@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129084926_AddPickupPoints";
+    public override string LastMigrationId => "20261129222749_AddPaymentsAndPromotion";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -234,6 +234,9 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal>("Price")
                     .HasColumnType("numeric");
 
+                b.Property<DateTimeOffset?>("PromotedUntil")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<Guid>("SellerId")
                     .HasColumnType("uuid");
 
@@ -253,6 +256,8 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("PickupPointId");
+
+                b.HasIndex("PromotedUntil");
 
                 b.ToTable("Listings");
             });
@@ -551,6 +556,50 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ListingId", "Status");
 
                 b.ToTable("Offers");
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.Payments.Payment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("AmountMinor")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTimeOffset?>("CompletedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
+                b.Property<Guid>("ListingId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("MemberId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SessionId")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt");
+
+                b.HasIndex("SessionId")
+                    .IsUnique();
+
+                b.ToTable("Payments");
             });
 
         modelBuilder.Entity("CampusMarket.Api.Domain.Photos.Photo", b =>

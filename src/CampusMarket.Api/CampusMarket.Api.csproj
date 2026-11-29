@@ -28,6 +28,9 @@
          corrupt (AccessViolation in sk_codec_new_from_data), 3.119.4 returns null on Windows and Linux. -->
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
+    <!-- Stripe SDK for the paid "Promovează" feature: creates Checkout sessions and verifies webhook signatures.
+         The secret key and the webhook secret only come from env vars (Stripe__SecretKey / Stripe__WebhookSecret). -->
+    <PackageReference Include="Stripe.net" Version="47.1.0" />
   </ItemGroup>
 
   <ItemGroup>

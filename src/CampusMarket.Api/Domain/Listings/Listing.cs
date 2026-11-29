@@ -26,6 +26,10 @@ public sealed class Listing
     // Optional: the public campus pickup point the seller chose for the handoff.
     // Null when the seller did not pick one; no personal address is ever stored here.
     public Guid? PickupPointId { get; private set; }
+    // Set when the seller pays for a paid promotion (Stripe Checkout). The listing is shown first
+    // in the search until this moment, then it falls back to its normal order. Null when the listing
+    // has never been promoted, or when the previous promotion has already been consumed.
+    public DateTimeOffset? PromotedUntil { get; private set; }
 
     private Listing() { }
 
@@ -117,6 +121,27 @@ public sealed class Listing
 
         return true;
     }
+
+    // Called after a successful Stripe payment: the listing is shown first in the search until
+    // promotedUntil. Only an Active listing can be promoted (a draft, expired, sold, reserved or
+    // hidden one makes no sense); the caller may extend an existing promotion by passing the new
+    // end-date, which replaces the current one. The caller computes promotedUntil (now + the paid days).
+    public Result<Listing> Promote(DateTimeOffset promotedUntil)
+    {
+        if (Status != ListingStatus.Active)
+            return Result<Listing>.Failure(
+                Error.Validation("Listing.NotActive", "Only an active listing can be promoted."));
+
+        PromotedUntil = promotedUntil;
+        Version++;
+
+        return this;
+    }
+
+    // True while the promotion is still running. The search uses it to order listings
+    // and the response to show the "Promovat" label.
+    public bool IsPromotedAt(DateTimeOffset currentTime) =>
+        PromotedUntil is { } until && until > currentTime;
 
     // The seller puts an expired listing back in the search for another period.
     public Result<Listing> Renew(DateTimeOffset expiresAt)
