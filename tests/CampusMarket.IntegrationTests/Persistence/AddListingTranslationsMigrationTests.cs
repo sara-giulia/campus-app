@@ -13,6 +13,7 @@ namespace CampusMarket.IntegrationTests.Persistence;
 public sealed class AddListingTranslationsMigrationTests : IAsyncLifetime
 {
     private const string PreviousMigration = "20261128191254_AddTwoFactor";
+    private const string AddPickupPoints = "20261129084926_AddPickupPoints";
     private const string AddListingTranslations = "20261129131809_AddListingTranslations";
 
     private static readonly DateTimeOffset T0 = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
@@ -123,15 +124,15 @@ public sealed class AddListingTranslationsMigrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Given_MigratedDatabase_When_ReadingTheHistory_Then_AddListingTranslationsComesRightAfterAddTwoFactor()
+    public async Task Given_MigratedDatabase_When_ReadingTheHistory_Then_AddListingTranslationsIsAppliedAfterAddTwoFactorAndAddPickupPoints()
     {
         await MigrateAsync(AddListingTranslations);
 
         var applied = await AppliedMigrationsAsync();
 
-        applied.Should().Contain(PreviousMigration);
-        applied.Last().Should().Be(AddListingTranslations);
-        applied[^2].Should().Be(PreviousMigration);
+        applied.Should().Contain([PreviousMigration, AddPickupPoints, AddListingTranslations]);
+        applied.IndexOf(AddListingTranslations).Should().BeGreaterThan(applied.IndexOf(PreviousMigration));
+        applied.IndexOf(AddListingTranslations).Should().BeGreaterThan(applied.IndexOf(AddPickupPoints));
     }
 
     private async Task<List<string>> AppliedMigrationsAsync()
