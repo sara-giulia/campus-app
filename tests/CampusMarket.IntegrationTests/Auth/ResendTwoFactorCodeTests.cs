@@ -18,7 +18,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CampusMarket.IntegrationTests.Auth;
 
-public sealed class ResendTwoFactorCodeTests : IntegrationTestBase
+public sealed partial class ResendTwoFactorCodeTests : IntegrationTestBase
 {
     private const string Email = "ana@student.ro";
     private const string Password = "secret12";
@@ -27,7 +27,10 @@ public sealed class ResendTwoFactorCodeTests : IntegrationTestBase
     private const string ResendUrl = "/api/v1/auth/login/resend-code";
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
     private static readonly AspNetPasswordHasher Hasher = new();
-    private static readonly Regex SixDigitCode = new(@"\b(\d{6})\b", RegexOptions.Compiled);
+    private static readonly Regex SixDigitCode = SixDigitCodeRegex();
+
+    [GeneratedRegex(@"\b(\d{6})\b")]
+    private static partial Regex SixDigitCodeRegex();
 
     private static Member BuildStudent()
     {
@@ -52,7 +55,7 @@ public sealed class ResendTwoFactorCodeTests : IntegrationTestBase
         return match.Groups[1].Value;
     }
 
-    private async Task<(Guid ChallengeId, string FirstCode)> StartLoginAsync(HttpClient client, CapturingEmailSender emails)
+    private static async Task<(Guid ChallengeId, string FirstCode)> StartLoginAsync(HttpClient client, CapturingEmailSender emails)
     {
         var response = await client.PostAsJsonAsync(LoginUrl, new LoginRequest(Email, Password), Json);
         response.StatusCode.Should().Be(HttpStatusCode.OK);

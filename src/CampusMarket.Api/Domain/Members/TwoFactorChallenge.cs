@@ -93,8 +93,7 @@ public sealed class TwoFactorChallenge
         // Constant-time comparison of the two SHA-256 hashes (both 64 hex chars).
         var incomingBytes = Encoding.ASCII.GetBytes(incoming);
         var storedBytes = Encoding.ASCII.GetBytes(CodeHash);
-        if (incomingBytes.Length != storedBytes.Length ||
-            !CryptographicOperations.FixedTimeEquals(incomingBytes, storedBytes))
+        if (!CryptographicOperations.FixedTimeEquals(incomingBytes, storedBytes))
         {
             Attempts++;
             return false;

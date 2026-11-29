@@ -4,10 +4,13 @@ using CampusMarket.Api.Domain.Members;
 
 namespace CampusMarket.UnitTests.Domain.Members;
 
-public class TwoFactorChallengeTests
+public partial class TwoFactorChallengeTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
     private static readonly Guid MemberId = new("11111111-1111-1111-1111-111111111111");
+
+    [GeneratedRegex(@"^\d{6}$")]
+    private static partial Regex SixDigitRegex();
 
     [Fact]
     public void Given_ValidMember_When_Creating_Then_SetsAllFields()
@@ -23,7 +26,7 @@ public class TwoFactorChallengeTests
         challenge.ConsumedAt.Should().BeNull();
         challenge.CodeHash.Should().Be(TwoFactorChallenge.Hash(plain));
         plain.Length.Should().Be(TwoFactorChallenge.CodeLength);
-        Regex.IsMatch(plain, @"^\d{6}$").Should().BeTrue();
+        SixDigitRegex().IsMatch(plain).Should().BeTrue();
     }
 
     [Fact]

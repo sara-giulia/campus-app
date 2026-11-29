@@ -8,6 +8,7 @@ using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.Login;
 using CampusMarket.Api.Features.Auth.TwoFactor;
 using CampusMarket.Api.Infrastructure.Auth;
+using CampusMarket.Api.Infrastructure.Persistence;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
@@ -19,7 +20,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CampusMarket.IntegrationTests.Auth;
 
-public sealed class TwoFactorLoginTests : IntegrationTestBase
+public sealed partial class TwoFactorLoginTests : IntegrationTestBase
 {
     private const string Email = "ana@student.ro";
     private const string Password = "secret12";
@@ -27,7 +28,10 @@ public sealed class TwoFactorLoginTests : IntegrationTestBase
     private const string VerifyUrl = "/api/v1/auth/login/verify-code";
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
     private static readonly AspNetPasswordHasher Hasher = new();
-    private static readonly Regex SixDigitCode = new(@"\b(\d{6})\b", RegexOptions.Compiled);
+    private static readonly Regex SixDigitCode = SixDigitCodeRegex();
+
+    [GeneratedRegex(@"\b(\d{6})\b")]
+    private static partial Regex SixDigitCodeRegex();
 
     private static Member BuildStudent(bool twoFactorEnabled)
     {
@@ -423,6 +427,43 @@ public sealed class TwoFactorLoginTests : IntegrationTestBase
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Request.TooManyRequests");
+    }
+
+    [Fact]
+    public async Task Given_MemberSuspendedBetweenLoginAndVerify_When_VerifyingCode_Then_Returns403AccountSuspended()
+    {
+        // Arrange
+        var member = BuildStudent(twoFactorEnabled: true);
+        await SeedAsync(member);
+        var emails = new CapturingEmailSender();
+        await using var host = WithEmailSender(emails);
+        var client = host.CreateClient();
+        var loginResponse = await client.PostAsJsonAsync(LoginUrl, new LoginRequest(Email, Password), Json);
+        var loginBody = (await loginResponse.Content.ReadFromJsonAsync<LoginResponse>(Json))!;
+        var code = ExtractCode(emails.Items[^1].Body);
+        await SuspendInTheDatabaseAsync(member.Id);
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            VerifyUrl, new VerifyTwoFactorCodeRequest(loginBody.ChallengeId!.Value, code), Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("Auth.AccountSuspended");
+        error.Type.Should().Be(ErrorType.Forbidden);
+
+        var tokens = await QueryDbAsync(db => db.Set<RefreshToken>().CountAsync());
+        tokens.Should().Be(0);
+    }
+
+    private async Task SuspendInTheDatabaseAsync(Guid memberId)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CampusMarketDbContext>();
+        var member = await db.Set<Member>().SingleAsync(m => m.Id == memberId);
+        member.Suspend(Guid.Parse("33333333-3333-3333-3333-333333333333"), "fraud", null, DateTimeOffset.UtcNow.AddMinutes(-1));
+        await db.SaveChangesAsync();
     }
 
     private static string GetWrongCode(string realCode) =>
