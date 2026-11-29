@@ -264,10 +264,10 @@ flowchart LR
 | Withdraw an offer | `WithdrawOffer` | `POST /api/v1/offers/{id}/withdraw` | only the buyer, only their own `Pending` offer |
 | Block a member | `BlockMember`, `UnblockMember` | `POST` / `DELETE /api/v1/members/{id}/block` | not yourself; idempotent (204); the blocked member can no longer write to you, make offers or reserve your listings |
 | See blocked members | `GetMyBlocked` | `GET /api/v1/members/me/blocked` | only your own blocks |
-| Add a photo | `UploadPhoto` | `POST /api/v1/listings/{id}/photos` | only the seller; JPEG, PNG or WebP; at most 2 MB; at most 5 per listing |
+| Add a photo | `UploadPhoto` | `POST /api/v1/listings/{id}/photos` | only the seller; JPEG, PNG or WebP; at most 10 MB and 40 megapixels; at most 5 per listing; saved as WebP without EXIF, with a thumbnail |
 | Remove a photo | `DeletePhoto` | `DELETE /api/v1/listings/{id}/photos/{photoId}` | only the seller |
 | Reorder the photos | `ReorderPhotos` | `PUT /api/v1/listings/{id}/photos/order` | only the seller; the ids must be exactly the photos of the listing |
-| See the photos | `GetListingPhotos`, `GetPhotoFile` | `GET /api/v1/listings/{id}/photos`, `GET /api/v1/photos/{id}` | the photo list follows the listing's visibility (a draft: seller or Admin only); the image itself is public |
+| See the photos | `GetListingPhotos`, `GetPhotoFile` | `GET /api/v1/listings/{id}/photos`, `GET /api/v1/photos/{id}`, `GET /api/v1/photos/{id}/thumbnail` | the photo list follows the listing's visibility (a draft: seller or Admin only); the image itself is public |
 
 All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-decisions)).
 
@@ -294,6 +294,11 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Moderation | `GetReportedListings` | `GET /api/v1/moderation/listings?page=&pageSize=` | Admins only | 200, 400, 401, 403 |
 | Moderation | `HideListing` | `POST /api/v1/moderation/listings/{id}/hide` | Admins only | 204, 400 `Listing.AlreadyHidden` / `Listing.CannotHide`, 401, 403, 404 |
 | Moderation | `DismissReports` | `POST /api/v1/moderation/listings/{id}/dismiss-reports` | Admins only | 204, 400 `Report.NoPendingReports`, 401, 403, 404 |
+| Member report | `ReportMember` | `POST /api/v1/members/{id}/reports` (body `{ "reason": "...", "conversationId": null }`) | anyone logged in; the reporter is the user in the token | 201 `{ id, reportedMemberId, createdAt }`, 400 `MemberReport.Self` / `MemberReport.ReasonEmpty` / `MemberReport.ReasonTooLong` / `MemberReport.ConversationInvalid`, 401, 404 `Member.NotFound`, 409 `MemberReport.AlreadyExists` |
+| Moderation | `GetReportedMembers` | `GET /api/v1/moderation/members?page=&pageSize=` | Admins only | 200 `{ items, count, totalCount, page, pageSize }` (members with pending reports, and members suspended now even without one), 400 `Moderation.InvalidPage` / `Moderation.InvalidPageSize`, 401, 403 |
+| Moderation | `DismissMemberReports` | `POST /api/v1/moderation/members/{memberId}/dismiss-reports` | Admins only | 204, 400 `Report.NoPendingReports`, 401, 403, 404 `Member.NotFound` |
+| Moderation | `SuspendMember` | `POST /api/v1/moderation/members/{memberId}/suspend` (body `{ "reason": "...", "until": "2026-12-31T21:59:59Z" }`, `until` null or missing = permanent) | Admins only | 204, 400 `Suspension.ReasonEmpty` / `Suspension.ReasonTooLong` / `Suspension.UntilInPast` / `Suspension.TooLong`, 401, 403 `Suspension.Self` / `Member.CannotSuspendAdmin`, 404 `Member.NotFound`, 409 `Member.AlreadySuspended` |
+| Moderation | `LiftSuspension` | `POST /api/v1/moderation/members/{memberId}/lift-suspension` | Admins only | 204, 401, 403, 404 `Member.NotFound`, 409 `Member.NotSuspended` |
 | Review | `AddReview` | `POST /api/v1/listings/{id}/reviews` | the buyer of the sold listing | 201 + `Location`, 400, 401, 403 `Review.NotBuyer`, 404, 409 `Review.AlreadyExists` |
 | Review | `GetMemberReviews` | `GET /api/v1/members/{id}/reviews?page=&pageSize=` | everyone | 200, 400, 404 |
 | Conversation | `StartConversation` | `POST /api/v1/listings/{listingId}/conversations` | anyone logged in except the seller | 201 + `Location` (first message, or the next one if the conversation exists), 400 `Conversation.OwnListing`, `Conversation.ListingNotAvailable`, `Message.Empty`, `Message.TooLong`, `Message.Spam`, 401, 404 |
@@ -312,9 +317,10 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Block | `GetMyBlocked` | `GET /api/v1/members/me/blocked` | anyone logged in; only their own blocks | 200 `{ items: [{ memberId, name, blockedAt }] }`, the newest first, 401 |
 | Stats | `RecordView` | `POST /api/v1/listings/{id}/views` | public; the member from the token, otherwise the header `X-Visitor-Id` (a random GUID) | 204 (also when not counted), 400 `View.ViewerMissing`, 404 `Listing.NotFound` |
 | Stats | `GetListingStats` | `GET /api/v1/listings/{id}/stats?days=30` | the seller or an Admin | 200 `{ listingId, days, from, to, totals, daily }`, 400 `Stats.InvalidDays` (1-365), 401, 403 `Listing.NotOwner`, 404 `Listing.NotFound` |
-| Photo | `UploadPhoto` | `POST /api/v1/listings/{listingId}/photos` (`multipart/form-data`, field `file`) | the seller | 201 + `Location`, 400 `Photo.LimitReached`, `Photo.Empty`, `Photo.TooLarge`, `Photo.InvalidFormat`, 401, 403 `Photo.NotSeller`, 404, 415 (not a form), 503 `Photo.StorageFailed` |
+| Photo | `UploadPhoto` | `POST /api/v1/listings/{listingId}/photos` (`multipart/form-data`, field `file`) | the seller | 201 + `Location`, 400 `Photo.LimitReached`, `Photo.Empty`, `Photo.TooLarge`, `Photo.InvalidFormat`, `Photo.TooManyPixels`, 401, 403 `Photo.NotSeller`, 404, 415 (not a form), 503 `Photo.StorageFailed` |
 | Photo | `GetListingPhotos` | `GET /api/v1/listings/{listingId}/photos` | everyone; the photos of a `Draft` only for its seller or an Admin | 200 (sorted by `position`), 404 (also a draft that is not yours) |
 | Photo | `GetPhotoFile` | `GET /api/v1/photos/{id}` | everyone | 200 (the image), 404 `Photo.NotFound` |
+| Photo | `GetPhotoFile` | `GET /api/v1/photos/{id}/thumbnail` | everyone | 200 (the thumbnail, or the image when the photo has none), 404 `Photo.NotFound` |
 | Photo | `DeletePhoto` | `DELETE /api/v1/listings/{listingId}/photos/{photoId}` | the seller | 204, 401, 403 `Photo.NotSeller`, 404 |
 | Photo | `ReorderPhotos` | `PUT /api/v1/listings/{listingId}/photos/order` (body `{ "photoIds": [...] }`) | the seller | 200 (the photos in the new order), 400 `Photo.OrderMismatch`, 401, 403 `Photo.NotSeller`, 404 |
 | Reservation | `ReserveListing` | `POST /api/v1/listings/{id}/reservations` | anyone logged in; the buyer is the user in the token | 201 + `Location`, 400, 401, 404 |
@@ -430,6 +436,7 @@ Listings (with their reservations) and members are stored in PostgreSQL through 
 5. `POST /api/v1/auth/logout` with `{ "refreshToken" }` cancels the refresh token (204). After that it can no longer be used.
 6. `POST /api/v1/auth/change-password` with `{ "currentPassword", "newPassword", "confirmNewPassword" }` (logged in) changes your password (204). A wrong current password gives 400 `Auth.InvalidCredentials`; the new password follows the same rules as Register (`Auth.WeakPassword`, `Auth.PasswordsDoNotMatch`).
 
+- Changing the password logs out every session: all the member's refresh tokens are revoked, and the frontend logs the user out and asks for a new login.
 - Passwords are stored only as a hash, never returned.
 - Refresh tokens are long random strings (64 bytes from `RandomNumberGenerator`). Only their SHA-256 hash is stored, so a copy of the database cannot be used to log in. An unknown, expired, already used or cancelled refresh token gets the same 401 `Auth.InvalidRefreshToken`.
 - A wrong email and a wrong password get the same 401 `Auth.InvalidCredentials`, so nobody can find out which emails have an account.
@@ -509,6 +516,7 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `Category.DescriptionTooLong` | 400 | the description of a category is longer than 500 characters |
 | `Category.LastActive` | 409 | an Admin deactivates the last active category (at least one must stay active) |
 | `Listing.CategoryRequired`, `Listing.ConditionRequired` | 400 | `category` or `condition` is missing (null) on create, update or price suggestion; a draft needs them like a published listing |
+| `Photo.TooManyPixels` | 400 | the image has more than 40 megapixels (read from its header, before it is decoded) |
 | `Photo.StorageFailed` | 503 | the photo file could not be written to the storage; nothing was saved, try again |
 | `Photo.OrderMismatch` | 400 | the list of `PUT .../photos/order` is not exactly the photos of the listing (missing, unknown or repeated id) |
 | `Listing.CategoryInactive` | 400 | you create a listing in a deactivated category, move a listing into one, or publish a draft that is in one |
@@ -527,6 +535,20 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `View.ViewerMissing` | 400 | a view is sent without a token and without a valid `X-Visitor-Id` |
 | `Stats.InvalidDays` | 400 | `days` is not between 1 and 365 |
 | `Member.Blocked` | 403 | you make an offer or a counter-offer, start or continue a conversation, or reserve a listing, and the other member has blocked you |
+| `MemberReport.ReporterEmpty` | 400 | a member report without a reporter (never from the endpoint, the reporter is the user in the token) |
+| `MemberReport.Self` | 400 | you report yourself |
+| `MemberReport.ReasonEmpty`, `MemberReport.ReasonTooLong` | 400 | the reason of a member report is empty or longer than 500 characters |
+| `MemberReport.ConversationInvalid` | 400 | the `conversationId` of a member report does not exist or is not between you and the reported member |
+| `MemberReport.AlreadyExists` | 409 | you already have a pending report about this member |
+| `Suspension.Self` | 403 | an Admin suspends themselves |
+| `Suspension.ReasonEmpty`, `Suspension.ReasonTooLong` | 400 | the reason of a suspension is empty or longer than 500 characters |
+| `Suspension.UntilInPast` | 400 | `until` is not in the future |
+| `Suspension.TooLong` | 400 | `until` is more than 365 days away (leave it empty for a permanent suspension) |
+| `Member.CannotSuspendAdmin` | 403 | an Admin suspends another Admin |
+| `Member.AlreadySuspended` | 409 | the member is already suspended; lift the suspension first |
+| `Member.NotSuspended` | 409 | you lift the suspension of a member who is not suspended (also when a temporary suspension already ended) |
+| `Auth.AccountSuspended` | 403 / 401 | the account is suspended: 403 at login (only with the right password), 401 at refresh and on every request with an old access token |
+| `Conversation.MemberSuspended` | 409 | you write in a conversation with a suspended member |
 
 Validation errors of the data itself (empty title, price 0, invalid email, short name) are 400 with codes such as `Listing.TitleEmpty`, `Listing.DescriptionTooLong` (more than 1000 characters) or `Member.InvalidName`.
 
@@ -728,6 +750,18 @@ Stored in `Offers` (foreign keys to `Listings` and to `Members` for the buyer an
 - When the block is created, every `Pending` offer between the two members (on any listing, whoever is the buyer) becomes `Rejected`, without a notification so the block stays private. Existing messages and reservations stay.
 - Stored in `MemberBlocks` (`BlockerId`, `BlockedId`, `CreatedAt`; unique index on the pair, foreign keys to `Members` with cascade delete); migration `AddMemberBlocks`, on top of `AddOffers`. In the frontend (`frontend/src/features/blocks/`) the button "Blochează" / "Deblochează" is on the public profile and in the conversation, and the profile page has the list "Utilizatori blocați" with "Deblochează".
 
+### Member reports and suspension
+
+Members report other members (`POST /api/v1/members/{id}/reports`, optionally with the conversation it is about); Admins see them in `GET /api/v1/moderation/members`, the most reported first, with the pending reports of each member, and either dismiss them or suspend the member. A member suspended now stays in that list (`isSuspended: true`, `suspendedUntil`) even without pending reports, so the suspension can be lifted from there.
+
+- A suspension is temporary (`until`, at most 365 days away) or permanent (`until` empty), always with a reason (1–500 characters). Admins cannot be suspended (403 `Member.CannotSuspendAdmin`), and an Admin cannot suspend themselves (403 `Suspension.Self`).
+- A suspended member cannot log in (403 `Auth.AccountSuspended`, only with the right password), refresh (401, every refresh token is revoked) or call any endpoint that needs a token (401 `Auth.AccountSuspended`, also for access tokens issued before the suspension); open live-event connections are closed.
+- Their listings are not changed, but every public query leaves them out by the owner (search, similar listings, listing page, photos, public profile and favorites answer as if they did not exist; Admins still see them). They come back by themselves when the suspension ends or is lifted.
+- In the same commit their active reservations (as seller or buyer) are cancelled and their `Pending` offers are rejected; the other side is notified that the member is no longer available. These stay cancelled after the suspension. The pending reports about the member are confirmed.
+- The member gets a bilingual email (Romanian, then English) with the reason and the end date in Romania time, or "permanent"; lifting the suspension sends a "reactivated" email.
+- Which members are suspended is cached for 30 seconds (one entry for the whole app, cleared on every suspend and lift), so a temporary suspension that ends by itself is noticed within 30 seconds.
+- Stored on `Members` (`SuspendedAt`, `SuspendedUntil`, `SuspensionReason`, `SuspendedById`) and in `MemberReports`; migration `AddMemberReportsAndSuspension`.
+
 ### Listing statistics
 
 - `POST /api/v1/listings/{id}/views` (204, public): the frontend calls it when the listing page opens (`GET /api/v1/listings/{id}` can be output-cached, so it cannot count). The viewer is the member id when there is a token, otherwise the random GUID in the `X-Visitor-Id` header (made by the browser and kept in `localStorage` under `campusmarket.visitorId`; no personal data). Neither: 400 `View.ViewerMissing`. A viewer counts **once per listing and day (UTC)**. Not counted (still 204): the seller's own views, `Draft` and `Hidden` listings, a repeat the same day. Unknown listing: 404.
@@ -736,16 +770,28 @@ Stored in `Offers` (foreign keys to `Listings` and to `Members` for the buyer an
 
 ### Listing photos
 
-The seller adds up to 5 photos to a listing (any status, a draft too), each a JPEG, PNG or WebP of at most 2 MB.
+The seller adds up to 5 photos to a listing (any status, a draft too), each a JPEG, PNG or WebP of at most 10 MB.
 
-- `POST /api/v1/listings/{id}/photos`, `multipart/form-data` with the image in the `file` field: 201 with `{ id, listingId, url, contentType, sizeBytes, createdAt, isGenerated }` and `Location` to the image. The format is read from the first bytes of the file, not from its name or the type the browser sends, so a renamed GIF is refused (400 `Photo.InvalidFormat`). Only one byte more than 2 MB is ever read into memory.
+- `POST /api/v1/listings/{id}/photos`, `multipart/form-data` with the image in the `file` field: 201 with `{ id, listingId, url, thumbnailUrl, contentType, sizeBytes, createdAt, isGenerated, position }` and `Location` to the image. The format is read from the first bytes of the file, not from its name or the type the browser sends, so a renamed GIF is refused (400 `Photo.InvalidFormat`). Only one byte more than 10 MB is ever read into memory. A file that starts like an image but cannot be decoded is refused with `Photo.InvalidFormat` too.
 - `GET /api/v1/listings/{id}/photos`: the photos sorted by `position`; the first one (`position` 0) is the cover. `url` is what an `<img src>` uses. The photos of a `Draft` are returned only to its seller or an Admin; for anyone else the answer is 404, like `GET /api/v1/listings/{id}`.
 - A new photo goes at the end (`position` = last + 1). `PUT /api/v1/listings/{id}/photos/order` (the seller only) takes `{ "photoIds": [...] }` with every photo id of the listing exactly once, in the new order, and returns the photos in that order (400 `Photo.OrderMismatch` otherwise). Deleting a photo leaves a gap in the positions; the order stays correct.
+- Every upload is processed before it is saved (see *Photo processing* below), so `contentType` is always `image/webp` and `sizeBytes` is the size of the saved image.
 - If the file cannot be written to the storage, the upload answers 503 `Photo.StorageFailed` and saves nothing.
 - `GET /api/v1/photos/{id}` (public, also for the photos of a draft: the ids are random GUIDs that cannot be guessed, so the link is the secret; it is not checked against the listing's status): the image, with `Cache-Control: public, max-age=86400` (a photo never changes; a new one gets a new id), `Content-Security-Policy: default-src 'none'` and `X-Content-Type-Options: nosniff` (a generated image is an SVG, which must not run anything when opened directly).
-- `DELETE /api/v1/listings/{id}/photos/{photoId}` (the seller): 204, to make room for another photo.
+- `GET /api/v1/photos/{id}/thumbnail` (public, the same headers): the thumbnail, used by the cards, the gallery strip and the edit form (`thumbnailUrl`). A generated image or a photo from before the thumbnails has none: the URL then sends the image itself and `thumbnailUrl` is the same as `url`.
+- `DELETE /api/v1/listings/{id}/photos/{photoId}` (the seller): 204, to make room for another photo; both files go.
 
-The files are on disk, one folder per listing: `<Storage:PhotosPath>/<listingId>/<photoId>.<ext>` (`IPhotoStorage` in `Common/Storage/`, `LocalPhotoStorage` in `Infrastructure/Storage/`). `Storage:PhotosPath` is `photos` (next to the API) by default and `/app/data/photos` in Docker, on the `campusmarket-data` volume, so the photos survive a restart. The database (`Photos` table, migrations `InitialPostgres` and `AddPhotoPosition`) keeps only the file name, type, size and position. Deleting a listing removes its photo rows (cascade) and its folder.
+The files are on disk, one folder per listing: `<Storage:PhotosPath>/<listingId>/<photoId>.webp` and `<photoId>.thumb.webp` (`IPhotoStorage` in `Common/Storage/`, `LocalPhotoStorage` in `Infrastructure/Storage/`). `Storage:PhotosPath` is `photos` (next to the API) by default and `/app/data/photos` in Docker, on the `campusmarket-data` volume, so the photos survive a restart. The database (`Photos` table, migrations `InitialPostgres`, `AddPhotoPosition` and `AddPhotoThumbnails`) keeps only the file names, type, size and position. Deleting a listing removes its photo rows (cascade) and its folder.
+
+### Photo processing
+
+`UploadPhotoHandler` passes every upload through `IPhotoProcessor` (`Common/Images/`) before anything is saved; `SkiaPhotoProcessor` (`Infrastructure/Images/`) does it with [SkiaSharp](https://github.com/mono/SkiaSharp) 3.119.4, MIT license, plus `SkiaSharp.NativeAssets.Linux.NoDependencies` for the Debian image (no extra `apt-get`).
+
+- The image is turned upright by its EXIF orientation (a phone photo taken in portrait is stored sideways with a flag), made at most 1600 px on its longer side and encoded as WebP (quality 80). The thumbnail for the lists is at most 400 px (quality 75). Neither is ever made larger.
+- The encoder writes only the pixels, so all the EXIF data of the upload (GPS location, phone model, date) is dropped and never stored.
+- The size in pixels is read from the header first: more than 40 megapixels → 400 `Photo.TooManyPixels`, so a small file that claims a huge image cannot use the server's memory. A JPEG is decoded straight at a smaller scale (n/8), which keeps the memory low for a phone photo.
+- Why SkiaSharp: MIT, maintained by Microsoft / the .NET Foundation, decodes JPEG/PNG/WebP and encodes WebP, reads the EXIF orientation. ImageSharp was not used because its Six Labors Split License is free only for open source or small companies and version 4 checks a license key; Magick.NET (Apache 2.0) is much heavier. SkiaSharp 4.x is not used yet: on Windows it crashes the process (`AccessViolation` in `sk_codec_new_from_data`) on a JPEG with a corrupt header, where 3.119.4 returns no codec on Windows and Linux.
+- `IPhotoStorage` is async and takes the content type, with keys `<listingId>/<fileName>`, so a bucket (S3/R2) can implement it without any change in the handlers.
 
 ### Generated images for listings without photos
 
