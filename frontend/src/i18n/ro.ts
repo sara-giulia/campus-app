@@ -38,6 +38,7 @@ export const ro = {
   'error.Photo.TooManyPixels': 'Poza este prea mare (cel mult 40 de megapixeli).',
   'error.Photo.StorageFailed': 'Poza nu a putut fi salvată pe server. Încearcă din nou peste puțin timp.',
   'error.Photo.OrderMismatch': 'Lista de poze s-a schimbat între timp. Reîncarcă pagina și încearcă din nou.',
+  'error.PhotoCategory.Unavailable': 'Categoria nu poate fi sugerată din poză acum.',
   'error.Photo.InvalidFormat': 'Sunt acceptate doar poze JPEG, PNG sau WebP.',
   'error.Listings.InvalidPriceRange': 'Prețul minim nu poate fi mai mare decât cel maxim.',
   'error.Listings.InvalidSort': 'Ordinea aleasă nu e validă.',
@@ -335,6 +336,8 @@ export const ro = {
   'listingForm.noSureCategory': 'Nicio categorie sigură (încredere {percent}%)',
   'listingForm.useCategory': 'Folosește „{name}"',
   'listingForm.suggestCategory': 'Sugerează categorie',
+  'listingForm.photoCategorySuggestion': 'Din poză:',
+  'listingForm.photoCategoryLoading': 'Se analizează prima poză…',
   'listingForm.cancel': 'Anulează',
   // --- listing page and stats ---
   'listingPage.reserved': 'Ai rezervat anunțul până la {date}. Îl găsești la „Rezervările mele”.',

@@ -446,3 +446,5 @@ ml/data/feedback.csv
 
 # The search-by-meaning model (~200 MB): downloaded by ml/scripts/download-search-model.sh, never committed
 ml/models/semantic-search/
+# The image part of CLIP (~89 MB, category from a photo): downloaded by ml/scripts/download-photo-model.sh
+ml/models/photo-category/

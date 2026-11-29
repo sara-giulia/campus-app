@@ -26,6 +26,15 @@ evaluated reproducibly without touching real accounts.
   and slots (item, price, place, phone, link…), plus the noise of real chat (no
   diacritics, lower case, short forms, typos, emoji). Phone numbers, WhatsApp and
   e-mail addresses are in normal messages on purpose. See `docs/ml/message-spam.md`.
+- `photos/` and `photos.csv` — 116 photos for the evaluation of the category from a photo
+  (`docs/ml/photo-category.md`), from Wikimedia Commons, each with a free license (CC0, CC BY,
+  CC BY-SA or public domain), made smaller to at most 480 px. `photos.csv`: `file,category,split,item,source,author,license`;
+  `source` is the Commons page of the original, which keeps its author and license (the CC BY-SA
+  ones stay under the same license). `split` is `dev` (60, to choose the minimum confidence) or
+  `test` (56), by `item`. Real photos of objects, no people's data.
+- `photo-prompts.json` — the short English texts that describe each category for CLIP
+  ("a laptop", "a lab coat"...), written from `catalog/`; their vectors are in
+  `ml/models/photo-category-prompts.json`.
 - `messages-external.csv` — 70 chat messages written by hand (45 normal, 25 spam),
   not made by the generator, columns `Text,IsSpam,Note`; only for evaluation.
 - `feedback.csv` — optional, not committed: real sales exported from `GET /api/v1/admin/ml/price-feedback` (same columns, `TemplateId = feedback`), used only to evaluate the price model; see `docs/ml/price.md`, "Feedback loop data".

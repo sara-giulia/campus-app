@@ -3,6 +3,7 @@ using CampusMarket.Api.Common.Moderation;
 using CampusMarket.Api.Common.Pricing;
 using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Common.Similarity;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.ML;
 
 namespace CampusMarket.Api.Infrastructure.ML;
@@ -81,7 +82,32 @@ public static class MlServiceCollectionExtensions
 
         services.AddSingleton<ISimilarListingsFinder, SimilarListingsFinder>();
 
+        AddPhotoCategory(services, configuration);
+
         return services;
+    }
+
+    // CLIP is loaded (on the first photo) only when Ml:PhotoCategory:Enabled is true and its files are next to the
+    // API (ml/scripts/download-photo-model.sh); otherwise the API still starts and the form simply shows no
+    // suggestion from the photo (PhotoCategory.Unavailable).
+    private static void AddPhotoCategory(IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(PhotoCategoryOptions.SectionName);
+        services.AddOptions<PhotoCategoryOptions>()
+            .Bind(section)
+            .Validate(o => IsProbability(o.MinConfidence), "Ml:PhotoCategory:MinConfidence must be between 0 and 1.")
+            .Validate(o => o.Threads is >= 1 and <= 16, "Ml:PhotoCategory:Threads must be between 1 and 16.")
+            .ValidateOnStart();
+
+        var options = new PhotoCategoryOptions();
+        section.Bind(options);
+        var mlOptions = new MlOptions();
+        configuration.GetSection(MlOptions.SectionName).Bind(mlOptions);
+
+        if (options.Enabled && ClipPhotoCategorySuggester.FilesExist(options, mlOptions))
+            services.TryAddSingleton<IPhotoCategorySuggester, ClipPhotoCategorySuggester>();
+        else
+            services.TryAddSingleton<IPhotoCategorySuggester, NoPhotoCategorySuggester>();
     }
 
     // One check for every threshold, so the tests of the settings (one too high, one negative)

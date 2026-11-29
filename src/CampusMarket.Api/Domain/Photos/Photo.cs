@@ -42,6 +42,13 @@ public sealed class Photo
         if (existingCount >= MaxPerListing)
             return Error.Validation("Photo.LimitReached", $"A listing can have at most {MaxPerListing} photos.");
 
+        return CheckImage(content);
+    }
+
+    // The checks of the file itself, without a listing: also for the category suggested from a photo,
+    // which looks at the first photo before the listing exists.
+    public static Error? CheckImage(byte[] content)
+    {
         var sizeError = CheckSize(content);
         if (sizeError is not null)
             return sizeError;

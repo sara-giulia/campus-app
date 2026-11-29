@@ -23,6 +23,21 @@ public sealed class SkiaPhotoProcessor : IPhotoProcessor
 
     public Result<ProcessedPhoto> Process(byte[] content)
     {
+        var upright = DecodeUpright(content, _ => MaxImageSide);
+        if (upright.IsFailure)
+            return Result<ProcessedPhoto>.Failure(upright.Error);
+
+        using var image = upright.Value;
+        using var thumbnail = Render(image, SKEncodedOrigin.TopLeft, MaxThumbnailSide);
+
+        return new ProcessedPhoto(Encode(image, ImageQuality), Encode(thumbnail, ThumbnailQuality));
+    }
+
+    // The upload decoded and turned upright, at most maxSide(stored size) pixels on its longer side. Also used
+    // by the category from a photo (ClipImage), which needs the shorter side large enough instead.
+    // Photo.InvalidFormat when the bytes cannot be read, Photo.TooManyPixels for a too large image.
+    internal static Result<SKImage> DecodeUpright(byte[] content, Func<SKSizeI, int> maxSide)
+    {
         using var data = SKData.CreateCopy(content);
         using var codec = SKCodec.Create(data);
         if (codec is null)
@@ -30,17 +45,15 @@ public sealed class SkiaPhotoProcessor : IPhotoProcessor
 
         var size = codec.Info.Size;
         if ((long)size.Width * size.Height > MaxPixels)
-            return Result<ProcessedPhoto>.Failure(Error.Validation(
+            return Result<SKImage>.Failure(Error.Validation(
                 "Photo.TooManyPixels", $"A photo can have at most {MaxPixels / 1_000_000} megapixels."));
 
-        using var decoded = Decode(codec, MaxImageSide);
+        var side = maxSide(size);
+        using var decoded = Decode(codec, side);
         if (decoded is null)
             return InvalidFormat();
 
-        using var image = Render(decoded, codec.EncodedOrigin, MaxImageSide);
-        using var thumbnail = Render(image, SKEncodedOrigin.TopLeft, MaxThumbnailSide);
-
-        return new ProcessedPhoto(Encode(image, ImageQuality), Encode(thumbnail, ThumbnailQuality));
+        return Render(decoded, codec.EncodedOrigin, side);
     }
 
     // A JPEG can be decoded straight at n/8 of its size, which saves most of the memory of a phone photo.
@@ -116,7 +129,7 @@ public sealed class SkiaPhotoProcessor : IPhotoProcessor
         return encoded.ToArray();
     }
 
-    private static Result<ProcessedPhoto> InvalidFormat() =>
-        Result<ProcessedPhoto>.Failure(
+    private static Result<SKImage> InvalidFormat() =>
+        Result<SKImage>.Failure(
             Error.Validation("Photo.InvalidFormat", "Only JPEG, PNG and WebP images are allowed."));
 }

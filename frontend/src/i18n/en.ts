@@ -39,6 +39,7 @@ export const en: Record<TKey, string> = {
   'error.Photo.TooManyPixels': 'The photo is too large (at most 40 megapixels).',
   'error.Photo.StorageFailed': 'The photo could not be saved on the server. Please try again in a moment.',
   'error.Photo.OrderMismatch': 'The photo list has changed in the meantime. Reload the page and try again.',
+  'error.PhotoCategory.Unavailable': 'The category cannot be suggested from the photo right now.',
   'error.Photo.InvalidFormat': 'Only JPEG, PNG or WebP photos are accepted.',
   'error.Listings.InvalidPriceRange': 'The minimum price cannot be higher than the maximum price.',
   'error.Listings.InvalidSort': 'The chosen order is not valid.',
@@ -336,6 +337,8 @@ export const en: Record<TKey, string> = {
   'listingForm.noSureCategory': 'No sure category (confidence {percent}%)',
   'listingForm.useCategory': 'Use "{name}"',
   'listingForm.suggestCategory': 'Suggest a category',
+  'listingForm.photoCategorySuggestion': 'From the photo:',
+  'listingForm.photoCategoryLoading': 'Looking at the first photo…',
   'listingForm.cancel': 'Cancel',
   // --- listing page and stats ---
   'listingPage.reserved': 'You reserved the listing until {date}. You can find it under "My reservations".',
