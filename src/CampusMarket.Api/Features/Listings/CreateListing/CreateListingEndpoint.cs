@@ -16,7 +16,7 @@ public static class CreateListingEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<CreateListingResponse>, BadRequest<Error>, Conflict<Error>>> Handle(
+    private static async Task<Results<CreatedAtRoute<CreateListingResponse>, BadRequest<Error>, NotFound<Error>, Conflict<Error>>> Handle(
         CreateListingRequest request,
         ClaimsPrincipal user,
         ICommandHandler<CreateListingCommand, CreateListingResponse> handler,
@@ -33,6 +33,7 @@ public static class CreateListingEndpoint
             return result.Error.Type switch
             {
                 ErrorType.Conflict => TypedResults.Conflict(result.Error),
+                ErrorType.NotFound => TypedResults.NotFound(result.Error),
                 _ => TypedResults.BadRequest(result.Error)
             };
 
