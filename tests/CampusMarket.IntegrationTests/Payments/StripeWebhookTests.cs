@@ -33,7 +33,7 @@ public sealed class StripeWebhookTests : IntegrationTestBase
         return new StringContent(payload, Encoding.UTF8, "application/json");
     }
 
-    private HttpRequestMessage BuildRequest(string sessionId, string eventType, bool isPaid, string? signature = Signature)
+    private static HttpRequestMessage BuildRequest(string sessionId, string eventType, bool isPaid, string? signature = Signature)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, Url) { Content = Body(sessionId, eventType, isPaid) };
         if (signature is not null)

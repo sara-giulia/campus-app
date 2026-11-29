@@ -10,6 +10,9 @@ namespace CampusMarket.IntegrationTests.Infrastructure;
 // does in production. The real Stripe SDK wrapper remains the one registered in Production.
 public sealed class FakeStripeWebhookVerifier : IStripeWebhookVerifier
 {
+    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions =
+        new(System.Text.Json.JsonSerializerDefaults.Web);
+
     public int CallCount { get; private set; }
 
     public Result<StripeWebhookEvent> Verify(string payload, string? signatureHeader)
@@ -25,8 +28,7 @@ public sealed class FakeStripeWebhookVerifier : IStripeWebhookVerifier
         FakeStripeEvent? parsed;
         try
         {
-            parsed = System.Text.Json.JsonSerializer.Deserialize<FakeStripeEvent>(payload,
-                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+            parsed = System.Text.Json.JsonSerializer.Deserialize<FakeStripeEvent>(payload, JsonOptions);
         }
         catch (System.Text.Json.JsonException)
         {
