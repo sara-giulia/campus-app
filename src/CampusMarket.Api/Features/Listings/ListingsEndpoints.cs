@@ -1,6 +1,7 @@
 using CampusMarket.Api.Features.Listings.CreateListing;
 using CampusMarket.Api.Features.Listings.DeleteListing;
 using CampusMarket.Api.Features.Listings.GetListingById;
+using CampusMarket.Api.Features.Listings.GetListingDuplicates;
 using CampusMarket.Api.Features.Listings.GetListings;
 using CampusMarket.Api.Features.Listings.UpdateListing;
 using CampusMarket.Api.Features.Listings.PublishListing;
@@ -33,6 +34,7 @@ public static class ListingsEndpoints
         SuggestPriceEndpoint.Map(group);
         SuggestCategoryEndpoint.Map(group);
         GetSimilarListingsEndpoint.Map(group);
+        GetListingDuplicatesEndpoint.Map(group);
 
         return app;
     }
