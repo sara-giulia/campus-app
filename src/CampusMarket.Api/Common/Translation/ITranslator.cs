@@ -14,4 +14,17 @@ public interface ITranslator
     Task<TranslatedText> TranslateAsync(string title, string? description, string targetLanguage, CancellationToken ct = default);
 }
 
-public sealed class TranslationUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class TranslationUnavailableException(string message, Exception? inner = null, bool quotaExceeded = false)
+    : Exception(message, inner)
+{
+    // DeepL answered 456: the monthly character quota is used up. Nothing can be translated until it resets,
+    // so the background services stop instead of trying every listing.
+    public bool QuotaExceeded { get; } = quotaExceeded;
+}
+
+public static class TranslationErrors
+{
+    public const string UnavailableCode = "Translation.Unavailable";
+    // Also a 503 for the client; a separate code so the background services can stop on it.
+    public const string QuotaExceededCode = "Translation.QuotaExceeded";
+}

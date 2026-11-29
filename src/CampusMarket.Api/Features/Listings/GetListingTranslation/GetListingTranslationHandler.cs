@@ -48,10 +48,12 @@ public sealed class GetListingTranslationHandler(
         {
             translated = await translator.TranslateAsync(listing.Title, listing.Description, language, ct);
         }
-        catch (TranslationUnavailableException)
+        catch (TranslationUnavailableException ex)
         {
-            return Result<GetListingTranslationResponse>.Failure(
-                Error.Unavailable("Translation.Unavailable", "The translation is not available right now."));
+            // Nothing is stored: the next request tries again.
+            return Result<GetListingTranslationResponse>.Failure(ex.QuotaExceeded
+                ? Error.Unavailable(TranslationErrors.QuotaExceededCode, "The translation quota is used up.")
+                : Error.Unavailable(TranslationErrors.UnavailableCode, "The translation is not available right now."));
         }
 
         var saved = ListingTranslation.Create(

@@ -164,6 +164,18 @@ public static class CampusMarketSetup
                         PermitLimit = registerLimit,
                         Window = TimeSpan.FromMinutes(1)
                     }));
+
+            // GET /listings/{id}/translation is public and can spend DeepL characters: 30 requests per minute
+            // per IP address, then 429. Configurable so the integration tests are not slowed down.
+            var translationLimit = configuration.GetValue("RateLimiting:TranslationPermitLimit", 30);
+            options.AddPolicy("translation", context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = translationLimit,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
         });
 
         services.AddHandlers(typeof(CampusMarketSetup).Assembly);
@@ -266,7 +278,8 @@ public static class CampusMarketSetup
             services.AddHttpClient(nameof(DeepLTranslator), client =>
                 client.BaseAddress = new Uri(DeepLTranslator.BaseAddressFor(key)));
             services.AddSingleton<ITranslator>(sp =>
-                new DeepLTranslator(sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(DeepLTranslator)), key));
+                new DeepLTranslator(sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(DeepLTranslator)), key,
+                    sp.GetRequiredService<ILogger<DeepLTranslator>>()));
         }
         else
             services.AddSingleton<ITranslator>(sp => sp.GetRequiredService<IHostEnvironment>().IsProduction()

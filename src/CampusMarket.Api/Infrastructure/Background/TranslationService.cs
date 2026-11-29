@@ -13,11 +13,24 @@ public sealed partial class TranslationService(
     ILogger<TranslationService> logger)
     : BackgroundService
 {
+    private static readonly TimeSpan QuotaPause = TimeSpan.FromHours(1);
+    private DateTimeOffset _quotaPausedUntil = DateTimeOffset.MinValue;
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await using var stopping = stoppingToken.Register(queue.Complete);
         await foreach (var listingId in queue.ReadAllAsync())
+        {
+            // The quota is used up: the listings that wait are not tried (they are translated when someone asks,
+            // or by the backfill at the next start).
+            if (DateTimeOffset.UtcNow < _quotaPausedUntil)
+            {
+                LogPaused(logger, listingId);
+                continue;
+            }
+
             await TranslateAsync(listingId, stoppingToken);
+        }
     }
 
     private async Task TranslateAsync(Guid listingId, CancellationToken ct)
@@ -35,6 +48,11 @@ public sealed partial class TranslationService(
                 new GetListingTranslationQuery(listingId, "en", RequesterId: null, IsAdmin: true, OnlyActive: true), ct);
             if (result.IsSuccess)
                 LogTranslated(logger, listingId);
+            else if (result.Error.Code == TranslationErrors.QuotaExceededCode)
+            {
+                _quotaPausedUntil = DateTimeOffset.UtcNow + QuotaPause;
+                LogQuota(logger, listingId);
+            }
             else
                 LogSkipped(logger, listingId, result.Error.Code);
         }
@@ -50,6 +68,12 @@ public sealed partial class TranslationService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Listing {ListingId} not translated: {Code}")]
     private static partial void LogSkipped(ILogger logger, Guid listingId, string code);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Translation quota used up at listing {ListingId}: no translation for an hour")]
+    private static partial void LogQuota(ILogger logger, Guid listingId);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Listing {ListingId} not translated: the quota is used up")]
+    private static partial void LogPaused(ILogger logger, Guid listingId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Translation failed for listing {ListingId}")]
     private static partial void LogFailed(ILogger logger, Guid listingId, Exception exception);

@@ -12,7 +12,8 @@ public static class GetListingTranslationEndpoint
     {
         // Public, like GetListingById: the handler only answers for listings the caller may see.
         group.MapGet("/{id:guid}/translation", Handle)
-            .WithName("GetListingTranslation");
+            .WithName("GetListingTranslation")
+            .RequireRateLimiting("translation");
     }
 
     private static async Task<Results<Ok<GetListingTranslationResponse>, NotFound<Error>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(

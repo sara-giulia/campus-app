@@ -12,7 +12,7 @@ namespace CampusMarket.Api.Infrastructure.Background;
 // before the translation existed, or edited while DeepL was down) are translated in small batches with a
 // short pause between them, so the DeepL quota and the database are not hit all at once. It does nothing
 // when the translator is the "unavailable" one (Production without DEEPL_API_KEY), stops when the
-// translator stops answering (quota used), and a failure is only logged.
+// quota is used up (Translation.QuotaExceeded), and a failure is only logged.
 // Registered only when Translation:BackgroundEnabled is true.
 public sealed partial class TranslationBackfillService(
     IServiceScopeFactory scopeFactory,
@@ -66,7 +66,7 @@ public sealed partial class TranslationBackfillService(
 
                 if (result.IsSuccess)
                     translated++;
-                else if (result.Error.Type == Domain.Common.ErrorType.Unavailable)
+                else if (result.Error.Code == TranslationErrors.QuotaExceededCode)
                 {
                     stoppedEarly = true;
                     break;

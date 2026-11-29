@@ -39,6 +39,7 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("SemanticSearch:Enabled", "false");
         // Tests register many members; the real limit is tested on purpose in RegisterRateLimitTests.
         builder.UseSetting("RateLimiting:RegisterPermitLimit", "1000");
+        builder.UseSetting("RateLimiting:TranslationPermitLimit", "100000");
         builder.ConfigureTestServices(services =>
         {
             // Remove the app's PostgreSQL registration, then point the DbContext at this factory's own database.
