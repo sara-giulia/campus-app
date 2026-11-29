@@ -359,6 +359,11 @@ a.chip:hover {
   border-radius: var(--radius-lg);
 }
 
+.empty__art {
+  width: 120px;
+  height: 96px;
+}
+
 .empty__title {
   font-weight: 600;
   font-size: 1rem;

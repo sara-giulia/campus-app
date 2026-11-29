@@ -41,6 +41,12 @@ The look follows Sara's page sketches (`Campus Hub – schițe pagini.html`, out
 
 - Page styles go in a `.css` file next to the page (see `src/app/pages/home.css`), with class names that start with the page name.
 
+## Category illustrations
+
+One flat SVG per category is in `public/illustrations/categories/<slug>.svg`, where the slug is the category key in lower case (`textbook`, `notes`, `electronics`, `labequipment`, `other`). They are used on the home page tiles and on listing cards without a photo; `fallback.svg` is shown for any category without its own file. To add one for a new category: draw a 200×200 SVG with a transparent background (same style: dark outline `#2f3a4a`, coral `#e8634f`, white fill, no third-party art), save it as `<slug>.svg` and add the slug to `KNOWN` in `src/shared/illustrations.ts`.
+
+The "nothing here yet" block is `EmptyState` in `src/app/ui/`; pass `illustration={EMPTY_ILLUSTRATION}` (from `src/shared/illustrations.ts`) for the small picture.
+
 ## Adding a page
 
 1. Create `src/features/<feature>/` with the page components and a `routes.tsx`:

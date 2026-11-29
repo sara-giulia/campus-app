@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../../api/client'
 import { errorMessage, isAbort } from '../../app/errorMessage'
 import { Alert, Badge, Button, EmptyState, Loading, PageHeader, Pagination } from '../../app/ui'
+import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
 import { useNotifications } from './NotificationsContext'
 import { useLiveEvents } from '../live/LiveEventsContext'
 import { formatAbsoluteDateTime, formatRelativeTime } from './relativeTime'
@@ -81,7 +82,7 @@ export function NotificationsPage() {
       {error && <Alert tone="error">{error}</Alert>}
       {!error && data === null && <Loading text={t('notifications.loading')} />}
 
-      {data !== null && data.totalCount === 0 && <EmptyState title={t('notifications.emptyTitle')}>{t('notifications.emptyText')}</EmptyState>}
+      {data !== null && data.totalCount === 0 && <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('notifications.emptyTitle')}>{t('notifications.emptyText')}</EmptyState>}
 
       {data !== null && data.totalCount > 0 && (
         <>

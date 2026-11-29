@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { errorMessage, isAbort } from '../../app/errorMessage'
 import { Alert, Button, EmptyState, Loading, PageHeader, Pagination, TextField } from '../../app/ui'
+import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
 import { ListingGrid } from './ListingCard'
 import { SORT_LABELS, type SortOption } from './publicTypes'
 import { useCategories } from './categories'
@@ -117,7 +118,7 @@ export function BrowsePage() {
       {error && <Alert tone="error">{error}</Alert>}
       {!error && data === null && <Loading text={t('listings.browse.loading')} />}
       {!error && data !== null && data.totalCount === 0 && (
-        <EmptyState title={t('listings.browse.noneTitle')}>{t('listings.browse.noneText')}</EmptyState>
+        <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('listings.browse.noneTitle')}>{t('listings.browse.noneText')}</EmptyState>
       )}
       {!error && data !== null && data.totalCount > 0 && (
         <>

@@ -4,6 +4,7 @@ import { api } from '../../api/client'
 import { useAuth } from '../../app/auth/AuthContext'
 import { errorMessage, isAbort } from '../../app/errorMessage'
 import { Alert, ButtonLink, EmptyState, Loading, PageHeader } from '../../app/ui'
+import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
 import { useLiveEvents } from '../live/LiveEventsContext'
 import { formatDateTime } from '../listings/publicTypes'
 import type { GetMyConversationsResponse } from './types'
@@ -41,7 +42,7 @@ export function MessagesPage() {
       {error && <Alert tone="error">{error}</Alert>}
       {!error && data === null && <Loading text={t('messages.loading')} />}
       {data !== null && data.count === 0 && (
-        <EmptyState title={t('messages.emptyTitle')} action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}>
+        <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('messages.emptyTitle')} action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}>
           {t('messages.emptyText')}
         </EmptyState>
       )}
