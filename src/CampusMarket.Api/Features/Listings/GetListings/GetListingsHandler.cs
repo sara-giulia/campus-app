@@ -4,6 +4,7 @@ using CampusMarket.Api.Domain.Blocks;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Domain.Translations;
 
 namespace CampusMarket.Api.Features.Listings.GetListings;
 
@@ -12,7 +13,7 @@ namespace CampusMarket.Api.Features.Listings.GetListings;
 // all of them. Without a search the default stays "newest". The listings of a suspended member are left out.
 public sealed class GetListingsHandler(
     IListingRepository repository, ISemanticSearch semanticSearch, IMemberBlockRepository blocks,
-    IMemberRepository members, TimeProvider timeProvider)
+    IMemberRepository members, IListingTranslationRepository translations, TimeProvider timeProvider)
     : IQueryHandler<GetListingsQuery, GetListingsResponse>
 {
     public async Task<Result<GetListingsResponse>> HandleAsync(
@@ -63,10 +64,16 @@ public sealed class GetListingsHandler(
             _ => found.AsEnumerable()
         }).ToList();
 
-        var items = sorted
+        var pageItems = sorted
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(f => GetListingsItem.From(f.Listing, f.Match))
+            .ToList();
+        var titles = await TranslatedTitles.EnglishAsync(translations, query.Lang, pageItems.Select(f => f.Listing).ToList(), ct);
+        var items = pageItems
+            .Select(f => GetListingsItem.From(f.Listing, f.Match) with
+            {
+                Title = titles.GetValueOrDefault(f.Listing.Id, f.Listing.Title)
+            })
             .ToList();
 
         return new GetListingsResponse(items, items.Count, sorted.Count, query.Page, query.PageSize);

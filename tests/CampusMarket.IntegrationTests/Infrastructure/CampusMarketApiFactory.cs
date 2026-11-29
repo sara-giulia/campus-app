@@ -33,6 +33,8 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ListingExpiry:Enabled", "false");
         // The image generation background service must not run during tests either; GeneratedImagesTests turns it on.
         builder.UseSetting("ImageGeneration:Enabled", "false");
+        // The background English translation must not run during tests either.
+        builder.UseSetting("Translation:BackgroundEnabled", "false");
         // The real embedding model is never loaded in tests; SearchByMeaningTests registers a fake embedder.
         builder.UseSetting("SemanticSearch:Enabled", "false");
         // Tests register many members; the real limit is tested on purpose in RegisterRateLimitTests.

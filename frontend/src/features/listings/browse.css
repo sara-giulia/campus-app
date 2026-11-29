@@ -332,6 +332,17 @@
   font-size: 1.2rem;
 }
 
+.listing-page__translate {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.listing-page__translate small {
+  color: var(--text-muted, #6b7280);
+}
+
 .listing-page__description {
   margin: 0;
   white-space: pre-wrap;

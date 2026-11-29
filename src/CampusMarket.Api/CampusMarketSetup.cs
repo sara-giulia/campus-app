@@ -43,6 +43,9 @@ using CampusMarket.Api.Features.Categories;
 using CampusMarket.Api.Common.Events;
 using CampusMarket.Api.Infrastructure.Events;
 using CampusMarket.Api.Common.Images;
+using CampusMarket.Api.Common.Translation;
+using CampusMarket.Api.Domain.Translations;
+using CampusMarket.Api.Infrastructure.Translation;
 using CampusMarket.Api.Infrastructure.Images;
 using CampusMarket.Api.Common.Listings;
 using CampusMarket.Api.Domain.Offers;
@@ -96,6 +99,7 @@ public static class CampusMarketSetup
         services.AddScoped<IPasswordResetTokenRepository, EfPasswordResetTokenRepository>();
         services.AddScoped<ITwoFactorChallengeRepository, EfTwoFactorChallengeRepository>();
         services.AddScoped<IPhotoRepository, EfPhotoRepository>();
+        services.AddScoped<IListingTranslationRepository, EfListingTranslationRepository>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
         AddPhotoStorage(services, configuration);
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
@@ -195,6 +199,7 @@ public static class CampusMarketSetup
             services.AddHostedService<ListingExpiryService>();
 
         AddImageGeneration(services, configuration);
+        AddTranslation(services, configuration);
         services.AddCampusMarketSearch(configuration);
 
         // Enums are sent as text in JSON ("Active"), not as numbers (1)
@@ -241,6 +246,40 @@ public static class CampusMarketSetup
             .WithExposedHeaders("Location")));
 
         return services;
+    }
+
+    // Translation of the listings. DEEPL_API_KEY (an environment variable on Render, never a committed file)
+    // selects DeepLTranslator, on api-free.deepl.com for a key ending with ":fx" and on api.deepl.com otherwise.
+    // Without a key: FakeTranslator ("[EN] " prefix) in Development and in the tests, and in Production a
+    // translator that always says "unavailable" (503 Translation.Unavailable), so the app still starts.
+    // The background service (English translation after publish and update) runs unless
+    // Translation:BackgroundEnabled is false (the tests).
+    internal static void AddTranslation(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<TranslationOptions>().Bind(configuration.GetSection(TranslationOptions.SectionName));
+        services.AddSingleton<ITranslationQueue, TranslationQueue>();
+
+        var apiKey = configuration["DEEPL_API_KEY"];
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            var key = apiKey.Trim();
+            services.AddHttpClient(nameof(DeepLTranslator), client =>
+                client.BaseAddress = new Uri(DeepLTranslator.BaseAddressFor(key)));
+            services.AddSingleton<ITranslator>(sp =>
+                new DeepLTranslator(sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(DeepLTranslator)), key));
+        }
+        else
+            services.AddSingleton<ITranslator>(sp => sp.GetRequiredService<IHostEnvironment>().IsProduction()
+                ? new UnavailableTranslator()
+                : new FakeTranslator());
+
+        var options = new TranslationOptions();
+        configuration.GetSection(TranslationOptions.SectionName).Bind(options);
+        if (options.BackgroundEnabled)
+        {
+            services.AddHostedService<TranslationService>();
+            services.AddHostedService<TranslationBackfillService>();
+        }
     }
 
     // Photo storage: S3-compatible (Supabase on Render) when Storage:S3:ServiceUrl and the two

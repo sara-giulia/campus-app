@@ -2,6 +2,7 @@ using CampusMarket.Api.Features.Listings.CreateListing;
 using CampusMarket.Api.Features.Listings.DeleteListing;
 using CampusMarket.Api.Features.Listings.GetListingById;
 using CampusMarket.Api.Features.Listings.GetListings;
+using CampusMarket.Api.Features.Listings.GetListingTranslation;
 using CampusMarket.Api.Features.Listings.UpdateListing;
 using CampusMarket.Api.Features.Listings.PublishListing;
 using CampusMarket.Api.Features.Listings.ReserveListing;
@@ -22,6 +23,7 @@ public static class ListingsEndpoints
 
         CreateListingEndpoint.Map(group);
         GetListingByIdEndpoint.Map(group);
+        GetListingTranslationEndpoint.Map(group);
         GetListingsEndpoint.Map(group);
         UpdateListingEndpoint.Map(group);
         DeleteListingEndpoint.Map(group);

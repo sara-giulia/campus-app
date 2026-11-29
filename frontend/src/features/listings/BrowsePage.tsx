@@ -8,7 +8,7 @@ import { SORT_LABELS, type SortOption } from './publicTypes'
 import { useCategories } from './categories'
 import { CATEGORIES, CONDITIONS, CONDITION_LABELS, type GetListingsResponse } from './types'
 import './browse.css'
-import { useT } from '../../i18n/LanguageContext'
+import { useLanguage, useT } from '../../i18n/LanguageContext'
 
 const PAGE_SIZE = 12
 // With a search the default order is "relevance" (the words first, then the meaning); without one, "newest".
@@ -19,6 +19,7 @@ const FILTER_KEYS = ['search', 'category', 'condition', 'minPrice', 'maxPrice', 
 // shared, the back button works and a refresh keeps it. GET /api/v1/listings returns only Active listings.
 export function BrowsePage() {
   const t = useT()
+  const { language } = useLanguage()
   const { labelOf } = useCategories()
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page')) || 1)
@@ -27,7 +28,8 @@ export function BrowsePage() {
   const [data, setData] = useState<GetListingsResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const query = buildQuery(params, page)
+  // On the English site the cards show the cached English titles (the API keeps the original when there is none).
+  const query = buildQuery(params, page) + (language === 'en' ? '&lang=en' : '')
 
   useEffect(() => {
     const controller = new AbortController()

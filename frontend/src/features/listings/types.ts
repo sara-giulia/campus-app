@@ -22,6 +22,16 @@ export interface ListingDetail {
   description: string | null
 }
 
+// GET /listings/{id}/translation?lang=en. isOriginal: the listing was already written in that language.
+export interface ListingTranslation {
+  listingId: string
+  language: string
+  title: string
+  description: string | null
+  sourceLanguage: string
+  isOriginal: boolean
+}
+
 // How the search found a listing: its title has the searched words, or only its meaning is close.
 export type SearchMatch = 'Text' | 'Meaning'
 
