@@ -2,6 +2,7 @@ using CampusMarket.Api;
 using CampusMarket.Api.Common.Translation;
 using CampusMarket.Api.Infrastructure.Background;
 using CampusMarket.Api.Infrastructure.Translation;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
@@ -98,6 +99,21 @@ public sealed class TranslatorRegistrationTests
         provider.GetServices<IHostedService>()
             .Count(s => s is TranslationService or TranslationBackfillService)
             .Should().Be(expected);
+    }
+
+    [Fact]
+    public void Given_KnownRemoteAddress_When_GettingPartitionKey_Then_ReturnsTheAddress()
+    {
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("203.0.113.7");
+
+        CampusMarketSetup.ClientPartitionKey(context).Should().Be("203.0.113.7");
+    }
+
+    [Fact]
+    public void Given_UnknownRemoteAddress_When_GettingPartitionKey_Then_ReturnsUnknown()
+    {
+        CampusMarketSetup.ClientPartitionKey(new DefaultHttpContext()).Should().Be("unknown");
     }
 
     private sealed class FakeHostEnvironment(string environmentName) : IHostEnvironment

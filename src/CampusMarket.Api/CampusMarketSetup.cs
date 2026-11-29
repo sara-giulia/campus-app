@@ -149,7 +149,7 @@ public static class CampusMarketSetup
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy("login", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    ClientPartitionKey(context),
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 5,
@@ -161,7 +161,7 @@ public static class CampusMarketSetup
             var registerLimit = configuration.GetValue("RateLimiting:RegisterPermitLimit", 5);
             options.AddPolicy("register", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    ClientPartitionKey(context),
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = registerLimit,
@@ -173,7 +173,7 @@ public static class CampusMarketSetup
             var translationLimit = configuration.GetValue("RateLimiting:TranslationPermitLimit", 30);
             options.AddPolicy("translation", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    ClientPartitionKey(context),
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = translationLimit,
@@ -262,6 +262,10 @@ public static class CampusMarketSetup
 
         return services;
     }
+
+    // Rate limit partition: the IP address of the caller, "unknown" when the server does not know it.
+    internal static string ClientPartitionKey(HttpContext context) =>
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
     // Translation of the listings. DEEPL_API_KEY (an environment variable on Render, never a committed file)
     // selects DeepLTranslator, on api-free.deepl.com for a key ending with ":fx" and on api.deepl.com otherwise.
