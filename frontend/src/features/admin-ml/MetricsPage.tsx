@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api/client'
 import { isAbort } from '../../app/errorMessage'
-import { Alert, Badge, Button, Card, EmptyState, Loading, PageHeader } from '../../app/ui'
+import { Alert, Badge, Button, EmptyState, Loading, PageHeader } from '../../app/ui'
 import { formatNumber } from '../../i18n/format'
 import { useT } from '../../i18n/LanguageContext'
 import { metricsError } from './errors'
 import '../listings/listings.css'
 import './admin-ml.css'
+import { TableCard } from './TableCard'
 
 // GET /api/v1/admin/metrics: an in-memory snapshot since the last server restart.
 interface EndpointMetric {
@@ -103,74 +104,64 @@ export function MetricsPage() {
       )}
 
       {data !== null && data.endpoints.length > 0 && (
-        <Card className="listings-card">
-          <h2 className="admin-ml__section-title">{t('metrics.endpoints')}</h2>
-          <div className="admin-ml__table-wrap">
-            <table className="admin-ml__table">
-              <thead>
-                <tr>
-                  <th scope="col">{t('metrics.route')}</th>
-                  <SortHeader label={t('metrics.requests')} column="requests" active={sortKey} onSort={setSortKey} />
-                  <SortHeader label={t('metrics.errors')} column="errors" active={sortKey} onSort={setSortKey} />
-                  <th scope="col" className="admin-ml__num">{t('metrics.errorRate')}</th>
-                  <th scope="col" className="admin-ml__num">{t('metrics.average')}</th>
-                  <SortHeader label={t('metrics.p95')} column="p95Ms" active={sortKey} onSort={setSortKey} />
-                  <th scope="col">{t('metrics.statusCodes')}</th>
+        <TableCard title={t('metrics.endpoints')}>
+          <thead>
+            <tr>
+              <th scope="col">{t('metrics.route')}</th>
+              <SortHeader label={t('metrics.requests')} column="requests" active={sortKey} onSort={setSortKey} />
+              <SortHeader label={t('metrics.errors')} column="errors" active={sortKey} onSort={setSortKey} />
+              <th scope="col" className="admin-ml__num">{t('metrics.errorRate')}</th>
+              <th scope="col" className="admin-ml__num">{t('metrics.average')}</th>
+              <SortHeader label={t('metrics.p95')} column="p95Ms" active={sortKey} onSort={setSortKey} />
+              <th scope="col">{t('metrics.statusCodes')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((row) => {
+              const rate = errorRate(row)
+              return (
+                <tr key={row.route}>
+                  <td>{row.route}</td>
+                  <td className="admin-ml__num">{formatNumber(row.requests)}</td>
+                  <td className="admin-ml__num">{formatNumber(row.errors)}</td>
+                  <td className="admin-ml__num">
+                    {rate >= HIGH_ERROR_RATE ? (
+                      <Badge tone="danger">{formatRate(rate)}</Badge>
+                    ) : (
+                      formatRate(rate)
+                    )}
+                  </td>
+                  <td className="admin-ml__num">{formatMs(row.averageMs)}</td>
+                  <td className="admin-ml__num">{formatMs(row.p95Ms)}</td>
+                  <td>
+                    <StatusCodes codes={row.statusCodes} />
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {sorted.map((row) => {
-                  const rate = errorRate(row)
-                  return (
-                    <tr key={row.route}>
-                      <td>{row.route}</td>
-                      <td className="admin-ml__num">{formatNumber(row.requests)}</td>
-                      <td className="admin-ml__num">{formatNumber(row.errors)}</td>
-                      <td className="admin-ml__num">
-                        {rate >= HIGH_ERROR_RATE ? (
-                          <Badge tone="danger">{formatRate(rate)}</Badge>
-                        ) : (
-                          formatRate(rate)
-                        )}
-                      </td>
-                      <td className="admin-ml__num">{formatMs(row.averageMs)}</td>
-                      <td className="admin-ml__num">{formatMs(row.p95Ms)}</td>
-                      <td>
-                        <StatusCodes codes={row.statusCodes} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+              )
+            })}
+          </tbody>
+        </TableCard>
       )}
 
       {data !== null && data.mlPredictions.length > 0 && (
-        <Card className="listings-card">
-          <h2 className="admin-ml__section-title">{t('metrics.ml')}</h2>
-          <div className="admin-ml__table-wrap">
-            <table className="admin-ml__table">
-              <thead>
-                <tr>
-                  <th scope="col">{t('metrics.model')}</th>
-                  <th scope="col" className="admin-ml__num">{t('metrics.predictions')}</th>
-                  <th scope="col" className="admin-ml__num">{t('metrics.average')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.mlPredictions.map((row) => (
-                  <tr key={row.model}>
-                    <td>{row.model}</td>
-                    <td className="admin-ml__num">{formatNumber(row.count)}</td>
-                    <td className="admin-ml__num">{formatMs(row.averageMs)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <TableCard title={t('metrics.ml')}>
+          <thead>
+            <tr>
+              <th scope="col">{t('metrics.model')}</th>
+              <th scope="col" className="admin-ml__num">{t('metrics.predictions')}</th>
+              <th scope="col" className="admin-ml__num">{t('metrics.average')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.mlPredictions.map((row) => (
+              <tr key={row.model}>
+                <td>{row.model}</td>
+                <td className="admin-ml__num">{formatNumber(row.count)}</td>
+                <td className="admin-ml__num">{formatMs(row.averageMs)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </TableCard>
       )}
     </div>
   )
