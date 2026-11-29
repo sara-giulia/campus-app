@@ -128,15 +128,14 @@ function ListingView({ id }: { id: string }) {
       setFavorite(!favorite)
     })
 
-  // Copies the listing link to the clipboard. The API picks the canonical URL (SPA page) so a bare
-  // location.href here would miss social previews when the user is on a different host (dev vs. prod);
-  // the server-rendered Open Graph page at /api/v1/listings/{id}/og is what makes WhatsApp and Facebook
-  // show a nice card for that link.
+  // Copies the server-rendered Open Graph URL (not the SPA URL) so WhatsApp, Facebook and Twitter
+  // find og:title / og:image / og:description when they scrape the link. The OG page carries a
+  // meta-refresh to the SPA, so a human who clicks the shared link still lands on /listings/{id}.
   const share = () =>
     run('share', async () => {
       const info = await api.get<GetListingShareResponse>(`/listings/${id}/share`, { auth: false })
       try {
-        await navigator.clipboard.writeText(info.canonicalUrl)
+        await navigator.clipboard.writeText(info.ogUrl)
         setNotice(t('listingPage.shareCopied'))
       } catch {
         setActionError(t('listingPage.shareFailed'))
