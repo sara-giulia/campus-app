@@ -11,6 +11,7 @@ import {
   formatPrice,
   photoSrc,
   type GetListingPhotosResponse,
+  type GetListingShareResponse,
   type GetMyFavoritesResponse,
   type GetSimilarListingsResponse,
   type PhotoItem,
@@ -127,6 +128,21 @@ function ListingView({ id }: { id: string }) {
       setFavorite(!favorite)
     })
 
+  // Copies the listing link to the clipboard. The API picks the canonical URL (SPA page) so a bare
+  // location.href here would miss social previews when the user is on a different host (dev vs. prod);
+  // the server-rendered Open Graph page at /api/v1/listings/{id}/og is what makes WhatsApp and Facebook
+  // show a nice card for that link.
+  const share = () =>
+    run('share', async () => {
+      const info = await api.get<GetListingShareResponse>(`/listings/${id}/share`, { auth: false })
+      try {
+        await navigator.clipboard.writeText(info.canonicalUrl)
+        setNotice(t('listingPage.shareCopied'))
+      } catch {
+        setActionError(t('listingPage.shareFailed'))
+      }
+    })
+
   const reserve = () =>
     run('reserve', async () => {
       const r = await api.post<ReserveListingResponse>(`/listings/${id}/reservations`)
@@ -219,6 +235,12 @@ function ListingView({ id }: { id: string }) {
 
           {notice && <Alert tone="success">{notice}</Alert>}
           {actionError && <Alert tone="error">{actionError}</Alert>}
+
+          <div className="listing-page__share">
+            <Button variant="ghost" size="sm" onClick={share} loading={busy === 'share'}>
+              {t('listingPage.share')}
+            </Button>
+          </div>
 
           {!user && (
             <Card className="listing-page__actions">

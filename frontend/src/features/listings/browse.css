@@ -270,6 +270,11 @@
   color: var(--muted);
 }
 
+.listing-page__share {
+  display: flex;
+  justify-content: flex-start;
+}
+
 .listing-page__actions {
   display: flex;
   flex-direction: column;

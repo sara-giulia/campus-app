@@ -64,6 +64,19 @@ export interface GetMyFavoritesResponse {
   pageSize: number
 }
 
+// What the API returns for GET /listings/{id}/share. canonicalUrl is the full link to the SPA listing
+// page (what the Share button copies); ogUrl is the API page that serves the Open Graph HTML for
+// WhatsApp and Facebook previews.
+export interface GetListingShareResponse {
+  id: string
+  title: string
+  price: number
+  canonicalUrl: string
+  ogUrl: string
+  imageUrl: string | null
+  description: string | null
+}
+
 export interface ReserveListingResponse {
   id: string
   listingId: string

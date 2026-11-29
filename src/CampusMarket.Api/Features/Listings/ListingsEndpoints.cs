@@ -12,6 +12,7 @@ using CampusMarket.Api.Features.Listings.SuggestPrice;
 using CampusMarket.Api.Features.Listings.SuggestCategory;
 using CampusMarket.Api.Features.Listings.SuggestPhotoCategory;
 using CampusMarket.Api.Features.Listings.GetSimilarListings;
+using CampusMarket.Api.Features.Listings.GetListingShare;
 using CampusMarket.Api.Features.Listings.RenewListing;
 
 namespace CampusMarket.Api.Features.Listings;
@@ -37,6 +38,8 @@ public static class ListingsEndpoints
         SuggestPhotoCategoryEndpoint.Map(group);
         GetSimilarListingsEndpoint.Map(group);
         GetListingDuplicatesEndpoint.Map(group);
+        GetListingShareEndpoint.Map(group);
+        GetListingOgEndpoint.Map(group);
 
         return app;
     }
