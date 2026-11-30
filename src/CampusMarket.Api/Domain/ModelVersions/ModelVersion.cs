@@ -79,6 +79,7 @@ public sealed class ModelVersion
             .Select(r => r.Trim())
             .ToList();
         var joined = reasons.Count == 0 ? null : string.Join('\n', reasons);
+        // Stryker disable once Equality : at exactly MaxGateReasonsLength, joined[..MaxGateReasonsLength] is the same string
         if (joined is not null && joined.Length > MaxGateReasonsLength)
             joined = joined[..MaxGateReasonsLength];
 

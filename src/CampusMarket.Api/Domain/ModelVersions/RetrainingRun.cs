@@ -133,6 +133,7 @@ public sealed class RetrainingRun
         if (string.IsNullOrWhiteSpace(text))
             return null;
         var trimmed = text.Trim();
+        // Stryker disable once Equality : at exactly MaxErrorLength, trimmed[..MaxErrorLength] is the same string
         return trimmed.Length <= MaxErrorLength ? trimmed : trimmed[..MaxErrorLength];
     }
 }
