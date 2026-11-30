@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using CampusMarket.Api.Common.Categories;
 using CampusMarket.Api.Common.ML;
 using CampusMarket.Api.Common.Moderation;
@@ -24,6 +25,13 @@ public sealed partial class ActiveModelRegistry(
     ILogger<ActiveModelRegistry> logger)
     : IActiveModels
 {
+    // The loaded and checked model of each shipped file, by model and SHA-256, shared by every host of the process.
+    // The API has one host, so this changes nothing there; the integration tests start a host per test and would
+    // otherwise load and check the same files again in each one. Only BuiltIn versions: a shipped file never
+    // changes under a SHA, and the retrained (Accepted) versions are loaded from the database every time.
+    // A failed load is not added, so it fails again on the next load.
+    private static readonly ConcurrentDictionary<(MlModel Model, string Sha256), ITransformer> BuiltInTransformers = new();
+
     private readonly Lock _swapLock = new();
     private readonly Dictionary<MlModel, Slot> _slots = Enum.GetValues<MlModel>().ToDictionary(m => m, _ => new Slot());
 
@@ -59,8 +67,14 @@ public sealed partial class ActiveModelRegistry(
 
     public async Task LoadAsync(ModelVersion version, CancellationToken ct)
     {
+        // ReadModelAsync checks the SHA-256 of the bytes on every load, cached or not.
         var bytes = await ReadModelAsync(version, ct);
-        var transformer = LoadAndCheck(version.Model, bytes);
+        var transformer = version.Status == ModelVersionStatus.BuiltIn
+            ? BuiltInTransformers.GetOrAdd(
+                (version.Model, version.ModelSha256),
+                static (key, modelBytes) => LoadAndCheck(key.Model, modelBytes),
+                bytes)
+            : LoadAndCheck(version.Model, bytes);
         Set(version.Model, new ActiveModel(version.Id, version.Version, transformer, version.Settings));
         LogLoaded(logger, version.Model, version.Version, version.Id);
     }
