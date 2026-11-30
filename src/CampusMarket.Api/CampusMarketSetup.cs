@@ -48,12 +48,16 @@ using CampusMarket.Api.Common.Images;
 using CampusMarket.Api.Infrastructure.Images;
 using CampusMarket.Api.Common.Listings;
 using CampusMarket.Api.Domain.Offers;
+using CampusMarket.Api.Domain.Payments;
 using CampusMarket.Api.Domain.Blocks;
 using CampusMarket.Api.Features.Blocks;
 using CampusMarket.Api.Domain.Views;
 using CampusMarket.Api.Features.Views;
 using CampusMarket.Api.Features.Offers;
 using CampusMarket.Api.Infrastructure.Search;
+using CampusMarket.Api.Common.Payments;
+using CampusMarket.Api.Infrastructure.Payments;
+using CampusMarket.Api.Features.Payments;
 using Amazon.S3;
 
 namespace CampusMarket.Api;
@@ -98,6 +102,7 @@ public static class CampusMarketSetup
         services.AddScoped<IPasswordResetTokenRepository, EfPasswordResetTokenRepository>();
         services.AddScoped<ITwoFactorChallengeRepository, EfTwoFactorChallengeRepository>();
         services.AddScoped<IPhotoRepository, EfPhotoRepository>();
+        services.AddScoped<IPaymentRepository, EfPaymentRepository>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
         AddPhotoStorage(services, configuration);
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
@@ -208,6 +213,12 @@ public static class CampusMarketSetup
 
         AddImageGeneration(services, configuration);
         services.AddCampusMarketSearch(configuration);
+
+        // Stripe paid promotions: both secrets are only read from env vars (Stripe__SecretKey,
+        // Stripe__WebhookSecret) at runtime through the options; the wrappers are singletons.
+        services.AddOptions<StripeOptions>().Bind(configuration.GetSection(StripeOptions.SectionName));
+        services.AddSingleton<IStripeCheckoutSessionCreator, StripeCheckoutSessionCreator>();
+        services.AddSingleton<IStripeWebhookVerifier, StripeWebhookVerifier>();
 
         // Enums are sent as text in JSON ("Active"), not as numbers (1)
         services.ConfigureHttpJsonOptions(options =>
@@ -543,6 +554,7 @@ public static class CampusMarketSetup
         api.MapNotificationsEndpoints();
         api.MapCategoriesEndpoints();
         api.MapPickupPointsEndpoints();
+        api.MapPaymentsEndpoints();
 
         return app;
     }

@@ -8,6 +8,7 @@ using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.Notifications;
 using CampusMarket.Api.Domain.Offers;
+using CampusMarket.Api.Domain.Payments;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Domain.Reviews;
 using CampusMarket.Api.Domain.TrainingExamples;
@@ -43,6 +44,7 @@ public sealed class CampusMarketDbContext : DbContext
     public DbSet<ListingView> ListingViews => Set<ListingView>();
     public DbSet<ListingEmbedding> ListingEmbeddings => Set<ListingEmbedding>();
     public DbSet<TrainingExample> TrainingExamples => Set<TrainingExample>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

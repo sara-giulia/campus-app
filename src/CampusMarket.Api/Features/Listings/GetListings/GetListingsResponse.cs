@@ -13,10 +13,13 @@ public sealed record GetListingsItem(
     decimal Price,
     ListingStatus Status,
     Guid? PickupPointId,
+    // True while the paid "Promovează 7 zile" promotion is still running; the frontend renders the
+    // "Promovat" label when it is true.
+    bool IsPromoted,
     // How the search found it (Text or Meaning); null when there is no search.
     SearchMatch? Match = null)
 {
-    public static GetListingsItem From(Listing listing, SearchMatch? match = null) => new(
+    public static GetListingsItem From(Listing listing, SearchMatch? match, DateTimeOffset currentTime) => new(
         listing.Id,
         listing.SellerId,
         listing.Title,
@@ -25,5 +28,6 @@ public sealed record GetListingsItem(
         listing.Price.Amount,
         listing.Status,
         listing.PickupPointId,
+        listing.IsPromotedAt(currentTime),
         match);
 }

@@ -447,4 +447,50 @@ public sealed class GetListingsTests : IntegrationTestBase
         body.Items.Should().ContainSingle(i => i.Id == atLibrary.Id);
         body.Items[0].PickupPointId.Should().Be(library.Id);
     }
+
+    [Fact]
+    public async Task Given_PromotedListingOlderThanAnother_When_GettingListings_Then_PromotedComesFirstWithFlag()
+    {
+        // Arrange
+        var olderPromoted = Listing.Create(SellerId, "Manual POO vechi", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var newer = Listing.Create(SellerId, "Manual POO nou", Category.Textbook, Condition.Good, 60m, CreatedAt.AddHours(1)).Value;
+        olderPromoted.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
+        newer.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
+        olderPromoted.Promote(DateTimeOffset.UtcNow.AddDays(7).ToMicroseconds());
+        await SeedAsync(olderPromoted, newer);
+
+        // Act
+        var response = await Client.GetAsync("/api/v1/listings");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<GetListingsResponse>(Json);
+        body!.TotalCount.Should().Be(2);
+        body.Items.Select(i => i.Id).Should().Equal(olderPromoted.Id, newer.Id);
+        body.Items[0].IsPromoted.Should().BeTrue();
+        body.Items[1].IsPromoted.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_ExpiredPromotion_When_GettingListings_Then_OrdersByCreatedAtOnly()
+    {
+        // Arrange
+        var olderOnce = Listing.Create(SellerId, "Manual A", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var newer = Listing.Create(SellerId, "Manual B", Category.Textbook, Condition.Good, 60m, CreatedAt.AddHours(1)).Value;
+        olderOnce.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
+        newer.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
+        olderOnce.Promote(DateTimeOffset.UtcNow.AddDays(-1).ToMicroseconds());
+        await SeedAsync(olderOnce, newer);
+
+        // Act
+        var response = await Client.GetAsync("/api/v1/listings");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<GetListingsResponse>(Json);
+        body!.Items.Select(i => i.Id).Should().Equal(newer.Id, olderOnce.Id);
+        body.Items.Should().OnlyContain(i => !i.IsPromoted);
+    }
 }

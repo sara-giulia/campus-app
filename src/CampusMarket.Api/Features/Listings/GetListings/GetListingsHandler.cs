@@ -33,8 +33,9 @@ public sealed class GetListingsHandler(
             return Result<GetListingsResponse>.Failure(
                 Error.Validation("Listings.InvalidSort", "Sort must be relevance, newest, price_asc or price_desc."));
 
+        var now = timeProvider.GetUtcNow();
         var listings = await repository.GetAllAsync(ct);
-        var suspendedIds = await members.GetSuspendedIdsAsync(timeProvider.GetUtcNow(), ct);
+        var suspendedIds = await members.GetSuspendedIdsAsync(now, ct);
         IEnumerable<Listing> filtered = listings.Where(l => l.Status == ListingStatus.Active && !suspendedIds.Contains(l.SellerId));
 
         if (query.ViewerId is { } viewerId)
@@ -54,13 +55,17 @@ public sealed class GetListingsHandler(
         if (query.PickupPointId is { } pickupPointId)
             filtered = filtered.Where(l => l.PickupPointId == pickupPointId);
 
-        var found = await SearchAsync(filtered, query.Search?.Trim(), ct);
+        var found = await SearchAsync(filtered, query.Search?.Trim(), now, ct);
 
+        // Every sort still puts the currently promoted listings first. "relevance" keeps the order
+        // computed by SearchAsync (which already pulled promoted ones to the top within each group);
+        // the price and "newest" sorts prepend an IsPromotedAt key so the paid promotion is never
+        // sent to the back of the list by a user-chosen sort.
         var sorted = (query.Sort switch
         {
-            "price_asc" => found.OrderBy(f => f.Listing.Price.Amount).ThenBy(f => f.Listing.Id),
-            "price_desc" => found.OrderByDescending(f => f.Listing.Price.Amount).ThenBy(f => f.Listing.Id),
-            "newest" => found.OrderByDescending(f => f.Listing.CreatedAt).ThenBy(f => f.Listing.Id),
+            "price_asc" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenBy(f => f.Listing.Price.Amount).ThenBy(f => f.Listing.Id),
+            "price_desc" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenByDescending(f => f.Listing.Price.Amount).ThenBy(f => f.Listing.Id),
+            "newest" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenByDescending(f => f.Listing.CreatedAt).ThenBy(f => f.Listing.Id),
             // relevance, or no sort: the order of SearchAsync
             _ => found.AsEnumerable()
         }).ToList();
@@ -68,19 +73,20 @@ public sealed class GetListingsHandler(
         var items = sorted
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(f => GetListingsItem.From(f.Listing, f.Match))
+            .Select(f => GetListingsItem.From(f.Listing, f.Match, now))
             .ToList();
 
         return new GetListingsResponse(items, items.Count, sorted.Count, query.Page, query.PageSize);
     }
 
-    // Without a search: every filtered listing, the newest first, with no Match.
+    // Without a search: every filtered listing, promoted first, then the newest.
     private async Task<IReadOnlyList<(Listing Listing, SearchMatch? Match)>> SearchAsync(
-        IEnumerable<Listing> filtered, string? search, CancellationToken ct)
+        IEnumerable<Listing> filtered, string? search, DateTimeOffset now, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(search))
             return filtered
-                .OrderByDescending(l => l.CreatedAt)
+                .OrderByDescending(l => l.IsPromotedAt(now))
+                .ThenByDescending(l => l.CreatedAt)
                 .ThenBy(l => l.Id)
                 .Select(l => (l, (SearchMatch?)null))
                 .ToList();
@@ -89,7 +95,7 @@ public sealed class GetListingsHandler(
             ? await semanticSearch.FindAsync(search, ct)
             : [];
 
-        return ListingSearch.Rank(filtered, search, meaning)
+        return ListingSearch.Rank(filtered, search, meaning, now)
             .Select(r => (r.Listing, (SearchMatch?)r.Match))
             .ToList();
     }

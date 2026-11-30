@@ -51,7 +51,8 @@ public static partial class SearchEvaluation
         scores.OrderByDescending(s => s.Similarity).Select(s => s.ListingId).ToList();
 
     public static IReadOnlyList<Guid> Hybrid(IReadOnlyList<CatalogItem> catalog, string query, IReadOnlyList<SemanticMatch> scores, SemanticSelectionRules rules) =>
-        ListingSearch.Rank(catalog.Select(c => c.Listing), query, SemanticMatchSelection.Select(scores, rules))
+        // DateTimeOffset.MaxValue: evaluations never involve promoted listings, so no listing is ever considered promoted.
+        ListingSearch.Rank(catalog.Select(c => c.Listing), query, SemanticMatchSelection.Select(scores, rules), DateTimeOffset.MaxValue)
             .Select(r => r.Listing.Id).ToList();
 
     public static SearchMetrics Measure(IReadOnlyList<CatalogItem> catalog, IReadOnlyList<LabelledQuery> queries, Func<LabelledQuery, IReadOnlyList<Guid>> search)
