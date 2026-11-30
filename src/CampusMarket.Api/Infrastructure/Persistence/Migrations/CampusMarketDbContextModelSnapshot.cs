@@ -856,6 +856,41 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("TrainingExamples");
             });
 
+        modelBuilder.Entity("CampusMarket.Api.Domain.Translations.ListingTranslation", b =>
+            {
+                b.Property<Guid>("ListingId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TargetLanguage")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text");
+
+                b.Property<string>("SourceHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("SourceLanguage")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.HasKey("ListingId", "TargetLanguage");
+
+                b.ToTable("ListingTranslations");
+            });
+
         modelBuilder.Entity("CampusMarket.Api.Domain.Views.ListingView", b =>
             {
                 b.Property<Guid>("Id")
@@ -1102,6 +1137,15 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("CampusMarket.Api.Domain.Members.Member", null)
                     .WithMany()
                     .HasForeignKey("SellerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.Translations.ListingTranslation", b =>
+            {
+                b.HasOne("CampusMarket.Api.Domain.Listings.Listing", null)
+                    .WithMany()
+                    .HasForeignKey("ListingId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

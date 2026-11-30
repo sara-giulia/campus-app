@@ -9,7 +9,7 @@ import { SORT_LABELS, type SortOption } from './publicTypes'
 import { useCategories } from './categories'
 import { CATEGORIES, CONDITIONS, CONDITION_LABELS, type GetListingsResponse, type ListingSummary } from './types'
 import './browse.css'
-import { useT } from '../../i18n/LanguageContext'
+import { useLanguage, useT } from '../../i18n/LanguageContext'
 import { usePickupPoints } from '../pickup-points/pickupPoints'
 import { haversineKm, useGeolocation } from '../pickup-points/distance'
 import { kindLabel } from '../pickup-points/labels'
@@ -25,6 +25,7 @@ const FILTER_KEYS = ['search', 'category', 'condition', 'minPrice', 'maxPrice', 
 // the current page client-side. The coordinates NEVER leave the browser (no server call with them).
 export function BrowsePage() {
   const t = useT()
+  const { language } = useLanguage()
   const { labelOf } = useCategories()
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page')) || 1)
@@ -34,7 +35,8 @@ export function BrowsePage() {
   const [error, setError] = useState<string | null>(null)
   const [closestOn, setClosestOn] = useState(false)
 
-  const query = buildQuery(params, page)
+  // On the English site the cards show the cached English titles (the API keeps the original when there is none).
+  const query = buildQuery(params, page) + (language === 'en' ? '&lang=en' : '')
   const { points: pickupPoints } = usePickupPoints()
   const activePickupPoints = pickupPoints.filter((p) => p.isActive)
   const geo = useGeolocation(closestOn)

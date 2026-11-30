@@ -4,6 +4,7 @@ using CampusMarket.Api.Domain.Blocks;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Domain.Translations;
 
 namespace CampusMarket.Api.Features.Listings.GetSimilarListings;
 
@@ -13,7 +14,7 @@ namespace CampusMarket.Api.Features.Listings.GetSimilarListings;
 // A listing of a suspended member is "not found" (like GET /listings/{id}) and never suggested.
 public sealed class GetSimilarListingsHandler(
     IListingRepository repository, ISimilarListingsFinder finder, IMemberBlockRepository blocks,
-    IMemberRepository members, TimeProvider timeProvider)
+    IMemberRepository members, IListingTranslationRepository translations, TimeProvider timeProvider)
     : IQueryHandler<GetSimilarListingsQuery, GetSimilarListingsResponse>
 {
     public async Task<Result<GetSimilarListingsResponse>> HandleAsync(
@@ -42,15 +43,20 @@ public sealed class GetSimilarListingsHandler(
             new ListingText(target.Title, target.Description),
             candidates.Select(c => new ListingText(c.Title, c.Description)).ToList());
 
-        var items = candidates
+        var top = candidates
             .Select((listing, i) => (Listing: listing, Similarity: similarities[i]))
             .OrderByDescending(x => x.Similarity)
             .ThenByDescending(x => x.Listing.CreatedAt)
             .ThenBy(x => x.Listing.Id)
             .Take(GetSimilarListingsQuery.MaxResults)
+            .ToList();
+
+        var titles = await TranslatedTitles.EnglishAsync(translations, query.Lang, top.Select(x => x.Listing).ToList(), ct);
+
+        var items = top
             .Select(x => new SimilarListingItem(
                 x.Listing.Id,
-                x.Listing.Title,
+                titles.GetValueOrDefault(x.Listing.Id, x.Listing.Title),
                 x.Listing.Category,
                 x.Listing.Condition,
                 x.Listing.Price.Amount,

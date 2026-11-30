@@ -13,6 +13,7 @@ using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Domain.Reviews;
 using CampusMarket.Api.Domain.TrainingExamples;
 using CampusMarket.Api.Domain.Views;
+using CampusMarket.Api.Domain.Translations;
 using CampusMarket.Api.Infrastructure.Search;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,6 +45,7 @@ public sealed class CampusMarketDbContext : DbContext
     public DbSet<ListingView> ListingViews => Set<ListingView>();
     public DbSet<ListingEmbedding> ListingEmbeddings => Set<ListingEmbedding>();
     public DbSet<TrainingExample> TrainingExamples => Set<TrainingExample>();
+    public DbSet<ListingTranslation> ListingTranslations => Set<ListingTranslation>();
     public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

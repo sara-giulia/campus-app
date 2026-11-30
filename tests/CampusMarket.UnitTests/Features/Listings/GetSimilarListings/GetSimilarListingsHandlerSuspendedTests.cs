@@ -35,7 +35,7 @@ public class GetSimilarListingsHandlerSuspendedTests
         _finder.SimilarityByTitle["Algebra workbook"] = 0.9;
         _finder.SimilarityByTitle["Calculus book"] = 0.4;
         _suspendedSeller.Suspend(AdminId, "Scam", Now.AddDays(1), Now);
-        _handler = new GetSimilarListingsHandler(_repository, _finder, new FakeMemberBlockRepository(), _members, _clock);
+        _handler = new GetSimilarListingsHandler(_repository, _finder, new FakeMemberBlockRepository(), _members, new FakeListingTranslationRepository(), _clock);
     }
 
     private Listing Active(Guid sellerId, string title)

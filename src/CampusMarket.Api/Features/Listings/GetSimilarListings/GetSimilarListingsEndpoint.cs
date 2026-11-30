@@ -16,11 +16,12 @@ public static class GetSimilarListingsEndpoint
 
     private static async Task<Results<Ok<GetSimilarListingsResponse>, NotFound<Error>>> Handle(
         [AsParameters] GetSimilarListingsRequest request,
+        string? lang,
         ClaimsPrincipal user,
         IQueryHandler<GetSimilarListingsQuery, GetSimilarListingsResponse> handler,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(new GetSimilarListingsQuery(request.Id, user.GetMemberIdOrNull()), ct);
+        var result = await handler.HandleAsync(new GetSimilarListingsQuery(request.Id, user.GetMemberIdOrNull(), lang), ct);
 
         if (result.IsFailure)
             return TypedResults.NotFound(result.Error);
