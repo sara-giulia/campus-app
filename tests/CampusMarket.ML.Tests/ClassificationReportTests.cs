@@ -1,7 +1,6 @@
-using CampusMarket.ML.Training;
-using CampusMarket.ML.Training.Evaluation;
+using CampusMarket.ML.Pipelines;
 using Microsoft.ML;
-using static CampusMarket.ML.Training.Evaluation.ClassificationReport;
+using static CampusMarket.ML.Pipelines.ClassificationReport;
 
 namespace CampusMarket.ML.Tests;
 
@@ -212,7 +211,7 @@ public sealed class ClassificationReportTests
         var nonSpam = mlContext.Data.LoadFromEnumerable(
             mlContext.Data.CreateEnumerable<ListingRow>(test, reuseRowObject: false).Where(r => !r.IsSpam).ToList());
 
-        var report = CategoryTrainer.Report(mlContext, model.Transform(nonSpam), nonSpam);
+        var report = CategoryPipeline.Report(mlContext, model.Transform(nonSpam), nonSpam);
 
         report.Labels.Should().HaveCount(5);
         report.MacroF1.Should().BeGreaterThanOrEqualTo(MinCategoryMacroF1,
@@ -227,7 +226,7 @@ public sealed class ClassificationReportTests
         var mlContext = new MLContext(seed: DatasetSplit.Seed);
         var model = mlContext.Model.Load(Path.Combine(TestPaths.MlDirectory, "models", "spam-detection.zip"), out _);
 
-        var report = SpamTrainer.Report(mlContext, model.Transform(LoadTestSplit(mlContext)));
+        var report = SpamPipeline.Report(mlContext, model.Transform(LoadTestSplit(mlContext)));
 
         report.PrAuc.Should().BeGreaterThanOrEqualTo(MinSpamPrAuc,
             "spam is rare, so PR-AUC (not accuracy) shows whether the model finds it without false alarms.");

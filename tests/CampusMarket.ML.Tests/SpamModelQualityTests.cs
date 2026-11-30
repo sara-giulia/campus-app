@@ -1,6 +1,5 @@
 using System.Text.Json;
-using CampusMarket.ML.Training;
-using CampusMarket.ML.Training.Evaluation;
+using CampusMarket.ML.Pipelines;
 using Microsoft.ML;
 using Microsoft.ML.Data;
 
@@ -9,7 +8,7 @@ namespace CampusMarket.ML.Tests;
 // Quality bar for the saved spam-detection model (B5).
 //  - Loads ml/models/spam-detection.zip and ml/data/listings.csv.
 //  - Uses all rows (spam and not spam) and the same 70/15/15 split as training
-//    (see DatasetSplit in ml/CampusMarket.ML.Training), scoring the 15% test part.
+//    (see DatasetSplit in ml/CampusMarket.ML.Pipelines), scoring the 15% test part.
 //  - Fails if the AUC on the test slice falls below 0.95, or the F1 score at the threshold the
 //    API uses (settings.threshold in spam-detection.json) falls below 0.84.
 //  - Fails if listings written by hand (not in the CSV) are classified wrongly,

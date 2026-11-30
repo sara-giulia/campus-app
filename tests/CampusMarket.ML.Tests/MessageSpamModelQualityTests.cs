@@ -1,6 +1,6 @@
 using System.Text.Json;
+using CampusMarket.ML.Pipelines;
 using CampusMarket.ML.Training;
-using CampusMarket.ML.Training.Evaluation;
 using Microsoft.ML;
 
 namespace CampusMarket.ML.Tests;
@@ -33,7 +33,7 @@ public sealed class MessageSpamModelQualityTests
         metrics.AreaUnderRocCurve.Should().BeGreaterThanOrEqualTo(MinAuc,
             "the model must separate spam from normal messages on kinds of messages it never saw.");
 
-        var report = ClassificationReport.Binary(SpamTrainer.Predictions(mlContext, scored), Setting("threshold"));
+        var report = ClassificationReport.Binary(SpamPipeline.Predictions(mlContext, scored), Setting("threshold"));
         report.F1.Should().BeGreaterThanOrEqualTo(MinF1AtThreshold,
             "at the warning threshold the model must find spam without flagging many normal messages.");
     }

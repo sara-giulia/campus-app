@@ -1,4 +1,4 @@
-using CampusMarket.ML.Training;
+using CampusMarket.ML.Pipelines;
 using CampusMarket.ML.Training.Evaluation;
 using Microsoft.ML;
 using static CampusMarket.ML.Training.Evaluation.FeatureWeights;
