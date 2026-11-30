@@ -19,7 +19,7 @@ public class ListingSearchTests
         var headphones = NewListing("Casti wireless", Now);
         Listing[] candidates = [headphones];
 
-        var ranked = ListingSearch.Rank(candidates, "Căști", []);
+        var ranked = ListingSearch.Rank(candidates, "Căști", [], Now);
 
         ranked.Should().ContainSingle();
         ranked[0].Listing.Should().BeSameAs(headphones);
@@ -32,7 +32,7 @@ public class ListingSearchTests
         var laptop = NewListing("Laptop Dell", Now);
         Listing[] candidates = [laptop];
 
-        var ranked = ListingSearch.Rank(candidates, "  dell  ", []);
+        var ranked = ListingSearch.Rank(candidates, "  dell  ", [], Now);
 
         ranked.Select(r => r.Listing.Id).Should().Equal(laptop.Id);
     }
@@ -45,7 +45,7 @@ public class ListingSearchTests
         var middle = NewListing("Laptop HP", Now.AddHours(1));
         Listing[] candidates = [oldest, newest, middle];
 
-        var ranked = ListingSearch.Rank(candidates, "laptop", []);
+        var ranked = ListingSearch.Rank(candidates, "laptop", [], Now);
 
         ranked.Select(r => r.Listing.Id).Should().Equal(newest.Id, middle.Id, oldest.Id);
     }
@@ -57,7 +57,7 @@ public class ListingSearchTests
         var second = NewListing("Laptop HP", Now);
         Listing[] candidates = [first, second];
 
-        var ranked = ListingSearch.Rank(candidates, "laptop", []);
+        var ranked = ListingSearch.Rank(candidates, "laptop", [], Now);
 
         ranked.Select(r => r.Listing.Id).Should().BeInAscendingOrder();
         ranked.Should().HaveCount(2);
@@ -70,7 +70,7 @@ public class ListingSearchTests
         Listing[] candidates = [laptop];
         SemanticMatch[] meaning = [new(laptop.Id, 0.9)];
 
-        var ranked = ListingSearch.Rank(candidates, "laptop", meaning);
+        var ranked = ListingSearch.Rank(candidates, "laptop", meaning, Now);
 
         ranked.Should().ContainSingle();
         ranked[0].Listing.Should().BeSameAs(laptop);
@@ -84,7 +84,7 @@ public class ListingSearchTests
         Listing[] candidates = [calculator];
         SemanticMatch[] meaning = [new(UnknownId, 0.9), new(calculator.Id, 0.8)];
 
-        var ranked = ListingSearch.Rank(candidates, "laptop", meaning);
+        var ranked = ListingSearch.Rank(candidates, "laptop", meaning, Now);
 
         ranked.Select(r => r.Listing.Id).Should().Equal(calculator.Id);
         ranked[0].Match.Should().Be(SearchMatch.Meaning);
@@ -99,7 +99,7 @@ public class ListingSearchTests
         Listing[] candidates = [calculator, laptop, notebook];
         SemanticMatch[] meaning = [new(notebook.Id, 0.8), new(calculator.Id, 0.7)];
 
-        var ranked = ListingSearch.Rank(candidates, "laptop", meaning);
+        var ranked = ListingSearch.Rank(candidates, "laptop", meaning, Now);
 
         ranked.Select(r => r.Listing.Id).Should().Equal(laptop.Id, notebook.Id, calculator.Id);
         ranked.Select(r => r.Match).Should().Equal(SearchMatch.Text, SearchMatch.Meaning, SearchMatch.Meaning);
@@ -112,7 +112,7 @@ public class ListingSearchTests
         var chair = NewListing("Scaun birou", Now);
         Listing[] all = [laptop, chair];
 
-        var ranked = ListingSearch.Rank(all.Where(l => l.Price.Amount > 0), "laptop", []);
+        var ranked = ListingSearch.Rank(all.Where(l => l.Price.Amount > 0), "laptop", [], Now);
 
         ranked.Select(r => r.Listing.Id).Should().Equal(laptop.Id);
     }
@@ -122,8 +122,58 @@ public class ListingSearchTests
     {
         Listing[] candidates = [NewListing("Scaun birou", Now)];
 
-        var ranked = ListingSearch.Rank(candidates, "laptop", []);
+        var ranked = ListingSearch.Rank(candidates, "laptop", [], Now);
 
         ranked.Should().BeEmpty();
+    }
+
+    private static Listing PublishedListing(string title, DateTimeOffset createdAt)
+    {
+        var listing = NewListing(title, createdAt);
+        listing.Publish(createdAt.AddDays(30));
+        return listing;
+    }
+
+    [Fact]
+    public void Given_PromotedAndNonPromotedTextMatches_When_Ranking_Then_PromotedFirstThenNewest()
+    {
+        var promotedOlder = PublishedListing("Laptop Dell", Now);
+        var newerNotPromoted = PublishedListing("Laptop HP", Now.AddHours(2));
+        var middleNotPromoted = PublishedListing("Laptop Lenovo", Now.AddHours(1));
+        promotedOlder.Promote(Now.AddDays(7));
+        Listing[] candidates = [promotedOlder, newerNotPromoted, middleNotPromoted];
+
+        var ranked = ListingSearch.Rank(candidates, "laptop", [], Now);
+
+        ranked.Select(r => r.Listing.Id).Should().Equal(promotedOlder.Id, newerNotPromoted.Id, middleNotPromoted.Id);
+    }
+
+    [Fact]
+    public void Given_PromotedMeaningMatchAmongTextMatches_When_Ranking_Then_PromotedMeaningFirstAmongMeaningGroup()
+    {
+        var textMatch = PublishedListing("Laptop Dell", Now);
+        var promotedMeaning = PublishedListing("Calculator portabil", Now);
+        var plainMeaning = PublishedListing("Notebook Asus", Now);
+        promotedMeaning.Publish(Now.AddDays(30));
+        promotedMeaning.Promote(Now.AddDays(7));
+        Listing[] candidates = [textMatch, promotedMeaning, plainMeaning];
+        SemanticMatch[] meaning = [new(plainMeaning.Id, 0.9), new(promotedMeaning.Id, 0.5)];
+
+        var ranked = ListingSearch.Rank(candidates, "laptop", meaning, Now);
+
+        ranked.Select(r => r.Listing.Id).Should().Equal(textMatch.Id, promotedMeaning.Id, plainMeaning.Id);
+    }
+
+    [Fact]
+    public void Given_PromotionExpired_When_Ranking_Then_TreatedAsNonPromoted()
+    {
+        var older = PublishedListing("Laptop Dell", Now);
+        var newer = PublishedListing("Laptop HP", Now.AddHours(1));
+        older.Promote(Now.AddDays(1));
+        Listing[] candidates = [older, newer];
+
+        var ranked = ListingSearch.Rank(candidates, "laptop", [], Now.AddDays(2));
+
+        ranked.Select(r => r.Listing.Id).Should().Equal(newer.Id, older.Id);
     }
 }

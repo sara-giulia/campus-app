@@ -12,6 +12,8 @@ Other commands: `npm run build` (type check + production build in `dist/`), `npm
 
 The API address comes from `VITE_API_URL` (copy `.env.example` to `.env.local`); the default is `http://localhost:5112`. The API must allow the frontend's origin in `Cors:AllowedOrigins`.
 
+The admin metrics page (`/admin/metrics`, Admin only) shows requests, errors and latency per endpoint, plus the ML predictions; OPTIONS rows are hidden unless you tick the toggle.
+
 ## Folders
 
 | Folder | What is there | Who changes it |
@@ -40,6 +42,12 @@ The look follows Sara's page sketches (`Campus Hub – schițe pagini.html`, out
 | icons in `Icons.tsx` | line icons, 24×24, `size` prop |
 
 - Page styles go in a `.css` file next to the page (see `src/app/pages/home.css`), with class names that start with the page name.
+
+## Category illustrations
+
+One flat SVG per category is in `public/illustrations/categories/<slug>.svg`, where the slug is the category key in lower case (`textbook`, `notes`, `electronics`, `labequipment`, `other`). They are used on the home page tiles and on listing cards without a photo; `fallback.svg` is shown for any category without its own file. To add one for a new category: draw a 200×200 SVG with a transparent background (same style: dark outline `#2f3a4a`, coral `#e8634f`, white fill, no third-party art), save it as `<slug>.svg` and add the slug to `KNOWN` in `src/shared/illustrations.ts`.
+
+The "nothing here yet" block is `EmptyState` in `src/app/ui/`; pass `illustration={EMPTY_ILLUSTRATION}` (from `src/shared/illustrations.ts`) for the small picture.
 
 ## Adding a page
 

@@ -28,6 +28,9 @@
          corrupt (AccessViolation in sk_codec_new_from_data), 3.119.4 returns null on Windows and Linux. -->
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
+    <!-- Stripe SDK for the paid "Promovează" feature: creates Checkout sessions and verifies webhook signatures.
+         The secret key and the webhook secret only come from env vars (Stripe__SecretKey / Stripe__WebhookSecret). -->
+    <PackageReference Include="Stripe.net" Version="47.1.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,7 +43,7 @@
     empty before the first training run.
   -->
   <ItemGroup>
-    <_MlModels Include="..\..\ml\models\*.zip" />
+    <_MlModels Include="..\..\ml\models\*.zip;..\..\ml\models\photo-category-prompts.json" />
     <None Include="@(_MlModels)" Link="ml-models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -52,6 +55,15 @@
   <ItemGroup>
     <_SearchModel Include="..\..\ml\models\semantic-search\*" />
     <None Include="@(_SearchModel)" Link="ml-models\semantic-search\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    The image part of CLIP (category from a photo) is not in git either (ml/scripts/download-photo-model.sh).
+    Only the file the API needs is copied; without it the form simply shows no suggestion from the photo.
+  -->
+  <ItemGroup>
+    <_PhotoModel Include="..\..\ml\models\photo-category\vision_model_int8.onnx" />
+    <None Include="@(_PhotoModel)" Link="ml-models\photo-category\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

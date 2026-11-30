@@ -6,12 +6,12 @@ Sellers publish listings, buyers reserve them, and an AI module suggests a fair 
 ## How to run
 
 1. Start PostgreSQL: `docker compose up -d db` (port **5433** on your machine; `appsettings.Development.json` already points at it with `Host=localhost;Port=5433;Database=campusmarket;Username=campusmarket;Password=campusmarket`). Docker must be running. The API creates the tables itself at startup (EF Core migrations), and the data stays in the `campusmarket-pg` volume, so it is not lost when you restart the API or run `docker compose down` (`docker compose down -v` removes it).
-2. Start the API: open `CampusMarket.sln` and run the **http** profile, or run `dotnet run --project src/CampusMarket.Api --launch-profile http`. It listens on `http://localhost:5112`. For the search by meaning, run `ml/scripts/download-search-model.sh` once before (Git Bash; ~200 MB, see [Search by meaning](#search-by-meaning)); without it the search works on words only.
+2. Start the API: open `CampusMarket.sln` and run the **http** profile, or run `dotnet run --project src/CampusMarket.Api --launch-profile http`. It listens on `http://localhost:5112`. For the search by meaning, run `ml/scripts/download-search-model.sh` once before (Git Bash; ~200 MB, see [Search by meaning](#search-by-meaning)); without it the search works on words only. For the category from a photo, also run `ml/scripts/download-photo-model.sh` (~89 MB, see [Category from a photo](#category-from-a-photo)); without it the form simply shows no suggestion from the photo.
 3. In Postman: **Import** (`Ctrl+O`) the file `postman/CampusMarket.postman_collection.json`.
 4. Right-click the **CampusMarket** collection → **Run collection** → **Run**. Every request has tests; the `baseUrl` collection variable is `http://localhost:5112` (change it if your port is different).
 5. API documentation (Development only): open `http://localhost:5112/scalar` in a browser to see every endpoint. The OpenAPI document is at `http://localhost:5112/openapi/v1.json`.
 
-Tests: `dotnet test` from the repository root. The integration tests start their own PostgreSQL in Docker (Testcontainers, `pgvector/pgvector:pg17`, one container for the whole run, one database per test), so **Docker must be running**; they never use the database on port 5433. The evaluation of the search model in `CampusMarket.ML.Tests` is skipped when the model was not downloaded.
+Tests: `dotnet test` from the repository root. The integration tests start their own PostgreSQL in Docker (Testcontainers, `pgvector/pgvector:pg17`, one container for the whole run, one database per test), so **Docker must be running**; they never use the database on port 5433. The evaluation of the search model in `CampusMarket.ML.Tests` is skipped when the model was not downloaded. The browser tests of the frontend (Playwright): [End-to-end tests](#end-to-end-tests-playwright).
 
 ### Web frontend
 
@@ -37,7 +37,7 @@ Listings that are already `Active` in a deactivated category stay visible: they 
 - `docker-compose.yml` sets `ASPNETCORE_ENVIRONMENT=Development`, so the container uses the development JWT key and the seeded Admin from `appsettings.Development.json`. It is a local demo, not a production setup.
 - The container runs as the non-root user of the .NET image. The API talks to the `db` service (PostgreSQL 17, `ConnectionStrings__CampusMarket` in `docker-compose.yml`), whose data is in the named volume `campusmarket-pg`; the uploaded photos are in `/app/data/photos` on the volume `campusmarket-data`. Both are kept after `docker compose down`; `docker compose down -v` removes them and starts from an empty database. `docker compose up -d db` starts only the database (port 5433), for running the API on the host.
 - The image has a Docker health check on `/health` (every 30 s). `docker compose ps` shows the container as `healthy` once the API answers and can reach the database, and `unhealthy` after three failed checks.
-- The image build downloads the search model (`ml/scripts/download-search-model.sh`, checked by SHA-256) and fails if one of the trained models (`price-regression.zip`, `category-classification.zip`, `spam-detection.zip`, `similar-listings.zip`, `message-spam.zip`) or the search model was not copied to `ml-models/`.
+- The image build downloads the search model (`ml/scripts/download-search-model.sh`) and the photo model (`ml/scripts/download-photo-model.sh`), both checked by SHA-256, and fails if one of the trained models (`price-regression.zip`, `category-classification.zip`, `spam-detection.zip`, `similar-listings.zip`, `message-spam.zip`), the search model, the photo model or `photo-category-prompts.json` was not copied to `ml-models/`.
 - The `db` service uses `pgvector/pgvector:pg17` (PostgreSQL 17 with the `vector` extension); an existing `campusmarket-pg` volume keeps working.
 - CI has a `docker` job that builds the image, starts it with `docker compose up --wait` (it waits for `healthy`) and calls `/health`.
 
@@ -296,6 +296,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Listing | `RenewListing` | `POST /api/v1/listings/{id}/renew` | the seller only (not an Admin) | 204 (back to `Active`, new `expiresAt`), 400 `Listing.NotExpired` / `Listing.CategoryInactive`, 401, 403 `Listing.NotOwner`, 404 `Listing.NotFound` |
 | Listing | `SuggestPrice` | `POST /api/v1/listings/price-suggestion` | anyone logged in | 200 `{ suggestedPrice }` (whole lei, ≥ 1), 400 (also `Listing.CategoryRequired`, `Listing.ConditionRequired`), 401 |
 | Listing | `SuggestCategory` | `POST /api/v1/listings/category-suggestion` | anyone logged in | 200 `{ category, confidence }` (confidence 0–1; `category` is null when the confidence is below `Ml:Category:MinConfidence`, 0.6, chosen on validation data), 400, 401 |
+| Listing | `SuggestPhotoCategory` | `POST /api/v1/listings/category-suggestion/photo` (`multipart/form-data`, field `file`) | anyone logged in | 200 `{ category, confidence }` (from the photo, nothing saved; `category` is null below `Ml:PhotoCategory:MinConfidence`, 0.6), 400 `Photo.Empty`, `Photo.TooLarge`, `Photo.InvalidFormat`, `Photo.TooManyPixels`, 401, 415 (not a form), 503 `PhotoCategory.Unavailable` |
 | Listing | `GetSimilarListings` | `GET /api/v1/listings/{id}/similar` | everyone | 200 `{ items: [{ id, title, category, condition, price, similarity }] }` (at most 5 Active listings, never the listing itself, most similar first, similarity 0–1), 404 `Listing.NotFound` |
 | Listing | `GetListingDuplicates` | `GET /api/v1/listings/{id}/duplicates` | the seller only (not an Admin) | 200 `{ checked, items: [{ id, title, status, price, createdAt, expiresAt, similarity }] }` (at most 3 of the seller's `Active` / `Reserved` / `Expired` listings with similarity ≥ `Ml:Duplicates:Threshold`, most similar first, similarity 0–1 with 2 decimals; `checked: false` and no items when the search model is off), 400 `Listing.NotDraft`, 401, 403 `Listing.NotOwner`, 404 `Listing.NotFound`; see [Duplicate listings](#duplicate-listings) |
 | Report | `ReportListing` | `POST /api/v1/listings/{id}/reports` | anyone logged in; the reporter is the user in the token | 201, 400, 401, 404, 409 `Report.AlreadyExists` |
@@ -412,6 +413,17 @@ Before a draft is published, the frontend asks `GET /api/v1/listings/{id}/duplic
 - **Same vectors as the search by meaning** (EmbeddingGemma, title and description): the stored vector of a candidate is used when it is up to date, otherwise it is computed on the spot (at most 10). Duplicate: cosine similarity at least `Ml:Duplicates:Threshold` (0.88), at most 3 items.
 - **`checked: false`**, with no items, when the search model is off (no model files, `SemanticSearch:Enabled` false) or fails; the seller then publishes without a warning.
 - **Limit:** the threshold was measured on synthetic data (`CampusMarket.ML.Tests/DuplicateListingThresholdTests`). There the closest pair of *different* products is at 0.869, so the margin to 0.88 is only 0.011: a slightly lower threshold or another model would start warning about different items. The threshold must be watched on real reposts after launch.
+
+### Category from a photo
+
+When the seller picks the first photo in the form, the API suggests a category from it, with a confidence and a "Folosește" button ("Din poză: Echipament de laborator (încredere 100%)"). Model card, evaluation and memory on Render: [docs/ml/photo-category.md](docs/ml/photo-category.md).
+
+- `POST /api/v1/listings/category-suggestion/photo` with the image in the form field `file` (the same checks as an upload: at most 10 MB, JPEG/PNG/WebP, at most 40 MP). Nothing is saved; the answer has the shape of the text suggestion, `{ category, confidence }`, and `category` is null under 0.6.
+- Model: CLIP ViT-B/32 (OpenAI, MIT), only its image part, ONNX with 8-bit weights (89 MB), run in the API with ONNX Runtime, zero-shot: the photo is compared with 122 short texts of the things sold in each category (`ml/data/photo-prompts.json`), turned into vectors once by `dotnet run --project ml/CampusMarket.ML.Training -- --photo-prompts` (`ml/models/photo-category-prompts.json`). Not in git: `ml/scripts/download-photo-model.sh` downloads it into `ml/models/photo-category/` (the Dockerfile and the CI run it too).
+- On 116 free-license photos from Wikimedia Commons (`ml/data/photos/`): 0.98 accuracy on the test part and 0.85 on dev, against 0.27 / 0.25 for always answering the most frequent category.
+- On Render (512 MB, 0.1 CPU, measured in a container like it): ~0.4–0.6 s per photo, the API stays at ~400 MiB with the search model loaded too; the model loads on the first photo (~3.6 s).
+- Settings `Ml:PhotoCategory:Enabled` (true), `ModelPath`, `Threads` (1), `MinConfidence` (0.6). Without the model file the API starts and the endpoint answers 503 `PhotoCategory.Unavailable`; the form then shows nothing.
+- Only a photo picked on this device is sent (in the edit form the photos already on the server are not sent again).
 
 ### Listings cache
 
@@ -546,6 +558,7 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `Category.LastActive` | 409 | an Admin deactivates the last active category (at least one must stay active) |
 | `Listing.CategoryRequired`, `Listing.ConditionRequired` | 400 | `category` or `condition` is missing (null) on create, update or price suggestion; a draft needs them like a published listing |
 | `Photo.TooManyPixels` | 400 | the image has more than 40 megapixels (read from its header, before it is decoded) |
+| `PhotoCategory.Unavailable` | 503 | the photo model is not loaded (`Ml:PhotoCategory:Enabled` false or its file missing); the form shows no suggestion from the photo |
 | `Photo.StorageFailed` | 503 | the photo file could not be written to the storage; nothing was saved, try again |
 | `Photo.OrderMismatch` | 400 | the list of `PUT .../photos/order` is not exactly the photos of the listing (missing, unknown or repeated id) |
 | `Listing.CategoryInactive` | 400 | you create a listing in a deactivated category, move a listing into one, or publish a draft that is in one |
@@ -1108,6 +1121,36 @@ However the work is split, every slice comes with its tests, its Postman request
 
 - **Open the report:** open `coverage-report/index.html` in a browser
 - **Coverage exclusions:** see the list below, each one with its reason
+- **Run the end-to-end tests:** `npm run e2e` in `frontend/`, with the API, PostgreSQL and Mailpit running (see below)
+
+### End-to-end tests (Playwright)
+
+`frontend/e2e/` drives Chromium through the real pages against the real API on PostgreSQL; the 2FA codes are read from Mailpit. They cover: register (success screen → `/login`), login (Student without 2FA, wrong password), two-factor login of the seeded Admin (code from Mailpit → admin page), publishing a listing with a photo (it appears on its page) and search by keyword. A setup project registers one Student and logs in once; the other tests reuse that saved login. The tests are generated with the `e2e-testing` skill (`.claude/skills/e2e-testing/SKILL.md`).
+
+Run locally (Git Bash, from the repository root):
+
+```
+docker compose up -d db mailpit
+bash ml/scripts/download-photo-model.sh     # once: the API does not build without the photo model
+```
+
+```
+cd src/CampusMarket.Api
+Email__Host=localhost Email__Port=1025 Email__UseSsl=false RateLimiting__RegisterPermitLimit=50 \
+  SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
+  dotnet run --launch-profile http
+```
+
+```
+cd frontend
+npm ci
+npx playwright install chromium             # once
+npm run e2e                                 # starts `npm run dev` when nothing answers on 5173; npm run e2e:ui for the UI mode
+```
+
+- **Login rate limit:** the API allows 5 login attempts per minute per IP (login and 2FA code check together, not configurable). One full run uses exactly 5, so wait **about one minute between consecutive local runs**, or the next run gets 429.
+- **Report:** `npx playwright show-report` (`frontend/playwright-report/`); traces of failed tests in `frontend/test-results/`. Both are git-ignored.
+- **CI:** `.github/workflows/e2e.yml` runs on every pull request and on pushes to `main`: PostgreSQL (`pgvector/pgvector:pg17`) and Mailpit as services, the photo model download (cached), the API in Development, the production build of the frontend with `vite preview` on 5173, then `npx playwright test` (Chromium only). On failure it uploads the report, the traces and the API log as the artifact `playwright-report`.
 
 ### Mutation testing
 
@@ -1533,6 +1576,10 @@ Model card (what it does, how it is evaluated, metrics, limits): [docs/ml/simila
 ### Search by meaning model
 
 Model card: [docs/ml/semantic-search.md](docs/ml/semantic-search.md). Pretrained (EmbeddingGemma-300m, not trained on our data), chosen among five multilingual models on the demo seed, then evaluated by `SemanticSearchEvaluationTests` on the demo seed (31 searches) and on 966 listings of `ml/data/listings.csv` (50 searches labelled by item type): Hit@3 0.70 / 0.73 and MRR@10 0.67 / 0.70, against 0.04 for the search by words alone. The test fails under Hit@3 0.62 / 0.68.
+
+### Category from a photo model
+
+Model card: [docs/ml/photo-category.md](docs/ml/photo-category.md). Pretrained (CLIP ViT-B/32, image part, 8-bit), zero-shot, chosen among seven variants of CLIP and SigLIP by accuracy, memory and speed, then evaluated by `PhotoCategoryEvaluationTests` on 116 photos with a free license (60 dev, 56 test, split by item): accuracy 0.85 dev / 0.98 test against 0.25 / 0.27 for the most frequent category. The minimum confidence (0.60) is chosen on dev; on test 98% of the photos get a suggestion and 98% of those are right. The test fails under 0.85 on test or 0.80 on dev.
 
 ### Spam detection model (B5)
 

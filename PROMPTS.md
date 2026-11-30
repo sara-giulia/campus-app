@@ -1471,18 +1471,44 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** none.
 - **Commits:** 3e7ba57 (backend and frontend), 0066e06 and 79e7a5e (skills), ed72355 and e1b14fd (tests)
 
-### Run 61, skill v63 (Feature: Listing translation)
+### Run 61, skill v63 (Feature: Category from a photo)
 
-- **Why a new version:** branch `feature/listing-translation`, written by Diana with Claude Code at Sara's request (the listings themselves in Romanian and English, with DeepL). New production code: `ITranslator` / `TranslatedText` / `TranslationUnavailableException` / `TranslationErrors` and `ITranslationQueue` / `TranslationOptions` / `TranslationLanguages` (`Common/Translation/`), the `ListingTranslation` entity and `IListingTranslationRepository` (`Domain/Translations/`), `GetListingTranslationHandler` and `TranslatedTitles` (`Features/Listings/`), `DeepLTranslator`, `FakeTranslator`, `UnavailableTranslator` and `TranslationQueue` (`Infrastructure/Translation/`), and the two background services `TranslationService` and `TranslationBackfillService`. `GetListingsHandler` and `GetSimilarListingsHandler` got a new constructor parameter (`IListingTranslationRepository`) and a `Lang` field in their queries. The skill had nothing about any of it.
+- **Why a new version:** branch `feature/photo-category`.
+    - New slice `SuggestPhotoCategory` (handler with the minimum confidence) and `IPhotoCategorySuggester` with `NoPhotoCategorySuggester`.
+    - `Photo.CheckImage` taken out of `CheckUpload`, `SkiaPhotoProcessor.DecodeUpright` taken out of `Process`, the form-file reader moved to `Common/Http/FormFiles`.
+    - New CLIP code that can be tested without the model: `ClipImage` (pixels for CLIP), `PhotoCategoryPrompts` (scores per category), the registration in `AddCampusMarketMl`.
 
 #### Change to SKILL.md (v62 → v63) and why
 
 | # | v62 (before) | v63 (after) | Why |
 |---|---|---|---|
+| 1 | No section for the category from a photo. | New section *"Feature: Category from a photo (Anca)"*. It gives the order of the handler (file checks before the suggester, the threshold edge), the error of `NoPhotoCategorySuggester`, the defaults and checks of `PhotoCategoryOptions`, what `FormFiles` reads, the formula of `PhotoCategoryPrompts.Score` (×100, softmax, sum per category), what `ClipImage` must give (size, channels first, CLIP mean and deviation, middle square, white for transparency, EXIF orientation), the new fake, and that the real model is never loaded. | The pixel and score code has exact numbers; without them each run would test something different, or would load the 89 MB model. |
+
+- **Prompt:** `Run the unit-testing skill and generate the unit tests for its last section "Feature: Category from a photo (Anca)". … Only tests/CampusMarket.UnitTests may change, no git commands that change state, do not touch coverage-report/. Keep every existing test and assertion. If a test fails because the code behaves differently from the section, stop and report it; do not change src/. Keep each shell command short (long heredocs break in this shell: write files with the Write tool). Run the whole unit test project 3 times and the coverage; the files named in the section at 100% lines and branches; also report the coverage of ClipImage.cs, PhotoCategoryPrompts.cs and FormFiles.cs. … At the end report: files created/changed, number of unit tests before/after, pass/fail of the 3 runs, coverage numbers, and any mismatch between the section and the code.`
+- **Skill version:** v63 (the last unit-testing version was v62, Run 60; renumbered when main was merged)
+- **Result:** 1582 unit tests (1502 before), 80 new.
+    - New files: `Features/Listings/SuggestPhotoCategory/SuggestPhotoCategoryHandlerTests.cs`, `Common/Categories/NoPhotoCategorySuggesterTests.cs`, `PhotoCategoryOptionsTests.cs`, `Common/Http/FormFilesTests.cs`, `Infrastructure/ML/PhotoCategoryPromptsTests.cs`, `ClipImageTests.cs`, `PhotoCategoryRegistrationTests.cs`, `Fakes/FakePhotoCategorySuggester.cs`.
+    - `PhotoTests`: 7 tests for `CheckImage`; the existing tests unchanged.
+    - 3 of 3 runs pass. `Photo.cs`, `SuggestPhotoCategoryHandler.cs`, `NoPhotoCategorySuggester`, `PhotoCategoryOptions.cs`, `ClipImage.cs` (28/28 lines, 6/6 branches), `PhotoCategoryPrompts.cs` (28/28, 8/8), `FormFiles.cs` (11/11, 8/8) and `SkiaPhotoProcessor.cs` (80/80, 28/28) at 100%.
+- **Problems seen:**
+    - None in the code. The handler tests were put in a slice folder (`Features/Listings/SuggestPhotoCategory/`), the way the project already does it, not where the section said.
+    - The EXIF helper of `SkiaPhotoProcessorTests` is private, so it was copied into `ClipImageTests`.
+    - One extra test, not in the section: with both files present the registration picks `ClipPhotoCategorySuggester` (only the descriptor, the model is not loaded).
+- **Change to SKILL.md after the run:** after the SonarCloud analysis of PR #167, general rule 13: a private helper that uses no instance field is `static` (CA1822), and a `Type` is checked with `Be<T>()`, not `Be(typeof(T))`. `PhotoCategoryRegistrationTests` was fixed by hand the same way (4 lines).
+- **Commits:** cdd9e9b (skill section in aa81678)
+
+### Run 62, skill v64 (Feature: Listing translation)
+
+- **Why a new version:** branch `feature/listing-translation`, written by Diana with Claude Code at Sara's request (the listings themselves in Romanian and English, with DeepL). New production code: `ITranslator` / `TranslatedText` / `TranslationUnavailableException` / `TranslationErrors` and `ITranslationQueue` / `TranslationOptions` / `TranslationLanguages` (`Common/Translation/`), the `ListingTranslation` entity and `IListingTranslationRepository` (`Domain/Translations/`), `GetListingTranslationHandler` and `TranslatedTitles` (`Features/Listings/`), `DeepLTranslator`, `FakeTranslator`, `UnavailableTranslator` and `TranslationQueue` (`Infrastructure/Translation/`), and the two background services `TranslationService` and `TranslationBackfillService`. `GetListingsHandler` and `GetSimilarListingsHandler` got a new constructor parameter (`IListingTranslationRepository`) and a `Lang` field in their queries. The skill had nothing about any of it.
+
+#### Change to SKILL.md (v63 → v64) and why
+
+| # | v63 (before) | v64 (after) | Why |
+|---|---|---|---|
 | 1 | No section for the listing translation. | New section *"Feature: Listing translation (Diana)"*: the production code to read first (the order of the checks in `GetListingTranslationHandler`, the cache by `SourceHash`, `IsOriginal` rows, `Translation.QuotaExceeded` vs `Translation.Unavailable`, what `TranslatedTitles` keeps, the request `DeepLTranslator` sends and how it maps 456, 429, 5xx, timeouts and a bad body, what the two background services do and when they stop); what to test per class (the handler cases with a counting translator, `DeepLTranslator` with a fake `HttpMessageHandler`, the services with a real `ServiceCollection` and the fakes); rules: no network and no real key, the key and the listing text never in a log, `FixedTimeProvider(Now)`, pause 0 and a timeout in the background tests. | The feature has a cache, two error paths and two background services; without the rules a run would test only the happy path and would not check that the key stays out of the logs. |
 
 - **Prompt:** `Now write the tests for the two "Listing translation (Diana)" sections you just wrote, following the existing patterns, seeding real members. Docker is running. Run the new and changed test classes (dotnet test --filter); if production code is wrong, do not fix it: tell me. Answer in 3 lines. Do not commit. Do not push.`
-- **Skill version:** v63 (the section was written in a separate step before the tests, skill commit d42e477; the last unit-testing version was v62, Run 60)
+- **Skill version:** v64 (the section was written in a separate step before the tests, skill commit d42e477; the last unit-testing version was v63, Run 61)
 - **Result:** 93 new unit tests, 1874 in total (1781 before), all pass: `ListingTranslationTests` 8, `GetListingTranslationHandlerTests` 19, `TranslatedTitlesTests` 7, `GetListingsHandlerTranslationTests` 4, `GetSimilarListingsHandlerTranslationTests` 2, `DeepLTranslatorTests` 29, `TranslatorsAndQueueTests` 8, `TranslationServiceTests` 6, `TranslationBackfillServiceTests` 10; new helpers `StubTranslator`, `FakeHttpMessageHandler`, `ConcurrentFakeLogger` (in `Fakes/`) and `TranslationTestHost`. No production fix was needed. The existing tests of `GetListingsHandler` and `GetSimilarListingsHandler` already had the new constructor parameter (`FakeListingTranslationRepository`) from the code commit.
 - **Problems seen:** none. Coverage and Stryker were not run for this entry (only the new and changed test classes).
 - **Change to SKILL.md after the run:** none.
@@ -2808,19 +2834,46 @@ saved.Should().BeEquivalentTo(listing);
 - **Change to SKILL.md after the run:** none.
 - **Commits:** 3e7ba57 (backend and frontend), 0066e06 and 79e7a5e (skills), ed72355 and e1b14fd (tests)
 
-### Run 71, skill v70 (Feature: Listing translation)
+### Run 71, skill v70 (Feature: Category from a photo)
 
-- **Why a new version:** branch `feature/listing-translation` (same feature as unit-testing Run 61). `GET /api/v1/listings/{id}/translation?lang=en` (public, rate limited, only for listings the caller may see, 503 `Translation.Unavailable` / `Translation.QuotaExceeded`), `lang=en` on `GET /listings` and `GET /listings/{id}/similar`, the table `ListingTranslations` (migration `AddListingTranslations`, deleted with the listing), and the background translation after publish and update plus the backfill at startup. The skill had nothing about any of it.
+- **Why a new version:** branch `feature/photo-category`.
+    - New endpoint `POST /api/v1/listings/category-suggestion/photo` (multipart, nothing saved), with 503 `PhotoCategory.Unavailable` when the model is not loaded.
+    - The real CLIP model (89 MB) is in the output folder only after the download script, so the test host needs it off by default and a fake that behaves like it.
 
 #### Change to SKILL.md (v69 → v70) and why
 
 | # | v69 (before) | v70 (after) | Why |
 |---|---|---|---|
+| 1 | No section for the category from a photo. | New section *"Feature: Category from a photo (Anca)"*. It gives the endpoint with every status and code, which checks happen before the suggester and which inside it, the setting to turn the model off in `CampusMarketApiFactory`, a fake that really decodes the image and answers by the colour of the centre pixel (with the threshold case below 0.6), the check that nothing is stored, the 503 of the default host, and a test with the real model that is skipped when its file is missing. | Without a fake that decodes, the broken-file and too-many-pixels cases could only be tested with the real model; without the skip, the CI would fail on a machine that has not downloaded it. |
+
+- **Prompt:** `Run the integration-testing skill and generate the integration tests for its last section "Feature: Category from a photo (Anca)". The skill is in D:\FACULTATE\3\.NET\campus-app\.claude\skills\integration-testing\SKILL.md (repository root D:\FACULTATE\3\.NET\campus-app, Windows; Docker is running, the tests use Testcontainers PostgreSQL). Only tests/CampusMarket.IntegrationTests may change, no git commands that change state, do not touch coverage-report/. Keep every existing test and assertion. The real photo model is present locally in ml/models/photo-category, so the real-model test should run, not be skipped. If a test fails because the API behaves differently from the section, stop and report it; do not change src/. Keep each shell command short (long heredocs break in this shell: write files with the Write tool). Run the whole integration project 3 times, and the coverage merged with the unit tests; the files named in the section at 100% lines and branches; also report ClipPhotoCategorySuggester.cs and ClipImage.cs. reportgenerator may not be on PATH: use the copy from the NuGet cache or read the opencover XML directly. Put coverage output in a temp folder, not in the repo. At the end report: files created/changed, number of integration tests before/after, pass/fail of the 3 runs, coverage numbers, and any mismatch between the section and the code.`
+- **Skill version:** v70 (the last integration-testing version was v69, Run 70; renumbered when main was merged)
+- **Result:** 836 integration tests in total (818 before), 18 new.
+    - New files: `Listings/SuggestPhotoCategoryTests.cs` (18), `Infrastructure/FakePhotoCategorySuggester.cs`, `Infrastructure/PhotoModelFactAttribute.cs`.
+    - `CampusMarketApiFactory` turns the photo model off; `TestImages` takes an optional background colour (the default is unchanged).
+    - The 4 tests with the real model ran (laptop → Electronics ≥ 0.6, kettle → Other, broken JPEG, too many pixels).
+    - Run 1 and 3 pass 836/836; run 2 had one failure in an older test, `ListingExpiryJobTests.Given_EmailSenderThrows_When_JobRuns_Then_ListingStaysExpiredAndNotificationIsSaved` (the email is tried after the commit and the test can stop the host first). Neither the test nor the job is touched on this branch; it passed 6 times out of 6 when run alone afterwards.
+    - With the unit tests merged: `SuggestPhotoCategoryEndpoint.cs`, `SuggestPhotoCategoryHandler.cs`, `FormFiles.cs` and `ClipImage.cs` at 100% lines and branches; `ClipPhotoCategorySuggester.cs` 44/46 lines (the check of the prompts file made with another model, covered afterwards by a hand-written ML test).
+- **Problems seen:**
+    - None in the API. The 503 error has the type `Validation`; the section did not say which type.
+    - The real-model case became four tests, one call each, instead of one test with four calls.
+    - The flaky expiry test above (older, not part of this feature).
+- **Change to SKILL.md after the run:** none.
+- **Commits:** cdd9e9b (skill section in aa81678)
+
+### Run 72, skill v71 (Feature: Listing translation)
+
+- **Why a new version:** branch `feature/listing-translation` (same feature as unit-testing Run 62). `GET /api/v1/listings/{id}/translation?lang=en` (public, rate limited, only for listings the caller may see, 503 `Translation.Unavailable` / `Translation.QuotaExceeded`), `lang=en` on `GET /listings` and `GET /listings/{id}/similar`, the table `ListingTranslations` (migration `AddListingTranslations`, deleted with the listing), and the background translation after publish and update plus the backfill at startup. The skill had nothing about any of it.
+
+#### Change to SKILL.md (v70 → v71) and why
+
+| # | v70 (before) | v71 (after) | Why |
+|---|---|---|---|
 | 1 | No section for the listing translation. | New section *"Feature: Listing translation (Diana)"*: the endpoint (200 with the fake translator, 404 for a listing the caller may not see, 400 for another language, the cache, stale after an edit, source equal to target, 503 for both codes, 429 from the `translation` rate limit policy), `lang=en` on the list and similar endpoints (fresh row, stale row, `IsOriginal` row, no `lang`), the migration, the cascade delete, and the background cases (publish, update, a draft, a quota error, the backfill) with a counting translator in a copy of the host; the factory settings the tests rely on (`Translation:BackgroundEnabled` false, `RateLimiting:TranslationPermitLimit` high); rules: never DeepL or a real key, compare times with `ToMicroseconds()`, poll with a timeout. | The behaviour is spread over four endpoints, a migration and three hosted services; the host copies and the factory settings are not obvious. |
 | 2 | In row 1 the section said the response carries `sourceLanguage` `RO` (the fake translator's value). | `sourceLanguage` is `ro`: the response carries the stored, lower-cased value (skill commit 5c145d4). | Found by the first test run: `GetListingTranslationHandler` saves `SourceLanguage` lower-cased and answers with the stored row, so the skill text was wrong, not the code. |
 
 - **Prompt:** `Now write the tests for the two "Listing translation (Diana)" sections you just wrote, following the existing patterns, seeding real members. Docker is running. Run the new and changed test classes (dotnet test --filter); if production code is wrong, do not fix it: tell me. Answer in 3 lines. Do not commit. Do not push.`
-- **Skill version:** v70 (the section was written in a separate step before the tests, skill commit d42e477, and corrected by this run, 5c145d4; the last integration-testing version was v69, Run 70)
+- **Skill version:** v71 (the section was written in a separate step before the tests, skill commit d42e477, and corrected by this run, 5c145d4; the last integration-testing version was v70, Run 71)
 - **Result:** 37 new integration tests, all pass (999 in total, 962 before): `Listings/GetListingTranslationTests` 17, `Listings/ListingTranslationListsTests` 7, `Listings/ListingTranslationBackgroundTests` 7, `Persistence/AddListingTranslationsMigrationTests` 6, and the helper `Infrastructure/CountingTranslator.cs`. The members are real (`Member.Create`, saved with the listings; one suspended before saving). No production fix was needed. No existing test changed.
 - **Problems seen:** (1) the two failures of the first run were wrong expectations in the tests and in the skill (`sourceLanguage` `RO` instead of `ro`), not in the code; fixed in 5c145d4 and in the test. (2) A run of the whole integration project was started after the new tests passed and then failed with 538 errors, all `Docker.DotNet.DockerApiException ... read-only file system` from the PostgreSQL container; it is the Docker Desktop installation of that machine, not the code, so the totals above come from the test list and the classes of the feature, not from a full passing run.
 - **Change to SKILL.md after the run:** row 2 of the table above.
@@ -2986,6 +3039,48 @@ Skill written by Diana Preutu, run by Sara Matasel.
 - **Problems seen:** none.
 - **Change to SKILL.md:** none; v2 is the final version.
 - **Commits:** skill d25ca00; generated code 4029cc3
+
+---
+
+## e2e-testing
+
+Skill written and run by Carina Coman. It generates Playwright end-to-end tests in `frontend/e2e/` that drive Chromium through the real pages against the real API on PostgreSQL, with Mailpit receiving the 2FA codes. The infrastructure (Playwright config, `env.ts`, `mailpit.ts`, `testData.ts`, the `e2e.yml` workflow) was committed first, in 9c97860, so a run of the skill only adds tests.
+
+### Run 1, skill v1 (Feature: First e2e scenarios)
+
+- **Prompt:** first message: `VERY IMPORTANT: do NOT run git commit, git push, … Only read-only git commands are allowed. … Do NOT change anything under src/, and do NOT edit README.md or PROMPTS.md. Use the e2e-testing skill (.claude/skills/e2e-testing/SKILL.md) for the feature "First e2e scenarios" and follow it exactly. Scenarios: auth setup: register a new Student once and save the storageState; register: a new account goes through the success screen to /login; login: a Student without 2FA logs in through the UI; a wrong password shows the error; 2FA: the seeded Admin logs in, the code is read with the Mailpit helper, and the admin lands on the admin area; a wrong code shows the error; publish a listing (with one small test image in e2e/fixtures): it appears on its listing page; search: the published listing is found by keyword. Respect the login rate limit (5/min per IP, also counting the 2FA code check) as the skill says. If the scenarios cannot fit under the limit without fixed waits or config changes, STOP and tell me before changing anything. Add the feature section to SKILL.md as the skill requires, and remove --pass-with-no-tests from .github/workflows/e2e.yml as the skill says. Start what is needed locally … run npx playwright test and make all tests pass 3 times in a row. Then stop the processes you started (do NOT run docker compose down -v). …`
+    - Claude stopped before changing anything: the scenarios needed 7 `login` permits (setup 1, Student UI login 1, wrong password 1, Admin login + code 2, Admin login + wrong code 2), and the limit is 5 in a fixed one-minute window. It also pointed out that the skill asks for no feature section in SKILL.md and forbids editing `.claude/skills/` and the CI workflows.
+    - Follow-up with the decisions: `1. Budget option a): drop the e2e test "2FA wrong code". Check whether an existing integration test already covers a wrong 2FA code and tell me its name … 2. The pause of about one minute between the 3 runs is fine, as long as it is only in how you start the runs (nothing in the tests or the config). 3. Do NOT edit SKILL.md. Follow the skill as it is. 4. Yes, remove --pass-with-no-tests from .github/workflows/e2e.yml and change nothing else in that file. Go ahead with the rest of my previous instructions. …`
+- **Skill version:** v1, commit a46b907
+- **Result:** 7 tests in 6 files (1 setup + 6 scenarios), all passing.
+    - New files: `auth.setup.ts`, `register.spec.ts`, `login.spec.ts` (2 tests), `two-factor.spec.ts`, `create-listing.spec.ts`, `search.spec.ts`, `support/api.ts`, `support/admin.ts`, `fixtures/listing-photo.jpg` (12 KB, copied from `ml/data/photos`).
+    - `login` budget of a full run: 5 (setup 1, Student UI login 1, wrong password 1, Admin login + verify-code 2), written at the top of `login.spec.ts`.
+    - Lint has no warning in `e2e/` (the only one is an older warning in `src/features/pickup-points/distance.ts`); `npm run build` passes; `npx playwright test --list` shows 7 tests.
+    - 3 runs in a row on the local setup (5 workers), with about 65 s between runs, only in how the runs were started: run 1 7/7 passed in 16.6 s, run 2 7/7 in 11.4 s, run 3 7/7 in 11.0 s. No 429 in the API log.
+    - `--pass-with-no-tests` removed from `e2e.yml`. No change in `src/`.
+- **Scenario dropped:** "2FA wrong code", because of the login rate limit (5 per minute per IP, shared by `/auth/login` and `/auth/login/verify-code`): with it a run needs 7 permits. It is covered by the integration test `TwoFactorLoginTests.Given_WrongCode_When_VerifyingCode_Then_Returns400AndIncrementsAttempts` (and `Given_FiveWrongCodes_When_SixthCallWithRightCode_Then_Returns400Expired`), and by the unit test `VerifyTwoFactorCodeHandlerTests.Given_WrongCodeOnValidChallenge_When_Handling_Then_IncrementsAttemptsAndCommits`.
+
+#### Problems seen (gaps in v1)
+
+1. The API did not build locally: `MSB3030: Could not copy … ml/models/photo-category/vision_model_int8.onnx`. The csproj names the file by its exact path, and it is git-ignored. Fixed locally with `ml/scripts/download-photo-model.sh`; `e2e.yml` did not download it either (`build.yml` does), so the CI job would have failed at "Build the API".
+2. The local API command of the skill did not turn the ONNX features off, so locally the API would not behave like in CI. `SemanticSearch__Enabled=false` and `Ml__PhotoCategory__Enabled=false` were added for the run.
+3. The skill said only `login.spec.ts` and `two-factor.spec.ts` start logged out, but the register page sends a logged-in user to `/`, so `register.spec.ts` must start logged out too.
+4. The skill's 2FA flow uses a Student with 2FA turned on through the API; the prompt asked for the seeded Admin, so `support/admin.ts` was added (`E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`, defaults from `appsettings.Development.json`).
+5. The skill did not say how a test creates data through the API as the shared Student without a new login; `studentAccessToken()` in `support/api.ts` reads the token from the saved storageState.
+6. The pause between runs was only implied: with a full budget of 5 and a fixed one-minute window, consecutive runs started less than a minute apart get 429.
+
+#### Change to SKILL.md (v1 → v2) and why
+
+| # | v1 (before) | v2 (after) | Why |
+|---|---|---|---|
+| 1 | *"Without the ONNX models (CI never downloads them): search by words only…"* | *"The photo model `ml/models/photo-category/vision_model_int8.onnx` (git-ignored) is needed to **build** the API … Download it once with `bash ml/scripts/download-photo-model.sh` … CI does it in `e2e.yml` before "Build the API""* + the download line in "Run locally" | The API does not build without it, locally and in CI. |
+| 2 | `Email__Host=localhost … RateLimiting__RegisterPermitLimit=50 dotnet run --launch-profile http` | the same + `SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false`, and *"The ONNX features are turned off when the e2e tests run … so the model file is only there for the build"* | The local API must behave like the one in CI. |
+| 3 | *"**Only** `login.spec.ts` and `two-factor.spec.ts` … start logged out"* | + *"`register.spec.ts` also starts logged out (same `test.use`): the register page sends a logged-in user to `/`. It does not log in, so it costs no `login` permit."* | The register page cannot be tested logged in. |
+| 4 | *"Use the Admin seed only if a test is really about the Admin…"* | + *"The Admin flow: import `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `e2e/support/admin.ts` (… overridden with `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`; never write them in a spec) … 2 permits (login + verify-code)."*; `admin.ts` in the folder layout | The Admin credentials have one place, not one per spec. |
+| 5 | `api.ts  # added by the first run that needs it` | `api.ts  # exists: registerMember, loginThroughApi, studentAccessToken, createPublishedListing, TOKENS_STORAGE_KEY` + *"takes the access token with `studentAccessToken()` … so it costs no `login` permit. Never log the Student in again for that."* | Setup through the API must not spend the login budget. |
+| 6 | No rule about consecutive runs. | *"Between **consecutive local runs** … pause about one minute, only in how the runs are started (`sleep 65` between the commands), never in the tests or in the config."*; "Check after generating" says *"with about one minute between runs"* | Otherwise the second run gets 429. |
+
+- **Commits:** 9c97860 (Playwright setup, Mailpit helper and CI workflow), a46b907 (skill v1), 2484e47 (CI: photo model download, tests required), 2a5ef71 (generated tests), f82d135 (skill v2)
 
 ## ml-dataset
 
@@ -4005,3 +4100,61 @@ Weeks 9–10, Anca's task "Prelucrarea pozelor la urcare": photos made smaller, 
     - New: `Common/Images/IPhotoProcessor.cs`, `Domain/Photos/ProcessedPhoto.cs`, `Infrastructure/Images/SkiaPhotoProcessor.cs`, migration `AddPhotoThumbnails`, `postman/files/broken-photo.jpg`.
     - Changed: `IPhotoStorage`, `LocalPhotoStorage`, `Photo`, `PhotoConfiguration`, `PhotoResponse` (`ThumbnailUrl`), the upload, delete, generate, get-file and delete-listing handlers, `GetPhotoFileEndpoint` (thumbnail route), `CampusMarketSetup` (registration), `CampusMarket.Api.csproj` (SkiaSharp), the frontend card, listing page, photo entries, types, RO/EN, README (new section *Photo processing*, endpoints, error codes), Postman (3 new requests, 2 changed).
 - **Commits:** code 4ea19e5; skill sections 9f4ed64; tests generated in cfaddba (see Run 57 of unit-testing and Run 67 of integration-testing)
+
+## photo-category
+
+Weeks 9–10, Anca's task "Categoria după poză": the first photo picked in the form gives a suggested category with a confidence and a "Folosește" button, with CLIP (ONNX) run in the API. Evaluated on a small set of free-license photos against a baseline, and measured to fit in the Docker image and in Render's memory. Written by Ancuța Ilenei with Claude Code. The tests were generated with the unit-testing (Run 61) and integration-testing (Run 71) skills.
+
+### Run 1
+
+- **Prompt:** `Task: „Categoria după poză” (CLIP) din planul săptămânilor 9–10. Fă un branch nou din main actualizat. Măsoară cât ocupă modelul în imaginea Docker și în RAM, ca să știm dacă încape pe Render, și spune-mi ce model alegi înainte să-l integrezi. Gata înseamnă: backend + frontend, evaluare față de baseline, teste unit și de integrare care trec. Nu face commit.` After the measurements: `fa tu ce crezi ca e mai bine si sa faci bine task ul`.
+- **Decisions:**
+    - **Evaluation set first:** 116 photos from Wikimedia Commons with a free license (CC0, CC BY, CC BY-SA, public domain), found by item searches, looked at one by one (diagrams, museum pieces and photos of people dropped), made smaller to 480 px, with author, license and source in `ml/data/photos.csv`. Split dev 60 / test 56 by item. Baseline: the most frequent category (0.25 dev, 0.27 test).
+    - **Model, measured before integrating** (image part only, one core): CLIP ViT-B/32 fp32 / fp16 / int8 / q4, ViT-B/16 int8, SigLIP base int8 / q4. Chosen: **CLIP ViT-B/32 int8** (MIT, 89 MB, ~100 MB of memory, 64 ms, 0.96 on test). SigLIP had the same test accuracy and 5 more right photos on dev, but was twice as slow, and Render has 0.1 CPU. fp32/fp16 gave the same answers for 4 times the memory. MobileCLIP was not used: its weights are research-only (Apple ML Research license).
+    - **Zero-shot, only the image part in the API:** 122 short English texts of the things sold in each category, written from `ml/data/catalog` before any photo was scored (`ml/data/photo-prompts.json`). They are turned into vectors once by a new `--photo-prompts` mode of ML.Training (text part of CLIP + the `BpeTokenizer` of `Microsoft.ML.Tokenizers`, ids checked against the reference tokenizer), into the committed `ml/models/photo-category-prompts.json`. The probabilities of the texts of a category are added.
+    - **Model not in git:** `ml/scripts/download-photo-model.sh` (pinned revision, SHA-256), like the search model; `--with-text` for the text part. Dockerfile, CI (`build.yml`, `ml.yml`, cached) and the csproj copy were updated.
+    - **API:** `POST /api/v1/listings/category-suggestion/photo` (multipart, like an upload, nothing saved), answer `{ category, confidence }` like the text suggestion. `Photo.CheckImage` (size and format) is shared with `CheckUpload`; `SkiaPhotoProcessor.DecodeUpright` is shared with the processing (EXIF orientation, n/8 JPEG decode, 40 MP limit); the form-file reader moved to `Common/Http/FormFiles`. Without the model → 503 `PhotoCategory.Unavailable`, and the form shows nothing.
+    - **Minimum confidence 0.60**, chosen on dev with the rule of the text suggestion (`ThresholdSelection`, at least 90% right among the suggestions shown); on test 98% of the photos get one and 98.2% of those are right.
+    - **Memory on Render:** in a container with `--memory 512m --cpus 0.1` the API went from ~250 MiB to over 460 MiB after a few photos. Measured in a Linux container: ONNX Runtime keeps a second, repacked copy of the 8-bit weights (+150 MiB instead of +98 MiB). `session.disable_prepacking` costs ~5 ms per photo; with it the API stays at ~395–400 MiB after 290 photos (peak 413 MiB). The same setting on the search model would save 66 MiB but make searches 5 times slower, so it was not changed. Server vs workstation GC and `MALLOC_ARENA_MAX` made no difference.
+    - **Frontend:** `usePhotoCategorySuggestion` sends the first photo as soon as it is picked (only a local file), with an `AbortController`; a row "Din poză: … (încredere N%)" with "Folosește" under the text suggestion (the same helpers for both rows). Nothing is shown when the server has no model. RO/EN texts.
+- **Checks:**
+    - Build 0 warnings; ML.Tests `PhotoCategoryEvaluationTests` 9/9 (0.982 test, 0.850 dev, threshold 0.60, the prompt vectors equal to the text model's, a prompts file of another model refused at start; hand-written, like the other ML tests).
+    - 10 architecture, 1582 unit and 836 integration tests pass; ML.Tests 97/99, the 2 old `PriceSuggesterTests` fail only with the Romanian number format, as on main. `coverage-report` regenerated with the command of the README from all test projects: 100% lines and branches.
+    - Docker image (`docker images`) 1.97 → 2.12 GB, the `/app` layer 1.03 → 1.12 GB. In the 512 MB / 0.1 CPU container: ~0.43 s per photo (480 px), ~0.6 s for a 12 MP photo, 3.6 s for the first one after a start.
+    - On the running API: 401 without a token, 400 `Photo.Empty` / `Photo.InvalidFormat` (GIF, broken JPEG), 415 for JSON, `category: null` with 0.38 for a photo of law books.
+    - In Chrome (playwright-core with the installed Chrome, outside the repo): picking a multimeter photo shows "Din poză: Echipament de laborator (încredere 100%)", and "Folosește" sets the category to `LabEquipment`.
+    - The Postman collection with newman on a fresh database: 309 requests, 587 assertions, 0 failures.
+    - Frontend `tsc` and lint clean (one older warning in `ListingStats.tsx`).
+- **Result:**
+    - New: `Common/Categories/IPhotoCategorySuggester.cs`, `Common/Categories/PhotoCategoryOptions.cs`, `Common/Http/FormFiles.cs`, `Features/Listings/SuggestPhotoCategory/`, `Infrastructure/ML/ClipImage.cs`, `Infrastructure/ML/ClipPhotoCategorySuggester.cs`, `Infrastructure/ML/PhotoCategoryPrompts.cs`, `ml/CampusMarket.ML.Training/PhotoPrompts.cs`, `ml/scripts/download-photo-model.sh`, `ml/data/photos/` + `photos.csv`, `ml/data/photo-prompts.json`, `ml/models/photo-category-prompts.json`, `tests/CampusMarket.ML.Tests/PhotoCategoryEvaluationTests.cs` and `Support/PhotoModelFactAttribute.cs`, `docs/ml/photo-category.md`, frontend `usePhotoCategorySuggestion.ts`.
+    - Changed: `Photo` (`CheckImage`), `SkiaPhotoProcessor` (`DecodeUpright`), `UploadPhotoEndpoint`, `ListingsEndpoints`, `MlServiceCollectionExtensions`, `appsettings.json`, `CampusMarket.Api.csproj`, the ML.Training csproj and `Program.cs`, `Dockerfile`, `.gitignore`, `build.yml`, `ml.yml`, `ListingForm.tsx`, RO/EN, README (new section *Category from a photo*, endpoint, error code, ML), `ML.md`, `ml/data/README.md`, `ml/models/README.md`, Postman (new folder `SuggestPhotoCategory`, 7 requests).
+- **Commits:** a17dea0 (code), aa81678 (skill sections), cdd9e9b (tests generated, see Run 61 of unit-testing and Run 71 of integration-testing)
+
+### Run 2 (main updated after #161, #162, #163)
+
+- **Prompt:** `e gata? ca vezi s au mai dat merge intre timp, hai fa task ul corect`
+- **Decisions:**
+    - The branch had no commits yet, so the changes were put on top of the new main (fast-forward, then the local changes back). Conflicts only in the two skills and PROMPTS: both sections kept in each skill; the runs of this task renumbered after the ones from main (then unit Run 60, v62 and integration Run 70, v69; Run 61, v63 and Run 71, v70 after Run 3).
+    - No code change was needed: the photo suggestion does not read members or listings, so the suspension rules from #161 do not touch it (a suspended member's token is already refused before the endpoint).
+- **Checks:** build 0 warnings; 10 architecture, 1801 unit and 953 integration tests pass; ML 97/99 (the two `PriceSuggesterTests` that depend on the Romanian number format, as on main); frontend `tsc`, lint and build clean; coverage report regenerated, 100% lines (3286/3286) and branches (1128/1128); newman against a fresh database: 328 requests, 617 assertions, 0 failed.
+- **Commits:** the same as Run 1
+
+### Run 3 (merge with main after #165, #166, #168, #169)
+
+- **Prompt:** the PR (#167) showed merge conflicts and 2 failing checks.
+- **Decisions:**
+    - Merge of `origin/main` into the branch. Conflicts kept both sides: `appsettings.json` (`PhotoCategory` next to `Duplicates`), README (both sections), the skills (both sections). The runs of this task renumbered after the ones from main: unit Run 61, v63; integration Run 71, v70.
+    - `coverage-report/` follows main: it is now in `.gitignore` and was removed from git, so the regenerated report of this branch is no longer committed.
+    - The failing `docker` check was not from this branch: `apt-get` in the `aspnet:11.0` image could not reach `archive.ubuntu.com` at that time.
+- **Checks:** build 0 warnings; 10 architecture, 1969 unit and 1038 integration tests pass; ML 103/105 (the two `PriceSuggesterTests` that depend on the Romanian number format, as on main); the files of this task at 100% lines and branches; frontend `tsc`, lint and build clean. Newman on a fresh database: the 7 `SuggestPhotoCategory` requests pass; the requests that log in as Admin fail locally because the Admin login now asks for the email code (#166), not because of this branch.
+- **Commits:** the merge commit of this run
+
+### Run 4 (SonarCloud on PR #167, merge with main after #172)
+
+- **Prompt:** `verifica iar ca tot nu merge, uite, si vezi uita te ca s au mai bagat chestii pe main. hai fa sa mearag de data asta` (with the SonarCloud issue list of the PR)
+- **Findings and decisions:**
+    - build, docker and ml passed; only the SonarCloud quality gate failed, on "Security Rating on New Code" B: the regular expression of `ClipTokenizer` had no timeout. It is now a `[GeneratedRegex]` with a 1 s timeout (this also fixes the second issue on the same line).
+    - The other four issues were in the generated `PhotoCategoryRegistrationTests`: `AddMl` made `static`, three `Be(typeof(T))` changed to `Be<T>()`. Rule 13 added to the unit-testing skill so the next runs follow it.
+    - Main merged again (#172, share listing), no conflicts.
+- **Checks:** build 0 errors (the 5 warnings are in `ChangePasswordTests.cs` from main); the tokenizer tests in ML.Tests still give the reference ids; unit, architecture and integration tests pass.
+- **Commits:** the merge commit and the commit of this run

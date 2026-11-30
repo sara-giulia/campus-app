@@ -5,6 +5,7 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.TrainingExamples;
+using CampusMarket.Api.Features.Listings;
 using CampusMarket.Api.Features.Listings.CreateListing;
 using CampusMarket.Api.Features.Listings.GetListingById;
 using CampusMarket.IntegrationTests.Infrastructure;
@@ -364,6 +365,79 @@ public sealed class CreateListingTests : IntegrationTestBase
         var error = await response.Content.ReadFromJsonAsync<Error>(Json);
         error!.Code.Should().Be("PickupPoint.Inactive");
         error.Type.Should().Be(ErrorType.Validation);
+
+        var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
+        count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_CustomPickup_When_CreatingListing_Then_Returns201AndSavesWithCustomPickup()
+    {
+        // Arrange
+        AuthenticateAs(SellerId);
+        var request = new CreateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m,
+            CustomPickup: new CustomPickupDto(47.1585, 27.6014, "  Kaufland Marasti  "));
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/v1/listings", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var body = await response.Content.ReadFromJsonAsync<CreateListingResponse>(Json);
+        body!.CustomPickup.Should().NotBeNull();
+        body.CustomPickup!.Label.Should().Be("Kaufland Marasti");
+        body.CustomPickup.Latitude.Should().Be(47.1585);
+        body.CustomPickup.Longitude.Should().Be(27.6014);
+        body.PickupPointId.Should().BeNull();
+
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
+        saved.CustomPickup.Should().NotBeNull();
+        saved.CustomPickup!.Label.Should().Be("Kaufland Marasti");
+        saved.PickupPointId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_BothPickupPointAndCustomPickup_When_CreatingListing_Then_Returns400AndSavesNothing()
+    {
+        // Arrange
+        var point = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
+        await SeedAsync(point);
+        AuthenticateAs(SellerId);
+        var request = new CreateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m,
+            PickupPointId: point.Id,
+            CustomPickup: new CustomPickupDto(47.1585, 27.6014, "Kaufland Marasti"));
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/v1/listings", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("Listing.PickupAmbiguous");
+
+        var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
+        count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_InvalidCustomPickupLabel_When_CreatingListing_Then_Returns400AndSavesNothing()
+    {
+        // Arrange
+        AuthenticateAs(SellerId);
+        var request = new CreateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m,
+            CustomPickup: new CustomPickupDto(47.1585, 27.6014, "   "));
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/v1/listings", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("CustomPickup.LabelEmpty");
 
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);

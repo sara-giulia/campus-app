@@ -1,6 +1,7 @@
 using CampusMarket.Api.Domain.Favorites;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Domain.Payments;
 using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Domain.Reviews;
@@ -268,6 +269,48 @@ public sealed class RepositoryTests : IntegrationTestBase
         var saved = await QueryDbAsync(d => d.Set<PickupPoint>().AsNoTracking().SingleAsync());
         saved.Id.Should().Be(point.Id);
         saved.Name.Should().Be("Biblioteca");
+    }
+
+    [Fact]
+    public async Task Given_PaymentAlreadySaved_When_AddingItAgain_Then_ReturnsFalseAndKeepsOneRow()
+    {
+        // Arrange
+        var listing = PublishedListing(SellerId);
+        var payment = Payment.Create(listing.Id, SellerId, "cs_test_dup", 1000, "ron", CreatedAt).Value;
+        await SeedAsync(listing, payment);
+        await using var scope = NewScope(out var db);
+        var repository = new EfPaymentRepository(db);
+        var loaded = await db.Set<Payment>().SingleAsync(p => p.Id == payment.Id);
+
+        // Act
+        var added = await repository.AddAsync(loaded);
+
+        // Assert
+        added.Should().BeFalse();
+        await db.SaveChangesAsync();
+        var count = await QueryDbAsync(d => d.Set<Payment>().CountAsync(p => p.Id == payment.Id));
+        count.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_NewPayment_When_Adding_Then_ReturnsTrueAndSavesIt()
+    {
+        // Arrange
+        var listing = PublishedListing(SellerId);
+        await SeedAsync(listing);
+        var payment = Payment.Create(listing.Id, SellerId, "cs_test_new", 1000, "ron", CreatedAt).Value;
+        await using var scope = NewScope(out var db);
+        var repository = new EfPaymentRepository(db);
+
+        // Act
+        var added = await repository.AddAsync(payment);
+
+        // Assert
+        added.Should().BeTrue();
+        await db.SaveChangesAsync();
+        var saved = await QueryDbAsync(d => d.Set<Payment>().AsNoTracking().SingleAsync());
+        saved.Id.Should().Be(payment.Id);
+        saved.SessionId.Should().Be("cs_test_new");
     }
 
     [Fact]

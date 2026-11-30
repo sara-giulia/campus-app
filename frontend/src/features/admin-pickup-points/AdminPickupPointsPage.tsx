@@ -11,6 +11,7 @@ import {
   usePickupPoints,
 } from '../pickup-points/pickupPoints'
 import { PickupPointMap } from '../pickup-points/PickupPointMap'
+import { MapPickerControls } from '../pickup-points/MapPickerControls'
 import { kindLabel } from '../pickup-points/labels'
 import {
   DEFAULT_LAT,
@@ -216,6 +217,9 @@ function Editor({
         </div>
 
         <p className="pickup-picker__hint">{t('adminPickupPoints.mapHint')}</p>
+        <MapPickerControls
+          onPick={(coords) => setState({ ...state, latitude: coords.latitude, longitude: coords.longitude })}
+        />
         <PickupPointMap
           markers={[
             {

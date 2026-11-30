@@ -3,22 +3,25 @@ using SkiaSharp;
 namespace CampusMarket.IntegrationTests.Infrastructure;
 
 // Real images made with SkiaSharp, so the API's SkiaPhotoProcessor can decode them. Each one is one colour
-// (Background) with a Corner-coloured block in its top-left quarter, so a test can see where the corner went.
+// (Background, or the colour given) with a Corner-coloured block in its top-left quarter, so a test can see where
+// the corner went. The centre is always the background colour.
 public static class TestImages
 {
     public static readonly SKColor Background = SKColors.Blue;
     public static readonly SKColor Corner = SKColors.Red;
 
-    public static byte[] Png(int width, int height) => Encode(Draw(width, height), SKEncodedImageFormat.Png);
+    public static byte[] Png(int width, int height, SKColor? background = null) =>
+        Encode(Draw(width, height, background), SKEncodedImageFormat.Png);
 
     // orientation: the EXIF orientation (1-8) put in an APP1 segment, together with the phone model "Pixel 9 Pro".
-    public static byte[] Jpeg(int width, int height, int? orientation = null)
+    public static byte[] Jpeg(int width, int height, int? orientation = null, SKColor? background = null)
     {
-        var jpeg = Encode(Draw(width, height), SKEncodedImageFormat.Jpeg);
+        var jpeg = Encode(Draw(width, height, background), SKEncodedImageFormat.Jpeg);
         return orientation is null ? jpeg : WithExif(jpeg, (byte)orientation.Value);
     }
 
-    public static byte[] WebP(int width, int height) => Encode(Draw(width, height), SKEncodedImageFormat.Webp);
+    public static byte[] WebP(int width, int height, SKColor? background = null) =>
+        Encode(Draw(width, height, background), SKEncodedImageFormat.Webp);
 
     // A PNG whose right half is fully transparent.
     public static byte[] TransparentPng(int width, int height)
@@ -57,11 +60,11 @@ public static class TestImages
     public static SKBitmap Decode(byte[] content) =>
         SKBitmap.Decode(content) ?? throw new InvalidOperationException("The image cannot be decoded.");
 
-    private static SKBitmap Draw(int width, int height)
+    private static SKBitmap Draw(int width, int height, SKColor? background)
     {
         var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
         using var canvas = new SKCanvas(bitmap);
-        canvas.Clear(Background);
+        canvas.Clear(background ?? Background);
         using var paint = new SKPaint { Color = Corner };
         canvas.DrawRect(0, 0, width / 4f, height / 4f, paint);
         return bitmap;

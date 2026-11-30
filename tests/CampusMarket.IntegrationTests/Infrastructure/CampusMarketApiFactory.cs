@@ -1,3 +1,4 @@
+using CampusMarket.Api.Common.Payments;
 using CampusMarket.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -37,9 +38,20 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Translation:BackgroundEnabled", "false");
         // The real embedding model is never loaded in tests; SearchByMeaningTests registers a fake embedder.
         builder.UseSetting("SemanticSearch:Enabled", "false");
+        // The real photo model is never loaded unless a test asks for it; SuggestPhotoCategoryTests uses a fake.
+        builder.UseSetting("Ml:PhotoCategory:Enabled", "false");
         // Tests register many members; the real limit is tested on purpose in RegisterRateLimitTests.
         builder.UseSetting("RateLimiting:RegisterPermitLimit", "1000");
         builder.UseSetting("RateLimiting:TranslationPermitLimit", "100000");
+        // Stripe is only configured in Production (keys live in env vars on Render). The tests set
+        // a non-empty secret so the PromoteListing handler does not short-circuit on Payment.StripeNotConfigured.
+        builder.UseSetting("Stripe:SecretKey", "sk_test_integration");
+        builder.UseSetting("Stripe:WebhookSecret", "whsec_integration");
+        builder.UseSetting("Stripe:PromotionDays", "7");
+        builder.UseSetting("Stripe:PromotionAmountMinor", "1000");
+        builder.UseSetting("Stripe:Currency", "ron");
+        builder.UseSetting("Stripe:SuccessUrl", "http://localhost:5173/my/listings?promoted=1");
+        builder.UseSetting("Stripe:CancelUrl", "http://localhost:5173/my/listings?promoted=0");
         builder.ConfigureTestServices(services =>
         {
             // Remove the app's PostgreSQL registration, then point the DbContext at this factory's own database.
@@ -47,6 +59,12 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<CampusMarketDbContext>>();
             services.AddDbContext<CampusMarketDbContext>(options =>
                 options.UseNpgsql(SharedPostgres.ConnectionStringFor(_database), npgsql => npgsql.UseVector()));
+
+            // Stripe stand-ins so the paid-promotion flow runs without a real Stripe account.
+            services.RemoveAll<IStripeCheckoutSessionCreator>();
+            services.AddSingleton<IStripeCheckoutSessionCreator, FakeStripeCheckoutSessionCreator>();
+            services.RemoveAll<IStripeWebhookVerifier>();
+            services.AddSingleton<IStripeWebhookVerifier, FakeStripeWebhookVerifier>();
         });
     }
 

@@ -28,6 +28,21 @@ public sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(l => l.PickupPointId);
         builder.HasIndex(l => l.PickupPointId);
 
+        // The seller-chosen handoff location. Mapped as an owned entity on three nullable columns
+        // on the Listings table; the three are null together when the seller picked a pickup point
+        // or nothing at all. Listing.Create and UpdateDetails enforce the XOR with PickupPointId.
+        builder.OwnsOne(l => l.CustomPickup, cp =>
+        {
+            cp.Property(p => p.Latitude).HasColumnName("CustomPickupLatitude");
+            cp.Property(p => p.Longitude).HasColumnName("CustomPickupLongitude");
+            cp.Property(p => p.Label).HasColumnName("CustomPickupLabel").HasMaxLength(CustomPickup.MaxLabelLength);
+        });
+
+        // Null when the listing has never been promoted or when the promotion has already ended.
+        // Indexed because the search uses it in the OrderBy that puts promoted listings first.
+        builder.Property(l => l.PromotedUntil);
+        builder.HasIndex(l => l.PromotedUntil);
+
         builder.Property(l => l.Version).IsConcurrencyToken();
 
         builder.HasMany(l => l.Reservations)

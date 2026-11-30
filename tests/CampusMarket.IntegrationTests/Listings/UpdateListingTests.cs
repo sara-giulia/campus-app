@@ -4,6 +4,7 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.TrainingExamples;
+using CampusMarket.Api.Features.Listings;
 using CampusMarket.Api.Features.Listings.UpdateListing;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
@@ -414,6 +415,82 @@ public sealed class UpdateListingTests : IntegrationTestBase
 
         var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
         saved.PickupPointId.Should().BeNull();
+        saved.Version.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_MovingToCustomPickup_When_UpdatingListing_Then_Returns204AndSavesCustomPickup()
+    {
+        // Arrange
+        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        await SeedAsync(listing);
+        AuthenticateAs(SellerId);
+        var request = new UpdateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m,
+            CustomPickup: new CustomPickupDto(47.1585, 27.6014, "Kaufland Marasti"));
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.Id}", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
+        saved.CustomPickup.Should().NotBeNull();
+        saved.CustomPickup!.Label.Should().Be("Kaufland Marasti");
+        saved.PickupPointId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_SwappingPickupPointForCustomPickup_When_UpdatingListing_Then_Returns204AndSwapsThem()
+    {
+        // Arrange
+        var point = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
+        var listing = Listing.Create(
+            SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt,
+            pickupPointId: point.Id).Value;
+        await SeedAsync(point, listing);
+        AuthenticateAs(SellerId);
+        var request = new UpdateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m,
+            CustomPickup: new CustomPickupDto(47.1585, 27.6014, "Kaufland Marasti"));
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.Id}", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
+        saved.PickupPointId.Should().BeNull();
+        saved.CustomPickup.Should().NotBeNull();
+        saved.CustomPickup!.Label.Should().Be("Kaufland Marasti");
+    }
+
+    [Fact]
+    public async Task Given_BothPickupPointAndCustomPickup_When_UpdatingListing_Then_Returns400AndKeepsListing()
+    {
+        // Arrange
+        var point = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
+        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        await SeedAsync(point, listing);
+        AuthenticateAs(SellerId);
+        var request = new UpdateListingRequest(
+            "Manual POO", Category.Textbook, Condition.Good, 50m,
+            PickupPointId: point.Id,
+            CustomPickup: new CustomPickupDto(47.1585, 27.6014, "Kaufland Marasti"));
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.Id}", request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("Listing.PickupAmbiguous");
+
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
+        saved.PickupPointId.Should().BeNull();
+        saved.CustomPickup.Should().BeNull();
         saved.Version.Should().Be(1);
     }
 }

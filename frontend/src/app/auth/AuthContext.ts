@@ -7,6 +7,8 @@ export interface AuthState {
   user: CurrentUser | null
   // Either logs the user in and stores the tokens, or returns a 2FA challenge id for the second step.
   login: (email: string, password: string) => Promise<LoginStartResult>
+  // Same as login, but exchanges a Google ID token (from Google Identity Services) for a session.
+  googleSignIn: (idToken: string) => Promise<LoginStartResult>
   // Finishes a 2FA sign-in with the 6-digit code sent to the member's email.
   verifyTwoFactorCode: (challengeId: string, code: string) => Promise<void>
   logout: () => Promise<void>

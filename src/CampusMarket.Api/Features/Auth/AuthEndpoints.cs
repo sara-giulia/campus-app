@@ -1,5 +1,6 @@
 using CampusMarket.Api.Features.Auth.Register;
 using CampusMarket.Api.Features.Auth.Login;
+using CampusMarket.Api.Features.Auth.GoogleSignIn;
 using CampusMarket.Api.Features.Auth.Refresh;
 using CampusMarket.Api.Features.Auth.Logout;
 using CampusMarket.Api.Features.Auth.ChangePassword;
@@ -17,6 +18,7 @@ public static class AuthEndpoints
 
         RegisterEndpoint.Map(group);
         LoginEndpoint.Map(group);
+        GoogleSignInEndpoint.Map(group);
         VerifyTwoFactorCodeEndpoint.Map(group);
         ResendTwoFactorCodeEndpoint.Map(group);
         RefreshEndpoint.Map(group);

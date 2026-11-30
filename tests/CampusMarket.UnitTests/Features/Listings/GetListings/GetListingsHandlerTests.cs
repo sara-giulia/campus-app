@@ -981,4 +981,71 @@ public class GetListingsHandlerTests
         semanticSearch.Queries.Should().BeEmpty();
         repository.Items.Should().HaveCount(2);
     }
+
+    [Fact]
+    public async Task Given_PromotedOlderListing_When_HandlingWithoutSearch_Then_PromotedComesFirstWithFlag()
+    {
+        var promotedOlder = ActiveListing("Scaun birou", Now);
+        var newer = ActiveListing("Masa birou", Now.AddHours(1));
+        promotedOlder.Promote(Now.AddDays(7));
+        var repository = RepositoryWith(promotedOlder, newer);
+        var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new GetListingsQuery(), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Select(i => i.Id).Should().Equal(promotedOlder.Id, newer.Id);
+        result.Value.Items[0].IsPromoted.Should().BeTrue();
+        result.Value.Items[1].IsPromoted.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_ExpiredPromotion_When_HandlingWithoutSearch_Then_OrdersByCreatedAtOnly()
+    {
+        var once = ActiveListing("Scaun birou", Now);
+        var newer = ActiveListing("Masa birou", Now.AddHours(1));
+        once.Promote(Now.AddDays(1));
+        var repository = RepositoryWith(once, newer);
+        var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now.AddDays(2)));
+
+        var result = await handler.HandleAsync(new GetListingsQuery(), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Select(i => i.Id).Should().Equal(newer.Id, once.Id);
+        result.Value.Items.Should().OnlyContain(i => !i.IsPromoted);
+    }
+
+    [Theory]
+    [InlineData("price_asc")]
+    [InlineData("price_desc")]
+    [InlineData("newest")]
+    public async Task Given_PromotedListing_When_HandlingWithAnySort_Then_PromotedComesFirst(string sort)
+    {
+        var cheapPromoted = ActiveListing("Scaun A", Now, price: 10m);
+        var expensiveNewer = ActiveListing("Masa B", Now.AddHours(1), price: 100m);
+        cheapPromoted.Promote(Now.AddDays(7));
+        var repository = RepositoryWith(cheapPromoted, expensiveNewer);
+        var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new GetListingsQuery(Sort: sort), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Select(i => i.Id).Should().Equal(cheapPromoted.Id, expensiveNewer.Id);
+        result.Value.Items[0].IsPromoted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_PromotedListing_When_HandlingWithSearch_Then_StaysPromotedInSort()
+    {
+        var promotedOlder = ActiveListing("Laptop Dell", Now, price: 100m);
+        var newerNotPromoted = ActiveListing("Laptop HP", Now.AddHours(1), price: 50m);
+        promotedOlder.Promote(Now.AddDays(7));
+        var repository = RepositoryWith(promotedOlder, newerNotPromoted);
+        var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new GetListingsQuery(Search: "laptop", Sort: "price_asc"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Select(i => i.Id).Should().Equal(promotedOlder.Id, newerNotPromoted.Id);
+    }
 }

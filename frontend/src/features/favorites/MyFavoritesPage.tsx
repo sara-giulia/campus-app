@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../api/client'
 import { errorMessage, isAbort } from '../../app/errorMessage'
-import { Alert, Badge, Button, ButtonLink, EmptyState, Loading, PageHeader, Pagination } from '../../app/ui'
+import { Alert, Badge, Button, EmptyState, ButtonLink, Loading, PageHeader, Pagination } from '../../app/ui'
+import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
 import { formatPrice, type GetMyFavoritesResponse } from '../listings/publicTypes'
 import { useCategories } from '../listings/categories'
 import { CONDITION_LABELS, LISTING_STATUS_LABELS } from '../listings/types'
@@ -59,7 +60,7 @@ export function MyFavoritesPage() {
       {error && <Alert tone="error">{error}</Alert>}
       {!error && data === null && <Loading text={t('favorites.loading')} />}
       {data !== null && data.totalCount === 0 && (
-        <EmptyState title={t('favorites.emptyTitle')} action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}>
+        <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('favorites.emptyTitle')} action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}>
           {t('favorites.emptyText')}
         </EmptyState>
       )}

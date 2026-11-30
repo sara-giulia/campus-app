@@ -7,13 +7,15 @@ import { Alert, Button, ButtonLink, TextField } from '../../app/ui'
 import { categoryName, useCategories } from './categories'
 import type { PhotoEntry } from './photoEntries'
 import { PhotoPicker } from './PhotoPicker'
+import { usePhotoCategorySuggestion } from './usePhotoCategorySuggestion'
 import { placeListingError, type FieldErrors } from './errors'
-import { PickupPointPicker } from '../pickup-points/PickupPointPicker'
+import { PickupLocationSection } from '../pickup-points/PickupLocationSection'
 import {
   CONDITIONS,
   CONDITION_LABELS,
   type Category,
   type Condition,
+  type CustomPickup,
   type SuggestCategoryResponse,
   type SuggestPriceResponse,
 } from './types'
@@ -26,8 +28,10 @@ export interface ListingFormValues {
   category: Category
   condition: Condition
   price: number
-  // The pickup point id the seller picked; null when none is chosen.
+  // The pickup point id the seller picked; null when none is chosen or when a custom address is set.
   pickupPointId: string | null
+  // The seller-chosen handoff address, used when no pickup point fits; null otherwise.
+  customPickup: CustomPickup | null
   // The category the suggestion showed to the seller (not the chosen one), only when one was shown.
   suggestedCategory?: Category
 }
@@ -52,6 +56,7 @@ export interface ListingFormInitialValues {
   condition?: Condition
   price?: string
   pickupPointId?: string | null
+  customPickup?: CustomPickup | null
 }
 
 interface ListingFormProps {
@@ -105,6 +110,7 @@ export function ListingForm({
   const [condition, setCondition] = useState<Condition | null>(initialValues?.condition ?? null)
   const [price, setPrice] = useState(initialValues?.price ?? '')
   const [pickupPointId, setPickupPointId] = useState<string | null>(initialValues?.pickupPointId ?? null)
+  const [customPickup, setCustomPickup] = useState<CustomPickup | null>(initialValues?.customPickup ?? null)
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -192,6 +198,32 @@ export function ListingForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showSuggestions, category, condition])
 
+  const photoCategory = usePhotoCategorySuggestion(photos, showSuggestions)
+
+  function applyCategory(key: Category) {
+    setCategory(key)
+    setFieldErrors((prev) => ({ ...prev, category: undefined }))
+  }
+
+  function describeSuggestion(suggestion: SuggestCategoryResponse): string {
+    if (suggestion.category === null)
+      return t('listingForm.noSureCategory', { percent: (suggestion.confidence * 100).toFixed(0) })
+    const name = canUseCategory(suggestion.category)
+      ? labelOf(suggestion.category)
+      : t('listingForm.inactive', { name: labelOf(suggestion.category) })
+    return t('listingForm.categoryConfidence', { name, percent: (suggestion.confidence * 100).toFixed(0) })
+  }
+
+  function categoryButton(suggestion: SuggestCategoryResponse | null | undefined) {
+    const key = suggestion?.category
+    if (!key || !canUseCategory(key)) return null
+    return (
+      <Button type="button" variant="secondary" size="sm" onClick={() => applyCategory(key)}>
+        {t('listingForm.useCategory', { name: labelOf(key) })}
+      </Button>
+    )
+  }
+
   async function handleSuggestCategory() {
     setCategorySuggestionError(null)
     setSuggestingCategory(true)
@@ -235,6 +267,7 @@ export function ListingForm({
         condition,
         price: priceValue,
         pickupPointId,
+        customPickup,
         ...(suggestedCategory?.category ? { suggestedCategory: suggestedCategory.category } : {}),
       },
       intent,
@@ -350,7 +383,14 @@ export function ListingForm({
 
       <PhotoPicker photos={photos} onChange={onPhotosChange} disabled={submitting !== null} />
 
-      <PickupPointPicker value={pickupPointId} onChange={setPickupPointId} />
+      <PickupLocationSection
+        pickupPointId={pickupPointId}
+        customPickup={customPickup}
+        onChange={(next) => {
+          setPickupPointId(next.pickupPointId)
+          setCustomPickup(next.customPickup)
+        }}
+      />
 
       {showSuggestions && (
         <div className="listings-form__suggestions">
@@ -394,28 +434,10 @@ export function ListingForm({
           <div className="listings-form__suggestion">
             <span className="listings-form__suggestion-label">{t('listingForm.categorySuggestion')}</span>
             <span>
-              {suggestedCategory
-                ? suggestedCategory.category
-                  ? t('listingForm.categoryConfidence', { name: canUseCategory(suggestedCategory.category) ? labelOf(suggestedCategory.category) : t('listingForm.inactive', { name: labelOf(suggestedCategory.category) }), percent: (suggestedCategory.confidence * 100).toFixed(0) })
-                  : t('listingForm.noSureCategory', { percent: (suggestedCategory.confidence * 100).toFixed(0) })
-                : categorySuggestionError ?? t('listingForm.noSuggestion')}
+              {suggestedCategory ? describeSuggestion(suggestedCategory) : categorySuggestionError ?? t('listingForm.noSuggestion')}
             </span>
             <div style={{ display: 'flex', gap: 8 }}>
-              {suggestedCategory?.category && canUseCategory(suggestedCategory.category) && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    if (suggestedCategory.category) {
-                      setCategory(suggestedCategory.category)
-                      setFieldErrors((prev) => ({ ...prev, category: undefined }))
-                    }
-                  }}
-                >
-                  {t('listingForm.useCategory', { name: labelOf(suggestedCategory.category) })}
-                </Button>
-              )}
+              {categoryButton(suggestedCategory)}
               <Button
                 type="button"
                 variant="ghost"
@@ -430,6 +452,18 @@ export function ListingForm({
               </Button>
             </div>
           </div>
+
+          {photoCategory.status !== 'idle' && (
+            <div className="listings-form__suggestion">
+              <span className="listings-form__suggestion-label">{t('listingForm.photoCategorySuggestion')}</span>
+              <span>
+                {photoCategory.status === 'loading' && t('listingForm.photoCategoryLoading')}
+                {photoCategory.status === 'done' && describeSuggestion(photoCategory.suggestion)}
+                {photoCategory.status === 'error' && photoCategory.message}
+              </span>
+              {photoCategory.status === 'done' && categoryButton(photoCategory.suggestion)}
+            </div>
+          )}
         </div>
       )}
 

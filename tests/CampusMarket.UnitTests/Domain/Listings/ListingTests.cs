@@ -342,6 +342,82 @@ public class ListingTests
     }
 
     [Fact]
+    public void Given_CustomPickup_When_Creating_Then_StoresItAndLeavesPickupPointIdNull()
+    {
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+
+        var result = Listing.Create(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
+            customPickup: custom);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.PickupPointId.Should().BeNull();
+        result.Value.CustomPickup.Should().BeSameAs(custom);
+    }
+
+    [Fact]
+    public void Given_BothPickupPointIdAndCustomPickup_When_Creating_Then_ReturnsPickupAmbiguous()
+    {
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+
+        var result = Listing.Create(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
+            pickupPointId: Guid.NewGuid(), customPickup: custom);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Listing.PickupAmbiguous");
+    }
+
+    [Fact]
+    public void Given_DraftListingWithPickupPoint_When_UpdatingToCustomPickup_Then_SwapsThem()
+    {
+        var pickupPointId = Guid.NewGuid();
+        var listing = Listing.Create(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
+            pickupPointId: pickupPointId).Value;
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+
+        var result = listing.UpdateDetails(
+            "Algebra book", Category.Textbook, Condition.Good, 25m, customPickup: custom);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.PickupPointId.Should().BeNull();
+        listing.CustomPickup.Should().BeSameAs(custom);
+    }
+
+    [Fact]
+    public void Given_DraftListingWithCustomPickup_When_UpdatingToPickupPoint_Then_SwapsThem()
+    {
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+        var listing = Listing.Create(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
+            customPickup: custom).Value;
+        var pickupPointId = Guid.NewGuid();
+
+        var result = listing.UpdateDetails(
+            "Algebra book", Category.Textbook, Condition.Good, 25m, pickupPointId: pickupPointId);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.PickupPointId.Should().Be(pickupPointId);
+        listing.CustomPickup.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_BothPickupPointIdAndCustomPickup_When_Updating_Then_ReturnsPickupAmbiguous()
+    {
+        var listing = DraftListing();
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+
+        var result = listing.UpdateDetails(
+            "Algebra book", Category.Textbook, Condition.Good, 25m,
+            pickupPointId: Guid.NewGuid(), customPickup: custom);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Listing.PickupAmbiguous");
+        listing.Version.Should().Be(1);
+    }
+
+    [Fact]
     public void Given_DraftListing_When_Publishing_Then_BecomesActiveAndIncrementsVersion()
     {
         var listing = DraftListing();
@@ -1093,5 +1169,110 @@ public class ListingTests
         result.Error.Code.Should().Be("Listing.NotActive");
         listing.Reservations.Should().BeEmpty();
         listing.Status.Should().Be(ListingStatus.Draft);
+    }
+
+    [Fact]
+    public void Given_ActiveListing_When_Promoting_Then_SetsPromotedUntilAndBumpsVersion()
+    {
+        var listing = ActiveListing();
+        var versionBefore = listing.Version;
+        var promotedUntil = Now.AddDays(7);
+
+        var result = listing.Promote(promotedUntil);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.PromotedUntil.Should().Be(promotedUntil);
+        listing.Version.Should().Be(versionBefore + 1);
+    }
+
+    [Fact]
+    public void Given_PromotedListing_When_PromotingAgain_Then_ReplacesPromotedUntil()
+    {
+        var listing = ActiveListing();
+        listing.Promote(Now.AddDays(7));
+        var newEnd = Now.AddDays(14);
+
+        var result = listing.Promote(newEnd);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.PromotedUntil.Should().Be(newEnd);
+    }
+
+    [Fact]
+    public void Given_DraftListing_When_Promoting_Then_ReturnsNotActiveAndKeepsNullPromotedUntil()
+    {
+        var listing = DraftListing();
+
+        var result = listing.Promote(Now.AddDays(7));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Code.Should().Be("Listing.NotActive");
+        result.Error.Message.Should().Be("Only an active listing can be promoted.");
+        listing.PromotedUntil.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(ListingStatus.Reserved)]
+    [InlineData(ListingStatus.Sold)]
+    [InlineData(ListingStatus.Hidden)]
+    public void Given_NonActiveListing_When_Promoting_Then_ReturnsNotActive(ListingStatus _)
+    {
+        var listing = ActiveListing();
+        listing.Reserve(Guid.NewGuid(), Now);
+
+        var result = listing.Promote(Now.AddDays(7));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Listing.NotActive");
+        listing.PromotedUntil.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_ExpiredListing_When_Promoting_Then_ReturnsNotActive()
+    {
+        var listing = ActiveListing();
+        listing.Expire(Now.AddDays(31));
+
+        var result = listing.Promote(Now.AddDays(7));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Listing.NotActive");
+    }
+
+    [Fact]
+    public void Given_NeverPromotedListing_When_CheckingIsPromoted_Then_ReturnsFalse()
+    {
+        var listing = ActiveListing();
+
+        listing.IsPromotedAt(Now).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_PromotedListing_When_CheckingBeforePromotedUntil_Then_ReturnsTrue()
+    {
+        var listing = ActiveListing();
+        listing.Promote(Now.AddDays(7));
+
+        listing.IsPromotedAt(Now.AddDays(6)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_PromotedListing_When_CheckingAtPromotedUntil_Then_ReturnsFalse()
+    {
+        var listing = ActiveListing();
+        var promotedUntil = Now.AddDays(7);
+        listing.Promote(promotedUntil);
+
+        listing.IsPromotedAt(promotedUntil).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_PromotedListing_When_CheckingAfterPromotedUntil_Then_ReturnsFalse()
+    {
+        var listing = ActiveListing();
+        listing.Promote(Now.AddDays(7));
+
+        listing.IsPromotedAt(Now.AddDays(8)).Should().BeFalse();
     }
 }

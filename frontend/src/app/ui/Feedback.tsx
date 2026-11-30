@@ -24,9 +24,21 @@ export function Badge({ tone = 'neutral', children }: { tone?: BadgeTone; childr
 }
 
 // Nothing to show yet: <EmptyState title="Niciun anunț" action={<ButtonLink ...>}>text</EmptyState>
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+// `illustration` (optional) is the url of a small picture shown above the title.
+export function EmptyState({
+  title,
+  children,
+  action,
+  illustration,
+}: {
+  title: string
+  children?: ReactNode
+  action?: ReactNode
+  illustration?: string
+}) {
   return (
     <div className="empty">
+      {illustration && <img className="empty__art" src={illustration} alt="" />}
       <p className="empty__title">{title}</p>
       {children && <p>{children}</p>}
       {action}

@@ -38,6 +38,21 @@ export type LoginStartResult =
 
 export async function login(email: string, password: string): Promise<LoginStartResult> {
   const response = await api.post<LoginResponse>('/auth/login', { email, password }, { auth: false })
+  return consumeLoginResponse(response)
+}
+
+// POST /auth/google: takes the Google ID token minted in the browser by Google Identity
+// Services (the "credential" string), and returns the same shape as /auth/login, so the
+// 2FA policy applies to Google sign-in too (admins still get an email code).
+export async function googleSignIn(idToken: string): Promise<LoginStartResult> {
+  const response = await api.post<LoginResponse>('/auth/google', { idToken }, { auth: false })
+  return consumeLoginResponse(response)
+}
+
+// Shared between /auth/login and /auth/google because the API returns the same envelope:
+// either tokens (one-step sign-in) or a 2FA challenge id. Keeping it here avoids
+// duplicating the token-persistence rules and the "did the server answer anything?" check.
+function consumeLoginResponse(response: LoginResponse): LoginStartResult {
   if (response.requiresTwoFactor && response.challengeId) {
     return { kind: 'twoFactor', challengeId: response.challengeId }
   }

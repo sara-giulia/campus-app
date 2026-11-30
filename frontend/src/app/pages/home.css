@@ -43,6 +43,7 @@
 }
 
 .home__tile {
+  position: relative;
   aspect-ratio: 1 / 1.05;
   border-radius: var(--radius-lg);
   display: flex;
@@ -50,7 +51,16 @@
   padding: 16px;
 }
 
+.home__tile img {
+  position: absolute;
+  inset: 10% 14% 22%;
+  width: 72%;
+  height: 68%;
+  object-fit: contain;
+}
+
 .home__tile span {
+  position: relative;
   padding: 6px 12px;
   border-radius: 999px;
   background: var(--surface);

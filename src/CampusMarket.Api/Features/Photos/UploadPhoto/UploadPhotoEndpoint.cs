@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Photos;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -26,7 +27,7 @@ public static class UploadPhotoEndpoint
         ICommandHandler<UploadPhotoCommand, PhotoResponse> handler,
         CancellationToken ct)
     {
-        var content = await ReadAtMostAsync(file, Photo.MaxSizeBytes + 1, ct);
+        var content = await FormFiles.ReadAtMostAsync(file, Photo.MaxSizeBytes + 1, ct);
         var result = await handler.HandleAsync(new UploadPhotoCommand(user.GetMemberId(), listingId, content), ct);
 
         if (result.IsFailure)
@@ -40,23 +41,5 @@ public static class UploadPhotoEndpoint
             };
 
         return TypedResults.CreatedAtRoute(result.Value, "GetPhotoFile", new { id = result.Value.Id });
-    }
-
-    // One byte more than the limit is enough to know the file is too large, so a big upload is never
-    // held in memory. No file → empty content (Photo.Empty).
-    private static async Task<byte[]> ReadAtMostAsync(IFormFile? file, long maxBytes, CancellationToken ct)
-    {
-        if (file is null)
-            return [];
-
-        await using var input = file.OpenReadStream();
-        using var buffer = new MemoryStream();
-        var chunk = new byte[81920];
-        int read;
-        while (buffer.Length < maxBytes
-               && (read = await input.ReadAsync(chunk.AsMemory(0, (int)Math.Min(chunk.Length, maxBytes - buffer.Length)), ct)) > 0)
-            await buffer.WriteAsync(chunk.AsMemory(0, read), ct);
-
-        return buffer.ToArray();
     }
 }

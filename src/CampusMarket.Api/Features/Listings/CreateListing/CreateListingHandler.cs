@@ -41,9 +41,19 @@ public sealed class CreateListingHandler(
                 return Result<CreateListingResponse>.Failure(pointError);
         }
 
+        CustomPickup? customPickup = null;
+        if (command.CustomPickup is { } customInput)
+        {
+            var built = CustomPickup.Create(customInput.Latitude, customInput.Longitude, customInput.Label);
+            if (built.IsFailure)
+                return Result<CreateListingResponse>.Failure(built.Error);
+            customPickup = built.Value;
+        }
+
         var created = Listing.Create(
             command.SellerId, command.Title, categoryKey,
-            condition, command.Price, timeProvider.GetUtcNow(), command.Description, command.PickupPointId);
+            condition, command.Price, timeProvider.GetUtcNow(), command.Description,
+            command.PickupPointId, customPickup);
 
         if (created.IsFailure)
             return Result<CreateListingResponse>.Failure(created.Error);

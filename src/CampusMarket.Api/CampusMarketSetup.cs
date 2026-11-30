@@ -51,12 +51,16 @@ using CampusMarket.Api.Infrastructure.Translation;
 using CampusMarket.Api.Infrastructure.Images;
 using CampusMarket.Api.Common.Listings;
 using CampusMarket.Api.Domain.Offers;
+using CampusMarket.Api.Domain.Payments;
 using CampusMarket.Api.Domain.Blocks;
 using CampusMarket.Api.Features.Blocks;
 using CampusMarket.Api.Domain.Views;
 using CampusMarket.Api.Features.Views;
 using CampusMarket.Api.Features.Offers;
 using CampusMarket.Api.Infrastructure.Search;
+using CampusMarket.Api.Common.Payments;
+using CampusMarket.Api.Infrastructure.Payments;
+using CampusMarket.Api.Features.Payments;
 using Amazon.S3;
 
 namespace CampusMarket.Api;
@@ -102,6 +106,7 @@ public static class CampusMarketSetup
         services.AddScoped<ITwoFactorChallengeRepository, EfTwoFactorChallengeRepository>();
         services.AddScoped<IPhotoRepository, EfPhotoRepository>();
         services.AddScoped<IListingTranslationRepository, EfListingTranslationRepository>();
+        services.AddScoped<IPaymentRepository, EfPaymentRepository>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
         AddPhotoStorage(services, configuration);
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
@@ -117,6 +122,15 @@ public static class CampusMarketSetup
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddOptions<JwtOptions>().BindConfiguration("Jwt");
         services.AddSingleton<ITokenService, JwtTokenService>();
+
+        // Google "Continue with Google" sign-in. ClientId, ClientSecret and the allowed RedirectUris
+        // are read from the Google section (with the standard Google__ClientId / Google__ClientSecret
+        // environment variables taking precedence over appsettings.*.json), so no secret ever lives
+        // in a committed file. Only ClientId is used by the ID-token verifier here (to check the
+        // token's audience); the other two document the OAuth configuration for later flows.
+        services.AddOptions<GoogleOptions>().Bind(configuration.GetSection(GoogleOptions.SectionName));
+        services.AddHttpClient<IGoogleIdTokenVerifier, GoogleIdTokenVerifier>(client =>
+            client.BaseAddress = new Uri("https://oauth2.googleapis.com/"));
 
         // Suspension check on every authenticated request (SuspensionJwtEvents), cached for 30 seconds.
         services.AddMemoryCache();
@@ -216,6 +230,12 @@ public static class CampusMarketSetup
         AddImageGeneration(services, configuration);
         AddTranslation(services, configuration);
         services.AddCampusMarketSearch(configuration);
+
+        // Stripe paid promotions: both secrets are only read from env vars (Stripe__SecretKey,
+        // Stripe__WebhookSecret) at runtime through the options; the wrappers are singletons.
+        services.AddOptions<StripeOptions>().Bind(configuration.GetSection(StripeOptions.SectionName));
+        services.AddSingleton<IStripeCheckoutSessionCreator, StripeCheckoutSessionCreator>();
+        services.AddSingleton<IStripeWebhookVerifier, StripeWebhookVerifier>();
 
         // Enums are sent as text in JSON ("Active"), not as numbers (1)
         services.ConfigureHttpJsonOptions(options =>
@@ -590,6 +610,7 @@ public static class CampusMarketSetup
         api.MapNotificationsEndpoints();
         api.MapCategoriesEndpoints();
         api.MapPickupPointsEndpoints();
+        api.MapPaymentsEndpoints();
 
         return app;
     }

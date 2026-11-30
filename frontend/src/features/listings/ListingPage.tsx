@@ -11,6 +11,7 @@ import {
   formatPrice,
   photoSrc,
   type GetListingPhotosResponse,
+  type GetListingShareResponse,
   type GetMyFavoritesResponse,
   type GetSimilarListingsResponse,
   type PhotoItem,
@@ -174,6 +175,20 @@ function ListingView({ id }: { id: string }) {
       setFavorite(!favorite)
     })
 
+  // Copies the server-rendered Open Graph URL (not the SPA URL) so WhatsApp, Facebook and Twitter
+  // find og:title / og:image / og:description when they scrape the link. The OG page carries a
+  // meta-refresh to the SPA, so a human who clicks the shared link still lands on /listings/{id}.
+  const share = () =>
+    run('share', async () => {
+      const info = await api.get<GetListingShareResponse>(`/listings/${id}/share`, { auth: false })
+      try {
+        await navigator.clipboard.writeText(info.ogUrl)
+        setNotice(t('listingPage.shareCopied'))
+      } catch {
+        setActionError(t('listingPage.shareFailed'))
+      }
+    })
+
   const reserve = () =>
     run('reserve', async () => {
       const r = await api.post<ReserveListingResponse>(`/listings/${id}/reservations`)
@@ -291,6 +306,12 @@ function ListingView({ id }: { id: string }) {
           {notice && <Alert tone="success">{notice}</Alert>}
           {actionError && <Alert tone="error">{actionError}</Alert>}
 
+          <div className="listing-page__share">
+            <Button variant="ghost" size="sm" onClick={share} loading={busy === 'share'}>
+              {t('listingPage.share')}
+            </Button>
+          </div>
+
           {!user && (
             <Card className="listing-page__actions">
               <p>{t('listingPage.loginPrompt')}</p>
@@ -372,7 +393,7 @@ function ListingView({ id }: { id: string }) {
         </section>
       )}
 
-      <PickupPointSection pickupPointId={listing.pickupPointId} />
+      <PickupPointSection pickupPointId={listing.pickupPointId} customPickup={listing.customPickup} />
 
       {similar.length > 0 && (
         <section className="listing-page__section">

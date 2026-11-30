@@ -13,4 +13,5 @@ public sealed record UpdateListingCommand(
     decimal Price,
     string? Description = null,
     string? SuggestedCategory = null,
-    Guid? PickupPointId = null) : ICommand<Guid>;
+    Guid? PickupPointId = null,
+    CustomPickupDto? CustomPickup = null) : ICommand<Guid>;

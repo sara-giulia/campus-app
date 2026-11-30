@@ -51,8 +51,19 @@ generate, dataset v2: 5000 de rânduri, 10% spam, seed 2026) și sunt salvate ca
   cuvinte. Nu e în git (~200 MB): `ml/scripts/download-search-model.sh`. Fișa:
   [docs/ml/semantic-search.md](docs/ml/semantic-search.md).
 
-Alte modele în repo: nu există; `ml/models/` conține cele patru `.zip`, iar
-`ml/models/semantic-search/` (ignorat de git) modelul descărcat pentru căutare.
+- **Categoria după poză** (CLIP ViT-B/32, doar partea de imagine, ONNX 8 biți,
+  **preantrenat**, zero-shot) — prima poză aleasă în formular e comparată cu 122 de
+  texte scurte despre ce se vinde în fiecare categorie (vectorii lor, făcuți o dată,
+  sunt în `ml/models/photo-category-prompts.json`). Ales dintre șapte variante CLIP și
+  SigLIP (aceeași acuratețe, cel mai rapid, ~100 MB memorie). Pe 116 poze cu licență
+  liberă de pe Wikimedia Commons: 0.98 pe test și 0.85 pe dev, față de 0.27 / 0.25 cu
+  categoria cea mai frecventă; prag de încredere 0.60 ales pe dev. Pe Render (512 MB,
+  0.1 CPU) API-ul rămâne la ~400 MiB. Nu e în git (89 MB):
+  `ml/scripts/download-photo-model.sh`. Fișa: [docs/ml/photo-category.md](docs/ml/photo-category.md).
+
+Alte modele în repo: nu există; `ml/models/` conține cele cinci `.zip` și
+`photo-category-prompts.json`, iar `ml/models/semantic-search/` și
+`ml/models/photo-category/` (ignorate de git) modelele descărcate.
 
 ## Metrici
 
