@@ -51,9 +51,9 @@ public sealed class ChangePasswordHandler(
         }
 
         repository.Update(member);
-        auditLog.Add(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(
             now, member.Id, AuditActorRole.Member, AuditAction.PasswordChanged,
-            AuditTargetType.Member, member.Id.ToString(), $"sessionsRevoked={sessions.Count}").Value);
+            AuditTargetType.Member, member.Id.ToString(), $"sessionsRevoked={sessions.Count}"));
         await unitOfWork.CommitAsync(ct);
 
         return member.Id;

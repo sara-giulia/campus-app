@@ -32,9 +32,9 @@ public sealed class UpdatePickupPointHandler(
             return Result<Guid>.Failure(updated.Error);
 
         repository.Update(point);
-        auditLog.Add(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(
             timeProvider.GetUtcNow(), command.AdminId, AuditActorRole.Admin, AuditAction.PickupPointUpdated,
-            AuditTargetType.PickupPoint, point.Id.ToString(), Changes(before, point)).Value);
+            AuditTargetType.PickupPoint, point.Id.ToString(), Changes(before, point)));
         await unitOfWork.CommitAsync(ct);
 
         return point.Id;

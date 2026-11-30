@@ -38,9 +38,9 @@ public sealed class DismissReportsHandler(
 
         await SpamTrainingExample.RecordAsync(trainingExamples, listing, isSpam: false, command.AdminId, now, ct);
 
-        auditLog.Add(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(
             now, command.AdminId, AuditActorRole.Admin, AuditAction.ListingReportsDismissed,
-            AuditTargetType.Listing, listing.Id.ToString(), $"reportsDismissed={pending.Count}").Value);
+            AuditTargetType.Listing, listing.Id.ToString(), $"reportsDismissed={pending.Count}"));
 
         await unitOfWork.CommitAsync(ct);
 

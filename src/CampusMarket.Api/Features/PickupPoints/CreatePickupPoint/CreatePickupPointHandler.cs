@@ -34,10 +34,10 @@ public sealed class CreatePickupPointHandler(
             return Result<CreatePickupPointResponse>.Failure(
                 Error.Conflict("PickupPoint.Duplicate", $"A pickup point with id '{point.Id}' already exists."));
 
-        auditLog.Add(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(
             now, command.AdminId, AuditActorRole.Admin, AuditAction.PickupPointCreated,
             AuditTargetType.PickupPoint, point.Id.ToString(),
-            $"name='{point.Name}'; kind={point.Kind}; isActive={(point.IsActive ? "true" : "false")}").Value);
+            $"name='{point.Name}'; kind={point.Kind}; isActive={(point.IsActive ? "true" : "false")}"));
 
         await unitOfWork.CommitAsync(ct);
 

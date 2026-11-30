@@ -42,9 +42,9 @@ public sealed class HideListingHandler(
         }
 
         repository.Update(listing);
-        auditLog.Add(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(
             now, command.AdminId, AuditActorRole.Admin, AuditAction.ListingHidden,
-            AuditTargetType.Listing, listing.Id.ToString(), $"reportsConfirmed={pending.Count}").Value);
+            AuditTargetType.Listing, listing.Id.ToString(), $"reportsConfirmed={pending.Count}"));
         await unitOfWork.CommitAsync(ct);
 
         return listing.Id;

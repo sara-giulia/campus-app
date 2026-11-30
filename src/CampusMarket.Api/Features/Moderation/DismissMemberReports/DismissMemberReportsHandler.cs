@@ -30,9 +30,9 @@ public sealed class DismissMemberReportsHandler(
         foreach (var report in pending)
             report.Dismiss(command.AdminId, now);
 
-        auditLog.Add(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(
             now, command.AdminId, AuditActorRole.Admin, AuditAction.MemberReportsDismissed,
-            AuditTargetType.Member, command.MemberId.ToString(), $"reportsDismissed={pending.Count}").Value);
+            AuditTargetType.Member, command.MemberId.ToString(), $"reportsDismissed={pending.Count}"));
 
         await unitOfWork.CommitAsync(ct);
 

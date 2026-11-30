@@ -70,9 +70,9 @@ public sealed class GoogleSignInHandler(
 
         // Saved by the CommitAsync of IssueTokensAsync, with the new member. Signing in with Google to an
         // existing account is a login: not recorded (logins are traffic, too frequent for the audit log).
-        auditLog.Add(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(
             now, member.Id, AuditActorRole.Member, AuditAction.GoogleAccountCreated,
-            AuditTargetType.Member, member.Id.ToString()).Value);
+            AuditTargetType.Member, member.Id.ToString()));
 
         return await IssueTokensAsync(member, now, ct);
     }
@@ -110,6 +110,7 @@ public sealed class GoogleSignInHandler(
     internal static string ResolveName(string rawName, string email)
     {
         var trimmed = rawName.Trim();
+        // Stryker disable once Equality : at exactly MaxNameLength, trimmed[..MaxNameLength] is the same string, so > and >= give the same result
         if (trimmed.Length > MaxNameLength)
             return trimmed[..MaxNameLength];
         if (trimmed.Length >= MinNameLength)

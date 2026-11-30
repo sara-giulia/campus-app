@@ -92,7 +92,7 @@ public sealed class StripeWebhookHandler(
 
     // The webhook has no signed-in user: the actor is the System.
     private void AddEntry(DateTimeOffset now, AuditAction action, Payment payment, string? extra = null) =>
-        auditLog.Add(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(
             now, null, AuditActorRole.System, action,
-            AuditTargetType.Payment, payment.Id.ToString(), PaymentAudit.Details(payment, extra)).Value);
+            AuditTargetType.Payment, payment.Id.ToString(), PaymentAudit.Details(payment, extra)));
 }

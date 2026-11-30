@@ -62,9 +62,9 @@ public sealed class ResetPasswordHandler(
         members.Update(member);
         tokens.Update(token);
         // The member proved who they are with the emailed token; the token itself is never recorded.
-        auditLog.Add(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(
             now, member.Id, AuditActorRole.Member, AuditAction.PasswordReset,
-            AuditTargetType.Member, member.Id.ToString(), $"sessionsRevoked={sessions.Count}").Value);
+            AuditTargetType.Member, member.Id.ToString(), $"sessionsRevoked={sessions.Count}"));
         await unitOfWork.CommitAsync(ct);
 
         var body =

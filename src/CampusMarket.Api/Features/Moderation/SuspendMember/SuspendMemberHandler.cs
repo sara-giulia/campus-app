@@ -66,9 +66,9 @@ public sealed partial class SuspendMemberHandler(
         await CloseOffersAsync(member.Id, allListings, now, ct);
 
         members.Update(member);
-        auditLog.Add(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(
             now, command.AdminId, AuditActorRole.Admin, AuditAction.MemberSuspended,
-            AuditTargetType.Member, member.Id.ToString(), SuspensionDetails(member, pending.Count)).Value);
+            AuditTargetType.Member, member.Id.ToString(), SuspensionDetails(member, pending.Count)));
         await unitOfWork.CommitAsync(ct);
 
         suspensionCheck.Invalidate();

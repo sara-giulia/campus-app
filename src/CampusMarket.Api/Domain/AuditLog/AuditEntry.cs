@@ -52,7 +52,7 @@ public sealed class AuditEntry
         if (actorRole == AuditActorRole.System && actorId is not null)
             return Result<AuditEntry>.Failure(
                 Error.Validation("AuditEntry.SystemWithActor", "A System entry must not have an actor id."));
-        if (actorRole != AuditActorRole.System && (actorId is null || actorId == Guid.Empty))
+        if (actorRole != AuditActorRole.System && (actorId is null || actorId.Value == Guid.Empty))
             return Result<AuditEntry>.Failure(
                 Error.Validation("AuditEntry.ActorEmpty", "The actor id must not be empty."));
 
@@ -86,6 +86,7 @@ public sealed class AuditEntry
             return null;
 
         var trimmed = text.Trim();
+        // Stryker disable once Equality : at exactly maxLength, trimmed[..maxLength] is the same string, so < and <= give the same result
         return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }
 }
