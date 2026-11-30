@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.PickupPoints;
 
@@ -6,6 +7,7 @@ namespace CampusMarket.Api.Features.PickupPoints.CreatePickupPoint;
 
 public sealed class CreatePickupPointHandler(
     IPickupPointRepository repository,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<CreatePickupPointCommand, CreatePickupPointResponse>
@@ -17,9 +19,10 @@ public sealed class CreatePickupPointHandler(
             return Result<CreatePickupPointResponse>.Failure(
                 Error.Validation("PickupPoint.KindRequired", "Kind is required."));
 
+        var now = timeProvider.GetUtcNow();
         var created = PickupPoint.Create(
             command.Name, kind, command.Latitude, command.Longitude,
-            timeProvider.GetUtcNow(), command.IsActive);
+            now, command.IsActive);
 
         if (created.IsFailure)
             return Result<CreatePickupPointResponse>.Failure(created.Error);
@@ -30,6 +33,11 @@ public sealed class CreatePickupPointHandler(
         if (!added)
             return Result<CreatePickupPointResponse>.Failure(
                 Error.Conflict("PickupPoint.Duplicate", $"A pickup point with id '{point.Id}' already exists."));
+
+        auditLog.Add(AuditEntry.Create(
+            now, command.AdminId, AuditActorRole.Admin, AuditAction.PickupPointCreated,
+            AuditTargetType.PickupPoint, point.Id.ToString(),
+            $"name='{point.Name}'; kind={point.Kind}; isActive={(point.IsActive ? "true" : "false")}").Value);
 
         await unitOfWork.CommitAsync(ct);
 

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
@@ -103,6 +104,7 @@ public static class CampusMarketSetup
         services.AddScoped<ITwoFactorChallengeRepository, EfTwoFactorChallengeRepository>();
         services.AddScoped<IPhotoRepository, EfPhotoRepository>();
         services.AddScoped<IPaymentRepository, EfPaymentRepository>();
+        services.AddScoped<IAuditLogRepository, EfAuditLogRepository>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
         AddPhotoStorage(services, configuration);
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();

@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
@@ -17,10 +19,12 @@ public static class UpdateCategoryEndpoint
     private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>, Conflict<Error>>> Handle(
         string category,
         UpdateCategoryRequest request,
+        ClaimsPrincipal user,
         ICommandHandler<UpdateCategoryCommand, Category> handler,
         CancellationToken ct)
     {
-        var command = new UpdateCategoryCommand(category, request.DisplayName, request.Description, request.IsActive);
+        var command = new UpdateCategoryCommand(
+            category, request.DisplayName, request.Description, request.IsActive, user.GetMemberId());
 
         var result = await handler.HandleAsync(command, ct);
 

@@ -1,5 +1,6 @@
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Payments;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Payments;
@@ -17,6 +18,7 @@ public sealed class PromoteListingHandler(
     IListingRepository listings,
     IPaymentRepository payments,
     IStripeCheckoutSessionCreator stripe,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     IOptions<StripeOptions> stripeOptions)
@@ -45,18 +47,23 @@ public sealed class PromoteListingHandler(
 
         var session = await stripe.CreateAsync(listing.Id, listing.SellerId, listing.Title, ct);
 
+        var now = timeProvider.GetUtcNow();
         var payment = Payment.Create(
             listing.Id,
             listing.SellerId,
             session.SessionId,
             stripeOptions.Value.PromotionAmountMinor,
             stripeOptions.Value.Currency,
-            timeProvider.GetUtcNow());
+            now);
 
         if (payment.IsFailure)
             return Result<StripeCheckoutSessionResult>.Failure(payment.Error);
 
         await payments.AddAsync(payment.Value, ct);
+        // The target is our Payment id, never the Stripe session id.
+        auditLog.Add(AuditEntry.Create(
+            now, command.RequesterId, AuditActorRole.Member, AuditAction.PromotionCheckoutStarted,
+            AuditTargetType.Payment, payment.Value.Id.ToString(), PaymentAudit.Details(payment.Value)).Value);
         await unitOfWork.CommitAsync(ct);
 
         return session;

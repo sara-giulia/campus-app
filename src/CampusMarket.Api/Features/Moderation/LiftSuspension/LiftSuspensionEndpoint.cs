@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Features.Listings;
@@ -17,11 +19,12 @@ public static class LiftSuspensionEndpoint
 
     private static async Task<Results<NoContent, NotFound<Error>, Conflict<Error>>> Handle(
         Guid memberId,
+        ClaimsPrincipal user,
         ICommandHandler<LiftSuspensionCommand, Guid> handler,
         IOutputCacheStore cache,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(new LiftSuspensionCommand(memberId), ct);
+        var result = await handler.HandleAsync(new LiftSuspensionCommand(memberId, user.GetMemberId()), ct);
 
         if (result.IsFailure)
             return result.Error.Type == ErrorType.NotFound

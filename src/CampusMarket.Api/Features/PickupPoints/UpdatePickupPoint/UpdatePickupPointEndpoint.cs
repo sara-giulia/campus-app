@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -16,11 +18,13 @@ public static class UpdatePickupPointEndpoint
     private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>>> Handle(
         Guid id,
         UpdatePickupPointRequest request,
+        ClaimsPrincipal user,
         ICommandHandler<UpdatePickupPointCommand, Guid> handler,
         CancellationToken ct)
     {
         var command = new UpdatePickupPointCommand(
-            id, request.Name, request.Kind, request.Latitude, request.Longitude, request.IsActive);
+            id, request.Name, request.Kind, request.Latitude, request.Longitude, request.IsActive,
+            user.GetMemberId());
 
         var result = await handler.HandleAsync(command, ct);
 

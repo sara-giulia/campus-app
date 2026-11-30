@@ -1,6 +1,7 @@
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Email;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.Login;
@@ -15,6 +16,7 @@ public sealed class GoogleSignInHandler(
     IRefreshTokenRepository refreshTokens,
     ITwoFactorChallengeRepository twoFactorChallenges,
     IEmailSender emailSender,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<GoogleSignInCommand, LoginResponse>
@@ -65,6 +67,12 @@ public sealed class GoogleSignInHandler(
         if (!added)
             return Result<LoginResponse>.Failure(
                 Error.Conflict("Member.Duplicate", $"A member with id '{member.Id}' already exists."));
+
+        // Saved by the CommitAsync of IssueTokensAsync, with the new member. Signing in with Google to an
+        // existing account is a login: not recorded (logins are traffic, too frequent for the audit log).
+        auditLog.Add(AuditEntry.Create(
+            now, member.Id, AuditActorRole.Member, AuditAction.GoogleAccountCreated,
+            AuditTargetType.Member, member.Id.ToString()).Value);
 
         return await IssueTokensAsync(member, now, ct);
     }

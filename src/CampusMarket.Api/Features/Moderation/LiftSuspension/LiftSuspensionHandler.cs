@@ -1,6 +1,8 @@
+using System.Globalization;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Email;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using Microsoft.Extensions.Options;
@@ -12,6 +14,7 @@ namespace CampusMarket.Api.Features.Moderation.LiftSuspension;
 // (reservations, offers) stays cancelled. The member gets an email after the commit.
 public sealed partial class LiftSuspensionHandler(
     IMemberRepository members,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     ISuspensionCheck suspensionCheck,
     IEmailSender emailSender,
@@ -27,11 +30,19 @@ public sealed partial class LiftSuspensionHandler(
             return Result<Guid>.Failure(
                 Error.NotFound("Member.NotFound", $"Member '{command.MemberId}' was not found."));
 
-        var lifted = member.LiftSuspension(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNow();
+        // Read before lifting: LiftSuspension clears it.
+        var wasUntil = member.SuspendedUntil is { } until
+            ? until.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)
+            : "permanent";
+        var lifted = member.LiftSuspension(now);
         if (lifted.IsFailure)
             return Result<Guid>.Failure(lifted.Error);
 
         members.Update(member);
+        auditLog.Add(AuditEntry.Create(
+            now, command.AdminId, AuditActorRole.Admin, AuditAction.MemberSuspensionLifted,
+            AuditTargetType.Member, member.Id.ToString(), $"wasUntil={wasUntil}").Value);
         await unitOfWork.CommitAsync(ct);
 
         suspensionCheck.Invalidate();
