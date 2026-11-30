@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130112935_AddAuditLog";
+    public override string LastMigrationId => "20261130175212_AddModelVersions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -526,6 +526,144 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("TwoFactorChallenges");
             });
 
+        modelBuilder.Entity("CampusMarket.Api.Domain.ModelVersions.ModelArtifact", b =>
+            {
+                b.Property<Guid>("VersionId")
+                    .HasColumnType("uuid");
+
+                b.Property<byte[]>("Content")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.HasKey("VersionId");
+
+                b.ToTable("ModelArtifacts");
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.ModelVersions.ModelVersion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("ActivatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("ActivatedBy")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Algorithm")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("DatasetSha256")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<int?>("FeedbackRowCount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("GateReasons")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Metrics")
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Model")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("ModelSha256")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid?>("RunId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Settings")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<int?>("TrainRowCount")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Model")
+                    .IsUnique()
+                    .HasDatabaseName("IX_ModelVersions_Model_Active")
+                    .HasFilter("\"IsActive\"");
+
+                b.HasIndex("Model", "Version")
+                    .IsUnique();
+
+                b.ToTable("ModelVersions");
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.ModelVersions.RetrainingRun", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<string>("ExampleCounts")
+                    .HasColumnType("jsonb");
+
+                b.Property<DateTimeOffset?>("FinishedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Progress")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("RequestedBy")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Stage")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTimeOffset?>("StartedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RequestedAt")
+                    .IsDescending();
+
+                b.ToTable("RetrainingRuns");
+            });
+
         modelBuilder.Entity("CampusMarket.Api.Domain.Notifications.Notification", b =>
             {
                 b.Property<Guid>("Id")
@@ -882,6 +1020,9 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("ListingId")
                     .HasColumnType("uuid");
 
+                b.Property<decimal?>("Price")
+                    .HasColumnType("numeric");
+
                 b.Property<string>("Source")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -1096,6 +1237,15 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("CampusMarket.Api.Domain.Listings.Listing", null)
                     .WithMany("Reservations")
                     .HasForeignKey("ListingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.ModelVersions.ModelArtifact", b =>
+            {
+                b.HasOne("CampusMarket.Api.Domain.ModelVersions.ModelVersion", null)
+                    .WithOne()
+                    .HasForeignKey("CampusMarket.Api.Domain.ModelVersions.ModelArtifact", "VersionId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
