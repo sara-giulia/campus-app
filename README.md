@@ -11,7 +11,7 @@ Sellers publish listings, buyers reserve them, and an AI module suggests a fair 
 4. Right-click the **CampusMarket** collection → **Run collection** → **Run**. Every request has tests; the `baseUrl` collection variable is `http://localhost:5112` (change it if your port is different).
 5. API documentation (Development only): open `http://localhost:5112/scalar` in a browser to see every endpoint. The OpenAPI document is at `http://localhost:5112/openapi/v1.json`.
 
-Tests: `dotnet test` from the repository root. The integration tests start their own PostgreSQL in Docker (Testcontainers, `pgvector/pgvector:pg17`, one container for the whole run, one database per test), so **Docker must be running**; they never use the database on port 5433. The evaluation of the search model in `CampusMarket.ML.Tests` is skipped when the model was not downloaded.
+Tests: `dotnet test` from the repository root. The integration tests start their own PostgreSQL in Docker (Testcontainers, `pgvector/pgvector:pg17`, one container for the whole run, one database per test), so **Docker must be running**; they never use the database on port 5433. The evaluation of the search model in `CampusMarket.ML.Tests` is skipped when the model was not downloaded. The browser tests of the frontend (Playwright): [End-to-end tests](#end-to-end-tests-playwright).
 
 ### Web frontend
 
@@ -1132,6 +1132,36 @@ However the work is split, every slice comes with its tests, its Postman request
 
 - **Open the report:** open `coverage-report/index.html` in a browser
 - **Coverage exclusions:** see the list below, each one with its reason
+- **Run the end-to-end tests:** `npm run e2e` in `frontend/`, with the API, PostgreSQL and Mailpit running (see below)
+
+### End-to-end tests (Playwright)
+
+`frontend/e2e/` drives Chromium through the real pages against the real API on PostgreSQL; the 2FA codes are read from Mailpit. They cover: register (success screen → `/login`), login (Student without 2FA, wrong password), two-factor login of the seeded Admin (code from Mailpit → admin page), publishing a listing with a photo (it appears on its page) and search by keyword. A setup project registers one Student and logs in once; the other tests reuse that saved login. The tests are generated with the `e2e-testing` skill (`.claude/skills/e2e-testing/SKILL.md`).
+
+Run locally (Git Bash, from the repository root):
+
+```
+docker compose up -d db mailpit
+bash ml/scripts/download-photo-model.sh     # once: the API does not build without the photo model
+```
+
+```
+cd src/CampusMarket.Api
+Email__Host=localhost Email__Port=1025 Email__UseSsl=false RateLimiting__RegisterPermitLimit=50 \
+  SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
+  dotnet run --launch-profile http
+```
+
+```
+cd frontend
+npm ci
+npx playwright install chromium             # once
+npm run e2e                                 # starts `npm run dev` when nothing answers on 5173; npm run e2e:ui for the UI mode
+```
+
+- **Login rate limit:** the API allows 5 login attempts per minute per IP (login and 2FA code check together, not configurable). One full run uses exactly 5, so wait **about one minute between consecutive local runs**, or the next run gets 429.
+- **Report:** `npx playwright show-report` (`frontend/playwright-report/`); traces of failed tests in `frontend/test-results/`. Both are git-ignored.
+- **CI:** `.github/workflows/e2e.yml` runs on every pull request and on pushes to `main`: PostgreSQL (`pgvector/pgvector:pg17`) and Mailpit as services, the photo model download (cached), the API in Development, the production build of the frontend with `vite preview` on 5173, then `npx playwright test` (Chromium only). On failure it uploads the report, the traces and the API log as the artifact `playwright-report`.
 
 ### Mutation testing
 
