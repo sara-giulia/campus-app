@@ -5,7 +5,7 @@ description: Generates Playwright end-to-end tests for the CampusMarket web fron
 
 # E2E testing skill for CampusMarket
 
-> **Status: v1.** Checked against `frontend/playwright.config.ts`, `frontend/e2e/support/` and `.github/workflows/e2e.yml` (branch `feature/playwright-e2e`).
+> **Status: v2.** Checked against `frontend/playwright.config.ts`, `frontend/e2e/support/`, `.github/workflows/e2e.yml` and `src/CampusMarket.Api/CampusMarket.Api.csproj` (branch `feature/playwright-e2e`).
 
 ## Goal
 Generate Playwright tests that check what a user sees and does in the browser, from the first click to the result on the page, against the real API and the real database. The infrastructure (config, helpers, CI) already exists: a run of this skill adds tests, never changes production code.
@@ -21,7 +21,8 @@ Generate Playwright tests that check what a user sees and does in the browser, f
 - A new Student has **2FA off**. The seeded Admin (`admin@campusmarket.ro`, Development only) **always** has 2FA.
 - Validation: name 2–100 characters, email with one `@` (any domain), password at least 8 characters and equal to the confirmation; listing title (max 100), category, condition and price are required, description and photos are optional (JPEG/PNG/WebP, max 5, max 10 MB).
 - Enum values used by the selects (`value` attribute, never the visible text): `Category` Textbook, Notes, Electronics, LabEquipment, Other; `Condition` New, Good, Worn.
-- Without the ONNX models (CI never downloads them): search by words only (no "Găsit după sens" badge), no duplicate-listing dialog (the check answers `checked: false` and the page publishes at once), no category suggestion from a photo (the form just shows none). Photos are stored on the local disk (no S3 credentials). The price suggestion runs automatically after category and condition are chosen; it never blocks the form.
+- The photo model `ml/models/photo-category/vision_model_int8.onnx` (git-ignored) is needed to **build** the API: `CampusMarket.Api.csproj` names it by its exact path, so without it `dotnet build`/`dotnet run` fails with `MSB3030: Could not copy … vision_model_int8.onnx`. Download it once with `bash ml/scripts/download-photo-model.sh` (pinned revision, SHA-256 checked); CI does it in `e2e.yml` before "Build the API", as `build.yml` does.
+- The ONNX features are turned off when the e2e tests run (`SemanticSearch__Enabled=false`, `Ml__PhotoCategory__Enabled=false`, in CI and in the local command below), so the model file is only there for the build: search by words only (no "Găsit după sens" badge), no duplicate-listing dialog (the check answers `checked: false` and the page publishes at once), no category suggestion from a photo (the form just shows none). Photos are stored on the local disk (no S3 credentials). The price suggestion runs automatically after category and condition are chosen; it never blocks the form.
 - Rate limits (per IP address, and every test runs from the same one): policy `login`, **5 per minute, not configurable**, shared by `/auth/login`, `/auth/login/verify-code`, `/auth/login/resend-code` and `/auth/forgot-password`. Policy `register`: 5 per minute by default, raised with `RateLimiting__RegisterPermitLimit` (50 in CI and in the local commands below).
 - The 2FA code is **never** in the logs (the logging sender drops the body) and **never** in the database (only its SHA-256 hash). The only place to read it is Mailpit, through `frontend/e2e/support/mailpit.ts`.
 
@@ -35,7 +36,8 @@ frontend/
       env.ts                           # exists: BASE_URL, API_URL, MAILPIT_URL, STUDENT_STORAGE_STATE
       mailpit.ts                       # exists: getLatestTwoFactorCode, deleteMessagesTo, deleteAllMessages
       testData.ts                      # exists: uniqueEmail, uniqueName, uniqueTitle, uniqueToken, TEST_PASSWORD
-      api.ts                           # added by the first run that needs it: register / login / enable 2FA through the API
+      api.ts                           # exists: registerMember, loginThroughApi, studentAccessToken, createPublishedListing, TOKENS_STORAGE_KEY
+      admin.ts                         # exists: ADMIN_EMAIL / ADMIN_PASSWORD of the seeded Admin (E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD)
     fixtures/                          # files used by the tests (a small JPEG copied from ml/data/photos)
     auth.setup.ts                      # the setup project: one Student, one API login, storageState saved
     <flow>.spec.ts                     # one file per user flow: register, login, two-factor, create-listing, search
@@ -55,12 +57,15 @@ frontend/
 - The **setup project** (`e2e/auth.setup.ts`) is the only place that creates the shared Student: register it through the API with `uniqueEmail()`/`uniqueName()`/`TEST_PASSWORD`, log in **once** through the API, write `{ token, expiresAt, refreshToken }` to localStorage `campusmarket.tokens` for `BASE_URL` and save `page.context().storageState({ path: STUDENT_STORAGE_STATE })`. One login permit per run.
 - Every test in the `chromium` project is already logged in. It never opens `/login` and never calls `/auth/login`.
 - **Only** `login.spec.ts` and `two-factor.spec.ts` go through the login page. They start logged out: `test.use({ storageState: { cookies: [], origins: [] } })` at the top of the file.
+- `register.spec.ts` also starts logged out (same `test.use`): the register page sends a logged-in user to `/`. It does not log in, so it costs no `login` permit.
+- A test that creates data through the API as the shared Student (for example a published listing to search for) takes the access token with `studentAccessToken()` from `e2e/support/api.ts`. It reads `campusmarket.tokens` from the saved `STUDENT_STORAGE_STATE`, so it costs no `login` permit. Never log the Student in again for that.
 - A test that needs a fresh member (for example one whose listings must not collide with other tests) registers it through the API (register permits are raised) and, if it must be logged in, sets its tokens through the API login, counted against the same 5-per-minute budget below.
 
 ## Rate-limit rules
 - Count the `login` permits of the whole run: the setup (1), every UI login, every verify-code (1 each), every resend-code, every API login. The total must stay **at most 5**, so a full run never sees a 429, whatever the order. Write the count in a comment at the top of `login.spec.ts`.
 - Never test the 429 of login in e2e (the integration tests do it). Never raise or disable the login limit, never change `src/` or the API configuration for it.
 - Never retry a login in a loop and never add `retries` to the config to hide a 429.
+- The window is fixed (one minute): a run that uses the whole budget and finishes in under a minute makes the next run fail with 429 if it starts in the same window. Between **consecutive local runs** (for example the three runs of "Check after generating") pause about one minute, only in how the runs are started (`sleep 65` between the commands), never in the tests or in the config.
 
 ## Two-factor (Mailpit)
 - The API must send email through SMTP to Mailpit (`Email__Host`, `Email__Port=1025`, `Email__UseSsl=false`); the commands are in "Run locally". Without Mailpit the 2FA test fails with the helper's message "Mailpit is not reachable…": that is the expected failure, do not skip it silently.
@@ -68,6 +73,7 @@ frontend/
 - Prefer `deleteMessagesTo(email)` before the login over `since`: the clocks of Mailpit (Docker) and of the test machine may differ by a second.
 - The code is only typed into the page. Never `console.log` it, never put it in a step name, an attachment or a file.
 - Use the Admin seed only if a test is really about the Admin; it costs the same permits and its address is shared by every run.
+- The Admin flow: import `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `e2e/support/admin.ts` (defaults are the Development seed of `appsettings.Development.json`, overridden with `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`; never write them in a spec). The Admin always has 2FA, so no API login is needed before: `deleteMessagesTo(ADMIN_EMAIL)`, open an Admin page (for example `/admin/moderation`, which sends you to `/login`), log in through the page, type the code from `getLatestTwoFactorCode(ADMIN_EMAIL)`, then assert the Admin page. 2 permits (login + verify-code).
 
 ## Selectors
 1. `page.getByRole(role, { name: ro['…'], exact: true })` first, then `page.getByLabel(ro['…'], { exact: true })` for fields. `exact: true` always: several Romanian texts contain each other ("Parolă" / "Confirmă parola").
@@ -99,10 +105,12 @@ frontend/
 From the repository root (Git Bash), in four terminals or in the background:
 ```
 docker compose up -d db mailpit
+bash ml/scripts/download-photo-model.sh   # once: the API does not build without the photo model
 ```
 ```
 cd src/CampusMarket.Api
 Email__Host=localhost Email__Port=1025 Email__UseSsl=false RateLimiting__RegisterPermitLimit=50 \
+  SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
   dotnet run --launch-profile http
 ```
 ```
@@ -153,7 +161,7 @@ test.describe('Create listing', () => {
 - `npm run lint` (oxlint) has no new warning or error in `e2e/`.
 - `npm run build` passes (it type-checks `playwright.config.ts` and `e2e/` through `tsconfig.e2e.json`).
 - `npx playwright test --list` lists the new tests under `setup` and `chromium`.
-- `npm run e2e` passes **three runs in a row** on the local setup above, with no 429 in the API log and no flaky test.
+- `npm run e2e` passes **three runs in a row** on the local setup above, with about one minute between runs (see "Rate-limit rules"), no 429 in the API log and no flaky test.
 - After the first spec exists, remove `--pass-with-no-tests` from the `Run the Playwright tests` step of `.github/workflows/e2e.yml` (report it; the person running the skill makes that change).
 - `git status` shows changes only in `frontend/e2e/` (and `e2e/support/api.ts` / `e2e/fixtures/` when the run added them).
 
