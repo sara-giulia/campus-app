@@ -1542,6 +1542,30 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** the last rule of the section now says that the actor check uses `.Value` after `is null` (no unreachable branch) and that the two equivalent mutants are marked with the reason, without tests.
 - **Commits:** 7072042 (src fix found during the run), a2c3428 (skill), 8babb0e (tests)
 
+### Run 64, skill v66 (Feature: AI illustration)
+
+- **Why a new version:** branch `feature/ai-illustration`.
+    - New pure code with exact outputs: `IllustrationPrompt` (English prompt from Romanian titles, personal data removed, the LLM answer checked) and `DailyImageLimit` (calls to the image model per UTC day).
+    - `GenerateListingImageHandler` has new steps (spam flag, daily limit, processing of a model image, SVG fallback) and four new dependencies; `PublishListingHandler` now enqueues the image and skips spam; `UploadPhotoHandler` deletes the thumbnail of a replaced illustration; `Photo.CheckCanGenerate` has a spam argument and `CreateGenerated` a WebP overload; `Report.FlagsSpam`.
+
+#### Change to SKILL.md (v65 → v66) and why
+
+| # | v65 (before) | v66 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the AI illustration. | New section *"Feature: AI illustration (Anca)"*. It gives about 35 real Romanian titles with the exact English subject they must give, the rules of the word list (second noun only after "si/plus/cu", topic only on books), the personal-data examples, what `CleanSubject` accepts, the day logic of `DailyImageLimit`, the order of the handler (spam before anything, the count read once per day, fallback when processing fails), the queue rule of the publish handler, and the new fakes. | The prompt code has many small rules; without exact strings a run would only check that "something" comes out. The handler order decides whether an external API is called, so it has to be tested step by step. |
+
+- **Prompt:** `Run the unit-testing skill and generate the unit tests for its last section "Feature: AI illustration (Anca)". The skill is in D:\FACULTATE\3\.NET\campus-app\.claude\skills\unit-testing\SKILL.md (repository root D:\FACULTATE\3\.NET\campus-app, Windows). Read the whole skill (its rules apply) and the production files listed in the section before writing anything. Constraints: only tests/CampusMarket.UnitTests may change. No git commands that change state. Do not touch src/, coverage-report/ or the integration tests. Keep every existing test and assertion (you may only update constructor calls of GenerateListingImageHandler and PublishListingHandler for their new parameters, and add the new fake members). If a test fails because the code behaves differently from the section, stop and report it; do not change src/. Keep each shell command short (long heredocs break in this shell: write files with the Write tool). Put coverage output in a temp folder outside the repo. … Run the whole unit test project 3 times. Then report coverage (lines and branches) for: IllustrationPrompt.cs, Photo.cs, Report.cs, DailyImageLimit.cs, GenerateListingImageHandler.cs, UploadPhotoHandler.cs, PublishListingHandler.cs, SimplePromptWriter.cs; also the overall Domain/ and Features/**/*Handler.cs coverage. At the end report: files created/changed, number of unit tests before/after, pass/fail of the 3 runs, coverage numbers, and any mismatch between the section and the code.` Then, after the fix below: `Add those two cases to IllustrationPromptTests, same constraints as before … Run the unit project once and report the test count, pass/fail, and lines/branches for IllustrationPrompt.cs and the Domain + handlers total.`
+- **Skill version:** v66 (the last unit-testing version was v65, Run 63; renumbered when main was merged)
+- **Result:** 2188 unit tests (2034 before), 154 new (counted before main was merged; see the code entry for the totals after the merge).
+    - New files: `Domain/Photos/IllustrationPromptTests.cs`, `Common/Images/DailyImageLimitTests.cs`, `Common/Images/ImageGenerationOptionsTests.cs`, `Infrastructure/Images/SimplePromptWriterTests.cs`, `Fakes/FakeImageGenerationQueue.cs`, `Fakes/FakeFallbackImageGenerator.cs` (its SVG differs from `FakeImageGenerator`'s, so a test can tell which generator made the file).
+    - Changed: `FakePhotoRepository` (`CountModelImagesSinceAsync`), `PhotoTests`, `ReportTests`, `GenerateListingImageHandlerTests` (13 new tests, the old builder keeps the Svg provider so the old tests behave the same), `UploadPhotoHandlerTests` (2), `PublishListingHandlerTests` (the queue added to the 9 old constructor calls, 6 new tests).
+    - 3 of 3 runs pass. All of `Domain/` and every `Features/**/*Handler.cs`: 3950/3950 lines, 1378/1378 branches.
+- **Problems seen:**
+    - Two real bugs found by the generated tests: the article check was case-sensitive and had no `u`, so `"Manual engleza"` gave "a English textbook" and `"Umbrela"` "a umbrella". Fixed in `IllustrationPrompt.StartsWithVowelSound`, which also removed a branch no input could reach (`first.Length > 1`); the two titles were added to the section and to the tests.
+    - The section named `ManualTimeProvider` for the day change, but it cannot move `GetUtcNow`; the run used `MovableTimeProvider`, and the section now says so.
+- **Change to SKILL.md after the run:** the two titles above and `MovableTimeProvider`.
+- **Commits:** 783357a (skill section in 2db44bf)
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -2932,6 +2956,33 @@ saved.Should().BeEquivalentTo(listing);
 - **Change to SKILL.md after the run:** none.
 - **Commits:** 6d36d6e (skill), 606bb17 (tests)
 
+### Run 74, skill v73 (Feature: AI illustration)
+
+- **Why a new version:** branch `feature/ai-illustration`.
+    - New provider `Cloudflare` with two HTTP clients (the LLM for the prompt subject and FLUX for the picture), each failing over to the word list or to the SVG, and a warning when the keys are missing.
+    - The publish queue moved into `PublishListingHandler` and skips spam; the start-up pass skips flagged listings; the daily limit; a model image saved as WebP + thumbnail through the real `SkiaPhotoProcessor`; Ollama now sends the English prompt.
+
+#### Change to SKILL.md (v72 → v73) and why
+
+| # | v72 (before) | v73 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the AI illustration. | New section *"Feature: AI illustration (Anca)"*: the exact requests to Cloudflare (paths, `Authorization`, `Content-Length`, the JSON of both calls), every failure that must give the word list or the SVG, the missing-key warning, spam at the queue, at start and in the handler, the daily limit with the count from the database after a start, the WebP files, a fake `HttpMessageHandler` by path for both typed clients, and which existing assertions may change. | Both clients must be replaced in the test host, and a real Cloudflare must never be called; without the exact request shape the tests could not check that personal data is not sent. |
+
+- **Prompt:** `Run the integration-testing skill and generate the integration tests for its last section "Feature: AI illustration (Anca)". … Docker is running, the tests use Testcontainers PostgreSQL … Only tests/CampusMarket.IntegrationTests may change. No git commands that change state. … Keep every existing test and assertion, except the two the section explicitly allows to change in Photos/GeneratedImagesTests.cs … Never call a real Cloudflare, Ollama or any network address. If a test fails because the API behaves differently from the section, stop and report it; do not change src/. … Run the whole integration project 3 times, then the coverage merged with the unit tests … At the end report: files created/changed, number of integration tests before/after, pass/fail of the 3 runs …, coverage numbers, and any mismatch between the section and the code.` The first agent stalled without a report after writing most of `AiIllustrationTests.cs`; main was merged, and a second agent got the same prompt plus `A previous run of this skill stopped half way … review and finish rather than start over blindly`. After its report: `I updated the section …: the existing Ollama PNG test may now change … fix Given_OllamaReturnsPng_When_Publishing_Then_PngIsSavedAsGeneratedPhoto accordingly … Run GeneratedImagesTests and AiIllustrationTests, then the whole integration project once more.`
+- **Skill version:** v73 (the last integration-testing version was v72, Run 73)
+- **Result:** 1209 integration tests (1169 before), 40 new.
+    - New: `Photos/AiIllustrationTests.cs` (16 facts, 3 theories, 39 cases). Changed: `Photos/GeneratedImagesTests.cs` (the Ollama prompt assertion, the provider message, the Ollama PNG test now expects WebP + thumbnail), `Infrastructure/RepositoryTests.cs` (1 test for `CountModelImagesSinceAsync`).
+    - 3 full runs with 1208/1209 (the Ollama PNG test, see below), then 1209/1209 after the fix. One older test, `SeedAdminTests.Given_AdminEmailWithWhitespaceAndMixedCase_…`, failed once (500 on the admin login) and passed in the 5 runs after it; not part of this feature.
+    - With the unit tests merged, 100% lines and branches for `CloudflareImageGenerator.cs`, `CloudflarePromptWriter.cs`, `SimplePromptWriter.cs`, `MissingCloudflareKeyWarning.cs`, `OllamaImageGenerator.cs`, `ImageGenerationService.cs`, `GenerateListingImageHandler.cs`, `PublishListingHandler.cs`, `PublishListingEndpoint.cs`, `UploadPhotoHandler.cs`, `EfPhotoRepository.cs`, `DailyImageLimit.cs` and `AddImageGeneration` / `ConfigureCloudflare` of `CampusMarketSetup.cs`.
+- **Problems seen:**
+    - The section allowed only two assertions of `GeneratedImagesTests` to change, but the Ollama PNG test also expected `image/png` and the same bytes; a model image is now WebP. The section was corrected and the test changed.
+    - "Manual POO" gives "a programming textbook", not "a textbook" as the section said.
+    - A description with a phone, an email and a link is flagged by the spam model at publish, so the personal-data tests seed the listing as Active and let the start-up pass pick it up.
+    - The `AccountId ?? string.Empty` branch of `CloudflareImageGenerator` is reached only by a test that registers the generator without an account id.
+    - Docker was not running at the start of the second agent; it started Docker Desktop.
+- **Change to SKILL.md after the run:** the three points above about the Ollama tests and the personal-data test.
+- **Commits:** 783357a (skill section in 2db44bf)
+
 ## code-review
 
 Skill written and run by Sara Matasel. The skill is read-only: after every run `git status` was clean.
@@ -4211,3 +4262,26 @@ Weeks 9–10, Anca's task "Categoria după poză": the first photo picked in the
     - Main merged again (#172, share listing), no conflicts.
 - **Checks:** build 0 errors (the 5 warnings are in `ChangePasswordTests.cs` from main); the tokenizer tests in ML.Tests still give the reference ids; unit, architecture and integration tests pass.
 - **Commits:** the merge commit and the commit of this run
+
+## ai-illustration
+
+Weeks 9–10, Anca's task "Ilustrație AI din anunț": a listing published without photos gets an AI illustration made from an English prompt written from its title and description, saved as a generated photo with the label "ilustrație generată AI", never for spam, with a daily limit; a free external image API on Render, Ollama locally. Written by Ancuța Ilenei with Claude Code. The tests were generated with the unit-testing (Run 64) and integration-testing (Run 74) skills.
+
+### Run 1
+
+- **Prompt:** `Task: Ilustrație AI din anunț, ultimul meu task din planul săpt. 9-10 (e în memorie). Pornește din main actualizat pe ramura feature/ai-illustration. Ce există deja și NU rescrii: IImageGenerator / ImagePrompt / GeneratedImage, SvgImageGenerator, OllamaImageGenerator, ImageGenerationOptions, ImageGenerationService + coadă, GenerateListingImageHandler, Photo.CheckCanGenerate / CreateGenerated, IsGenerated și badge-ul din frontend. Citește-le întâi și extinde-le. De făcut: 1. Prompt în engleză din titlu + descriere … Fără date personale … Dacă LLM-ul extern pică, folosește o variantă simplă, fără LLM. 2. Un provider nou pentru Render … Compară 2-3 variante … Cheia vine doar din env … la orice eroare sau timeout rămâne SVG-ul. 3. Imaginea raster trece prin IPhotoProcessor … IPhotoStorage … 4. Nu se generează nimic pentru anunțuri marcate spam … 5. Limită pe zi (configurabilă …) … Folosește TimeProvider. 6. Frontend: eticheta … 7. Ilustrațiile de categorie ale Dianei (PR #170) … Nu te atinge de ele. … Dacă e nevoie de migrație, spune-mi … Nu face commit.`
+- **Decisions:**
+    - **API: Cloudflare Workers AI**, FLUX.1 [schnell] (Apache-2.0) for the picture and Llama 3.1 8B for the subject of the prompt, with one token. Compared with the anonymous Pollinations API and Hugging Face Inference Providers (docs/ml/ai-illustration.md): Pollinations was measured on 10 demo listings (9 answered, one 503, median 2.7 s, 7 of 9 recognisable, a watermark on every picture, the `sana` model instead of FLUX, one picture per 45 s); Hugging Face gives $0.10 a month. Cloudflare gives 10,000 neurons a day (about 170 pictures), no card. It could not be measured here without the team's account: `ml/scripts/measure-image-api.sh` does it with the keys, and the table in the model card waits for it.
+    - **Prompt:** always `simple flat cartoon illustration of <subject>, plain light background, soft colors, centered, no text, no letters, no logos, no watermark` (a cartoon, so it is never taken for a photo of the item). The LLM gets the title and 300 characters of the description with emails, links, phones and @handles removed, and its answer is kept only when it is a short English noun phrase; otherwise the word list of `Domain/Photos/IllustrationPrompt` (about 120 things with their Romanian forms, colours, kinds, subjects of books; unknown words are dropped, so a name or a brand never reaches the picture). Ollama uses the word list too.
+    - **Spam:** there is no spam field on `Listing`; a listing is "marked spam" when it has a pending automatic report (`Report.FlagsSpam`). Checked at the queue (the enqueue moved from `PublishListingEndpoint` into `PublishListingHandler`, which knows the spam result; the start-up pass skips flagged listings) and again in `GenerateListingImageHandler` (`Photo.ListingFlaggedAsSpam`).
+    - **Daily limit:** `ImageGeneration:DailyLimit` (100) calls to the image model per UTC day (when Cloudflare's allowance resets), in `DailyImageLimit` (singleton, `TimeProvider`). Over the limit the listing gets the SVG at once instead of waiting for the next day: its page is never empty and nothing has to be scheduled. A first version counted the saved model images in the database; the manual check showed that a replaced illustration gave its place back, so the count is now in memory, every call counts (also a failed one), and the database count only starts the day after a restart.
+    - **Image:** a model image goes through `IPhotoProcessor` (WebP + thumbnail) and both files through `IPhotoStorage`, so it works with Supabase S3. The JSON bodies to Cloudflare are sent with a `Content-Length` (`PostAsJsonAsync` sends them chunked; the manual check with a fake server showed an empty body).
+    - **Frontend:** "Ilustrație generată AI" / "AI-generated illustration" with a hint that it is not a photo of the item, for a WebP/PNG/JPEG generated photo; the SVG keeps "Imagine generată". Diana's category illustrations were not touched: they show only while a listing has no picture at all.
+    - **No migration** (the existing `IsGenerated` and `ThumbnailFileName` columns are enough).
+- **Checks:**
+    - Manual, on a scratch database with the demo seed, `Provider` `Cloudflare` pointed at a local fake server and `DailyLimit` 3: 3 listings got a WebP image and thumbnail, the other 51 the SVG; the LLM answer was in the image prompt; `Authorization: Bearer` sent; two listings flagged by the spam model (one only because of a phone number) got nothing; a real photo uploaded to an illustrated listing removed both old files; after that a new listing still got the SVG (limit kept).
+    - After merging main (#174–#180): build 0 errors, 0 warnings; 10 architecture, 2584 unit and 1209 integration tests pass; frontend `tsc`, lint (only older warnings) and build clean. Postman not changed (no new endpoint).
+- **Result:**
+    - New: `Domain/Photos/IllustrationPrompt.cs`, `Common/Images/DailyImageLimit.cs`, `IIllustrationPromptWriter.cs`, `IFallbackImageGenerator.cs`, `Infrastructure/Images/CloudflareImageGenerator.cs`, `CloudflarePromptWriter.cs`, `SimplePromptWriter.cs`, `MissingCloudflareKeyWarning.cs`, `ml/scripts/measure-image-api.sh`, `docs/ml/ai-illustration.md`.
+    - Changed: `Photo` (spam argument, WebP overload), `IPhotoRepository` / `EfPhotoRepository` (`CountModelImagesSinceAsync`), `Report` (`FlagsSpam`), `ImageGenerationOptions` (`DailyLimit`, `Cloudflare`), `GenerateListingImageHandler`, `PublishListingHandler` / `PublishListingEndpoint`, `UploadPhotoHandler` (thumbnail of a replaced illustration), `ImageGenerationService`, `OllamaImageGenerator`, `SvgImageGenerator`, `CampusMarketSetup` (`AddImageGeneration`), `appsettings.json`, frontend `publicTypes.ts`, `ListingCard.tsx`, `ListingPage.tsx`, RO/EN, README (section, env variables, ML), `ML.md`.
+- **Commits:** 5928f41 (code), 2db44bf (skill sections), 783357a (tests generated, see Run 64 of unit-testing and Run 74 of integration-testing)
