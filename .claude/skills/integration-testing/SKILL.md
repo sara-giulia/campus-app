@@ -2001,3 +2001,43 @@ Rules for this feature:
 - Change only the test project. Never replace the `DbContext`.
 - Then run all the tests with coverage as the CI does: `SuggestPhotoCategoryEndpoint.cs`, `SuggestPhotoCategoryHandler.cs` and `FormFiles.cs` at 100% for lines and branches (all test projects merged), and report the coverage of `ClipPhotoCategorySuggester.cs` and `ClipImage.cs`.
 - If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
+
+## Feature: Audit log (Carina)
+
+Production code (written by hand, read it before generating; commits b3cc509, 3350627 and 7072042): `Domain/AuditLog/` (`AuditEntry`, `AuditAction`, `AuditActorRole`, `AuditTargetType`, `AuditLogFilter`, `IAuditLogRepository`, `AuditLogRepositoryExtensions.AddIfValid`), `Features/AuditLog/GetAuditLog/`, `Features/Admin/AdminEndpoints.cs`, `Infrastructure/Persistence/EfAuditLogRepository.cs`, `Configurations/AuditEntryConfiguration.cs`, `EfUnitOfWork.EnsureAuditEntriesUnchanged`, the audited handlers (see the table of "Feature: Audit log (Carina)" in the unit-testing skill) and migration `20261130112935_AddAuditLog` (on top of `20261130003631_AddListingCustomPickup`).
+
+Endpoint: `GET /api/v1/admin/audit-log?page=&pageSize=&action=&actorId=&targetType=&targetId=&from=&to=`, `RequireAuthorization("Admin")`, read-only (no endpoint adds, changes or deletes an entry).
+
+| Who / input | Answer |
+|---|---|
+| Admin (`AuthenticateAs(AdminId, "Admin")`) | 200 `GetAuditLogResponse` `{ items, totalCount, page, pageSize, totalPages }`; item `AuditLogItem` `{ id, occurredAt, actorId, actorName, actorRole, action, targetType, targetId, details }`; newest `occurredAt` first, then `id`; defaults `page` 1, `pageSize` 20 |
+| `page` < 1 | 400 `AuditLog.InvalidPage` |
+| `pageSize` outside 1–100 | 400 `AuditLog.InvalidPageSize` |
+| `action` / `targetType` that is not a name of the enum (case-insensitive; a number such as `1` is not a name) | 400 `AuditLog.InvalidAction` / `AuditLog.InvalidTargetType` |
+| `from` after `to` | 400 `AuditLog.InvalidRange` |
+| a member | 403 ProblemDetails `Auth.Forbidden` |
+| no token | 401 ProblemDetails `Auth.Unauthorized` |
+
+Facts:
+- Every 400 is our `Error`, type `Validation`. `from` and `to` are inclusive and compared as moments (an offset such as `+02:00` is the same instant in UTC; send `+` as `%2B`). `targetId` is trimmed. A page after the last one: 200 with empty `items` and the real `totalCount`.
+- `actorName` is the actor's current `Member.Name`; null for `System` (`actorId` null) and for an actor that is not in the database (a deleted member, or an Admin token that was never seeded).
+- `AuditEntries` has **no** foreign key: an entry survives the deletion of its actor and of its target. Columns: `Id` uuid, `OccurredAt` timestamptz, `ActorId` uuid null, `ActorRole` varchar(16), `Action` varchar(64), `TargetType` varchar(32), `TargetId` varchar(64), `Details` varchar(1000) null; indexes `IX_AuditEntries_OccurredAt` (descending), `IX_AuditEntries_ActorId_OccurredAt`, `IX_AuditEntries_TargetType_TargetId_OccurredAt`, `IX_AuditEntries_Action_OccurredAt`.
+- The handler adds its entry before its one `CommitAsync`, so the entry and the change are one transaction. `EfUnitOfWork.CommitAsync` throws `InvalidOperationException("Audit entries are immutable: they cannot be changed or deleted.")` before saving anything when a tracked `AuditEntry` is `Modified` or `Deleted`.
+
+Files (new): `AuditLog/GetAuditLogTests.cs`, `AuditLog/AuditTrailTests.cs`, `AuditLog/AuditEntryImmutabilityTests.cs` (each `: IntegrationTestBase`), `Persistence/AddAuditLogMigrationTests.cs` (like `AddTrainingExamplesMigrationTests`).
+
+Arrange: entries for the endpoint are seeded with `AuditEntry.Create(...).Value` at fixed times, together with the real actors (`Member.Create`), in one `SeedAsync`; two entries at the same time check the tie-breaker. PostgreSQL orders `uuid` like their text, so the expected tie order is `OrderBy(id => id.ToString(), StringComparer.Ordinal)`. The actions go through the real endpoints with `AuthenticateAs`, seeded the same way as in their own feature sections (moderation, categories, pickup points, payments).
+
+Tests to add (status, body, then the database through `db.Set<AuditEntry>()`):
+- `GetAuditLogTests`: no token 401, a member 403 (ProblemDetails); `[Theory]` every 400 above (`page` 0 and -1, `pageSize` 0 and 101, `action` `Banana` and `1`, `targetType` `Book`, `from` after `to`); Admin without filters: the exact order by id, `totalCount`, `page`, `pageSize`, `totalPages`, and every field of one item; `actorName` null for `System` and for a deleted actor and set for a seeded one; a real flow (change password, then the member deletes themself, both in the Arrange) filtered by `actorId` → both entries, `actorName` null; each filter alone (`action` in another case, `actorId`, `targetType` + `targetId`, a `targetId` with spaces, `from`/`to` on the exact boundaries, an offset `+02:00`) and combined; `?page=2&pageSize=2`, a page after the last, no entries at all. The database is unchanged after every call.
+- `AuditTrailTests` (one action each; the change and **exactly one** entry with actor, role, action, target and details): hide a reported listing (`reportsConfirmed=1`, the report's `ResolvedAt` = the entry's `OccurredAt`); suspend (`until=permanent; reportsConfirmed=0; reason=...` with the reason trimmed, `OccurredAt` = `SuspendedAt`); lift (`wasUntil=permanent`, the member suspended in the domain before `SeedAsync`); change password (Member role, `sessionsRevoked=0`); a wrong current password → 400 and **no** entry; delete a member as Admin (`by=admin`) and as themself (Member, `by=self`); update a category (target `Textbook`, the change text); create a pickup point (target = the new id); the Stripe webhook paid (`System`, `ActorId` null, `PaymentSucceeded`, details start with `listing=...; amountMinor=...; currency=...; promotedUntil=` and never contain the session id, `OccurredAt` = the payment's `CompletedAt`) and unpaid (`PaymentFailed`), with the `FakeStripeWebhookVerifier` the factory already registers; a suspended member deleted afterwards → both entries stay, targeted at the deleted id.
+- Same transaction, in `AuditTrailTests`: in the test's own database only, add a `CHECK` constraint on `"AuditEntries"` that refuses `'MemberSuspended'` (raw SQL with quoted names, through a scope of `Factory.Services`); the Admin suspends a member → 500 ProblemDetails `Server.Error`; the member is **not** suspended and there is no entry.
+- `AuditEntryImmutabilityTests`: seed an entry; in one scope resolve `CampusMarketDbContext` and `IUnitOfWork` (the same context), load the entry tracked and change `Details` through `db.Entry(entry).Property(...)` (and add a new listing) → `CommitAsync` throws with the message above, the entry is unchanged and the listing was not saved; `db.Remove(entry)` → throws, the entry is still there; a new entry next to an unchanged old one → both saved.
+- `AddAuditLogMigrationTests` (separate database, never the shared one): migrate to `AddAuditLog`: the eight columns with type, length and nullability; the four indexes plus the primary key (`pg_indexes.indexdef`; `OccurredAt` is `DESC`; none of the four is unique); no foreign key (`pg_constraint`), and an entry for an unknown actor and target is accepted; a `System` row with `ActorId` and `Details` null is accepted; a member inserted with raw SQL before the migration, an entry about them, then `DELETE` of the member → the entry stays; migrating down to `AddListingCustomPickup` drops the table and keeps the members.
+
+Rules for this feature:
+- This section is an exception to two general rules, like "Feature: Whole project coverage (Anca)": `AuditEntryImmutabilityTests` has no HTTP call and calls the unit of work directly (no endpoint can change an entry), and the transaction test changes the schema of its own test database with raw SQL. Never do either anywhere else.
+- `OccurredAt` written by the API comes from its real clock: check it between the moment before the call (`ToMicroseconds()`) and `DateTimeOffset.UtcNow`, or equal to another time written by the same command (`SuspendedAt`, `ResolvedAt`, `CompletedAt`); never an exact value.
+- Never assert a password, a token, a session id or an email inside `Details`, except to check that it is not there.
+- Never replace the `DbContext`, `IAuditLogRepository` or `IUnitOfWork` in the test host.
+- If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.

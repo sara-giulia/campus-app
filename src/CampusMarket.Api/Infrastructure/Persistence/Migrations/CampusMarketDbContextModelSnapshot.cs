@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130003631_AddListingCustomPickup";
+    public override string LastMigrationId => "20261130112935_AddAuditLog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,55 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.AuditLog.AuditEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid?>("ActorId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ActorRole")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Details")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("TargetId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("TargetType")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OccurredAt")
+                    .IsDescending();
+
+                b.HasIndex("Action", "OccurredAt");
+
+                b.HasIndex("ActorId", "OccurredAt");
+
+                b.HasIndex("TargetType", "TargetId", "OccurredAt");
+
+                b.ToTable("AuditEntries");
+            });
 
         modelBuilder.Entity("CampusMarket.Api.Domain.Blocks.MemberBlock", b =>
             {

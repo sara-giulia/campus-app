@@ -1,7 +1,9 @@
+using System.Globalization;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Email;
 using CampusMarket.Api.Common.Events;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
@@ -28,6 +30,7 @@ public sealed partial class SuspendMemberHandler(
     IListingRepository listings,
     IOfferRepository offers,
     INotificationRepository notifications,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     ISuspensionCheck suspensionCheck,
     ILiveEvents liveEvents,
@@ -48,7 +51,8 @@ public sealed partial class SuspendMemberHandler(
         if (suspended.IsFailure)
             return Result<Guid>.Failure(suspended.Error);
 
-        foreach (var report in await reports.GetPendingByMemberAsync(member.Id, ct))
+        var pending = await reports.GetPendingByMemberAsync(member.Id, ct);
+        foreach (var report in pending)
             report.Confirm(command.AdminId, now);
 
         foreach (var token in await refreshTokens.GetActiveByMemberAsync(member.Id, now, ct))
@@ -62,6 +66,9 @@ public sealed partial class SuspendMemberHandler(
         await CloseOffersAsync(member.Id, allListings, now, ct);
 
         members.Update(member);
+        auditLog.AddIfValid(AuditEntry.Create(
+            now, command.AdminId, AuditActorRole.Admin, AuditAction.MemberSuspended,
+            AuditTargetType.Member, member.Id.ToString(), SuspensionDetails(member, pending.Count)));
         await unitOfWork.CommitAsync(ct);
 
         suspensionCheck.Invalidate();
@@ -70,6 +77,18 @@ public sealed partial class SuspendMemberHandler(
         await SendEmailAsync(member, command.Reason!.Trim(), ct);
 
         return member.Id;
+    }
+
+    // The reason is free text written by the Admin: kept, but never longer than MaxReasonLength.
+    private const int MaxReasonLength = 500;
+
+    private static string SuspensionDetails(Member member, int reportsConfirmed)
+    {
+        var until = member.SuspendedUntil is { } date
+            ? date.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)
+            : "permanent";
+        var reason = AuditEntry.Shorten(member.SuspensionReason, MaxReasonLength);
+        return $"until={until}; reportsConfirmed={reportsConfirmed}; reason={reason}";
     }
 
     // A listing has at most one active reservation (see Listing.Reserve).

@@ -41,7 +41,7 @@ public class StripeWebhookHandlerTests
         FakeListingRepository listings,
         FakeUnitOfWork unitOfWork,
         StripeOptions? options = null) =>
-        new(verifier, payments, listings, unitOfWork, new FixedTimeProvider(Now),
+        new(verifier, payments, listings, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now),
             Options.Create(options ?? DefaultOptions()));
 
     [Fact]
@@ -253,5 +253,22 @@ public class StripeWebhookHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         listing.PromotedUntil.Should().Be(Now.AddDays(14));
+    }
+
+    [Fact]
+    public async Task Given_PaidCheckoutSessionCompleted_When_Handling_Then_UpdatesTheListingOnce()
+    {
+        var listing = ActiveListing();
+        var payment = PendingPayment(listing.Id, SessionId);
+        var listings = new FakeListingRepository();
+        listings.Items[listing.Id] = listing;
+        var payments = new FakePaymentRepository();
+        payments.Items.Add(payment);
+        var handler = BuildHandler(new FakeStripeWebhookVerifier(), payments, listings, new FakeUnitOfWork());
+
+        var result = await handler.HandleAsync(new StripeWebhookCommand(Payload, Signature), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        listings.UpdateCount.Should().Be(1);
     }
 }

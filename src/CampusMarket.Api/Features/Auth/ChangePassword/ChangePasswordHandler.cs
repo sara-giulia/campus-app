@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.Register;
@@ -9,6 +10,7 @@ public sealed class ChangePasswordHandler(
     IMemberRepository repository,
     IPasswordHasher passwordHasher,
     IRefreshTokenRepository refreshTokens,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<ChangePasswordCommand, Guid>
@@ -41,13 +43,17 @@ public sealed class ChangePasswordHandler(
         // 3. Revoke every active refresh token so sessions from the old password can't survive
         //    (same as ResetPassword); saved in the same CommitAsync as the new password.
         var now = timeProvider.GetUtcNow();
-        foreach (var active in await refreshTokens.GetActiveByMemberAsync(member.Id, now, ct))
+        var sessions = await refreshTokens.GetActiveByMemberAsync(member.Id, now, ct);
+        foreach (var active in sessions)
         {
             active.Revoke(now);
             refreshTokens.Update(active);
         }
 
         repository.Update(member);
+        auditLog.AddIfValid(AuditEntry.Create(
+            now, member.Id, AuditActorRole.Member, AuditAction.PasswordChanged,
+            AuditTargetType.Member, member.Id.ToString(), $"sessionsRevoked={sessions.Count}"));
         await unitOfWork.CommitAsync(ct);
 
         return member.Id;

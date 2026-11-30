@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Reports;
@@ -12,6 +13,7 @@ public sealed class HideListingHandler(
     IListingRepository repository,
     IReportRepository reports,
     ITrainingExampleRepository trainingExamples,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<HideListingCommand, Guid>
@@ -40,6 +42,9 @@ public sealed class HideListingHandler(
         }
 
         repository.Update(listing);
+        auditLog.AddIfValid(AuditEntry.Create(
+            now, command.AdminId, AuditActorRole.Admin, AuditAction.ListingHidden,
+            AuditTargetType.Listing, listing.Id.ToString(), $"reportsConfirmed={pending.Count}"));
         await unitOfWork.CommitAsync(ct);
 
         return listing.Id;

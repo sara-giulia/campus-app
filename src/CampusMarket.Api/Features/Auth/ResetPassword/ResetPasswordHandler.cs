@@ -1,5 +1,6 @@
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Email;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.Register;
@@ -16,6 +17,7 @@ public sealed class ResetPasswordHandler(
     IPasswordResetTokenRepository tokens,
     IMemberRepository members,
     IRefreshTokenRepository refreshTokens,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher,
     IEmailSender emailSender,
@@ -50,7 +52,8 @@ public sealed class ResetPasswordHandler(
 
         token.MarkUsed(now);
 
-        foreach (var active in await refreshTokens.GetActiveByMemberAsync(member.Id, now, ct))
+        var sessions = await refreshTokens.GetActiveByMemberAsync(member.Id, now, ct);
+        foreach (var active in sessions)
         {
             active.Revoke(now);
             refreshTokens.Update(active);
@@ -58,6 +61,10 @@ public sealed class ResetPasswordHandler(
 
         members.Update(member);
         tokens.Update(token);
+        // The member proved who they are with the emailed token; the token itself is never recorded.
+        auditLog.AddIfValid(AuditEntry.Create(
+            now, member.Id, AuditActorRole.Member, AuditAction.PasswordReset,
+            AuditTargetType.Member, member.Id.ToString(), $"sessionsRevoked={sessions.Count}"));
         await unitOfWork.CommitAsync(ct);
 
         var body =

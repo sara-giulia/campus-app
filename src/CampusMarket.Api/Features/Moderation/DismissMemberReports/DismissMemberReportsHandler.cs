@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Reports;
@@ -9,6 +10,7 @@ namespace CampusMarket.Api.Features.Moderation.DismissMemberReports;
 public sealed class DismissMemberReportsHandler(
     IMemberRepository members,
     IMemberReportRepository reports,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<DismissMemberReportsCommand, Guid>
@@ -27,6 +29,10 @@ public sealed class DismissMemberReportsHandler(
         var now = timeProvider.GetUtcNow();
         foreach (var report in pending)
             report.Dismiss(command.AdminId, now);
+
+        auditLog.AddIfValid(AuditEntry.Create(
+            now, command.AdminId, AuditActorRole.Admin, AuditAction.MemberReportsDismissed,
+            AuditTargetType.Member, command.MemberId.ToString(), $"reportsDismissed={pending.Count}"));
 
         await unitOfWork.CommitAsync(ct);
 

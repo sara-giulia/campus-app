@@ -26,7 +26,7 @@ public class ChangePasswordHandlerTests
         repository.Items[member.Id] = member;
         var hasher = new FakePasswordHasher();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, hasher, new FakeRefreshTokenRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, hasher, new FakeRefreshTokenRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -46,7 +46,7 @@ public class ChangePasswordHandlerTests
         repository.Items[member.Id] = member;
         var hasher = new FakePasswordHasher();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, hasher, new FakeRefreshTokenRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, hasher, new FakeRefreshTokenRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, "wrongpass", "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -67,7 +67,7 @@ public class ChangePasswordHandlerTests
         var repository = new FakeMemberRepository();
         repository.Items[member.Id] = member;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), new FakeRefreshTokenRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), new FakeRefreshTokenRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -90,7 +90,7 @@ public class ChangePasswordHandlerTests
         repository.Items[member.Id] = member;
         var hasher = new FakePasswordHasher();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, hasher, new FakeRefreshTokenRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, hasher, new FakeRefreshTokenRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, newPassword, newPassword);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -112,7 +112,7 @@ public class ChangePasswordHandlerTests
         repository.Items[member.Id] = member;
         var hasher = new FakePasswordHasher();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, hasher, new FakeRefreshTokenRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, hasher, new FakeRefreshTokenRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "12345678", "12345678");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -130,7 +130,7 @@ public class ChangePasswordHandlerTests
         repository.Items[member.Id] = member;
         var hasher = new FakePasswordHasher();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, hasher, new FakeRefreshTokenRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, hasher, new FakeRefreshTokenRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret2");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -148,7 +148,7 @@ public class ChangePasswordHandlerTests
     {
         var memberId = Guid.NewGuid();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(new FakeMemberRepository(), new FakePasswordHasher(), new FakeRefreshTokenRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(new FakeMemberRepository(), new FakePasswordHasher(), new FakeRefreshTokenRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(memberId, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -168,7 +168,7 @@ public class ChangePasswordHandlerTests
         var repository = new FakeMemberRepository();
         repository.Items[member.Id] = member;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new EmptyHashPasswordHasher(), new FakeRefreshTokenRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new EmptyHashPasswordHasher(), new FakeRefreshTokenRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -194,7 +194,7 @@ public class ChangePasswordHandlerTests
         refreshTokens.Items[first.Id] = first;
         refreshTokens.Items[second.Id] = second;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -216,7 +216,7 @@ public class ChangePasswordHandlerTests
         var refreshTokens = new FakeRefreshTokenRepository();
         refreshTokens.Items[token.Id] = token;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -238,7 +238,7 @@ public class ChangePasswordHandlerTests
         refreshTokens.Items[own.Id] = own;
         refreshTokens.Items[other.Id] = other;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -262,7 +262,7 @@ public class ChangePasswordHandlerTests
         var refreshTokens = new FakeRefreshTokenRepository();
         refreshTokens.Items[revoked.Id] = revoked;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -283,7 +283,7 @@ public class ChangePasswordHandlerTests
         var refreshTokens = new FakeRefreshTokenRepository();
         refreshTokens.Items[expired.Id] = expired;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -304,7 +304,7 @@ public class ChangePasswordHandlerTests
         var refreshTokens = new FakeRefreshTokenRepository();
         refreshTokens.Items[token.Id] = token;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, "wrongpass", "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -328,7 +328,7 @@ public class ChangePasswordHandlerTests
         var refreshTokens = new FakeRefreshTokenRepository();
         refreshTokens.Items[token.Id] = token;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "1234567", "1234567");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -352,7 +352,7 @@ public class ChangePasswordHandlerTests
         var refreshTokens = new FakeRefreshTokenRepository();
         refreshTokens.Items[token.Id] = token;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new FakePasswordHasher(), refreshTokens, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret2");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -373,7 +373,7 @@ public class ChangePasswordHandlerTests
         var refreshTokens = new FakeRefreshTokenRepository();
         refreshTokens.Items[token.Id] = token;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(new FakeMemberRepository(), new FakePasswordHasher(), refreshTokens, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(new FakeMemberRepository(), new FakePasswordHasher(), refreshTokens, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(UnknownMemberId, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -397,7 +397,7 @@ public class ChangePasswordHandlerTests
         var refreshTokens = new FakeRefreshTokenRepository();
         refreshTokens.Items[token.Id] = token;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new ChangePasswordHandler(repository, new EmptyHashPasswordHasher(), refreshTokens, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new ChangePasswordHandler(repository, new EmptyHashPasswordHasher(), refreshTokens, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new ChangePasswordCommand(member.Id, CurrentPassword, "newsecret1", "newsecret1");
 
         var result = await handler.HandleAsync(command, CancellationToken.None);

@@ -352,6 +352,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Admin | `GetPriceFeedback` | `GET /api/v1/admin/ml/price-feedback` | Admins only | 200 `text/csv` file `feedback.csv` (header `Title,Description,Category,Condition,Price,IsSpam,TemplateId`, one row per `SaleRecord` whose listing still exists; header only when there are none), 401, 403 |
 | Admin | `GetTrainingExamples` | `GET /api/v1/admin/ml/training-examples` | Admins only | 200 `{ count, perLabel: [{ kind, label, count }], latest }` (the 20 newest examples; `count` 0 and empty lists when there are none), 401, 403 |
 | Admin | `GetAdminMetrics` | `GET /api/v1/admin/metrics` | Admins only | 200 `{ endpoints: [{ route, requests, errors, averageMs, p95Ms, statusCodes }], mlPredictions: [{ model, count, averageMs }] }`, 401, 403 |
+| Admin | `GetAuditLog` | `GET /api/v1/admin/audit-log?page=&pageSize=&action=&actorId=&targetType=&targetId=&from=&to=` | Admins only | 200 `{ items, totalCount, page, pageSize, totalPages }`, newest first; 400 `AuditLog.InvalidPage` / `AuditLog.InvalidPageSize` / `AuditLog.InvalidAction` / `AuditLog.InvalidTargetType` / `AuditLog.InvalidRange`, 401, 403; see [Audit log](#audit-log) |
 | Category | `GetCategories` | `GET /api/v1/categories` | everyone | 200 `{ items: [{ key, displayName, description, isActive }], count }` (all 5 base categories, active or not) |
 | Category | `UpdateCategory` | `PUT /api/v1/categories/{category}` (`{ displayName, description, isActive }`) | Admins only | 204, 400 `Category.IsActiveRequired` / `Category.DisplayNameEmpty` / `Category.DisplayNameTooLong` / `Category.DescriptionTooLong`, 401, 403, 404 `Category.NotFound`, 409 `Category.LastActive` |
 | Notification | `GetMyNotifications` | `GET /api/v1/members/me/notifications?unreadOnly=&page=&pageSize=` | anyone logged in; only their own notifications | 200 `{ items, count, totalCount, unreadCount, page, pageSize }`, 400, 401 |
@@ -363,7 +364,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 
 `POST /api/v1/listings` and `PUT /api/v1/listings/{id}` also take an optional `suggestedCategory` (text): the category that `POST /api/v1/listings/category-suggestion` showed to the seller, not the one they chose. The frontend sends it only when a suggestion was shown. A missing or unknown value never fails the request; it only feeds the [training labels](#training-labels).
 
-GET endpoints are public (including `GET /api/v1/members/{id}/reviews`), except `GET /api/v1/members/me`, `GET /api/v1/members/me/reservations`, `GET /api/v1/members/me/listings`, `GET /api/v1/members/me/events`, `GET /api/v1/members/me/favorites`, `GET /api/v1/members/me/blocked`, `GET /api/v1/moderation/listings` and `GET /api/v1/admin/ml/price-accuracy` (the last two Admins only). POST, PUT and DELETE need the token from `POST /api/v1/auth/login` in the `Authorization: Bearer <token>` header: without it the API answers 401. A logged-in user who is not the owner gets 403; an Admin passes every ownership check except `POST /api/v1/listings/{id}/renew`, which only the seller can call.
+GET endpoints are public (including `GET /api/v1/members/{id}/reviews`), except `GET /api/v1/members/me`, `GET /api/v1/members/me/reservations`, `GET /api/v1/members/me/listings`, `GET /api/v1/members/me/events`, `GET /api/v1/members/me/favorites`, `GET /api/v1/members/me/blocked`, `GET /api/v1/moderation/listings`, `GET /api/v1/admin/ml/price-accuracy` and `GET /api/v1/admin/audit-log` (the last three Admins only). POST, PUT and DELETE need the token from `POST /api/v1/auth/login` in the `Authorization: Bearer <token>` header: without it the API answers 401. A logged-in user who is not the owner gets 403; an Admin passes every ownership check except `POST /api/v1/listings/{id}/renew`, which only the seller can call.
 
 ### Searching listings
 
@@ -591,6 +592,9 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `Member.NotSuspended` | 409 | you lift the suspension of a member who is not suspended (also when a temporary suspension already ended) |
 | `Auth.AccountSuspended` | 403 / 401 | the account is suspended: 403 at login (only with the right password), 401 at refresh and on every request with an old access token |
 | `Conversation.MemberSuspended` | 409 | you write in a conversation with a suspended member |
+| `AuditLog.InvalidPage`, `AuditLog.InvalidPageSize` | 400 | wrong paging parameters for `GET /api/v1/admin/audit-log` (`page` ≥ 1, `pageSize` 1–100) |
+| `AuditLog.InvalidAction`, `AuditLog.InvalidTargetType` | 400 | `action` or `targetType` is not one of the names listed in [Audit log](#audit-log) (case does not matter; numbers are refused) |
+| `AuditLog.InvalidRange` | 400 | `from` is after `to` |
 
 Validation errors of the data itself (empty title, price 0, invalid email, short name) are 400 with codes such as `Listing.TitleEmpty`, `Listing.DescriptionTooLong` (more than 1000 characters) or `Member.InvalidName`.
 
@@ -803,6 +807,29 @@ Members report other members (`POST /api/v1/members/{id}/reports`, optionally wi
 - The member gets a bilingual email (Romanian, then English) with the reason and the end date in Romania time, or "permanent"; lifting the suspension sends a "reactivated" email.
 - Which members are suspended is cached for 30 seconds (one entry for the whole app, cleared on every suspend and lift), so a temporary suspension that ends by itself is noticed within 30 seconds.
 - Stored on `Members` (`SuspendedAt`, `SuspendedUntil`, `SuspensionReason`, `SuspendedById`) and in `MemberReports`; migration `AddMemberReportsAndSuspension`.
+
+### Audit log
+
+Every admin, security and payment action leaves one line in the audit log: who did it, what, on what and when. The handler adds the line before its single commit, so the action and its line are saved together or not at all; a failed action (400, 403, 404, 409) records nothing.
+
+| Area | Action | Who (role) | Target |
+|---|---|---|---|
+| Moderation | `ListingHidden`, `ListingReportsDismissed` | the Admin (Admin) | the listing |
+| Moderation | `MemberReportsDismissed`, `MemberSuspended`, `MemberSuspensionLifted` | the Admin (Admin) | the member |
+| Catalogue | `CategoryUpdated` | the Admin (Admin) | the category key (`Textbook`) |
+| Catalogue | `PickupPointCreated`, `PickupPointUpdated` | the Admin (Admin) | the pickup point |
+| Security | `MemberDeleted` | the Admin (Admin) or the member themself (Member) | the member |
+| Security | `PasswordChanged`, `PasswordReset`, `TwoFactorEnabled`, `TwoFactorDisabled`, `GoogleAccountCreated` | the member (Member) | the member |
+| Payments | `PromotionCheckoutStarted` | the seller (Member) | the payment |
+| Payments | `PaymentSucceeded`, `PaymentFailed`, `PaymentSucceededPromotionNotApplied` | the Stripe webhook (System, no actor id) | the payment |
+
+The role is the authority the action needed, not the account's role: an Admin who changes their own password is a Member action. `details` is a short text for people: what changed (`displayName: 'Manuale' -> 'Manuale de curs'`), how many reports or sessions were affected, the end and reason of a suspension, the listing and amount of a payment. Turning 2FA on when it is already on, signing in with Google to an existing account and a replayed Stripe event record nothing.
+
+- **Never stored:** passwords, hashes, reset or 2FA codes, access or refresh tokens, emails, the Stripe session id, the webhook payload or its signature, card data (it never reaches the API), and the free text of a category description (only "description changed").
+- **Kept forever and never changed:** there is no endpoint and no repository method that changes or deletes a line, and the unit of work refuses to save a changed or deleted line. The table has no foreign keys, so a line stays when its actor or its target is deleted.
+- `GET /api/v1/admin/audit-log` (Admins only; 401 without a token, 403 for a member) returns one page, newest first (then by id): `{ items: [{ id, occurredAt, actorId, actorName, actorRole, action, targetType, targetId, details }], totalCount, page, pageSize, totalPages }`. `actorName` is the actor's current name, null for the System and for a deleted member.
+- Filters, all optional and combinable: `action` and `targetType` (names from the table above and `Listing`, `Member`, `Category`, `PickupPoint`, `Payment`; any case), `actorId`, `targetId` (trimmed), `from` and `to` (ISO 8601, both inclusive; `from` after `to` is 400 `AuditLog.InvalidRange`). Paging: `page` from 1, `pageSize` 1–100, default 20. Example: `GET /api/v1/admin/audit-log?action=MemberSuspended&from=2026-11-01T00:00:00Z&page=1&pageSize=50`.
+- Stored in `AuditEntries` (indexes on `OccurredAt` descending, actor + time, target + time and action + time); migration `AddAuditLog`.
 
 ### Listing statistics
 

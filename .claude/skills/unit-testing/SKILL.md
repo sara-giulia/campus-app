@@ -1726,3 +1726,53 @@ Rules for this feature:
 - Fixed values, no network, no real model, no file written outside a temp folder (and deleted after).
 - Then run the tests with coverage as this skill says: `Photo.cs`, `SuggestPhotoCategoryHandler.cs` and `NoPhotoCategorySuggester` at 100% for lines and branches. Also run coverlet once with `ClipImage.cs`, `PhotoCategoryPrompts.cs` and `FormFiles.cs` included and report their line and branch coverage.
 - If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
+
+## Feature: Audit log (Carina)
+
+Production code (written by hand, read it before generating; commits b3cc509 and 3350627, fix `AddIfValid`):
+- `Domain/AuditLog/AuditEntry.cs`: `Create(occurredAt, actorId, actorRole, action, targetType, targetId, details = null)` checks, in this order: undefined `actorRole` → `AuditEntry.ActorRoleInvalid`; undefined `action` → `AuditEntry.ActionInvalid`; undefined `targetType` → `AuditEntry.TargetTypeInvalid`; `System` with an actor id → `AuditEntry.SystemWithActor`; `Member`/`Admin` with a null or `Guid.Empty` actor → `AuditEntry.ActorEmpty`; target id null, empty or blank → `AuditEntry.TargetEmpty`; longer than `MaxTargetIdLength` (64) after trim → `AuditEntry.TargetTooLong`. All `Validation`. Success: a new `Id`, `OccurredAt` in UTC (offset zero), the trimmed target id, and `Details` = `Shorten(details, MaxDetailsLength)` (1000). `Shorten(text, max)`: null or blank → null, otherwise trimmed and cut to `max` characters (never refused).
+- `Domain/AuditLog/IAuditLogRepository.cs`: `Add` and `SearchAsync(filter, page, pageSize)` (newest `OccurredAt` first, then `Id`; `From` and `To` inclusive; `TargetId` trimmed; returns the page and the total). No `Update`, no `Delete`.
+- `Domain/AuditLog/AuditLogRepositoryExtensions.cs`: `AddIfValid(entry)` adds only a successful `Result<AuditEntry>`. Every handler uses it, so an entry that cannot be built (an empty actor id) never makes the action fail: the action is saved, without an entry.
+- The audited handlers add exactly one entry before their single `CommitAsync`, only on success (`OccurredAt` = the `TimeProvider`):
+
+| Handler | Action | Actor (role) | Target | Details |
+|---|---|---|---|---|
+| `HideListing` | `ListingHidden` | `AdminId` (Admin) | Listing id | `reportsConfirmed={n}` |
+| `DismissReports` | `ListingReportsDismissed` | `AdminId` (Admin) | Listing id | `reportsDismissed={n}` (pending only) |
+| `DismissMemberReports` | `MemberReportsDismissed` | `AdminId` (Admin) | Member id | `reportsDismissed={n}` (pending only) |
+| `SuspendMember` | `MemberSuspended` | `AdminId` (Admin) | Member id | `until={UTC "O" or permanent}; reportsConfirmed={n}; reason={trimmed reason, Shorten 500}` |
+| `LiftSuspension` | `MemberSuspensionLifted` | `AdminId` (Admin) | Member id | `wasUntil={UTC "O" or permanent}` |
+| `UpdateCategory` | `CategoryUpdated` | `AdminId` (Admin) | the key (`Textbook`) | only what changed, joined with `; `: `displayName: 'a' -> 'b'`, `description changed`, `isActive: true -> false`; nothing changed → `no changes` |
+| `CreatePickupPoint` | `PickupPointCreated` | `AdminId` (Admin) | Point id | `name='{name}'; kind={kind}; isActive={true/false}` |
+| `UpdatePickupPoint` | `PickupPointUpdated` | `AdminId` (Admin) | Point id | only what changed: `name: 'a' -> 'b'`, `kind: A -> B`, `location changed` (latitude **or** longitude), `isActive: ...`; nothing → `no changes` |
+| `DeleteMember` | `MemberDeleted` | `RequesterId`; Admin + `by=admin` when deleting someone else, Member + `by=self` when deleting oneself (also an Admin) | Member id | `by=admin` / `by=self` |
+| `ChangePassword` | `PasswordChanged` | the member (Member) | Member id | `sessionsRevoked={active tokens revoked}` |
+| `ResetPassword` | `PasswordReset` | the member (Member) | Member id | `sessionsRevoked={n}` (never the token) |
+| `UpdateMyTwoFactor` | `TwoFactorEnabled` / `TwoFactorDisabled` | the member (Member) | Member id | null; **only when the flag really changes** (the same value again saves but records nothing) |
+| `GoogleSignIn` | `GoogleAccountCreated` | the new member (Member) | Member id | null; only for a new account (signing in to an existing one records nothing) |
+| `PromoteListing` | `PromotionCheckoutStarted` | `RequesterId` (Member) | our Payment id (never the Stripe session id) | `PaymentAudit.Details(payment)` |
+| `StripeWebhook` | `PaymentSucceeded` (`; promotedUntil={UTC "O"}`), `PaymentFailed`, `PaymentSucceededPromotionNotApplied` (`; reason={error code}`) | none (System, `ActorId` null) | Payment id | `PaymentAudit.Details(payment, extra)`; a replayed event (paid or unpaid) records nothing |
+
+- `Features/Payments/PaymentAudit.cs`: `Details(payment, extra = null)` = `listing={ListingId}; amountMinor={AmountMinor}; currency={Currency}` (invariant culture), then `; {extra}` when `extra` is not null. Never the session id.
+- `Features/AuditLog/GetAuditLog/GetAuditLogHandler.cs`: query handler `(IAuditLogRepository, IMemberRepository)`. Order: `Page` < 1 → `AuditLog.InvalidPage`; `PageSize` < 1 or > `MaxPageSize` (100) → `AuditLog.InvalidPageSize`; `Action` not blank and not a name of `AuditAction` (trimmed, case-insensitive, numbers are not names) → `AuditLog.InvalidAction` (`'{value}' is not a known action.`); the same for `TargetType` → `AuditLog.InvalidTargetType`; `From` > `To` (both set) → `AuditLog.InvalidRange`. Nothing is searched on an error. Then one `SearchAsync` with the filter, the page and the size; each distinct actor of the page is looked up once; `ActorName` is the member's current name, null for the System or a deleted member; `TotalPages` = ceiling of `TotalCount / PageSize` (0 when empty).
+
+Fakes (hand-written, in `Fakes/`):
+- New `FakeAuditLogRepository : IAuditLogRepository`: `Items` (`List<AuditEntry>`), `Add` stores; `SearchAsync` filters, orders and pages exactly like `EfAuditLogRepository` and records `SearchCount`, `LastFilter`, `LastPage`, `LastPageSize`. Seed entries straight into `Items` with `AuditEntry.Create(...).Value`.
+- `FakeMemberRepository`: public `GetByIdCount`, incremented in `GetByIdAsync` (it proves each actor is looked up once).
+
+Update the existing tests (keep every test and assertion): the 15 handler test files only get `new FakeAuditLogRepository()` (and `new FixedTimeProvider(Now)` where the handler now takes a `TimeProvider`) in their constructor calls, and `AdminId` in `LiftSuspensionCommand`, `UpdateCategoryCommand`, `CreatePickupPointCommand` and `UpdatePickupPointCommand`.
+
+Files: `Domain/AuditLog/AuditEntryTests.cs`, `Domain/AuditLog/AuditLogRepositoryExtensionsTests.cs`, `Features/Payments/PaymentAuditTests.cs`, `Features/AuditLog/GetAuditLog/GetAuditLogHandlerTests.cs` (new), and one `<Handler>AuditTests.cs` next to the tests of every audited handler (like the `*SuspendedTests.cs` files).
+
+Tests to add:
+- `AuditEntry`: success with every field (Admin, Member, System with a null actor, no details); an `occurredAt` with a +02:00 offset is stored in UTC; trimmed target; two different `Id`s; every error with exact type, code and message, and the order; target of 64 → success, 64 with spaces → success, 65 → `TargetTooLong`; details trimmed, blank → null, 1000 kept, 1001 cut to 1000, trimmed before cutting; `Shorten` null/blank, exact length, one longer, a 500-character suspension reason.
+- `AddIfValid`: a success is added (same instance), an `ActorEmpty` failure adds nothing.
+- Each audited handler: on success exactly one entry with `OccurredAt`, `ActorId`, `ActorRole`, `Action`, `TargetType`, `TargetId` and the exact `Details` of the table (every arm of every `Changes` method and of every `?:`); every failure path records nothing; for every handler whose actor id comes from the command (`AdminId`, `RequesterId` with `IsAdmin`) an empty id → the action succeeds and nothing is recorded. `UpdateMyTwoFactor` enabled twice and a replayed webhook (paid, unpaid, unpaid after success) → only the first entry.
+- `PaymentAudit`: without and with extra, no session id, a large amount under `ro-RO` without separators (`CultureScope` as in *"Price feedback export"*).
+- `GetAuditLogHandler`: the default query (page 1, size 20, empty filter, `TotalPages` 0); every field of an item; actor name for an existing admin, null for a deleted member and the System; the same actor twice → `GetByIdCount` 1; newest first; page 2 of size 2 over 5 entries (`TotalPages` 3), 4 entries (`TotalPages` 2), size 1 and `MaxPageSize`; each validation error with the exact message and `SearchCount` 0, and their order; action and target type in any case and with spaces, blank, unknown and a number; `From == To` (inclusive), only `From`, only `To`; actor and target id passed in `LastFilter` and applied; the log unchanged.
+
+Rules for this feature:
+- Every failure test checks `ErrorType`, `Code` and `Message` where the error is the subject of the test; the handler failure tests check at least the `Code` and that `Items` is empty.
+- Expected details are literals (`"until=2026-01-08T10:00:00.0000000+00:00; reportsConfirmed=1; reason=Spam in messages"`), never built with `PaymentAudit` or `ToString("O")`. Use fixed ids and a fixed `Now`; never real time.
+- Then run the tests with coverage as this skill says: `AuditEntry.cs`, `AuditLogRepositoryExtensions.cs`, `GetAuditLogHandler.cs` and every audited handler at 100% lines and branches, `dotnet stryker` at 100%. The actor check of `AuditEntry.Create` uses `actorId.Value == Guid.Empty` after `is null` (as `Member.cs`), so there is no unreachable lifted-nullable branch. Two equivalent mutants are marked in `src/` with `// Stryker disable once Equality`: `AuditEntry.Shorten` (`<=` vs `<`: at exactly `maxLength`, `trimmed[..maxLength]` is the same string) and `GoogleSignInHandler.ResolveName` (`>` vs `>=` at `MaxNameLength`, same reason); do not write tests for them. A new compiler-generated branch that no input can reach is reported, never forced.
+- If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.

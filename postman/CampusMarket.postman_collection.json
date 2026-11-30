@@ -14510,6 +14510,138 @@
               }
             }
           ]
+        },
+        {
+          "name": "Audit log (Admin, 200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/audit-log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "audit-log"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has items, totalCount, page, pageSize and totalPages\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.items).to.be.an(\"array\");",
+                  "  pm.expect(body.totalCount).to.be.a(\"number\");",
+                  "  pm.expect(body.page).to.eql(1);",
+                  "  pm.expect(body.pageSize).to.eql(20);",
+                  "  pm.expect(body.totalPages).to.be.a(\"number\");",
+                  "});",
+                  "pm.test(\"Newest first\", () => {",
+                  "  const times = pm.response.json().items.map(i => Date.parse(i.occurredAt));",
+                  "  times.slice(1).forEach((t, k) => pm.expect(t).to.be.at.most(times[k]));",
+                  "});",
+                  "pm.test(\"The listing hidden in Moderation was recorded\", () => {",
+                  "  const entry = pm.response.json().items.find(i => i.action === \"ListingHidden\" && i.targetId === pm.collectionVariables.get(\"modListingId\"));",
+                  "  pm.expect(entry).to.not.be.undefined;",
+                  "  pm.expect(entry.actorRole).to.eql(\"Admin\");",
+                  "  pm.expect(entry.targetType).to.eql(\"Listing\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audit log - filtered by action and target (Admin, 200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/audit-log?action=ListingHidden&targetType=Listing&targetId={{modListingId}}&page=1&pageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "audit-log"
+              ],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "ListingHidden"
+                },
+                {
+                  "key": "targetType",
+                  "value": "Listing"
+                },
+                {
+                  "key": "targetId",
+                  "value": "{{modListingId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only the one hide of that listing (the second hide failed and recorded nothing)\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.totalCount).to.eql(1);",
+                  "  pm.expect(body.pageSize).to.eql(5);",
+                  "  pm.expect(body.items).to.have.lengthOf(1);",
+                  "  const entry = body.items[0];",
+                  "  pm.expect(entry.action).to.eql(\"ListingHidden\");",
+                  "  pm.expect(entry.targetType).to.eql(\"Listing\");",
+                  "  pm.expect(entry.targetId).to.eql(pm.collectionVariables.get(\"modListingId\"));",
+                  "  pm.expect(entry.actorRole).to.eql(\"Admin\");",
+                  "  pm.expect(entry.actorId).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

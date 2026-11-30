@@ -1275,4 +1275,33 @@ public class ListingTests
 
         listing.IsPromotedAt(Now.AddDays(8)).Should().BeFalse();
     }
+
+    [Fact]
+    public void Given_BothPickupPointIdAndCustomPickup_When_Creating_Then_ReturnsTheExactPickupAmbiguousMessage()
+    {
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+
+        var result = Listing.Create(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
+            pickupPointId: Guid.NewGuid(), customPickup: custom);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("A listing cannot have both a pickup point and a custom pickup.");
+    }
+
+    [Fact]
+    public void Given_BothPickupPointIdAndCustomPickup_When_Updating_Then_ReturnsTheExactPickupAmbiguousMessage()
+    {
+        var listing = DraftListing();
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+
+        var result = listing.UpdateDetails(
+            "Algebra book", Category.Textbook, Condition.Good, 25m,
+            pickupPointId: Guid.NewGuid(), customPickup: custom);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Message.Should().Be("A listing cannot have both a pickup point and a custom pickup.");
+    }
 }

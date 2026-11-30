@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 
@@ -11,7 +12,9 @@ namespace CampusMarket.Api.Features.Members.UpdateMyTwoFactor;
 public sealed class UpdateMyTwoFactorHandler(
     IMemberRepository repository,
     IPasswordHasher passwordHasher,
-    IUnitOfWork unitOfWork)
+    IAuditLogRepository auditLog,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
     : ICommandHandler<UpdateMyTwoFactorCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(UpdateMyTwoFactorCommand command, CancellationToken ct)
@@ -25,8 +28,15 @@ public sealed class UpdateMyTwoFactorHandler(
             return Result<Guid>.Failure(
                 Error.Validation("Auth.InvalidCredentials", "The email or the password is wrong."));
 
+        // Only a real change is recorded: sending the same value again changes nothing.
+        var changed = member.TwoFactorEnabled != command.Enabled;
         member.SetTwoFactorEnabled(command.Enabled);
         repository.Update(member);
+        if (changed)
+            auditLog.AddIfValid(AuditEntry.Create(
+                timeProvider.GetUtcNow(), member.Id, AuditActorRole.Member,
+                command.Enabled ? AuditAction.TwoFactorEnabled : AuditAction.TwoFactorDisabled,
+                AuditTargetType.Member, member.Id.ToString()));
         await unitOfWork.CommitAsync(ct);
 
         return member.Id;

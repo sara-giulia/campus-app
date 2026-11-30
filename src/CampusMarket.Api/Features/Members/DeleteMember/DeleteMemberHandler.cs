@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 
@@ -6,7 +7,9 @@ namespace CampusMarket.Api.Features.Members.DeleteMember;
 
 public sealed class DeleteMemberHandler(
     IMemberRepository repository,
-    IUnitOfWork unitOfWork)
+    IAuditLogRepository auditLog,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
     : ICommandHandler<DeleteMemberCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(
@@ -23,6 +26,13 @@ public sealed class DeleteMemberHandler(
                 Error.Forbidden("Member.NotOwner", "Only the member or an Admin can delete this profile."));
 
         repository.Delete(member);
+        // The entry keeps only the ids (no name or email), and has no foreign key, so it outlives the member.
+        // Deleting someone else needs the Admin rights; deleting oneself is a Member action, even for an Admin.
+        var byAdmin = member.Id != command.RequesterId;
+        auditLog.AddIfValid(AuditEntry.Create(
+            timeProvider.GetUtcNow(), command.RequesterId,
+            byAdmin ? AuditActorRole.Admin : AuditActorRole.Member, AuditAction.MemberDeleted,
+            AuditTargetType.Member, member.Id.ToString(), byAdmin ? "by=admin" : "by=self"));
         await unitOfWork.CommitAsync(ct);
 
         return member.Id;

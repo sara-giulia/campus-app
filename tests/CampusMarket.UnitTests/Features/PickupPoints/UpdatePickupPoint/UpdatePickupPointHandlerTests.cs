@@ -7,15 +7,18 @@ namespace CampusMarket.UnitTests.Features.PickupPoints.UpdatePickupPoint;
 
 public class UpdatePickupPointHandlerTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
+    private static readonly Guid AdminId = new("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+
     [Fact]
     public async Task Given_ExistingPoint_When_HandlingValidCommand_Then_UpdatesAndSavesOnce()
     {
         var repository = new FakePickupPointRepository();
         var id = repository.Seed("Old", PickupPointKind.Dorm, 45.0, 21.0, isActive: true);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdatePickupPointHandler(repository, unitOfWork);
+        var handler = new UpdatePickupPointHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new UpdatePickupPointCommand(
-            id, "  New  ", PickupPointKind.Faculty, 46.0, 22.0, false);
+            id, "  New  ", PickupPointKind.Faculty, 46.0, 22.0, false, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -36,8 +39,8 @@ public class UpdatePickupPointHandlerTests
         var repository = new FakePickupPointRepository();
         var id = repository.Seed("Keep", PickupPointKind.Library, 45.0, 21.0);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdatePickupPointHandler(repository, unitOfWork);
-        var command = new UpdatePickupPointCommand(id, "New", null, 46.0, 22.0, true);
+        var handler = new UpdatePickupPointHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var command = new UpdatePickupPointCommand(id, "New", null, 46.0, 22.0, true, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -56,8 +59,8 @@ public class UpdatePickupPointHandlerTests
         var repository = new FakePickupPointRepository();
         var id = repository.Seed("Keep", PickupPointKind.Library, 45.0, 21.0);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdatePickupPointHandler(repository, unitOfWork);
-        var command = new UpdatePickupPointCommand(id, "New", PickupPointKind.Library, 46.0, 22.0, null);
+        var handler = new UpdatePickupPointHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var command = new UpdatePickupPointCommand(id, "New", PickupPointKind.Library, 46.0, 22.0, null, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -75,10 +78,10 @@ public class UpdatePickupPointHandlerTests
     {
         var repository = new FakePickupPointRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdatePickupPointHandler(repository, unitOfWork);
+        var handler = new UpdatePickupPointHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var unknownId = new Guid("22222222-2222-2222-2222-222222222222");
         var command = new UpdatePickupPointCommand(
-            unknownId, "Library", PickupPointKind.Library, 45.0, 21.0, true);
+            unknownId, "Library", PickupPointKind.Library, 45.0, 21.0, true, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -96,8 +99,8 @@ public class UpdatePickupPointHandlerTests
         var repository = new FakePickupPointRepository();
         var id = repository.Seed("Keep", PickupPointKind.Library, 45.0, 21.0);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdatePickupPointHandler(repository, unitOfWork);
-        var command = new UpdatePickupPointCommand(id, "New", PickupPointKind.Library, 200.0, 21.0, true);
+        var handler = new UpdatePickupPointHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var command = new UpdatePickupPointCommand(id, "New", PickupPointKind.Library, 200.0, 21.0, true, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -116,9 +119,9 @@ public class UpdatePickupPointHandlerTests
     {
         var repository = new FakePickupPointRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdatePickupPointHandler(repository, unitOfWork);
+        var handler = new UpdatePickupPointHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new UpdatePickupPointCommand(
-            Guid.NewGuid(), "Library", null, 45.0, 21.0, true);
+            Guid.NewGuid(), "Library", null, 45.0, 21.0, true, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -132,9 +135,9 @@ public class UpdatePickupPointHandlerTests
     {
         var repository = new FakePickupPointRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdatePickupPointHandler(repository, unitOfWork);
+        var handler = new UpdatePickupPointHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new UpdatePickupPointCommand(
-            Guid.NewGuid(), "Library", PickupPointKind.Library, 45.0, 21.0, null);
+            Guid.NewGuid(), "Library", PickupPointKind.Library, 45.0, 21.0, null, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 

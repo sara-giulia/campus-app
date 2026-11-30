@@ -39,19 +39,25 @@ public sealed class ChangePasswordTests : IntegrationTestBase
     private Task<RefreshToken> LoadTokenAsync(Guid id) =>
         QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking().SingleAsync(t => t.Id == id));
 
+    // The two tokens of a one-step login (a Student without 2FA always gets both).
+    private sealed record Session(string Token, string RefreshToken);
+
     // Arrange: a real session (login through the API), so the refresh token is a real one.
-    private async Task<LoginResponse> LoginAsync(string password)
+    private async Task<Session> LoginAsync(string password)
     {
         var response = await Client.PostAsJsonAsync(LoginUrl, new LoginRequest(Email, password), Json);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        return (await response.Content.ReadFromJsonAsync<LoginResponse>(Json))!;
+        var body = (await response.Content.ReadFromJsonAsync<LoginResponse>(Json))!;
+        return new Session(
+            body.Token ?? throw new InvalidOperationException("The login returned no access token."),
+            body.RefreshToken ?? throw new InvalidOperationException("The login returned no refresh token."));
     }
 
     private void UseAccessToken(string token) =>
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
     // Arrange: the member, another member with an active refresh token, and two sessions of the member.
-    private async Task<(Member Member, RefreshToken OtherToken, LoginResponse[] Sessions)> SeedTwoSessionsAsync()
+    private async Task<(Member Member, RefreshToken OtherToken, Session[] Sessions)> SeedTwoSessionsAsync()
     {
         var member = BuildMemberWithPassword(Email, OldPassword);
         var other = BuildMemberWithPassword(OtherEmail, OldPassword);
@@ -61,7 +67,7 @@ public sealed class ChangePasswordTests : IntegrationTestBase
         return (member, otherToken, sessions);
     }
 
-    private async Task ChangePasswordWithFirstSessionAsync(LoginResponse[] sessions)
+    private async Task ChangePasswordWithFirstSessionAsync(Session[] sessions)
     {
         UseAccessToken(sessions[0].Token);
         var change = await Client.PostAsJsonAsync(

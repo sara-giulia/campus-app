@@ -1,3 +1,4 @@
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Blocks;
 using CampusMarket.Api.Domain.Categories;
 using CampusMarket.Api.Domain.Conversations;
@@ -47,6 +48,7 @@ public sealed class CampusMarketDbContext : DbContext
     public DbSet<TrainingExample> TrainingExamples => Set<TrainingExample>();
     public DbSet<ListingTranslation> ListingTranslations => Set<ListingTranslation>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

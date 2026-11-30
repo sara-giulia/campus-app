@@ -1,5 +1,7 @@
+using System.Globalization;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Payments;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Payments;
@@ -18,6 +20,7 @@ public sealed class StripeWebhookHandler(
     IStripeWebhookVerifier verifier,
     IPaymentRepository payments,
     IListingRepository listings,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     IOptions<StripeOptions> stripeOptions)
@@ -49,7 +52,9 @@ public sealed class StripeWebhookHandler(
         {
             // Stripe reports an unpaid outcome: the row is kept so admins see the attempt, no
             // promotion is applied. Idempotent, like MarkSucceeded.
-            payment.MarkFailed(now);
+            // Only the first time is recorded: a replayed "unpaid" event changes nothing.
+            if (payment.MarkFailed(now))
+                AddEntry(now, AuditAction.PaymentFailed, payment);
             await unitOfWork.CommitAsync(ct);
             return 0;
         }
@@ -69,18 +74,28 @@ public sealed class StripeWebhookHandler(
                 Error.NotFound("Listing.NotFound", $"Listing '{payment.ListingId}' was not found."));
         }
 
-        var promoted = listing.Promote(now.AddDays(stripeOptions.Value.PromotionDays));
+        var promotedUntil = now.AddDays(stripeOptions.Value.PromotionDays);
+        var promoted = listing.Promote(promotedUntil);
         if (promoted.IsFailure)
         {
             // The listing is no longer Active (sold, expired, hidden). The payment stays Succeeded;
             // admins can refund it from the Stripe dashboard. The commit still saves the Succeeded
             // payment so admins see it.
+            AddEntry(now, AuditAction.PaymentSucceededPromotionNotApplied, payment, $"reason={promoted.Error.Code}");
             await unitOfWork.CommitAsync(ct);
             return Result<int>.Failure(promoted.Error);
         }
 
         listings.Update(listing);
+        AddEntry(now, AuditAction.PaymentSucceeded, payment,
+            $"promotedUntil={promotedUntil.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)}");
         await unitOfWork.CommitAsync(ct);
         return 1;
     }
+
+    // The webhook has no signed-in user: the actor is the System.
+    private void AddEntry(DateTimeOffset now, AuditAction action, Payment payment, string? extra = null) =>
+        auditLog.AddIfValid(AuditEntry.Create(
+            now, null, AuditActorRole.System, action,
+            AuditTargetType.Payment, payment.Id.ToString(), PaymentAudit.Details(payment, extra)));
 }

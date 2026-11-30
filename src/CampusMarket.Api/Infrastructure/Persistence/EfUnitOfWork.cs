@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.Events;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
@@ -15,6 +16,8 @@ public sealed class EfUnitOfWork(CampusMarketDbContext db, ILiveEvents liveEvent
 {
     public async Task<int> CommitAsync(CancellationToken ct)
     {
+        EnsureAuditEntriesUnchanged();
+
         // Read what is new before saving (afterwards every entity is Unchanged), and publish only
         // after the save worked, so a member is never told about something that is not in the database.
         var pending = PendingEvents();
@@ -29,6 +32,14 @@ public sealed class EfUnitOfWork(CampusMarketDbContext db, ILiveEvents liveEvent
             listingIndex.Notify();
 
         return saved;
+    }
+
+    // The audit log is append-only: an entry may be Added, never Modified or Deleted. Nothing in the code
+    // changes one (no setters, no repository method), so this only catches a future mistake before it is saved.
+    private void EnsureAuditEntriesUnchanged()
+    {
+        if (db.ChangeTracker.Entries<AuditEntry>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Audit entries are immutable: they cannot be changed or deleted.");
     }
 
     // A new notification goes to its member; a new message goes to the other member of its

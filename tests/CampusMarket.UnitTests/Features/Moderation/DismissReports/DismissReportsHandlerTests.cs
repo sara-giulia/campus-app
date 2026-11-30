@@ -26,7 +26,7 @@ public class DismissReportsHandlerTests
     private static DismissReportsHandler BuildHandler(
         FakeListingRepository listings, FakeReportRepository reports,
         FakeTrainingExampleRepository examples, FakeUnitOfWork unitOfWork) =>
-        new(listings, reports, examples, unitOfWork, new FixedTimeProvider(Now));
+        new(listings, reports, examples, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
 
     [Fact]
     public async Task Given_ListingWithPendingReports_When_Handling_Then_DismissesReportsAndAddsOneNotSpamExample()

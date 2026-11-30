@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Reports;
@@ -12,6 +13,7 @@ public sealed class DismissReportsHandler(
     IListingRepository listings,
     IReportRepository reports,
     ITrainingExampleRepository trainingExamples,
+    IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : ICommandHandler<DismissReportsCommand, Guid>
@@ -35,6 +37,10 @@ public sealed class DismissReportsHandler(
             report.Dismiss(now);
 
         await SpamTrainingExample.RecordAsync(trainingExamples, listing, isSpam: false, command.AdminId, now, ct);
+
+        auditLog.AddIfValid(AuditEntry.Create(
+            now, command.AdminId, AuditActorRole.Admin, AuditAction.ListingReportsDismissed,
+            AuditTargetType.Listing, listing.Id.ToString(), $"reportsDismissed={pending.Count}"));
 
         await unitOfWork.CommitAsync(ct);
 

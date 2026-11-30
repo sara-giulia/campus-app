@@ -36,7 +36,7 @@ public class PromoteListingHandlerTests
         FakeStripeCheckoutSessionCreator stripe,
         FakeUnitOfWork unitOfWork,
         StripeOptions? options = null) =>
-        new(listings, payments, stripe, unitOfWork, new FixedTimeProvider(Now),
+        new(listings, payments, stripe, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now),
             Options.Create(options ?? DefaultOptions()));
 
     [Fact]
