@@ -337,4 +337,46 @@ public class ReportTests
         result.Error.Message.Should().Be("The report has already been resolved.");
         report.ResolvedAt.Should().Be(Now.AddHours(1));
     }
+
+    [Fact]
+    public void Given_PendingAutomaticReport_When_ReadingFlagsSpam_Then_IsTrue()
+    {
+        var report = Report.CreateAutomatic(Guid.NewGuid(), 0.9, Now);
+
+        var flagsSpam = report.FlagsSpam;
+
+        flagsSpam.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_PendingMemberReport_When_ReadingFlagsSpam_Then_IsFalse()
+    {
+        var report = Report.Create(ReporterId, BuildPublishedListing(), "Looks fake", Now).Value;
+
+        var flagsSpam = report.FlagsSpam;
+
+        flagsSpam.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_ConfirmedAutomaticReport_When_ReadingFlagsSpam_Then_IsFalse()
+    {
+        var report = Report.CreateAutomatic(Guid.NewGuid(), 0.9, Now);
+        report.Confirm(Now.AddHours(1));
+
+        var flagsSpam = report.FlagsSpam;
+
+        flagsSpam.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_DismissedAutomaticReport_When_ReadingFlagsSpam_Then_IsFalse()
+    {
+        var report = Report.CreateAutomatic(Guid.NewGuid(), 0.9, Now);
+        report.Dismiss(Now.AddHours(1));
+
+        var flagsSpam = report.FlagsSpam;
+
+        flagsSpam.Should().BeFalse();
+    }
 }

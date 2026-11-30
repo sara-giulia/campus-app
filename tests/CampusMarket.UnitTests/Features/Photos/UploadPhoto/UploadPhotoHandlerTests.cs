@@ -640,4 +640,52 @@ public class UploadPhotoHandlerTests
         storage.Files.Keys.Should().Equal((listing.Id, generated.FileName));
         unitOfWork.SaveCount.Should().Be(0);
     }
+
+    [Fact]
+    public async Task Given_ListingWithAiIllustration_When_SellerUploadsPng_Then_DeletesItsImageAndThumbnail()
+    {
+        var listing = BuildActiveListing();
+        var listings = new FakeListingRepository();
+        listings.Items[listing.Id] = listing;
+        var illustration = Photo.CreateGenerated(listing, 0, new ProcessedPhoto(ProcessedImage, ProcessedThumbnail), Now).Value;
+        var photos = new FakePhotoRepository();
+        photos.Items.Add(illustration);
+        var storage = new FakePhotoStorage();
+        storage.Files[(listing.Id, illustration.FileName)] = ProcessedImage;
+        storage.Files[(listing.Id, illustration.ThumbnailFileName!)] = ProcessedThumbnail;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = BuildHandler(listings, photos, storage, unitOfWork);
+
+        var result = await handler.HandleAsync(new UploadPhotoCommand(SellerId, listing.Id, PngBytes), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        photos.Items.Should().NotContain(illustration);
+        storage.Files.Should().NotContainKey((listing.Id, illustration.FileName));
+        storage.Files.Should().NotContainKey((listing.Id, illustration.ThumbnailFileName!));
+        storage.Files.Should().HaveCount(2);
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_ListingWithSvgGeneratedPhoto_When_SellerUploadsPng_Then_DeletesOnlyItsFile()
+    {
+        var listing = BuildActiveListing();
+        var listings = new FakeListingRepository();
+        listings.Items[listing.Id] = listing;
+        var generated = BuildGeneratedPhoto(listing);
+        var photos = new FakePhotoRepository();
+        photos.Items.Add(generated);
+        var storage = new FakePhotoStorage();
+        storage.Files[(listing.Id, generated.FileName)] = SvgBytes;
+        storage.Files[(listing.Id, "other.txt")] = SvgBytes;
+        var handler = BuildHandler(listings, photos, storage, new FakeUnitOfWork());
+
+        var result = await handler.HandleAsync(new UploadPhotoCommand(SellerId, listing.Id, PngBytes), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        generated.ThumbnailFileName.Should().BeNull();
+        storage.Files.Should().NotContainKey((listing.Id, generated.FileName));
+        storage.Files.Should().ContainKey((listing.Id, "other.txt"));
+        storage.Files.Should().HaveCount(3);
+    }
 }

@@ -371,7 +371,7 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_OllamaReturnsPng_When_Publishing_Then_PngIsSavedAsGeneratedPhoto()
+    public async Task Given_OllamaReturnsPng_When_Publishing_Then_WebpIsSavedAsGeneratedPhoto()
     {
         // Arrange
         var description = new string('d', 250);
@@ -388,9 +388,14 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
         (await WaitForServiceAsync(listing.Id, Expected)).Should().BeTrue("the service must handle the listing within 5 seconds");
 
         var photo = (await PhotosOfAsync(listing.Id)).Single();
-        photo.ContentType.Should().Be("image/png");
+        // The model's PNG goes through the photo processor: a WebP image and a WebP thumbnail.
+        photo.ContentType.Should().Be("image/webp");
         photo.IsGenerated.Should().BeTrue();
-        (await File.ReadAllBytesAsync(PhotoPath(listing.Id, photo.FileName))).Should().Equal(ListingPhoto);
+        photo.ThumbnailFileName.Should().Be($"{photo.Id}.thumb.webp");
+        var saved = await File.ReadAllBytesAsync(PhotoPath(listing.Id, photo.FileName));
+        TestImages.IsWebP(saved).Should().BeTrue();
+        saved.Should().NotEqual(ListingPhoto);
+        File.Exists(PhotoPath(listing.Id, photo.ThumbnailFileName!)).Should().BeTrue();
 
         handler.Calls.Should().Be(1);
         var request = handler.Requests.Single();
@@ -399,7 +404,8 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
         json.RootElement.GetProperty("model").GetString().Should().NotBeNullOrEmpty();
         json.RootElement.GetProperty("response_format").GetString().Should().Be("b64_json");
         var prompt = json.RootElement.GetProperty("prompt").GetString();
-        prompt.Should().Contain("Manual POO").And.Contain(description[..200]).And.NotContain(description[..201]);
+        prompt.Should().StartWith("simple flat cartoon illustration of ")
+            .And.Contain("a programming textbook").And.Contain("no text").And.NotContain(description);
         Logs(OllamaCategory, LogLevel.Warning).Should().BeEmpty();
     }
 
@@ -499,7 +505,7 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
 
         // Assert
         act.Should().Throw<OptionsValidationException>()
-            .WithMessage("*ImageGeneration:Provider must be Svg or Ollama.*");
+            .WithMessage("*ImageGeneration:Provider must be Svg, Ollama or Cloudflare.*");
 
         var count = await QueryDbAsync(db => db.Set<Photo>().CountAsync());
         count.Should().Be(0);

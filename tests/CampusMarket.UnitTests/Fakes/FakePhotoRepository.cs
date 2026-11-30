@@ -31,6 +31,15 @@ public sealed class FakePhotoRepository : IPhotoRepository
         return Task.FromResult(Items.Count(p => p.ListingId == listingId));
     }
 
+    public int CountModelImagesCalls { get; private set; }
+
+    public Task<int> CountModelImagesSinceAsync(DateTimeOffset since, CancellationToken ct = default)
+    {
+        CountModelImagesCalls++;
+        return Task.FromResult(Items.Count(p =>
+            p.IsGenerated && p.ContentType != PhotoFormat.Svg.ContentType && p.CreatedAt >= since));
+    }
+
     public void Update(Photo photo)
     {
         // The photo object is shared with Items, so its new Position is already stored.

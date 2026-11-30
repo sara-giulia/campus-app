@@ -409,4 +409,118 @@ public class PhotoTests
 
         error.Should().BeNull();
     }
+
+    [Fact]
+    public void Given_ActiveListingNotFlagged_When_CheckingCanGenerate_Then_ReturnsNull()
+    {
+        var listing = BuildActiveListing();
+
+        var error = Photo.CheckCanGenerate(listing, 0, flaggedAsSpam: false);
+
+        error.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_ActiveListingFlaggedAsSpam_When_CheckingCanGenerate_Then_ReturnsListingFlaggedAsSpam()
+    {
+        var listing = BuildActiveListing();
+
+        var error = Photo.CheckCanGenerate(listing, 0, flaggedAsSpam: true);
+
+        error.Should().NotBeNull();
+        error!.Type.Should().Be(ErrorType.Validation);
+        error.Code.Should().Be("Photo.ListingFlaggedAsSpam");
+        error.Message.Should().Be("A listing flagged as spam does not get a generated image.");
+    }
+
+    [Fact]
+    public void Given_DraftListingFlaggedAsSpam_When_CheckingCanGenerate_Then_ReturnsListingNotActiveFirst()
+    {
+        var listing = BuildListing();
+
+        var error = Photo.CheckCanGenerate(listing, 0, flaggedAsSpam: true);
+
+        error.Should().NotBeNull();
+        error!.Code.Should().Be("Photo.ListingNotActive");
+    }
+
+    [Fact]
+    public void Given_ListingWithPhotoFlaggedAsSpam_When_CheckingCanGenerate_Then_ReturnsListingHasPhotosFirst()
+    {
+        var listing = BuildActiveListing();
+
+        var error = Photo.CheckCanGenerate(listing, 1, flaggedAsSpam: true);
+
+        error.Should().NotBeNull();
+        error!.Code.Should().Be("Photo.ListingHasPhotos");
+    }
+
+    [Fact]
+    public void Given_ProcessedImage_When_CreatingGenerated_Then_ReturnsWebPIllustrationWithThumbnail()
+    {
+        var listing = BuildActiveListing();
+
+        var result = Photo.CreateGenerated(listing, 0, Processed, Now);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Id.Should().NotBeEmpty();
+        result.Value.ListingId.Should().Be(listing.Id);
+        result.Value.IsGenerated.Should().BeTrue();
+        result.Value.ContentType.Should().Be("image/webp");
+        result.Value.FileName.Should().Be($"{result.Value.Id}.webp");
+        result.Value.ThumbnailFileName.Should().Be($"{result.Value.Id}.thumb.webp");
+        result.Value.SizeBytes.Should().Be(Processed.Image.Length);
+        result.Value.CreatedAt.Should().Be(Now);
+        result.Value.Position.Should().Be(0);
+    }
+
+    [Fact]
+    public void Given_DraftListing_When_CreatingGeneratedFromProcessed_Then_ReturnsListingNotActive()
+    {
+        var listing = BuildListing();
+
+        var result = Photo.CreateGenerated(listing, 0, Processed, Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Code.Should().Be("Photo.ListingNotActive");
+    }
+
+    [Fact]
+    public void Given_ListingWithPhoto_When_CreatingGeneratedFromProcessed_Then_ReturnsListingHasPhotos()
+    {
+        var listing = BuildActiveListing();
+
+        var result = Photo.CreateGenerated(listing, 1, Processed, Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Code.Should().Be("Photo.ListingHasPhotos");
+    }
+
+    [Fact]
+    public void Given_EmptyProcessedImage_When_CreatingGenerated_Then_ReturnsEmpty()
+    {
+        var listing = BuildActiveListing();
+        var processed = new ProcessedPhoto([], [9, 9]);
+
+        var result = Photo.CreateGenerated(listing, 0, processed, Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Code.Should().Be("Photo.Empty");
+    }
+
+    [Fact]
+    public void Given_ProcessedImageOneByteOverMaxSize_When_CreatingGenerated_Then_ReturnsTooLarge()
+    {
+        var listing = BuildActiveListing();
+        var processed = new ProcessedPhoto(new byte[Photo.MaxSizeBytes + 1], [9, 9]);
+
+        var result = Photo.CreateGenerated(listing, 0, processed, Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Code.Should().Be("Photo.TooLarge");
+    }
 }
