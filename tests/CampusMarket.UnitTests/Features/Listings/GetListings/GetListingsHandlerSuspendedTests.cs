@@ -28,7 +28,7 @@ public class GetListingsHandlerSuspendedTests
         _suspendedListing = Active(_suspendedSeller.Id, "Algebra book", Now.AddHours(-1));
         _otherListing = Active(_otherSeller.Id, "Calculus notes", Now.AddHours(-2));
         _suspendedSeller.Suspend(AdminId, "Scam", Now.AddDays(1), Now);
-        _handler = new GetListingsHandler(_repository, _semanticSearch, new FakeMemberBlockRepository(), _members, _clock);
+        _handler = new GetListingsHandler(_repository, _semanticSearch, new FakeMemberBlockRepository(), _members, new FakeListingTranslationRepository(), _clock);
     }
 
     private Listing Active(Guid sellerId, string title, DateTimeOffset createdAt)

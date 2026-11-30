@@ -4,7 +4,7 @@ import { api } from '../../api/client'
 import { formatRon } from '../../i18n/format'
 import type { TKey } from '../../i18n/ro'
 import { Alert, Button, ButtonLink, TextField } from '../../app/ui'
-import { useCategories } from './categories'
+import { categoryName, useCategories } from './categories'
 import type { PhotoEntry } from './photoEntries'
 import { PhotoPicker } from './PhotoPicker'
 import { usePhotoCategorySuggestion } from './usePhotoCategorySuggestion'
@@ -336,7 +336,7 @@ export function ListingForm({
             </option>
             {categoryOptions.map((c) => (
               <option key={c.key} value={c.key}>
-                {c.isActive ? c.displayName : t('listingForm.inactive', { name: c.displayName })}
+                {c.isActive ? categoryName(c) : t('listingForm.inactive', { name: categoryName(c) })}
               </option>
             ))}
           </select>

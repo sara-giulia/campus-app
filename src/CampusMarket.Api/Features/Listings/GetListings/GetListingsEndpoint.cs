@@ -27,6 +27,7 @@ public static class GetListingsEndpoint
         string? sort,
         int? page,
         int? pageSize,
+        string? lang,
         Guid? pickupPointId,
         CancellationToken ct)
     {
@@ -40,6 +41,7 @@ public static class GetListingsEndpoint
             condition,
             sort,
             user.GetMemberIdOrNull(),
+            lang,
             pickupPointId);
 
         var result = await handler.HandleAsync(query, ct);

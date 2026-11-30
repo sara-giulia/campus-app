@@ -46,6 +46,9 @@ using CampusMarket.Api.Features.PickupPoints;
 using CampusMarket.Api.Common.Events;
 using CampusMarket.Api.Infrastructure.Events;
 using CampusMarket.Api.Common.Images;
+using CampusMarket.Api.Common.Translation;
+using CampusMarket.Api.Domain.Translations;
+using CampusMarket.Api.Infrastructure.Translation;
 using CampusMarket.Api.Infrastructure.Images;
 using CampusMarket.Api.Common.Listings;
 using CampusMarket.Api.Domain.Offers;
@@ -103,6 +106,7 @@ public static class CampusMarketSetup
         services.AddScoped<IPasswordResetTokenRepository, EfPasswordResetTokenRepository>();
         services.AddScoped<ITwoFactorChallengeRepository, EfTwoFactorChallengeRepository>();
         services.AddScoped<IPhotoRepository, EfPhotoRepository>();
+        services.AddScoped<IListingTranslationRepository, EfListingTranslationRepository>();
         services.AddScoped<IPaymentRepository, EfPaymentRepository>();
         services.AddScoped<IAuditLogRepository, EfAuditLogRepository>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
@@ -161,7 +165,7 @@ public static class CampusMarketSetup
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy("login", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    ClientPartitionKey(context),
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 5,
@@ -173,10 +177,22 @@ public static class CampusMarketSetup
             var registerLimit = configuration.GetValue("RateLimiting:RegisterPermitLimit", 5);
             options.AddPolicy("register", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    ClientPartitionKey(context),
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = registerLimit,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
+
+            // GET /listings/{id}/translation is public and can spend DeepL characters: 30 requests per minute
+            // per IP address, then 429. Configurable so the integration tests are not slowed down.
+            var translationLimit = configuration.GetValue("RateLimiting:TranslationPermitLimit", 30);
+            options.AddPolicy("translation", context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ClientPartitionKey(context),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = translationLimit,
                         Window = TimeSpan.FromMinutes(1)
                     }));
         });
@@ -214,6 +230,7 @@ public static class CampusMarketSetup
             services.AddHostedService<ListingExpiryService>();
 
         AddImageGeneration(services, configuration);
+        AddTranslation(services, configuration);
         services.AddCampusMarketSearch(configuration);
 
         // Stripe paid promotions: both secrets are only read from env vars (Stripe__SecretKey,
@@ -266,6 +283,45 @@ public static class CampusMarketSetup
             .WithExposedHeaders("Location")));
 
         return services;
+    }
+
+    // Rate limit partition: the IP address of the caller, "unknown" when the server does not know it.
+    internal static string ClientPartitionKey(HttpContext context) =>
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    // Translation of the listings. DEEPL_API_KEY (an environment variable on Render, never a committed file)
+    // selects DeepLTranslator, on api-free.deepl.com for a key ending with ":fx" and on api.deepl.com otherwise.
+    // Without a key: FakeTranslator ("[EN] " prefix) in Development and in the tests, and in Production a
+    // translator that always says "unavailable" (503 Translation.Unavailable), so the app still starts.
+    // The background service (English translation after publish and update) runs unless
+    // Translation:BackgroundEnabled is false (the tests).
+    internal static void AddTranslation(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<TranslationOptions>().Bind(configuration.GetSection(TranslationOptions.SectionName));
+        services.AddSingleton<ITranslationQueue, TranslationQueue>();
+
+        var apiKey = configuration["DEEPL_API_KEY"];
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            var key = apiKey.Trim();
+            services.AddHttpClient(nameof(DeepLTranslator), client =>
+                client.BaseAddress = new Uri(DeepLTranslator.BaseAddressFor(key)));
+            services.AddSingleton<ITranslator>(sp =>
+                new DeepLTranslator(sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(DeepLTranslator)), key,
+                    sp.GetRequiredService<ILogger<DeepLTranslator>>()));
+        }
+        else
+            services.AddSingleton<ITranslator>(sp => sp.GetRequiredService<IHostEnvironment>().IsProduction()
+                ? new UnavailableTranslator()
+                : new FakeTranslator());
+
+        var options = new TranslationOptions();
+        configuration.GetSection(TranslationOptions.SectionName).Bind(options);
+        if (options.BackgroundEnabled)
+        {
+            services.AddHostedService<TranslationService>();
+            services.AddHostedService<TranslationBackfillService>();
+        }
     }
 
     // Photo storage: S3-compatible (Supabase on Render) when Storage:S3:ServiceUrl and the two

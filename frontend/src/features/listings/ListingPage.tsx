@@ -20,11 +20,11 @@ import {
   type SimilarListingItem,
 } from './publicTypes'
 import { useCategories } from './categories'
-import { CONDITION_LABELS, LISTING_STATUS_LABELS, type ListingDetail } from './types'
+import { CONDITION_LABELS, LISTING_STATUS_LABELS, type ListingDetail, type ListingTranslation } from './types'
 import { recordListingView } from './views'
 import { PickupPointSection } from '../pickup-points/PickupPointSection'
 import './browse.css'
-import { useT } from '../../i18n/LanguageContext'
+import { useLanguage, useT } from '../../i18n/LanguageContext'
 
 interface MessageSent {
   conversationId: string
@@ -39,6 +39,7 @@ export function ListingPage() {
 
 function ListingView({ id }: { id: string }) {
   const t = useT()
+  const { language } = useLanguage()
   const { labelOf } = useCategories()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -50,6 +51,12 @@ function ListingView({ id }: { id: string }) {
   const [seller, setSeller] = useState<PublicProfile | null>(null)
   const [similar, setSimilar] = useState<SimilarListingItem[]>([])
   const [favorite, setFavorite] = useState(false)
+  // The English translation (DeepL, cached by the API). On the English site it is fetched at once and
+  // shown by default; on the Romanian site the button asks for it. showTranslated switches back to the original.
+  const [translation, setTranslation] = useState<ListingTranslation | null>(null)
+  const [showTranslated, setShowTranslated] = useState(false)
+  const [translating, setTranslating] = useState(false)
+  const [translationError, setTranslationError] = useState<string | null>(null)
 
   const [notice, setNotice] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -83,13 +90,53 @@ function ListingView({ id }: { id: string }) {
         if (!isAbort(err)) setLoadError(errorMessage(err))
       })
     api
-      .get<GetSimilarListingsResponse>(`/listings/${id}/similar`, { signal })
+      .get<GetSimilarListingsResponse>(`/listings/${id}/similar${language === 'en' ? '?lang=en' : ''}`, { signal })
       // Four, one full row of the grid.
       .then((data) => setSimilar(data.items.slice(0, 4)))
       .catch(() => setSimilar([]))
 
     return () => controller.abort()
-  }, [id])
+  }, [id, language])
+
+  // The translation is reset when the language changes (adjusting state while rendering, not in an effect).
+  const [translationLanguage, setTranslationLanguage] = useState(language)
+  if (translationLanguage !== language) {
+    setTranslationLanguage(language)
+    setTranslation(null)
+    setShowTranslated(false)
+    setTranslationError(null)
+  }
+
+  useEffect(() => {
+    if (language !== 'en') return
+    const controller = new AbortController()
+    api
+      .get<ListingTranslation>(`/listings/${id}/translation?lang=en`, { signal: controller.signal, auth: false })
+      .then((data) => {
+        setTranslation(data)
+        setShowTranslated(true)
+      })
+      // No translation (DeepL not set up, quota used): the original stays, nothing to tell the visitor.
+      .catch(() => {})
+    return () => controller.abort()
+  }, [id, language])
+
+  async function translateToEnglish() {
+    if (translation) {
+      setShowTranslated(true)
+      return
+    }
+    setTranslating(true)
+    setTranslationError(null)
+    try {
+      setTranslation(await api.get<ListingTranslation>(`/listings/${id}/translation?lang=en`, { auth: false }))
+      setShowTranslated(true)
+    } catch (err) {
+      setTranslationError(errorMessage(err))
+    } finally {
+      setTranslating(false)
+    }
+  }
 
   // One view per visit, counted by the API (unique per viewer and day; not the seller's). The listing
   // itself may come from the cache, so the page tells the API. Never blocks or shows an error.
@@ -184,6 +231,9 @@ function ListingView({ id }: { id: string }) {
   // A deleted photo can leave current past the end.
   const shown = Math.min(current, Math.max(0, photos.length - 1))
   const photo = photos[shown]
+  const translated = showTranslated && translation !== null
+  const title = translated ? translation.title : listing.title
+  const description = translated ? translation.description : listing.description
 
   return (
     <div className="listing-page">
@@ -194,7 +244,7 @@ function ListingView({ id }: { id: string }) {
       <div className="listing-page__top">
         <div className="gallery">
           <div className={`gallery__main lcard__image--${listing.category.toLowerCase()}`}>
-            {photo ? <img src={photoSrc(photo.url)} alt={listing.title} /> : <span>{labelOf(listing.category)}</span>}
+            {photo ? <img src={photoSrc(photo.url)} alt={title} /> : <span>{labelOf(listing.category)}</span>}
             {photo?.isGenerated && (
               <span className="generated-badge" title={t('listingPage.generatedHint')}>
                 {t('listings.card.generated')}
@@ -218,8 +268,29 @@ function ListingView({ id }: { id: string }) {
             <Badge>{CONDITION_LABELS[listing.condition]}</Badge>
             {listing.status !== 'Active' && <Badge tone="warning">{LISTING_STATUS_LABELS[listing.status]}</Badge>}
           </div>
-          <h1 className="listing-page__title">{listing.title}</h1>
+          <h1 className="listing-page__title">{title}</h1>
           <p className="listing-page__price">{formatPrice(listing.price)}</p>
+          {!translation?.isOriginal && (
+            <div className="listing-page__translate">
+              {translated ? (
+                <Button variant="ghost" size="sm" onClick={() => setShowTranslated(false)}>
+                  {language === 'en' ? t('listingPage.showOriginalEn') : t('listingPage.showOriginal')}
+                </Button>
+              ) : language === 'en' ? (
+                translation && (
+                  <Button variant="ghost" size="sm" onClick={() => setShowTranslated(true)}>
+                    {t('listingPage.showTranslation')}
+                  </Button>
+                )
+              ) : (
+                <Button variant="ghost" size="sm" onClick={translateToEnglish} loading={translating}>
+                  {t('listingPage.translate')}
+                </Button>
+              )}
+              {translated && <small>{t('listingPage.translatedNote')}</small>}
+            </div>
+          )}
+          {translationError && <Alert tone="error">{translationError}</Alert>}
           <p className="listing-page__date">{t('listingPage.publishedOn', { date: formatDate(listing.createdAt) })}</p>
 
           {seller && (
@@ -315,10 +386,10 @@ function ListingView({ id }: { id: string }) {
         </div>
       </div>
 
-      {listing.description && (
+      {description && (
         <section className="listing-page__section">
           <h2 className="listing-page__section-title">{t('listingPage.description')}</h2>
-          <p className="listing-page__description">{listing.description}</p>
+          <p className="listing-page__description">{description}</p>
         </section>
       )}
 

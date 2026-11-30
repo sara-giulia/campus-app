@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { api } from '../../api/client'
+import { getLanguage, hasKey, translate } from '../../i18n/store'
 import { CATEGORIES, CATEGORY_LABELS, type Category } from './types'
 
 // The categories from GET /api/v1/categories, loaded once and shared by every page and card
@@ -7,7 +8,7 @@ import { CATEGORIES, CATEGORY_LABELS, type Category } from './types'
 // the description and the active flag on /admin/categories; the 5 keys never change.
 //
 // Usage: const { categories, labelOf, loaded } = useCategories()
-//   labelOf('Textbook')           → the display name from the API
+//   labelOf('Textbook')           → the display name from the API (in English: the name from en.ts)
 //   categories.filter(c => c.isActive) → what the publish and edit forms offer
 // Until the first answer (or if it fails), the old built-in labels are used, all active,
 // so the pages never show an empty name.
@@ -17,6 +18,15 @@ export interface CategoryItem {
   displayName: string
   description: string | null
   isActive: boolean
+}
+
+// The name shown to the visitor. On the English site: the English name of the code from en.ts
+// ("listings.category.<key>"), and the display name from the database for a code without one.
+// On the Romanian site: always the display name from the database (an Admin can change it).
+export function categoryName(category: Pick<CategoryItem, 'key' | 'displayName'>): string {
+  if (getLanguage() !== 'en') return category.displayName
+  const key = `listings.category.${category.key}`
+  return hasKey(key) ? translate(key) : category.displayName
 }
 
 export interface GetCategoriesResponse {
@@ -103,7 +113,9 @@ export function useCategories({ fresh = false }: { fresh?: boolean } = {}) {
     categories: current.categories,
     loaded: current.loaded,
     error: current.error,
-    labelOf: (key: Category): string =>
-      current.categories.find((c) => c.key === key)?.displayName ?? CATEGORY_LABELS[key],
+    labelOf: (key: Category): string => {
+      const found = current.categories.find((c) => c.key === key)
+      return found ? categoryName(found) : CATEGORY_LABELS[key]
+    },
   }
 }

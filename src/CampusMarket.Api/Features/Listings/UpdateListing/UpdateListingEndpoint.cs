@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Translation;
 using CampusMarket.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.OutputCaching;
@@ -22,6 +23,7 @@ public static class UpdateListingEndpoint
         ClaimsPrincipal user,
         ICommandHandler<UpdateListingCommand, Guid> handler,
         IOutputCacheStore cache,
+        ITranslationQueue translationQueue,
         CancellationToken ct)
     {
         var command = new UpdateListingCommand(
@@ -40,6 +42,9 @@ public static class UpdateListingEndpoint
             };
 
         await ListingsCache.ClearAsync(cache, ct);
+
+        // The text may have changed: the old translation is stale (SourceHash), the new one is made in the background.
+        translationQueue.Enqueue(id);
 
         return TypedResults.NoContent();
     }

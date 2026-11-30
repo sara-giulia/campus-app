@@ -34,12 +34,15 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ListingExpiry:Enabled", "false");
         // The image generation background service must not run during tests either; GeneratedImagesTests turns it on.
         builder.UseSetting("ImageGeneration:Enabled", "false");
+        // The background English translation must not run during tests either.
+        builder.UseSetting("Translation:BackgroundEnabled", "false");
         // The real embedding model is never loaded in tests; SearchByMeaningTests registers a fake embedder.
         builder.UseSetting("SemanticSearch:Enabled", "false");
         // The real photo model is never loaded unless a test asks for it; SuggestPhotoCategoryTests uses a fake.
         builder.UseSetting("Ml:PhotoCategory:Enabled", "false");
         // Tests register many members; the real limit is tested on purpose in RegisterRateLimitTests.
         builder.UseSetting("RateLimiting:RegisterPermitLimit", "1000");
+        builder.UseSetting("RateLimiting:TranslationPermitLimit", "100000");
         // Stripe is only configured in Production (keys live in env vars on Render). The tests set
         // a non-empty secret so the PromoteListing handler does not short-circuit on Payment.StripeNotConfigured.
         builder.UseSetting("Stripe:SecretKey", "sk_test_integration");
