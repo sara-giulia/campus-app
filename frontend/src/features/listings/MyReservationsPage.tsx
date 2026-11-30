@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
-import { Alert, Badge, Button, EmptyState, Loading, PageHeader } from '../../app/ui'
+import { Alert, Badge, Button, EmptyState, ButtonLink, Loading, PageHeader } from '../../app/ui'
+import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
 import { formatDate as formatLocalDate, formatRon } from '../../i18n/format'
 import { ReviewForm } from '../reviews/ReviewForm'
 import { placeReservationError } from './errors'
@@ -126,7 +127,7 @@ export function MyReservationsPage() {
       />
 
       {all.length === 0 ? (
-        <EmptyState title={t('myReservations.emptyTitle')}>{t('myReservations.emptyText')}</EmptyState>
+        <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('myReservations.emptyTitle')} action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}>{t('myReservations.emptyText')}</EmptyState>
       ) : (
         <div className="listings-list">
           {all.map((reservation) => (

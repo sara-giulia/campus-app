@@ -4,6 +4,7 @@ import { api } from '../../api/client'
 import { Badge } from '../../app/ui'
 import { formatPrice, photoSrc, type GetListingPhotosResponse, type PhotoItem } from './publicTypes'
 import { useCategories } from './categories'
+import { categoryIllustration } from '../../shared/illustrations'
 import { CONDITION_LABELS, type Category, type Condition, type SearchMatch } from './types'
 import { useT } from '../../i18n/LanguageContext'
 
@@ -35,7 +36,14 @@ export function ListingCard({ listing }: { listing: CardListing }) {
   return (
     <Link to={`/listings/${listing.id}`} className="lcard">
       <div className={`lcard__image lcard__image--${listing.category.toLowerCase()}`}>
-        {cover ? <img src={photoSrc(cover.thumbnailUrl)} alt="" loading="lazy" /> : <span>{labelOf(listing.category)}</span>}
+        {cover ? (
+          <img src={photoSrc(cover.thumbnailUrl)} alt="" loading="lazy" />
+        ) : (
+          <>
+            <img className="lcard__art" src={categoryIllustration(listing.category)} alt="" loading="lazy" />
+            <span>{labelOf(listing.category)}</span>
+          </>
+        )}
         {cover?.isGenerated && <span className="generated-badge">{t('listings.card.generated')}</span>}
       </div>
       <div className="lcard__body">

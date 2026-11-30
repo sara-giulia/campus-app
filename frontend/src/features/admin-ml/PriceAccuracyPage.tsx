@@ -10,6 +10,7 @@ import { CONDITION_LABELS, type Category, type Condition } from '../listings/typ
 import { priceAccuracyError } from './errors'
 import '../listings/listings.css'
 import './admin-ml.css'
+import { TableCard } from './TableCard'
 import { useT } from '../../i18n/LanguageContext'
 
 // GET /api/v1/admin/ml/price-accuracy (Features/Admin/PriceAccuracy/PriceAccuracyResponse.cs).
@@ -79,66 +80,56 @@ export function PriceAccuracyPage() {
           </div>
 
           {data.perCategory.length > 0 && (
-            <Card className="listings-card">
-              <h2 className="admin-ml__section-title">{t('priceAccuracy.perCategory')}</h2>
-              <div className="admin-ml__table-wrap">
-                <table className="admin-ml__table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('priceAccuracy.category')}</th>
-                      <th scope="col" className="admin-ml__num">{t('priceAccuracy.sales')}</th>
-                      <th scope="col" className="admin-ml__num">{t('priceAccuracy.meanError')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.perCategory.map((row) => (
-                      <tr key={row.category}>
-                        <td>{labelOf(row.category)}</td>
-                        <td className="admin-ml__num">{row.count}</td>
-                        <td className="admin-ml__num">{formatPrice(row.mae)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
+            <TableCard title={t('priceAccuracy.perCategory')}>
+              <thead>
+                <tr>
+                  <th scope="col">{t('priceAccuracy.category')}</th>
+                  <th scope="col" className="admin-ml__num">{t('priceAccuracy.sales')}</th>
+                  <th scope="col" className="admin-ml__num">{t('priceAccuracy.meanError')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.perCategory.map((row) => (
+                  <tr key={row.category}>
+                    <td>{labelOf(row.category)}</td>
+                    <td className="admin-ml__num">{row.count}</td>
+                    <td className="admin-ml__num">{formatPrice(row.mae)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableCard>
           )}
 
-          <Card className="listings-card">
-            <h2 className="admin-ml__section-title">{t('priceAccuracy.lastSales')}</h2>
-            <div className="admin-ml__table-wrap">
-              <table className="admin-ml__table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('priceAccuracy.date')}</th>
-                    <th scope="col">{t('priceAccuracy.category')}</th>
-                    <th scope="col">{t('priceAccuracy.condition')}</th>
-                    <th scope="col" className="admin-ml__num">{t('priceAccuracy.suggested')}</th>
-                    <th scope="col" className="admin-ml__num">{t('priceAccuracy.sold')}</th>
-                    <th scope="col" className="admin-ml__num">{t('priceAccuracy.difference')}</th>
-                    <th scope="col">{t('priceAccuracy.listing')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.lastRecords.map((record) => (
-                    <tr key={`${record.listingId}-${record.soldAt}`}>
-                      <td>{formatDateTime(record.soldAt)}</td>
-                      <td>{labelOf(record.category)}</td>
-                      <td>{CONDITION_LABELS[record.condition]}</td>
-                      <td className="admin-ml__num">{formatPrice(record.suggestedPrice)}</td>
-                      <td className="admin-ml__num">{formatPrice(record.soldPrice)}</td>
-                      <td className="admin-ml__num">
-                        <Difference suggested={record.suggestedPrice} sold={record.soldPrice} />
-                      </td>
-                      <td>
-                        <Link to={`/listings/${record.listingId}`}>{t('priceAccuracy.see')}</Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+          <TableCard title={t('priceAccuracy.lastSales')}>
+            <thead>
+              <tr>
+                <th scope="col">{t('priceAccuracy.date')}</th>
+                <th scope="col">{t('priceAccuracy.category')}</th>
+                <th scope="col">{t('priceAccuracy.condition')}</th>
+                <th scope="col" className="admin-ml__num">{t('priceAccuracy.suggested')}</th>
+                <th scope="col" className="admin-ml__num">{t('priceAccuracy.sold')}</th>
+                <th scope="col" className="admin-ml__num">{t('priceAccuracy.difference')}</th>
+                <th scope="col">{t('priceAccuracy.listing')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.lastRecords.map((record) => (
+                <tr key={`${record.listingId}-${record.soldAt}`}>
+                  <td>{formatDateTime(record.soldAt)}</td>
+                  <td>{labelOf(record.category)}</td>
+                  <td>{CONDITION_LABELS[record.condition]}</td>
+                  <td className="admin-ml__num">{formatPrice(record.suggestedPrice)}</td>
+                  <td className="admin-ml__num">{formatPrice(record.soldPrice)}</td>
+                  <td className="admin-ml__num">
+                    <Difference suggested={record.suggestedPrice} sold={record.soldPrice} />
+                  </td>
+                  <td>
+                    <Link to={`/listings/${record.listingId}`}>{t('priceAccuracy.see')}</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </TableCard>
         </>
       )}
     </div>

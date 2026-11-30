@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
 import { useAuth } from '../../app/auth/AuthContext'
-import { Alert, Badge, Button, ButtonLink, EmptyState, Loading, PageHeader, Pagination } from '../../app/ui'
+import { Alert, Badge, Button, EmptyState, ButtonLink, Loading, PageHeader, Pagination } from '../../app/ui'
+import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
 import { formatRon } from '../../i18n/format'
 import { placeListingError } from './errors'
 import { useCategories } from './categories'
@@ -196,6 +197,7 @@ export function MyListingsPage() {
 
       {all.length === 0 ? (
         <EmptyState
+          illustration={EMPTY_ILLUSTRATION}
           title={t('myListings.emptyTitle')}
           action={<ButtonLink to="/listings/new">{t('myListings.emptyAction')}</ButtonLink>}
         >
