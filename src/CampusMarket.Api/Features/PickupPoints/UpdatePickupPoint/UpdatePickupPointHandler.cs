@@ -50,7 +50,7 @@ public sealed class UpdatePickupPointHandler(
             changes.Add($"name: '{before.Name}' -> '{after.Name}'");
         if (before.Kind != after.Kind)
             changes.Add($"kind: {before.Kind} -> {after.Kind}");
-        if (!before.Latitude.Equals(after.Latitude) || !before.Longitude.Equals(after.Longitude))
+        if (!(before.Latitude, before.Longitude).Equals((after.Latitude, after.Longitude)))
             changes.Add("location changed");
         if (before.IsActive != after.IsActive)
             changes.Add($"isActive: {(before.IsActive ? "true" : "false")} -> {(after.IsActive ? "true" : "false")}");
