@@ -11,6 +11,7 @@ import { adminCategoriesRoutes } from '../features/admin-categories/routes'
 import { adminMlRoutes } from '../features/admin-ml/routes'
 import { adminMembersRoutes } from '../features/admin-members/routes'
 import { adminPickupPointsRoutes } from '../features/admin-pickup-points/routes'
+import { adminAuditLogRoutes } from '../features/admin-audit-log/routes'
 import { Layout } from './Layout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -36,6 +37,7 @@ const featureRoutes: RouteObject[] = [
   ...notificationsRoutes,
   ...adminMembersRoutes,
   ...adminPickupPointsRoutes,
+  ...adminAuditLogRoutes,
 ]
 
 export const router = createBrowserRouter([
