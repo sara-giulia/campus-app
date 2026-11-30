@@ -9,6 +9,11 @@ export const API_URL: string = withoutTrailingSlashes(import.meta.env.VITE_API_U
 // Every endpoint lives under /api/v1 (except /health).
 export const API_PREFIX = '/api/v1'
 
+// OAuth 2.0 Web Client ID for Google Identity Services. Empty when sign-in with Google
+// is not configured for this build; the "Continue with Google" button hides itself then.
+// Trim so a stray newline in .env.local does not break the API call to Google.
+export const GOOGLE_CLIENT_ID: string = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim()
+
 // "http://localhost:5112/" → "http://localhost:5112" (a loop, not a regex, so it never backtracks).
 function withoutTrailingSlashes(url: string): string {
   let end = url.length

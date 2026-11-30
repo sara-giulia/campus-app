@@ -117,6 +117,9 @@ export const ro = {
   'login.twoFactor.error.invalidCode': 'Cod greșit. Mai ai câteva încercări înainte să expire.',
   'login.twoFactor.error.expired': 'Codul a expirat sau a fost folosit. Cere unul nou.',
   'login.twoFactor.error.resendTooSoon': 'Poți cere un cod nou o singură dată pe minut.',
+  'login.google.or': 'sau',
+  'login.google.error.InvalidToken': 'Autentificarea Google nu a reușit. Încearcă din nou sau folosește emailul și parola.',
+  'login.google.error.loadFailed': 'Nu am putut încărca butonul Google. Verifică-ți conexiunea și reîncarcă pagina.',
 
   // --- not found page ---
   'notFound.title': 'Pagina nu există',
@@ -149,6 +152,7 @@ export const ro = {
   'auth.register.namePlaceholder': 'Ana Popescu',
   'auth.register.creating': 'Se creează contul…',
   'auth.register.submit': 'Creează cont',
+  'auth.register.google.twoFactorNotice': 'Contul tău cere un cod de verificare. Autentifică-te din pagina de login pentru a-l introduce.',
   'auth.reset.shellQuote': 'Te ajutăm să revii în cont.',
   'auth.reset.incompleteTitle': 'Link incomplet',
   'auth.reset.incompleteSubtitle': 'Linkul pe care l-ai deschis nu conține un cod de resetare. Cere unul nou de pe pagina „Ai uitat parola”.',

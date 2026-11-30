@@ -118,6 +118,9 @@ export const en: Record<TKey, string> = {
   'login.twoFactor.error.invalidCode': 'The code is wrong. You still have a few attempts before it expires.',
   'login.twoFactor.error.expired': 'The code expired or was already used. Request a new one.',
   'login.twoFactor.error.resendTooSoon': 'A new code can be requested only once per minute.',
+  'login.google.or': 'or',
+  'login.google.error.InvalidToken': 'Google sign-in did not go through. Try again or use your email and password.',
+  'login.google.error.loadFailed': 'We could not load the Google button. Check your connection and reload the page.',
 
   // --- not found page ---
   'notFound.title': 'Page not found',
@@ -150,6 +153,7 @@ export const en: Record<TKey, string> = {
   'auth.register.namePlaceholder': 'Ana Popescu',
   'auth.register.creating': 'Creating the account…',
   'auth.register.submit': 'Create account',
+  'auth.register.google.twoFactorNotice': 'Your account needs a verification code. Sign in from the login page to enter it.',
   'auth.reset.shellQuote': 'We help you get back into your account.',
   'auth.reset.incompleteTitle': 'Incomplete link',
   'auth.reset.incompleteSubtitle': 'The link you opened has no reset code. Ask for a new one from the "Forgot your password" page.',
