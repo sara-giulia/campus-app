@@ -27,10 +27,12 @@ export const AUDIT_ACTIONS = [
   'PaymentSucceeded',
   'PaymentFailed',
   'PaymentSucceededPromotionNotApplied',
+  // ML models
+  'ModelVersionActivated',
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
-export const AUDIT_TARGET_TYPES = ['Listing', 'Member', 'Category', 'PickupPoint', 'Payment'] as const
+export const AUDIT_TARGET_TYPES = ['Listing', 'Member', 'Category', 'PickupPoint', 'Payment', 'ModelVersion'] as const
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number]
 
 export type AuditActorRole = 'Member' | 'Admin' | 'System'
@@ -72,6 +74,7 @@ export const AUDIT_ACTION_GROUPS: { label: TKey; actions: AuditAction[] }[] = [
     label: 'auditLog.group.payments',
     actions: ['PromotionCheckoutStarted', 'PaymentSucceeded', 'PaymentFailed', 'PaymentSucceededPromotionNotApplied'],
   },
+  { label: 'auditLog.group.ml', actions: ['ModelVersionActivated'] },
 ]
 
 export const ACTION_LABELS: Record<AuditAction, TKey> = {
@@ -93,6 +96,7 @@ export const ACTION_LABELS: Record<AuditAction, TKey> = {
   PaymentSucceeded: 'auditLog.action.PaymentSucceeded',
   PaymentFailed: 'auditLog.action.PaymentFailed',
   PaymentSucceededPromotionNotApplied: 'auditLog.action.PaymentSucceededPromotionNotApplied',
+  ModelVersionActivated: 'auditLog.action.ModelVersionActivated',
 }
 
 export const TARGET_TYPE_LABELS: Record<AuditTargetType, TKey> = {
@@ -101,6 +105,7 @@ export const TARGET_TYPE_LABELS: Record<AuditTargetType, TKey> = {
   Category: 'auditLog.target.Category',
   PickupPoint: 'auditLog.target.PickupPoint',
   Payment: 'auditLog.target.Payment',
+  ModelVersion: 'auditLog.target.ModelVersion',
 }
 
 export const ROLE_LABELS: Record<AuditActorRole, TKey> = {
