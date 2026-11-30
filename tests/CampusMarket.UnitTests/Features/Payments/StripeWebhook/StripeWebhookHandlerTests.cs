@@ -205,7 +205,8 @@ public class StripeWebhookHandlerTests
         result.Error.Code.Should().Be("Listing.NotFound");
         result.Error.Message.Should().Be($"Listing '{payment.ListingId}' was not found.");
         payment.Status.Should().Be(PaymentStatus.Succeeded);
-        unitOfWork.SaveCount.Should().Be(0);
+        payment.CompletedAt.Should().Be(Now);
+        unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]

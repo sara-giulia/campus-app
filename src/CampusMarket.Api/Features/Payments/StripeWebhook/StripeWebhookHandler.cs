@@ -61,10 +61,13 @@ public sealed class StripeWebhookHandler(
 
         var listing = await listings.GetByIdAsync(payment.ListingId, ct);
         if (listing is null)
-            // The listing was deleted between the Checkout page and the webhook. The payment row
-            // stays Succeeded so admins see that money was taken; no promotion is applied.
+        {
+            // The listing was deleted between the Checkout page and the webhook. The Succeeded
+            // payment row is still saved so admins see that money was taken; no promotion is applied.
+            await unitOfWork.CommitAsync(ct);
             return Result<int>.Failure(
                 Error.NotFound("Listing.NotFound", $"Listing '{payment.ListingId}' was not found."));
+        }
 
         var promoted = listing.Promote(now.AddDays(stripeOptions.Value.PromotionDays));
         if (promoted.IsFailure)
