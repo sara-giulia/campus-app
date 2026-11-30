@@ -31,6 +31,7 @@ using CampusMarket.Api.Features.Conversations;
 using CampusMarket.Api.Features.Favorites;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Domain.TrainingExamples;
+using CampusMarket.Api.Domain.ModelVersions;
 using CampusMarket.Api.Features.Moderation;
 using CampusMarket.Api.Domain.Reviews;
 using CampusMarket.Api.Features.Reviews;
@@ -109,6 +110,8 @@ public static class CampusMarketSetup
         services.AddScoped<IListingTranslationRepository, EfListingTranslationRepository>();
         services.AddScoped<IPaymentRepository, EfPaymentRepository>();
         services.AddScoped<IAuditLogRepository, EfAuditLogRepository>();
+        services.AddScoped<IModelVersionRepository, EfModelVersionRepository>();
+        services.AddScoped<IModelArtifactRepository, EfModelArtifactRepository>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
         AddPhotoStorage(services, configuration);
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();

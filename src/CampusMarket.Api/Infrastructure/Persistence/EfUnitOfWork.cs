@@ -34,6 +34,16 @@ public sealed class EfUnitOfWork(CampusMarketDbContext db, ILiveEvents liveEvent
         return saved;
     }
 
+    // One database transaction around every CommitAsync of the work. Live events and the listing index signal
+    // of those commits are sent when each one saves (before the transaction commits); the work that uses this
+    // (moving the active model version) has neither.
+    public async Task ExecuteInTransactionAsync(Func<Task> work, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await work();
+        await transaction.CommitAsync(ct);
+    }
+
     // The audit log is append-only: an entry may be Added, never Modified or Deleted. Nothing in the code
     // changes one (no setters, no repository method), so this only catches a future mistake before it is saved.
     private void EnsureAuditEntriesUnchanged()
