@@ -1,0 +1,62 @@
+/* The table and toolbar come from admin-ml.css (same look as the metrics page); only the filters and the
+   audit-specific cells are here. */
+
+.audit-log__filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.audit-log__select {
+  color: var(--ink);
+  font: inherit;
+}
+
+.audit-log__count {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.audit-log__actor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.audit-log__muted {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.audit-log__target {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.audit-log__id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+/* Details can be long (up to 1000 characters): they wrap instead of widening the table. */
+.admin-ml__table td.audit-log__details {
+  min-width: 220px;
+  max-width: 360px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 720px) {
+  .audit-log__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
