@@ -6,14 +6,14 @@ using api::CampusMarket.Api.Common.Categories;
 using api::CampusMarket.Api.Domain.Listings;
 using api::CampusMarket.Api.Infrastructure.ML;
 using api::CampusMarket.Api.Infrastructure.Observability;
+using CampusMarket.ML.Pipelines;
 using CampusMarket.ML.Tests.Support;
 using CampusMarket.ML.Training;
-using CampusMarket.ML.Training.Evaluation;
 using Microsoft.Extensions.Options;
 using Microsoft.ML.OnnxRuntime;
 using SkiaSharp;
 using Xunit.Abstractions;
-using static CampusMarket.ML.Training.Evaluation.ClassificationReport;
+using static CampusMarket.ML.Pipelines.ClassificationReport;
 
 namespace CampusMarket.ML.Tests;
 

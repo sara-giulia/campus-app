@@ -1,6 +1,6 @@
 using Microsoft.ML.Data;
 
-namespace CampusMarket.ML.Training;
+namespace CampusMarket.ML.Pipelines;
 
 public sealed class ListingRow
 {

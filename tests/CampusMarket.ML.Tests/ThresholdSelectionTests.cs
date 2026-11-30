@@ -1,7 +1,7 @@
 using System.Text.Json;
-using CampusMarket.ML.Training.Evaluation;
-using static CampusMarket.ML.Training.Evaluation.ClassificationReport;
-using static CampusMarket.ML.Training.Evaluation.ThresholdSelection;
+using CampusMarket.ML.Pipelines;
+using static CampusMarket.ML.Pipelines.ClassificationReport;
+using static CampusMarket.ML.Pipelines.ThresholdSelection;
 
 namespace CampusMarket.ML.Tests;
 

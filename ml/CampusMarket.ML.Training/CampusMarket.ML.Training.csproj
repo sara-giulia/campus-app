@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- ListingRow, DatasetSplit, the category and spam pipelines, ThresholdSelection and ClassificationReport. -->
+    <ProjectReference Include="..\CampusMarket.ML.Pipelines\CampusMarket.ML.Pipelines.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.ML" Version="5.0.1" />
     <PackageReference Include="Microsoft.ML.FastTree" Version="5.0.1" />
     <PackageReference Include="Microsoft.ML.LightGbm" Version="5.0.1" />
