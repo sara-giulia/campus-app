@@ -3004,6 +3004,48 @@ Skill written by Diana Preutu, run by Sara Matasel.
 - **Change to SKILL.md:** none; v2 is the final version.
 - **Commits:** skill d25ca00; generated code 4029cc3
 
+---
+
+## e2e-testing
+
+Skill written and run by Carina Coman. It generates Playwright end-to-end tests in `frontend/e2e/` that drive Chromium through the real pages against the real API on PostgreSQL, with Mailpit receiving the 2FA codes. The infrastructure (Playwright config, `env.ts`, `mailpit.ts`, `testData.ts`, the `e2e.yml` workflow) was committed first, in 9c97860, so a run of the skill only adds tests.
+
+### Run 1, skill v1 (Feature: First e2e scenarios)
+
+- **Prompt:** first message: `VERY IMPORTANT: do NOT run git commit, git push, … Only read-only git commands are allowed. … Do NOT change anything under src/, and do NOT edit README.md or PROMPTS.md. Use the e2e-testing skill (.claude/skills/e2e-testing/SKILL.md) for the feature "First e2e scenarios" and follow it exactly. Scenarios: auth setup: register a new Student once and save the storageState; register: a new account goes through the success screen to /login; login: a Student without 2FA logs in through the UI; a wrong password shows the error; 2FA: the seeded Admin logs in, the code is read with the Mailpit helper, and the admin lands on the admin area; a wrong code shows the error; publish a listing (with one small test image in e2e/fixtures): it appears on its listing page; search: the published listing is found by keyword. Respect the login rate limit (5/min per IP, also counting the 2FA code check) as the skill says. If the scenarios cannot fit under the limit without fixed waits or config changes, STOP and tell me before changing anything. Add the feature section to SKILL.md as the skill requires, and remove --pass-with-no-tests from .github/workflows/e2e.yml as the skill says. Start what is needed locally … run npx playwright test and make all tests pass 3 times in a row. Then stop the processes you started (do NOT run docker compose down -v). …`
+    - Claude stopped before changing anything: the scenarios needed 7 `login` permits (setup 1, Student UI login 1, wrong password 1, Admin login + code 2, Admin login + wrong code 2), and the limit is 5 in a fixed one-minute window. It also pointed out that the skill asks for no feature section in SKILL.md and forbids editing `.claude/skills/` and the CI workflows.
+    - Follow-up with the decisions: `1. Budget option a): drop the e2e test "2FA wrong code". Check whether an existing integration test already covers a wrong 2FA code and tell me its name … 2. The pause of about one minute between the 3 runs is fine, as long as it is only in how you start the runs (nothing in the tests or the config). 3. Do NOT edit SKILL.md. Follow the skill as it is. 4. Yes, remove --pass-with-no-tests from .github/workflows/e2e.yml and change nothing else in that file. Go ahead with the rest of my previous instructions. …`
+- **Skill version:** v1, commit a46b907
+- **Result:** 7 tests in 6 files (1 setup + 6 scenarios), all passing.
+    - New files: `auth.setup.ts`, `register.spec.ts`, `login.spec.ts` (2 tests), `two-factor.spec.ts`, `create-listing.spec.ts`, `search.spec.ts`, `support/api.ts`, `support/admin.ts`, `fixtures/listing-photo.jpg` (12 KB, copied from `ml/data/photos`).
+    - `login` budget of a full run: 5 (setup 1, Student UI login 1, wrong password 1, Admin login + verify-code 2), written at the top of `login.spec.ts`.
+    - Lint has no warning in `e2e/` (the only one is an older warning in `src/features/pickup-points/distance.ts`); `npm run build` passes; `npx playwright test --list` shows 7 tests.
+    - 3 runs in a row on the local setup (5 workers), with about 65 s between runs, only in how the runs were started: run 1 7/7 passed in 16.6 s, run 2 7/7 in 11.4 s, run 3 7/7 in 11.0 s. No 429 in the API log.
+    - `--pass-with-no-tests` removed from `e2e.yml`. No change in `src/`.
+- **Scenario dropped:** "2FA wrong code", because of the login rate limit (5 per minute per IP, shared by `/auth/login` and `/auth/login/verify-code`): with it a run needs 7 permits. It is covered by the integration test `TwoFactorLoginTests.Given_WrongCode_When_VerifyingCode_Then_Returns400AndIncrementsAttempts` (and `Given_FiveWrongCodes_When_SixthCallWithRightCode_Then_Returns400Expired`), and by the unit test `VerifyTwoFactorCodeHandlerTests.Given_WrongCodeOnValidChallenge_When_Handling_Then_IncrementsAttemptsAndCommits`.
+
+#### Problems seen (gaps in v1)
+
+1. The API did not build locally: `MSB3030: Could not copy … ml/models/photo-category/vision_model_int8.onnx`. The csproj names the file by its exact path, and it is git-ignored. Fixed locally with `ml/scripts/download-photo-model.sh`; `e2e.yml` did not download it either (`build.yml` does), so the CI job would have failed at "Build the API".
+2. The local API command of the skill did not turn the ONNX features off, so locally the API would not behave like in CI. `SemanticSearch__Enabled=false` and `Ml__PhotoCategory__Enabled=false` were added for the run.
+3. The skill said only `login.spec.ts` and `two-factor.spec.ts` start logged out, but the register page sends a logged-in user to `/`, so `register.spec.ts` must start logged out too.
+4. The skill's 2FA flow uses a Student with 2FA turned on through the API; the prompt asked for the seeded Admin, so `support/admin.ts` was added (`E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`, defaults from `appsettings.Development.json`).
+5. The skill did not say how a test creates data through the API as the shared Student without a new login; `studentAccessToken()` in `support/api.ts` reads the token from the saved storageState.
+6. The pause between runs was only implied: with a full budget of 5 and a fixed one-minute window, consecutive runs started less than a minute apart get 429.
+
+#### Change to SKILL.md (v1 → v2) and why
+
+| # | v1 (before) | v2 (after) | Why |
+|---|---|---|---|
+| 1 | *"Without the ONNX models (CI never downloads them): search by words only…"* | *"The photo model `ml/models/photo-category/vision_model_int8.onnx` (git-ignored) is needed to **build** the API … Download it once with `bash ml/scripts/download-photo-model.sh` … CI does it in `e2e.yml` before "Build the API""* + the download line in "Run locally" | The API does not build without it, locally and in CI. |
+| 2 | `Email__Host=localhost … RateLimiting__RegisterPermitLimit=50 dotnet run --launch-profile http` | the same + `SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false`, and *"The ONNX features are turned off when the e2e tests run … so the model file is only there for the build"* | The local API must behave like the one in CI. |
+| 3 | *"**Only** `login.spec.ts` and `two-factor.spec.ts` … start logged out"* | + *"`register.spec.ts` also starts logged out (same `test.use`): the register page sends a logged-in user to `/`. It does not log in, so it costs no `login` permit."* | The register page cannot be tested logged in. |
+| 4 | *"Use the Admin seed only if a test is really about the Admin…"* | + *"The Admin flow: import `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `e2e/support/admin.ts` (… overridden with `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`; never write them in a spec) … 2 permits (login + verify-code)."*; `admin.ts` in the folder layout | The Admin credentials have one place, not one per spec. |
+| 5 | `api.ts  # added by the first run that needs it` | `api.ts  # exists: registerMember, loginThroughApi, studentAccessToken, createPublishedListing, TOKENS_STORAGE_KEY` + *"takes the access token with `studentAccessToken()` … so it costs no `login` permit. Never log the Student in again for that."* | Setup through the API must not spend the login budget. |
+| 6 | No rule about consecutive runs. | *"Between **consecutive local runs** … pause about one minute, only in how the runs are started (`sleep 65` between the commands), never in the tests or in the config."*; "Check after generating" says *"with about one minute between runs"* | Otherwise the second run gets 429. |
+
+- **Commits:** 9c97860 (Playwright setup, Mailpit helper and CI workflow), a46b907 (skill v1), 2484e47 (CI: photo model download, tests required), 2a5ef71 (generated tests), f82d135 (skill v2)
+
 ## ml-dataset
 
 Dataset generator for the ML part (week 5, task B1). Run by Sara Matasel.
