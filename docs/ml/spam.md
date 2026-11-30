@@ -86,7 +86,7 @@ baseline has a higher F1 than the model (0.864 vs 0.855 at 0.35).
 
 ## Threshold
 
-Chosen on validation by `Evaluation/ThresholdSelection.cs`: the threshold with the
+Chosen on validation by `ml/CampusMarket.ML.Pipelines/ThresholdSelection.cs`: the threshold with the
 best F1, the balance between spam let through and good listings flagged. Every
 threshold from 0.25 to 0.50 gives the best F1 on validation, **0.959** (precision
 1.000, recall 0.921, 0 good listings flagged, 6 spam missed); below 0.25 good listings

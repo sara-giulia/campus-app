@@ -62,7 +62,7 @@ are in the README ("Classification report").
 
 ## Minimum confidence
 
-Chosen on validation by `Evaluation/ThresholdSelection.cs`: the smallest threshold
+Chosen on validation by `ml/CampusMarket.ML.Pipelines/ThresholdSelection.cs`: the smallest threshold
 (0.30 to 0.95, step 0.05) at which the suggestions still shown are right at least
 90% of the time. Result: **0.60**, configured as `Ml:Category:MinConfidence`.
 
