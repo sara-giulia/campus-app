@@ -3,7 +3,6 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Features.Listings.SuggestCategory;
 using CampusMarket.UnitTests.Fakes;
-using Microsoft.Extensions.Options;
 
 namespace CampusMarket.UnitTests.Features.Listings.SuggestCategory;
 
@@ -258,5 +257,5 @@ public class SuggestCategoryHandlerTests
     }
 
     private static SuggestCategoryHandler CreateHandler(FakeCategorySuggester suggester, double minConfidence = 0.7) =>
-        new(suggester, Options.Create(new CategorySuggestionOptions { MinConfidence = minConfidence }));
+        new(suggester, new FakeActiveModels { CategoryMinConfidence = minConfidence });
 }
