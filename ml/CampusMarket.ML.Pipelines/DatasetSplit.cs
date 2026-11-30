@@ -1,6 +1,6 @@
 using Microsoft.ML;
 
-namespace CampusMarket.ML.Training;
+namespace CampusMarket.ML.Pipelines;
 
 // Shared 70/15/15 train/validation/test split used both by the training
 // program and by the model quality tests. Keeping it here means the split

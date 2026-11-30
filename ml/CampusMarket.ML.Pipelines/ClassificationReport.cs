@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace CampusMarket.ML.Training.Evaluation;
+namespace CampusMarket.ML.Pipelines;
 
 // Evaluation framework for the two classifiers (category and spam). Plain computations on
 // (actual, predicted, probability) rows, so it works on any data and has no ML.NET dependency:

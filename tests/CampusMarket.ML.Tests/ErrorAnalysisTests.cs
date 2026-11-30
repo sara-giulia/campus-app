@@ -1,4 +1,4 @@
-using CampusMarket.ML.Training;
+using CampusMarket.ML.Pipelines;
 using Microsoft.ML;
 using static CampusMarket.ML.Training.Evaluation.ErrorAnalysis;
 

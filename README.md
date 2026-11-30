@@ -1666,7 +1666,7 @@ Model card (what it does, data, metrics, error analysis, limits): [docs/ml/spam.
 The two classifiers need a decision threshold in the API: the minimum confidence under
 which no category is suggested, and the probability from which a listing counts as spam.
 Both are chosen by the training program on the **validation** part (never on test) by
-`Evaluation/ThresholdSelection.cs`, printed as a table, saved under `"settings"` in the
+`ml/CampusMarket.ML.Pipelines/ThresholdSelection.cs`, printed as a table, saved under `"settings"` in the
 model's `.json` file, and configured in `src/CampusMarket.Api/appsettings.json`:
 
 ```json
@@ -1749,7 +1749,7 @@ What the tables show:
 
 ### Classification report (category and spam)
 
-`ml/CampusMarket.ML.Training/Evaluation/ClassificationReport.cs` evaluates the two
+`ml/CampusMarket.ML.Pipelines/ClassificationReport.cs` evaluates the two
 classifiers on the test part and the training program prints it after each model.
 It works only on (true label, predicted label, probability) rows, so it can be
 reused on any data set:

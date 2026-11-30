@@ -107,7 +107,7 @@ Note:
 
 ## Împărțirea datelor
 
-- **70 / 15 / 15** train / validare / test, în `DatasetSplit.cs`, comun pentru
+- **70 / 15 / 15** train / validare / test, în `DatasetSplit.cs` (`ml/CampusMarket.ML.Pipelines`), comun pentru
   antrenare și pentru testele de calitate: o primă tăietură scoate 30%, a doua
   împarte acel 30% în două. Seed 2026 (a doua tăietură folosește 2027).
 - **Grupat după `TemplateId`** (`samplingKeyColumnName`): toate rândurile unui tip

@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text;
-using static CampusMarket.ML.Training.Evaluation.ClassificationReport;
+using static CampusMarket.ML.Pipelines.ClassificationReport;
 
-namespace CampusMarket.ML.Training.Evaluation;
+namespace CampusMarket.ML.Pipelines;
 
 // Chooses the two decision thresholds on the VALIDATION part (never on test), so they are
 // settings picked from data instead of numbers written in the code:

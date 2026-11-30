@@ -1,4 +1,5 @@
 using CampusMarket.Api.Infrastructure.ML;
+using CampusMarket.ML.Pipelines;
 using CampusMarket.ML.Training;
 using Microsoft.ML;
 using Microsoft.ML.Data;
@@ -8,7 +9,7 @@ namespace CampusMarket.ML.Tests;
 // Quality bar for the saved price-regression model.
 //  - Loads ml/models/price-regression.zip and ml/data/listings.csv.
 //  - Uses the non-spam rows of the same 70/15/15 split as training
-//    (see DatasetSplit in ml/CampusMarket.ML.Training), scoring the 15% test part.
+//    (see DatasetSplit in ml/CampusMarket.ML.Pipelines), scoring the 15% test part.
 //  - Fails if R² on the test slice falls below MinRSquared.
 //  - Fails if, for the same title/description/category, a "New" item is priced
 //    lower than or equal to a "Worn" one: condition must carry weight.

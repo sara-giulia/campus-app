@@ -1,4 +1,4 @@
-using CampusMarket.ML.Training;
+using CampusMarket.ML.Pipelines;
 using Microsoft.ML;
 using Microsoft.ML.Data;
 
@@ -7,7 +7,7 @@ namespace CampusMarket.ML.Tests;
 // Quality bar for the saved category-classification model (B4).
 //  - Loads ml/models/category-classification.zip and ml/data/listings.csv.
 //  - Uses the non-spam rows of the same 70/15/15 split as training
-//    (see DatasetSplit in ml/CampusMarket.ML.Training), scoring the 15% test part.
+//    (see DatasetSplit in ml/CampusMarket.ML.Pipelines), scoring the 15% test part.
 //  - Fails if the micro accuracy on the test slice falls below 0.9.
 //  - Fails if listings written by hand (not in the CSV) get the wrong category,
 //    or if the confidence is not a probability.
