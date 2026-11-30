@@ -11,4 +11,5 @@ public sealed record CreateListingCommand(
     decimal Price,
     string? Description = null,
     string? SuggestedCategory = null,
-    Guid? PickupPointId = null) : ICommand<CreateListingResponse>;
+    Guid? PickupPointId = null,
+    CustomPickupDto? CustomPickup = null) : ICommand<CreateListingResponse>;

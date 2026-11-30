@@ -322,7 +322,7 @@ function ListingView({ id }: { id: string }) {
         </section>
       )}
 
-      <PickupPointSection pickupPointId={listing.pickupPointId} />
+      <PickupPointSection pickupPointId={listing.pickupPointId} customPickup={listing.customPickup} />
 
       {similar.length > 0 && (
         <section className="listing-page__section">

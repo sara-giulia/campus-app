@@ -342,6 +342,82 @@ public class ListingTests
     }
 
     [Fact]
+    public void Given_CustomPickup_When_Creating_Then_StoresItAndLeavesPickupPointIdNull()
+    {
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+
+        var result = Listing.Create(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
+            customPickup: custom);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.PickupPointId.Should().BeNull();
+        result.Value.CustomPickup.Should().BeSameAs(custom);
+    }
+
+    [Fact]
+    public void Given_BothPickupPointIdAndCustomPickup_When_Creating_Then_ReturnsPickupAmbiguous()
+    {
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+
+        var result = Listing.Create(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
+            pickupPointId: Guid.NewGuid(), customPickup: custom);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Listing.PickupAmbiguous");
+    }
+
+    [Fact]
+    public void Given_DraftListingWithPickupPoint_When_UpdatingToCustomPickup_Then_SwapsThem()
+    {
+        var pickupPointId = Guid.NewGuid();
+        var listing = Listing.Create(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
+            pickupPointId: pickupPointId).Value;
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+
+        var result = listing.UpdateDetails(
+            "Algebra book", Category.Textbook, Condition.Good, 25m, customPickup: custom);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.PickupPointId.Should().BeNull();
+        listing.CustomPickup.Should().BeSameAs(custom);
+    }
+
+    [Fact]
+    public void Given_DraftListingWithCustomPickup_When_UpdatingToPickupPoint_Then_SwapsThem()
+    {
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+        var listing = Listing.Create(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
+            customPickup: custom).Value;
+        var pickupPointId = Guid.NewGuid();
+
+        var result = listing.UpdateDetails(
+            "Algebra book", Category.Textbook, Condition.Good, 25m, pickupPointId: pickupPointId);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.PickupPointId.Should().Be(pickupPointId);
+        listing.CustomPickup.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_BothPickupPointIdAndCustomPickup_When_Updating_Then_ReturnsPickupAmbiguous()
+    {
+        var listing = DraftListing();
+        var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
+
+        var result = listing.UpdateDetails(
+            "Algebra book", Category.Textbook, Condition.Good, 25m,
+            pickupPointId: Guid.NewGuid(), customPickup: custom);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Listing.PickupAmbiguous");
+        listing.Version.Should().Be(1);
+    }
+
+    [Fact]
     public void Given_DraftListing_When_Publishing_Then_BecomesActiveAndIncrementsVersion()
     {
         var listing = DraftListing();

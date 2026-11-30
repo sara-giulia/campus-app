@@ -13,7 +13,8 @@ public sealed record GetListingByIdResponse(
     int Version,
     DateTimeOffset CreatedAt,
     string? Description,
-    Guid? PickupPointId)
+    Guid? PickupPointId,
+    CustomPickupDto? CustomPickup)
 {
     // Turns the domain object into what the API sends back.
     public static GetListingByIdResponse From(Listing listing) => new(
@@ -27,5 +28,6 @@ public sealed record GetListingByIdResponse(
         listing.Version,
         listing.CreatedAt,
         listing.Description,
-        listing.PickupPointId);
+        listing.PickupPointId,
+        CustomPickupDto.From(listing.CustomPickup));
 }

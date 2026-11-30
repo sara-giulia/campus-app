@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129222749_AddPaymentsAndPromotion";
+    public override string LastMigrationId => "20261130003631_AddListingCustomPickup";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -973,6 +973,38 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("MemberId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.Listings.Listing", b =>
+            {
+                b.OwnsOne("CampusMarket.Api.Domain.Listings.CustomPickup", "CustomPickup", b1 =>
+                    {
+                        b1.Property<Guid>("ListingId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<string>("Label")
+                            .IsRequired()
+                            .HasMaxLength(150)
+                            .HasColumnType("character varying(150)")
+                            .HasColumnName("CustomPickupLabel");
+
+                        b1.Property<double>("Latitude")
+                            .HasColumnType("double precision")
+                            .HasColumnName("CustomPickupLatitude");
+
+                        b1.Property<double>("Longitude")
+                            .HasColumnType("double precision")
+                            .HasColumnName("CustomPickupLongitude");
+
+                        b1.HasKey("ListingId");
+
+                        b1.ToTable("Listings");
+
+                        b1.WithOwner()
+                            .HasForeignKey("ListingId");
+                    });
+
+                b.Navigation("CustomPickup");
             });
 
         modelBuilder.Entity("CampusMarket.Api.Domain.Listings.Reservation", b =>

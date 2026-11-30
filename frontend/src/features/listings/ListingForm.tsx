@@ -8,12 +8,13 @@ import { useCategories } from './categories'
 import type { PhotoEntry } from './photoEntries'
 import { PhotoPicker } from './PhotoPicker'
 import { placeListingError, type FieldErrors } from './errors'
-import { PickupPointPicker } from '../pickup-points/PickupPointPicker'
+import { PickupLocationSection } from '../pickup-points/PickupLocationSection'
 import {
   CONDITIONS,
   CONDITION_LABELS,
   type Category,
   type Condition,
+  type CustomPickup,
   type SuggestCategoryResponse,
   type SuggestPriceResponse,
 } from './types'
@@ -26,8 +27,10 @@ export interface ListingFormValues {
   category: Category
   condition: Condition
   price: number
-  // The pickup point id the seller picked; null when none is chosen.
+  // The pickup point id the seller picked; null when none is chosen or when a custom address is set.
   pickupPointId: string | null
+  // The seller-chosen handoff address, used when no pickup point fits; null otherwise.
+  customPickup: CustomPickup | null
   // The category the suggestion showed to the seller (not the chosen one), only when one was shown.
   suggestedCategory?: Category
 }
@@ -52,6 +55,7 @@ export interface ListingFormInitialValues {
   condition?: Condition
   price?: string
   pickupPointId?: string | null
+  customPickup?: CustomPickup | null
 }
 
 interface ListingFormProps {
@@ -105,6 +109,7 @@ export function ListingForm({
   const [condition, setCondition] = useState<Condition | null>(initialValues?.condition ?? null)
   const [price, setPrice] = useState(initialValues?.price ?? '')
   const [pickupPointId, setPickupPointId] = useState<string | null>(initialValues?.pickupPointId ?? null)
+  const [customPickup, setCustomPickup] = useState<CustomPickup | null>(initialValues?.customPickup ?? null)
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -235,6 +240,7 @@ export function ListingForm({
         condition,
         price: priceValue,
         pickupPointId,
+        customPickup,
         ...(suggestedCategory?.category ? { suggestedCategory: suggestedCategory.category } : {}),
       },
       intent,
@@ -350,7 +356,14 @@ export function ListingForm({
 
       <PhotoPicker photos={photos} onChange={onPhotosChange} disabled={submitting !== null} />
 
-      <PickupPointPicker value={pickupPointId} onChange={setPickupPointId} />
+      <PickupLocationSection
+        pickupPointId={pickupPointId}
+        customPickup={customPickup}
+        onChange={(next) => {
+          setPickupPointId(next.pickupPointId)
+          setCustomPickup(next.customPickup)
+        }}
+      />
 
       {showSuggestions && (
         <div className="listings-form__suggestions">
