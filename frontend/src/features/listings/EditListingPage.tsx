@@ -58,6 +58,7 @@ export function EditListingPage() {
           condition: data.condition,
           price: String(data.price),
           pickupPointId: data.pickupPointId ?? null,
+          customPickup: data.customPickup ?? null,
         })
       })
       .catch((err: unknown) => {

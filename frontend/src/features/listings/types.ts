@@ -9,6 +9,14 @@ export type Condition = 'New' | 'Good' | 'Worn'
 export type ListingStatus = 'Draft' | 'Active' | 'Reserved' | 'Sold' | 'Hidden' | 'Expired'
 export type ReservationStatus = 'Active' | 'Cancelled' | 'Expired' | 'Completed'
 
+// A seller-chosen handoff location, used when the seller does not pick one of the admin-managed
+// pickup points. Mirrors Features/Listings/CustomPickupDto on the API.
+export interface CustomPickup {
+  latitude: number
+  longitude: number
+  label: string
+}
+
 export interface ListingDetail {
   id: string
   sellerId: string
@@ -21,6 +29,7 @@ export interface ListingDetail {
   createdAt: string
   description: string | null
   pickupPointId: string | null
+  customPickup: CustomPickup | null
 }
 
 // How the search found a listing: its title has the searched words, or only its meaning is close.
@@ -36,6 +45,8 @@ export interface ListingSummary {
   status: ListingStatus
   // Links the listing to a pickup point (features/pickup-points), null when the seller did not pick one.
   pickupPointId: string | null
+  // Set when the seller chose a free-form location instead of a pickup point; null otherwise.
+  customPickup: CustomPickup | null
   // Only with a search (GET /listings?search=…).
   match?: SearchMatch | null
 }
@@ -120,6 +131,7 @@ export interface CreateListingResponse {
   createdAt: string
   description: string | null
   pickupPointId: string | null
+  customPickup: CustomPickup | null
 }
 
 // Only the fallback for the category names: the real ones come from GET /api/v1/categories

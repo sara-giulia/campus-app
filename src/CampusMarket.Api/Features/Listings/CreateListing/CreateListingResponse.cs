@@ -13,7 +13,8 @@ public sealed record CreateListingResponse(
     int Version,
     DateTimeOffset CreatedAt,
     string? Description,
-    Guid? PickupPointId)
+    Guid? PickupPointId,
+    CustomPickupDto? CustomPickup)
 {
     public static CreateListingResponse From(Listing listing) => new(
         listing.Id,
@@ -26,5 +27,6 @@ public sealed record CreateListingResponse(
         listing.Version,
         listing.CreatedAt,
         listing.Description,
-        listing.PickupPointId);
+        listing.PickupPointId,
+        CustomPickupDto.From(listing.CustomPickup));
 }

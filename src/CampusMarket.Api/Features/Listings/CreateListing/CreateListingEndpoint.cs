@@ -25,7 +25,7 @@ public static class CreateListingEndpoint
     {
         var command = new CreateListingCommand(
             user.GetMemberId(), request.Title, request.Category, request.Condition, request.Price, request.Description,
-            request.SuggestedCategory, request.PickupPointId);
+            request.SuggestedCategory, request.PickupPointId, request.CustomPickup);
 
         var result = await handler.HandleAsync(command, ct);
 

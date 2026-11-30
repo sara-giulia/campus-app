@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { resendTwoFactorCode } from '../../api/auth'
 import { ApiError } from '../../api/errors'
@@ -7,16 +7,21 @@ import { formatDate } from '../../i18n/format'
 import { useT } from '../../i18n/LanguageContext'
 import { translate } from '../../i18n/store'
 import { useAuth } from '../auth/AuthContext'
+import { GoogleAlternative, type GoogleSignInResult } from '../auth/GoogleSignInButton'
 import { clearLoginNotice, getLoginNotice, loginNoticeText } from '../auth/loginNotice'
 import { Alert, Button, TextField } from '../ui'
 import './login.css'
 
-// Messages for the error codes POST /auth/login can return.
+// Messages for the error codes POST /auth/login and POST /auth/google can return.
+// Google adds Auth.InvalidGoogleToken; the two endpoints share the suspended / throttle /
+// network branches, which is why the mapping is one function.
 function loginErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return translate('common.unexpectedError')
   switch (error.code) {
     case 'Auth.InvalidCredentials':
       return translate('login.error.InvalidCredentials')
+    case 'Auth.InvalidGoogleToken':
+      return translate('login.google.error.InvalidToken')
     case ACCOUNT_SUSPENDED:
       return suspendedMessage(error.message)
     case 'Request.TooManyRequests':
@@ -77,7 +82,7 @@ interface TwoFactorState {
 }
 
 export function LoginPage() {
-  const { user, login, verifyTwoFactorCode } = useAuth()
+  const { user, login, googleSignIn, verifyTwoFactorCode } = useAuth()
   const t = useT()
   const navigate = useNavigate()
   const location = useLocation()
@@ -96,6 +101,35 @@ export function LoginPage() {
   // When step one of login tells us 2FA is required, we switch to the code form instead of navigating.
   const [twoFactor, setTwoFactor] = useState<TwoFactorState | null>(null)
 
+  const goHomeAfterLogin = useCallback(() => {
+    clearLoginNotice()
+    clearAccountSuspended()
+    navigate(from, { replace: true })
+  }, [navigate, from])
+
+  // Google Identity Services fires the callback outside React's event system; the
+  // useCallback keeps the handler stable so the button is not re-rendered on every
+  // keystroke in the email/password fields.
+  const handleGoogleCredential = useCallback(
+    async ({ idToken, email: googleEmail }: GoogleSignInResult) => {
+      setError(null)
+      setSubmitting(true)
+      try {
+        const result = await googleSignIn(idToken)
+        if (result.kind === 'twoFactor') {
+          setTwoFactor({ challengeId: result.challengeId, email: googleEmail ?? '' })
+          return
+        }
+        goHomeAfterLogin()
+      } catch (err) {
+        setError(loginErrorMessage(err))
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [googleSignIn, goHomeAfterLogin]
+  )
+
   if (user) return <Navigate to={from} replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -109,9 +143,7 @@ export function LoginPage() {
         setPassword('')
         return
       }
-      clearLoginNotice()
-      clearAccountSuspended()
-      navigate(from, { replace: true })
+      goHomeAfterLogin()
     } catch (err) {
       setError(loginErrorMessage(err))
     } finally {
@@ -136,26 +168,25 @@ export function LoginPage() {
             challengeId={twoFactor.challengeId}
             email={twoFactor.email}
             onBack={handleBackFromTwoFactor}
-            onSuccess={() => {
-              clearLoginNotice()
-              clearAccountSuspended()
-              navigate(from, { replace: true })
-            }}
+            onSuccess={goHomeAfterLogin}
             verify={verifyTwoFactorCode}
           />
         ) : (
-          <form onSubmit={handleSubmit} className="login__form">
-            {notice && <Alert tone="info">{t(loginNoticeText[notice])}</Alert>}
-            <TextField label={t('login.email')} type="email" autoComplete="email" placeholder={t('login.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
-            <TextField label={t('login.password')} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-            <p className="login__forgot">
-              <Link to="/forgot-password">{t('login.forgot')}</Link>
-            </p>
-            {error && <Alert tone="error">{error}</Alert>}
-            <Button type="submit" size="lg" block loading={submitting}>
-              {submitting ? t('login.checking') : t('login.submit')}
-            </Button>
-          </form>
+          <>
+            <form onSubmit={handleSubmit} className="login__form">
+              {notice && <Alert tone="info">{t(loginNoticeText[notice])}</Alert>}
+              <TextField label={t('login.email')} type="email" autoComplete="email" placeholder={t('login.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+              <TextField label={t('login.password')} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <p className="login__forgot">
+                <Link to="/forgot-password">{t('login.forgot')}</Link>
+              </p>
+              {error && <Alert tone="error">{error}</Alert>}
+              <Button type="submit" size="lg" block loading={submitting}>
+                {submitting ? t('login.checking') : t('login.submit')}
+              </Button>
+            </form>
+            <GoogleAlternative mode="signin" disabled={submitting} onCredential={handleGoogleCredential} />
+          </>
         )}
       </div>
 

@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { register, type RegisterResponse } from '../../api/auth'
 import { ApiError } from '../../api/errors'
 import { useAuth } from '../../app/auth/AuthContext'
+import { GoogleAlternative, type GoogleSignInResult } from '../../app/auth/GoogleSignInButton'
 import { Alert, Button, ButtonLink, TextField } from '../../app/ui'
 import './register.css'
 import { useT } from '../../i18n/LanguageContext'
@@ -46,8 +47,28 @@ function placeError(error: ApiError): { fields: FieldErrors; form: string | null
   }
 }
 
+// Message bank for the top-of-form alert when /auth/google fails during registration.
+// The register page does not run the 2FA code step (only admin accounts need one on Google
+// sign-in, and admins do not self-register), so a twoFactor result is surfaced here as an
+// instruction to switch to the login page instead of trying to complete the flow in place.
+function googleRegisterErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return translate('common.unexpectedError')
+  switch (error.code) {
+    case 'Auth.InvalidGoogleToken':
+      return translate('login.google.error.InvalidToken')
+    case 'Member.AccountSuspended':
+      return translate('login.suspended')
+    case 'Request.TooManyRequests':
+      return translate('login.error.TooManyRequests')
+    case 'Network.Unreachable':
+      return translate('common.networkUnreachable')
+    default:
+      return error.message
+  }
+}
+
 export function RegisterPage() {
-  const { user } = useAuth()
+  const { user, googleSignIn } = useAuth()
   const t = useT()
   const navigate = useNavigate()
 
@@ -59,6 +80,31 @@ export function RegisterPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
+
+  // On this page Google sign-in doubles as a one-click signup: the API auto-creates the
+  // member on the first successful exchange, so a loggedIn result lands straight on "/".
+  // A twoFactor result would need the code form from LoginPage; we send the user there
+  // with an inline message instead of duplicating the 2FA UI here.
+  const handleGoogleCredential = useCallback(
+    async ({ idToken }: GoogleSignInResult) => {
+      setFieldErrors({})
+      setFormError(null)
+      setSubmitting(true)
+      try {
+        const result = await googleSignIn(idToken)
+        if (result.kind === 'twoFactor') {
+          setFormError(translate('auth.register.google.twoFactorNotice'))
+          return
+        }
+        navigate('/', { replace: true })
+      } catch (err) {
+        setFormError(googleRegisterErrorMessage(err))
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [googleSignIn, navigate]
+  )
 
   if (user) return <Navigate to="/" replace />
 
@@ -165,6 +211,7 @@ export function RegisterPage() {
             {submitting ? t('auth.register.creating') : t('auth.register.submit')}
           </Button>
         </form>
+        <GoogleAlternative mode="signup" disabled={submitting} onCredential={handleGoogleCredential} />
       </div>
 
       <div className="register__picture" aria-hidden="true">

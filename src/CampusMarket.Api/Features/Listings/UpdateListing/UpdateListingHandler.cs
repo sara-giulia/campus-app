@@ -56,8 +56,18 @@ public sealed class UpdateListingHandler(
                 return Result<Guid>.Failure(pointError);
         }
 
+        CustomPickup? customPickup = null;
+        if (command.CustomPickup is { } customInput)
+        {
+            var built = CustomPickup.Create(customInput.Latitude, customInput.Longitude, customInput.Label);
+            if (built.IsFailure)
+                return Result<Guid>.Failure(built.Error);
+            customPickup = built.Value;
+        }
+
         var updated = listing.UpdateDetails(
-            command.Title, categoryKey, condition, command.Price, command.Description, command.PickupPointId);
+            command.Title, categoryKey, condition, command.Price, command.Description,
+            command.PickupPointId, customPickup);
 
         if (updated.IsFailure)
             return Result<Guid>.Failure(updated.Error);

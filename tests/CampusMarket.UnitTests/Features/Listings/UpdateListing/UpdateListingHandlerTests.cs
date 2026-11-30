@@ -2,6 +2,7 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.TrainingExamples;
+using CampusMarket.Api.Features.Listings;
 using CampusMarket.Api.Features.Listings.UpdateListing;
 using CampusMarket.UnitTests.Fakes;
 
@@ -674,6 +675,71 @@ public class UpdateListingHandlerTests
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Listing.CategoryInactive");
+        repository.UpdateCount.Should().Be(0);
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_ValidCustomPickup_When_Handling_Then_SetsCustomPickupAndSavesOnce()
+    {
+        var listing = BuildListing();
+        var repository = new FakeListingRepository();
+        repository.Items[listing.Id] = listing;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Textbook, Condition.Good, 25m,
+            CustomPickup: new CustomPickupDto(47.1585, 27.6014, "Kaufland Marasti"));
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.CustomPickup.Should().NotBeNull();
+        listing.CustomPickup!.Label.Should().Be("Kaufland Marasti");
+        listing.PickupPointId.Should().BeNull();
+        repository.UpdateCount.Should().Be(1);
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_InvalidCustomPickup_When_Handling_Then_ReturnsValidationErrorAndChangesNothing()
+    {
+        var listing = BuildListing();
+        var repository = new FakeListingRepository();
+        repository.Items[listing.Id] = listing;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Textbook, Condition.Good, 25m,
+            CustomPickup: new CustomPickupDto(0, 0, ""));
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("CustomPickup.LabelEmpty");
+        listing.CustomPickup.Should().BeNull();
+        repository.UpdateCount.Should().Be(0);
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_BothPickupPointIdAndCustomPickup_When_Handling_Then_ReturnsPickupAmbiguousAndChangesNothing()
+    {
+        var listing = BuildListing();
+        var repository = new FakeListingRepository();
+        repository.Items[listing.Id] = listing;
+        var unitOfWork = new FakeUnitOfWork();
+        var pickupPoints = new FakePickupPointRepository();
+        var pickupPointId = pickupPoints.Seed();
+        var handler = new UpdateListingHandler(repository, unitOfWork, new FakeCategoryRepository(), pickupPoints, new FakeTrainingExampleRepository(), new FixedTimeProvider(Now));
+        var command = new UpdateListingCommand(listing.Id, OwnerId, false, "Algebra book", Category.Textbook, Condition.Good, 25m,
+            PickupPointId: pickupPointId,
+            CustomPickup: new CustomPickupDto(47.1585, 27.6014, "Kaufland Marasti"));
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Listing.PickupAmbiguous");
+        listing.PickupPointId.Should().BeNull();
+        listing.CustomPickup.Should().BeNull();
         repository.UpdateCount.Should().Be(0);
         unitOfWork.SaveCount.Should().Be(0);
     }

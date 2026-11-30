@@ -13,5 +13,6 @@ public sealed record UpdateListingRequest(
     decimal Price,
     string? Description = null,
     string? SuggestedCategory = null,
-    Guid? PickupPointId = null);
+    Guid? PickupPointId = null,
+    CustomPickupDto? CustomPickup = null);
     

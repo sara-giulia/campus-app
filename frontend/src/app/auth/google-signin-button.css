@@ -1,0 +1,34 @@
+/* Lives next to GoogleSignInButton.tsx so every page that mounts the button gets its
+   layout without depending on the host page's CSS. The "or" line is drawn with two
+   flex children acting as rules, which adapts to any surface color through var(--border)
+   instead of a hardcoded background. */
+
+.google-alternative {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.google-alternative__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.google-alternative__divider::before,
+.google-alternative__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.google-signin[data-disabled='true'] {
+  opacity: 0.5;
+  pointer-events: none;
+}
