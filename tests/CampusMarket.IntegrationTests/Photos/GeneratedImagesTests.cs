@@ -24,6 +24,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using static CampusMarket.IntegrationTests.Infrastructure.TestHelpers;
 
 namespace CampusMarket.IntegrationTests.Photos;
 
@@ -65,13 +66,6 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
         WithGeneration(ImageGenerationOptions.OllamaProvider, services =>
             services.AddHttpClient<IImageGenerator, OllamaImageGenerator>()
                 .ConfigurePrimaryHttpMessageHandler(() => handler));
-
-    private static HttpClient LoggedInClient(WebApplicationFactory<Program> app, Guid memberId)
-    {
-        var client = app.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create(memberId));
-        return client;
-    }
 
     // Polls every 50 ms until the condition holds or the time runs out; the only place with Task.Delay.
     private static async Task<bool> WaitUntilAsync(Func<Task<bool>> condition, TimeSpan timeout)
@@ -152,24 +146,6 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
     {
         var texts = XDocument.Parse(svg).Descendants().Where(e => e.Name.LocalName == "text").Select(e => e.Value).ToList();
         return texts[..^1];
-    }
-
-    private static MultipartFormDataContent Form(byte[] content)
-    {
-        var file = new ByteArrayContent(content);
-        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        return new MultipartFormDataContent { { file, "file", "listing-photo.png" } };
-    }
-
-    private static string FindRepoFile(params string[] parts)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine([dir.FullName, .. parts])))
-            dir = dir.Parent;
-
-        return dir is null
-            ? throw new FileNotFoundException($"Could not find {Path.Combine(parts)} above {AppContext.BaseDirectory}")
-            : Path.Combine([dir.FullName, .. parts]);
     }
 
     [Fact]
@@ -303,7 +279,7 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
         var (seller, listing) = await SeedSellerAndListingAsync(published: true);
         var generated = await SeedGeneratedPhotoAsync(listing);
         AuthenticateAs(seller.Id);
-        using var form = Form(ListingPhoto);
+        using var form = PngForm(ListingPhoto);
 
         // Act
         var response = await Client.PostAsync($"/api/v1/listings/{listing.Id}/photos", form);
@@ -331,7 +307,7 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
         var generated = await SeedGeneratedPhotoAsync(listing);
         await SeedRealPhotosAsync(seller, listing, 4);
         AuthenticateAs(seller.Id);
-        using var form = Form(ListingPhoto);
+        using var form = PngForm(ListingPhoto);
 
         // Act
         var response = await Client.PostAsync($"/api/v1/listings/{listing.Id}/photos", form);
@@ -353,7 +329,7 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
         var generated = await SeedGeneratedPhotoAsync(listing);
         await SeedRealPhotosAsync(seller, listing, Photo.MaxPerListing);
         AuthenticateAs(seller.Id);
-        using var form = Form(ListingPhoto);
+        using var form = PngForm(ListingPhoto);
 
         // Act
         var response = await Client.PostAsync($"/api/v1/listings/{listing.Id}/photos", form);

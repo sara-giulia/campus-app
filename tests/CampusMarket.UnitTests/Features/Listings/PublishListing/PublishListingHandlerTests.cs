@@ -22,6 +22,18 @@ public class PublishListingHandlerTests
         return Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
     }
 
+    // The handler with the fakes a test passes and fresh ones for the rest.
+    private static PublishListingHandler BuildHandler(
+        FakeListingRepository repository,
+        FakeUnitOfWork? unitOfWork = null,
+        FakeSpamDetector? spamDetector = null,
+        FakeReportRepository? reports = null,
+        FakeCategoryRepository? categories = null,
+        FakeImageGenerationQueue? queue = null) =>
+        new(repository, unitOfWork ?? new FakeUnitOfWork(), spamDetector ?? new FakeSpamDetector(),
+            reports ?? new FakeReportRepository(), new FixedTimeProvider(Now), categories ?? new FakeCategoryRepository(),
+            ListingOptions, queue ?? new FakeImageGenerationQueue());
+
     [Fact]
     public async Task Given_DraftListing_When_SellerPublishes_Then_ActivatesListingAndSavesOnce()
     {
@@ -31,7 +43,7 @@ public class PublishListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var spamDetector = new FakeSpamDetector();
         var reports = new FakeReportRepository();
-        var handler = new PublishListingHandler(repository, unitOfWork, spamDetector, reports, new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, new FakeImageGenerationQueue());
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, spamDetector: spamDetector, reports: reports);
         var command = new PublishListingCommand(listing.Id, SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -54,7 +66,7 @@ public class PublishListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var spamDetector = new FakeSpamDetector();
         var reports = new FakeReportRepository();
-        var handler = new PublishListingHandler(repository, unitOfWork, spamDetector, reports, new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, new FakeImageGenerationQueue());
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, spamDetector: spamDetector, reports: reports);
         var command = new PublishListingCommand(listing.Id, AdminId, true);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -75,7 +87,7 @@ public class PublishListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var spamDetector = new FakeSpamDetector();
         var reports = new FakeReportRepository();
-        var handler = new PublishListingHandler(repository, unitOfWork, spamDetector, reports, new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, new FakeImageGenerationQueue());
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, spamDetector: spamDetector, reports: reports);
         var command = new PublishListingCommand(listing.Id, OtherMemberId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -98,7 +110,7 @@ public class PublishListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var spamDetector = new FakeSpamDetector();
         var reports = new FakeReportRepository();
-        var handler = new PublishListingHandler(repository, unitOfWork, spamDetector, reports, new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, new FakeImageGenerationQueue());
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, spamDetector: spamDetector, reports: reports);
         var unknownId = Guid.NewGuid();
         var command = new PublishListingCommand(unknownId, SellerId, false);
 
@@ -123,7 +135,7 @@ public class PublishListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var spamDetector = new FakeSpamDetector();
         var reports = new FakeReportRepository();
-        var handler = new PublishListingHandler(repository, unitOfWork, spamDetector, reports, new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, new FakeImageGenerationQueue());
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, spamDetector: spamDetector, reports: reports);
         var command = new PublishListingCommand(listing.Id, SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -147,7 +159,7 @@ public class PublishListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var spamDetector = new FakeSpamDetector();
         var reports = new FakeReportRepository();
-        var handler = new PublishListingHandler(repository, unitOfWork, spamDetector, reports, new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, new FakeImageGenerationQueue());
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, spamDetector: spamDetector, reports: reports);
         var command = new PublishListingCommand(listing.Id, SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -170,7 +182,7 @@ public class PublishListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var spamDetector = new FakeSpamDetector { Result = new SpamCheck(true, 0.97) };
         var reports = new FakeReportRepository();
-        var handler = new PublishListingHandler(repository, unitOfWork, spamDetector, reports, new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, new FakeImageGenerationQueue());
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, spamDetector: spamDetector, reports: reports);
         var command = new PublishListingCommand(listing.Id, SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -197,7 +209,7 @@ public class PublishListingHandlerTests
         var reports = new FakeReportRepository();
         var categories = new FakeCategoryRepository();
         categories.Deactivate(Category.Textbook);
-        var handler = new PublishListingHandler(repository, unitOfWork, spamDetector, reports, new FixedTimeProvider(Now), categories, ListingOptions, new FakeImageGenerationQueue());
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, spamDetector: spamDetector, reports: reports, categories: categories);
         var command = new PublishListingCommand(listing.Id, SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -223,7 +235,7 @@ public class PublishListingHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var categories = new FakeCategoryRepository();
         categories.Items.Remove(Category.Textbook);
-        var handler = new PublishListingHandler(repository, unitOfWork, new FakeSpamDetector(), new FakeReportRepository(), new FixedTimeProvider(Now), categories, ListingOptions, new FakeImageGenerationQueue());
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, categories: categories);
         var command = new PublishListingCommand(listing.Id, SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -242,7 +254,7 @@ public class PublishListingHandlerTests
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
         var queue = new FakeImageGenerationQueue();
-        var handler = new PublishListingHandler(repository, unitOfWork, new FakeSpamDetector(), new FakeReportRepository(), new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, queue);
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, queue: queue);
         var command = new PublishListingCommand(listing.Id, SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -262,7 +274,7 @@ public class PublishListingHandlerTests
         var reports = new FakeReportRepository();
         var queue = new FakeImageGenerationQueue();
         var spamDetector = new FakeSpamDetector { Result = new SpamCheck(true, 0.97) };
-        var handler = new PublishListingHandler(repository, new FakeUnitOfWork(), spamDetector, reports, new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, queue);
+        var handler = BuildHandler(repository, spamDetector: spamDetector, reports: reports, queue: queue);
         var command = new PublishListingCommand(listing.Id, SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -277,7 +289,7 @@ public class PublishListingHandlerTests
     public async Task Given_UnknownId_When_Publishing_Then_DoesNotEnqueue()
     {
         var queue = new FakeImageGenerationQueue();
-        var handler = new PublishListingHandler(new FakeListingRepository(), new FakeUnitOfWork(), new FakeSpamDetector(), new FakeReportRepository(), new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, queue);
+        var handler = BuildHandler(new FakeListingRepository(), queue: queue);
         var command = new PublishListingCommand(Guid.NewGuid(), SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -293,7 +305,7 @@ public class PublishListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var queue = new FakeImageGenerationQueue();
-        var handler = new PublishListingHandler(repository, new FakeUnitOfWork(), new FakeSpamDetector(), new FakeReportRepository(), new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, queue);
+        var handler = BuildHandler(repository, queue: queue);
         var command = new PublishListingCommand(listing.Id, OtherMemberId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -312,7 +324,7 @@ public class PublishListingHandlerTests
         var categories = new FakeCategoryRepository();
         categories.Deactivate(Category.Textbook);
         var queue = new FakeImageGenerationQueue();
-        var handler = new PublishListingHandler(repository, new FakeUnitOfWork(), new FakeSpamDetector(), new FakeReportRepository(), new FixedTimeProvider(Now), categories, ListingOptions, queue);
+        var handler = BuildHandler(repository, categories: categories, queue: queue);
         var command = new PublishListingCommand(listing.Id, SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -330,7 +342,7 @@ public class PublishListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var queue = new FakeImageGenerationQueue();
-        var handler = new PublishListingHandler(repository, new FakeUnitOfWork(), new FakeSpamDetector(), new FakeReportRepository(), new FixedTimeProvider(Now), new FakeCategoryRepository(), ListingOptions, queue);
+        var handler = BuildHandler(repository, queue: queue);
         var command = new PublishListingCommand(listing.Id, SellerId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);

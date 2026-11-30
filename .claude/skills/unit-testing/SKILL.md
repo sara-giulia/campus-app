@@ -63,6 +63,7 @@ The old week 2 tests in `Domain/` (`ListingTests`, `MemberReservationTests`, `Me
 11. Every run starts in a new Claude Code session, so that the current version of this file is read and not an older context.
 12. Never pass a constant array literal as an argument (CA1861): put it in a `private static readonly` field.
 13. A private helper that does not use instance fields is `static` (CA1822). To check a `Type`, use the generic overload: `type.Should().Be<T>()`, not `Be(typeof(T))` (SonarCloud reports both on new code).
+14. Build the handler under test through one private `BuildHandler` with optional fakes (`FakeX? x = null` → `x ?? new FakeX()`), and put an arrange block that two tests share in a private helper. Never repeat a long constructor call or the same 8+ lines of arrange in several tests: SonarCloud counts them as duplicated lines on new code. When a handler gets a new constructor parameter, change that one helper, not every test.
 
 - If unit tests already exist, keep them and only add the tests that are missing for the current code. Then generate the coverage report again.
 

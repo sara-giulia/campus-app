@@ -23,6 +23,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using static CampusMarket.IntegrationTests.Infrastructure.TestHelpers;
 
 namespace CampusMarket.IntegrationTests.Photos;
 
@@ -117,28 +118,6 @@ public sealed class AiIllustrationTests : IntegrationTestBase
             }
         });
 
-    private static HttpClient LoggedInClient(WebApplicationFactory<Program> app, Guid memberId)
-    {
-        var client = app.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create(memberId));
-        return client;
-    }
-
-    // Checks every 50 ms until the condition holds or the time runs out; the only place with Task.Delay.
-    private static async Task<bool> WaitUntilAsync(Func<bool> condition, TimeSpan timeout)
-    {
-        var deadline = DateTime.UtcNow + timeout;
-        while (DateTime.UtcNow < deadline)
-        {
-            if (condition())
-                return true;
-
-            await Task.Delay(50);
-        }
-
-        return condition();
-    }
-
     // Waits for the service's own log line about the listing (generated, skipped or failed), never on the database.
     private Task<bool> WaitForServiceAsync(Guid listingId) =>
         WaitUntilAsync(() => ServiceLogsAbout(listingId).Count > 0, Expected);
@@ -209,24 +188,6 @@ public sealed class AiIllustrationTests : IntegrationTestBase
         var clock = new AdjustableTimeProvider();
         clock.Advance(startOfToday.AddHours(12) - now);
         return clock;
-    }
-
-    private static MultipartFormDataContent Form(byte[] content)
-    {
-        var file = new ByteArrayContent(content);
-        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        return new MultipartFormDataContent { { file, "file", "listing-photo.png" } };
-    }
-
-    private static string FindRepoFile(params string[] parts)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine([dir.FullName, .. parts])))
-            dir = dir.Parent;
-
-        return dir is null
-            ? throw new FileNotFoundException($"Could not find {Path.Combine(parts)} above {AppContext.BaseDirectory}")
-            : Path.Combine([dir.FullName, .. parts]);
     }
 
     private static Exception? Failure(string? failure) => failure switch
@@ -630,7 +591,7 @@ public sealed class AiIllustrationTests : IntegrationTestBase
         await using var app = WithCloudflare(fake, dailyLimit: 1);
         await PublishAndWaitAsync(app, seller, first);
         using var client = LoggedInClient(app, seller.Id);
-        using var form = Form(ListingPhoto);
+        using var form = PngForm(ListingPhoto);
         (await client.PostAsync($"/api/v1/listings/{first.Id}/photos", form)).StatusCode.Should().Be(HttpStatusCode.Created);
 
         // Act
@@ -723,7 +684,7 @@ public sealed class AiIllustrationTests : IntegrationTestBase
         await storage.SaveAsync(listing.Id, generated.FileName, TestImages.WebP(80, 60), WebPContentType);
         await storage.SaveAsync(listing.Id, generated.ThumbnailFileName!, TestImages.WebP(40, 30), WebPContentType);
         AuthenticateAs(seller.Id);
-        using var form = Form(ListingPhoto);
+        using var form = PngForm(ListingPhoto);
 
         // Act
         var response = await Client.PostAsync($"/api/v1/listings/{listing.Id}/photos", form);

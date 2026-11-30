@@ -240,6 +240,21 @@ public class GenerateListingImageHandlerTests
         BuildHandler(listings, photos, new FakeReportRepository(), generator, fallback, new FakePhotoProcessor(),
             new FakePhotoStorage(), new FakeUnitOfWork(), options, new DailyImageLimit(options), timeProvider);
 
+    // Cloudflare with a limit of 2 and the clock at Now, so the model is called.
+    private static GenerateListingImageHandler BuildModelHandler(
+        Listing listing,
+        FakePhotoRepository photos,
+        FakeImageGenerator generator,
+        FakeFallbackImageGenerator fallback,
+        FakePhotoProcessor processor,
+        FakePhotoStorage storage,
+        FakeUnitOfWork unitOfWork)
+    {
+        var options = CloudflareOptions(2);
+        return BuildHandler(BuildListings(listing), photos, new FakeReportRepository(), generator, fallback, processor,
+            storage, unitOfWork, options, new DailyImageLimit(options), new FixedTimeProvider(Now));
+    }
+
     [Fact]
     public async Task Given_SvgProvider_When_Handling_Then_CallsGeneratorAndNeverReadsTheModelImageCount()
     {
@@ -463,10 +478,7 @@ public class GenerateListingImageHandlerTests
         var processor = new FakePhotoProcessor { Result = new ProcessedPhoto(ProcessedImage, ProcessedThumbnail) };
         var storage = new FakePhotoStorage();
         var unitOfWork = new FakeUnitOfWork();
-        var options = CloudflareOptions(2);
-        var handler = BuildHandler(
-            BuildListings(listing), photos, new FakeReportRepository(), generator, fallback, processor, storage, unitOfWork,
-            options, new DailyImageLimit(options), new FixedTimeProvider(Now));
+        var handler = BuildModelHandler(listing, photos, generator, fallback, processor, storage, unitOfWork);
 
         var result = await handler.HandleAsync(new GenerateListingImageCommand(listing.Id), CancellationToken.None);
 
@@ -505,10 +517,7 @@ public class GenerateListingImageHandlerTests
         };
         var storage = new FakePhotoStorage();
         var unitOfWork = new FakeUnitOfWork();
-        var options = CloudflareOptions(2);
-        var handler = BuildHandler(
-            BuildListings(listing), photos, new FakeReportRepository(), generator, fallback, processor, storage, unitOfWork,
-            options, new DailyImageLimit(options), new FixedTimeProvider(Now));
+        var handler = BuildModelHandler(listing, photos, generator, fallback, processor, storage, unitOfWork);
 
         var result = await handler.HandleAsync(new GenerateListingImageCommand(listing.Id), CancellationToken.None);
 
@@ -532,10 +541,7 @@ public class GenerateListingImageHandlerTests
         var processor = new FakePhotoProcessor { Result = new ProcessedPhoto([], ProcessedThumbnail) };
         var storage = new FakePhotoStorage();
         var unitOfWork = new FakeUnitOfWork();
-        var options = CloudflareOptions(2);
-        var handler = BuildHandler(
-            BuildListings(listing), photos, new FakeReportRepository(), BuildJpegGenerator(), new FakeFallbackImageGenerator(),
-            processor, storage, unitOfWork, options, new DailyImageLimit(options), new FixedTimeProvider(Now));
+        var handler = BuildModelHandler(listing, photos, BuildJpegGenerator(), new FakeFallbackImageGenerator(), processor, storage, unitOfWork);
 
         var result = await handler.HandleAsync(new GenerateListingImageCommand(listing.Id), CancellationToken.None);
 
