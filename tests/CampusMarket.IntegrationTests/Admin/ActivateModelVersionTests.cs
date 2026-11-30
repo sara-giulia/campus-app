@@ -4,6 +4,7 @@ using CampusMarket.Api.Common.ML;
 using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.ModelVersions;
+using CampusMarket.Api.Infrastructure.ML.Versions;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -344,5 +345,83 @@ public sealed class ActivateModelVersionTests : IntegrationTestBase
         ShouldBeActivation(entries[0], corrupt.Id, "v0 -> v1");
         ShouldBeActivation(entries[1], v0.Id, "v1 -> v0 (restored: v1 could not be loaded)");
         entries[1].OccurredAt.Should().Be(savedV0.ActivatedAt);
+    }
+
+    [Fact]
+    public async Task Given_AcceptedVersion_When_ActivatingIt_Then_ThePoolIsToldToReloadAndGetsTheNewModel()
+    {
+        // Arrange: the tokens and the model the prediction pools hold before the activation.
+        var accepted = await SeedAcceptedAsync(MlModel.Category, 1, TestModelVersions.ShippedBytes(MlModel.Category), ModelSettings.None);
+        var registry = Factory.Services.GetRequiredService<ActiveModelRegistry>();
+        var categoryToken = registry.GetReloadToken(MlModel.Category);
+        var spamToken = registry.GetReloadToken(MlModel.Spam);
+        var previousTransformer = registry.GetTransformer(MlModel.Category);
+        categoryToken.HasChanged.Should().BeFalse();
+        AuthenticateAs(AdminId, "Admin");
+
+        // Act
+        var response = await Client.PostAsync(ActivateUrl("Category", accepted.Id), null);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        categoryToken.HasChanged.Should().BeTrue();
+        spamToken.HasChanged.Should().BeFalse();
+        registry.GetReloadToken(MlModel.Category).HasChanged.Should().BeFalse();
+        var transformer = registry.GetTransformer(MlModel.Category);
+        transformer.Should().BeSameAs(registry.Get(MlModel.Category)!.Transformer).And.NotBeSameAs(previousTransformer);
+        (await ActiveIdsAsync(MlModel.Category)).Should().Equal(accepted.Id);
+        ActiveModels.ActiveVersionId(MlModel.Category).Should().Be(accepted.Id);
+    }
+
+    // Real ML.NET models that load but fail the check made right after loading (TestMlModels).
+    public static TheoryData<MlModel, string> InvalidModels => new()
+    {
+        { MlModel.Category, "UnknownLabel" },
+        { MlModel.Category, "EmptyScore" },
+        { MlModel.Spam, "NaN" },
+        { MlModel.Spam, "Negative" },
+        { MlModel.Spam, "AboveOne" }
+    };
+
+    private static byte[] InvalidModel(string kind) => kind switch
+    {
+        "UnknownLabel" => TestMlModels.CategoryWithUnknownLabel(),
+        "EmptyScore" => TestMlModels.CategoryWithEmptyScore(),
+        "NaN" => TestMlModels.SpamWithProbability(float.NaN),
+        "Negative" => TestMlModels.SpamWithProbability(-0.5f),
+        "AboveOne" => TestMlModels.SpamWithProbability(1.5f),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidModels))]
+    public async Task Given_AcceptedVersionWhoseModelFailsTheCheck_When_ActivatingIt_Then_Returns500AndThePreviousVersionIsRestored(
+        MlModel model, string kind)
+    {
+        // Arrange
+        var invalid = await SeedAcceptedAsync(model, 1, InvalidModel(kind), ModelSettings.None);
+        var v0 = await V0Async(model);
+        var otherModel = model == MlModel.Category ? MlModel.Spam : MlModel.Category;
+        var otherV0 = await V0Async(otherModel);
+        AuthenticateAs(AdminId, "Admin");
+        var url = ActivateUrl(model.ToString(), invalid.Id);
+
+        // Act
+        var response = await Client.PostAsync(url, null);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Server.Error");
+
+        (await ActiveIdsAsync(model)).Should().Equal(v0.Id);
+        (await VersionAsync(invalid.Id)).IsActive.Should().BeFalse();
+        ActiveModels.ActiveVersionId(model).Should().Be(v0.Id);
+        ActiveModels.ActiveVersionId(otherModel).Should().Be(otherV0.Id);
+
+        var entries = await EntriesAsync();
+        entries.Should().HaveCount(2);
+        ShouldBeActivation(entries[0], invalid.Id, "v0 -> v1");
+        ShouldBeActivation(entries[1], v0.Id, "v1 -> v0 (restored: v1 could not be loaded)");
     }
 }

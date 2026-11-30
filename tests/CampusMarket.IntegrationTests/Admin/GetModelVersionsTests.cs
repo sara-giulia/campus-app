@@ -190,4 +190,28 @@ public sealed class GetModelVersionsTests : IntegrationTestBase
         body!.Versions.Select(v => v.Id).Should().Equal(v0.Id);
         await AssertNothingChangedAsync(versions: 3);
     }
+
+    [Fact]
+    public async Task Given_VersionWhoseSettingsAreJsonNull_When_GettingModelVersions_Then_ItHasNoSettings()
+    {
+        // Arrange: the Settings column holds the JSON value null (not SQL NULL: the column is required).
+        var content = TestModelVersions.ShippedBytes(MlModel.Category);
+        var accepted = TestModelVersions.Accepted(MlModel.Category, 1, content, new ModelSettings(MinConfidence: 0.55));
+        await SeedAsync(accepted, TestModelVersions.ArtifactOf(accepted, content));
+        await QueryDbAsync(db => db.Database.ExecuteSqlAsync(
+            $"""UPDATE "ModelVersions" SET "Settings" = 'null'::jsonb WHERE "Id" = {accepted.Id}"""));
+        AuthenticateAs(AdminId, "Admin");
+
+        // Act
+        var response = await Client.GetAsync(CategoryUrl);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<GetModelVersionsResponse>(Json);
+        var item = body!.Versions.Should().ContainSingle(v => v.Id == accepted.Id).Subject;
+        item.Settings.Should().Be(ModelSettings.None);
+        (await QueryDbAsync(db => db.Set<ModelVersion>().AsNoTracking().SingleAsync(v => v.Id == accepted.Id)))
+            .Settings.Should().Be(ModelSettings.None);
+        await AssertNothingChangedAsync(versions: 3);
+    }
 }
