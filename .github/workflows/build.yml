@@ -58,6 +58,7 @@ jobs:
           /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
           /d:sonar.coverage.exclusions="**/Program.cs,ml/**,**/Migrations/**,load-tests/**,frontend/**"
           /d:sonar.cpd.exclusions="ml/**"
+          /d:sonar.exclusions="frontend/e2e/**,frontend/playwright.config.ts"
 
       - name: Build
         run: dotnet build --no-incremental
