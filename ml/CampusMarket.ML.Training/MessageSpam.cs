@@ -1,4 +1,5 @@
 using System.Globalization;
+using CampusMarket.ML.Pipelines;
 using CampusMarket.ML.Training.Evaluation;
 using Microsoft.ML;
 using Microsoft.ML.Data;
@@ -103,7 +104,7 @@ public static class MessageSpamTrainer
         for (var fold = 0; fold < MessageSplit.FoldCount; fold++)
         {
             var (train, held) = split.Fold(mlContext, data, fold);
-            crossValidated.AddRange(SpamTrainer.Predictions(mlContext, Pipeline(mlContext).Fit(train).Transform(held)));
+            crossValidated.AddRange(SpamPipeline.Predictions(mlContext, Pipeline(mlContext).Fit(train).Transform(held)));
         }
 
         var table = ThresholdSelection.SpamTable(crossValidated, ThresholdSelection.SpamCandidates);
@@ -114,7 +115,7 @@ public static class MessageSpamTrainer
         var model = Pipeline(mlContext).Fit(split.Training(mlContext, data));
         var scored = model.Transform(split.Test(mlContext, data));
         var metrics = mlContext.BinaryClassification.Evaluate(scored, labelColumnName: nameof(MessageRow.IsSpam));
-        var testPredictions = SpamTrainer.Predictions(mlContext, scored);
+        var testPredictions = SpamPipeline.Predictions(mlContext, scored);
         var report = ClassificationReport.Binary(testPredictions);
         var atThreshold = ClassificationReport.Binary(testPredictions, threshold);
         var atBlock = ClassificationReport.Binary(testPredictions, blockThreshold);

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The code shared by the training program, the ML quality tests and (later) the retraining in the API:
+    the listing row, the 70/15/15 split, the category and spam pipelines, the threshold selection and the
+    classification report. PriceTextFeatures is not here: the API and the training program compile it from
+    src/CampusMarket.Api/Infrastructure/ML, and a second copy in this library would duplicate the type.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>CampusMarket.ML.Pipelines</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML" Version="5.0.1" />
+  </ItemGroup>
+
+</Project>

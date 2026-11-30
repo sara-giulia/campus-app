@@ -1,11 +1,12 @@
+using CampusMarket.ML.Pipelines;
 using CampusMarket.ML.Training.Evaluation;
 using Microsoft.ML;
 
 namespace CampusMarket.ML.Training;
 
-// Binary classification: is a listing spam? Trained on all rows (spam and not spam).
-// Spam has its own words (links, phone numbers, "!!!") and absurd prices (1 leu or tens of thousands),
-// so the features are the two texts plus the price split into bins.
+// Binary classification: is a listing spam? The pipeline itself (SDCA logistic regression on the two
+// texts plus the price split into bins, trained on all rows) is SpamPipeline in CampusMarket.ML.Pipelines;
+// this class trains it, measures it once on test and writes the report.
 public sealed class SpamTrainer : IModelTrainer
 {
     public string Name => "Spam detection (SDCA logistic regression)";
@@ -14,31 +15,16 @@ public sealed class SpamTrainer : IModelTrainer
 
     public TrainingResult Train(MLContext mlContext, IDataView trainData, IDataView validationData, IDataView testData)
     {
-        // The label is IsSpam itself, so the saved model does not need an IsSpam column at prediction time.
-        var pipeline = mlContext.Transforms.Text.FeaturizeText("TitleFeatures", nameof(ListingRow.Title))
-            .Append(mlContext.Transforms.Text.FeaturizeText("DescriptionFeatures", nameof(ListingRow.Description)))
-            .Append(mlContext.Transforms.NormalizeBinning("PriceFeatures", nameof(ListingRow.Price), maximumBinCount: 20))
-            .Append(mlContext.Transforms.Concatenate("Features", "TitleFeatures", "DescriptionFeatures", "PriceFeatures"))
-            .Append(mlContext.BinaryClassification.Trainers.SdcaLogisticRegression(
-                new Microsoft.ML.Trainers.SdcaLogisticRegressionBinaryTrainer.Options
-                {
-                    LabelColumnName = nameof(ListingRow.IsSpam),
-                    FeatureColumnName = "Features",
-                    NumberOfThreads = 1,
-                }));
-
-        var model = pipeline.Fit(trainData);
+        var model = SpamPipeline.Fit(mlContext, trainData);
         var scored = model.Transform(testData);
         var metrics = mlContext.BinaryClassification.Evaluate(scored, labelColumnName: nameof(ListingRow.IsSpam));
-        var report = Report(mlContext, scored);
+        var report = SpamPipeline.Report(mlContext, scored);
 
         // Decision threshold chosen on validation, then measured once on test, on its own MLContext
         // (see CategoryTrainer: the shared one would hand different random seeds to later trainers).
         var selection = new MLContext(seed: DatasetSplit.Seed);
-        var validationTable = ThresholdSelection.SpamTable(
-            Predictions(selection, model.Transform(validationData)), ThresholdSelection.SpamCandidates);
-        var threshold = ThresholdSelection.ChooseSpamThreshold(validationTable);
-        var atThreshold = ClassificationReport.Binary(Predictions(selection, scored), threshold);
+        var (validationTable, threshold) = SpamPipeline.ChooseThreshold(selection, model, validationData);
+        var atThreshold = ClassificationReport.Binary(SpamPipeline.Predictions(selection, scored), threshold);
 
         // Explainability: the words that push the most towards spam and towards a normal listing.
         var topWords = FeatureWeights.ForSpam(model, trainData.Schema);
@@ -73,24 +59,6 @@ public sealed class SpamTrainer : IModelTrainer
 
         var settings = new Dictionary<string, double>(StringComparer.Ordinal) { ["threshold"] = threshold };
 
-        return new TrainingResult(model, text, "SDCA logistic regression", structured, settings);
-    }
-
-    // Precision, recall, F1, PR-AUC and calibration of P(spam) on the scored test rows,
-    // with the model's own decision threshold (0.5).
-    public static ClassificationReport.BinaryReport Report(MLContext mlContext, IDataView scored) =>
-        ClassificationReport.Binary(Predictions(mlContext, scored));
-
-    // (is it spam, probability of spam) for every scored row.
-    public static List<ClassificationReport.BinaryPrediction> Predictions(MLContext mlContext, IDataView scored) =>
-        mlContext.Data.CreateEnumerable<ScoredRow>(scored, reuseRowObject: false)
-            .Select(r => new ClassificationReport.BinaryPrediction(r.IsSpam, r.Probability))
-            .ToList();
-
-    private sealed class ScoredRow
-    {
-        public bool IsSpam { get; set; }
-
-        public float Probability { get; set; }
+        return new TrainingResult(model, text, SpamPipeline.Algorithm, structured, settings);
     }
 }

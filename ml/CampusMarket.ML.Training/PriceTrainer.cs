@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using CampusMarket.Api.Infrastructure.ML;
+using CampusMarket.ML.Pipelines;
 using CampusMarket.ML.Training.Evaluation;
 using Microsoft.ML;
 
