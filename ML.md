@@ -145,6 +145,46 @@ dotnet test tests/CampusMarket.ML.Tests
 care compară `ml/models/*.json` noi cu cele de referință și pică dacă R², accuracy
 sau F1 scad cu mai mult de 0.02 sau dacă MAE crește cu mai mult de 5%.
 
+## Versiuni de model (categorie și spam)
+
+Modelele de categorie și de spam au versiuni, păstrate în baza de date, ca un Admin
+să poată trece la altă versiune sau să revină la una mai veche fără deploy. Detalii,
+endpoint-uri și coduri de eroare: secțiunea „Model versions” din [README.md](README.md#model-versions).
+
+- **v0 la pornire.** La pornirea API-ului (după migrări, înainte de primele cereri),
+  fișierele livrate cu el (`category-classification.zip`, `spam-detection.zip`) devin
+  **v0**, `BuiltIn` și activă, identificată prin SHA-256. Un deploy cu alt fișier adaugă
+  o nouă versiune `BuiltIn`, activată doar dacă cea activă era tot `BuiltIn`; o versiune
+  aleasă de un Admin rămâne. Aceleași fișiere la o nouă pornire nu adaugă nimic.
+- **În baza de date.** `ModelVersions`: o versiune pe rând (număr unic pe model, stare
+  `BuiltIn` / `Accepted` / `Rejected`, algoritm, praguri, metrici JSON, motivele porții
+  de calitate, numărul de rânduri, SHA-256 al datelor și al modelului, ultima activare);
+  cel mult o versiune activă pe model (index unic parțial). `.zip`-ul unei versiuni
+  `Accepted` e în `ModelArtifacts`; o versiune `Rejected` nu are fișier. Migrarea
+  `AddModelVersions` adaugă și `RetrainingRuns` (cel mult o rulare `Queued` sau
+  `Running`) și `TrainingExamples.Price`, pentru reantrenare.
+- **Activare și revenire manuale.** Doar un Admin activează o versiune; revenirea e
+  același apel pe o versiune mai veche. Schimbarea se face într-o tranzacție, cu o
+  intrare în jurnalul de audit (`ModelVersionActivated`, „v1 -> v2”). O versiune
+  `Rejected` sau una `BuiltIn` al cărei fișier nu mai e livrat nu poate fi activată.
+- **Reîncărcare la cald, fără repornire.** După commit modelul e încărcat, verificat cu
+  o predicție și schimbat în memorie; cererile în curs se termină pe modelul vechi.
+  Dacă nu se poate încărca, versiunea anterioară redevine activă în baza de date (a doua
+  intrare de audit), API-ul păstrează modelul vechi și Admin-ul primește 500.
+- **Pragurile vin din versiunea activă.** O versiune antrenată are pragurile alese pe
+  validarea ei (`minConfidence` la categorie, `threshold` la spam), care înlocuiesc
+  `Ml:Category:MinConfidence` (0.60) și `Ml:Spam:Threshold` (0.35) cât timp e activă.
+  Versiunile `BuiltIn` nu au praguri proprii, deci se folosesc cele din `appsettings.json`.
+- **Endpoint-uri (doar Admin):** `GET /api/v1/admin/ml/models/{model}/versions`
+  (`Category` sau `Spam`): 200 cu istoricul, cea mai nouă versiune prima, versiunea
+  activă și cea încărcată; 401, 403, 404 `ModelVersion.UnknownModel`.
+  `POST /api/v1/admin/ml/models/{model}/versions/{versionId}/activate`: 204; 404
+  `ModelVersion.NotFound`, 400 `ModelVersion.Rejected` / `ModelVersion.Unavailable`,
+  409 `ModelVersion.AlreadyActive`, 500 dacă modelul nu se poate încărca; 401, 403.
+- **Reantrenarea propriu-zisă** (o rulare pornită de un Admin, antrenarea pe set plus
+  etichetele din `TrainingExamples`, poarta de calitate care acceptă sau respinge noile
+  versiuni) vine în PR-ul următor; tabelele de mai sus sunt deja pregătite pentru ea.
+
 ## Limite
 
 - **Toate:** sunt antrenate pe date generate dintr-un catalog scris de mână

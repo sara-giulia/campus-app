@@ -14451,6 +14451,120 @@
           ]
         },
         {
+          "name": "Model versions - Category (Admin, 200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ml/models/Category/versions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ml",
+                "models",
+                "Category",
+                "versions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has model, activeVersionId, loadedVersionId and versions\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.model).to.eql(\"Category\");",
+                  "  pm.expect(body.versions).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(body.activeVersionId).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"The active version is the one loaded\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.loadedVersionId).to.eql(body.activeVersionId);",
+                  "  const active = body.versions.filter(v => v.isActive);",
+                  "  pm.expect(active.length).to.eql(1);",
+                  "  pm.expect(active[0].id).to.eql(body.activeVersionId);",
+                  "});",
+                  "pm.test(\"Newest version first, v0 is the built-in model\", () => {",
+                  "  const versions = pm.response.json().versions;",
+                  "  versions.slice(1).forEach((v, k) => pm.expect(v.version).to.be.below(versions[k].version));",
+                  "  const v0 = versions[versions.length - 1];",
+                  "  pm.expect(v0.version).to.eql(0);",
+                  "  pm.expect(v0.status).to.eql(\"BuiltIn\");",
+                  "});",
+                  "pm.collectionVariables.set(\"activeModelVersionId\", pm.response.json().activeVersionId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Activate model version - already active (409 ModelVersion.AlreadyActive)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ml/models/Category/versions/{{activeModelVersionId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ml",
+                "models",
+                "Category",
+                "versions",
+                "{{activeModelVersionId}}",
+                "activate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error code is ModelVersion.AlreadyActive\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.code).to.eql(\"ModelVersion.AlreadyActive\");",
+                  "  pm.expect(body.type).to.eql(\"Conflict\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Metrics (Admin, 200)",
           "request": {
             "auth": {
@@ -15332,6 +15446,10 @@
     },
     {
       "key": "suspendUntil",
+      "value": ""
+    },
+    {
+      "key": "activeModelVersionId",
       "value": ""
     }
   ]
