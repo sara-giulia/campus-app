@@ -29,6 +29,26 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
+      # The model of the search by meaning is not in git; the evaluation in ML.Tests needs it.
+      - name: Cache the search model
+        uses: actions/cache@v4
+        with:
+          path: ml/models/semantic-search
+          key: search-model-${{ hashFiles('ml/scripts/download-search-model.sh') }}
+
+      - name: Download the search model (checked against its SHA-256)
+        run: bash ml/scripts/download-search-model.sh
+
+      # The image and text parts of CLIP (category from a photo); the evaluation and the prompt checks need both.
+      - name: Cache the photo model
+        uses: actions/cache@v4
+        with:
+          path: ml/models/photo-category
+          key: photo-model-${{ hashFiles('ml/scripts/download-photo-model.sh') }}
+
+      - name: Download the photo model (checked against its SHA-256)
+        run: bash ml/scripts/download-photo-model.sh --with-text
+
       - name: Restore
         run: dotnet restore CampusMarket.sln
 
