@@ -9,6 +9,7 @@ import {
   formatDate,
   formatDateTime,
   formatPrice,
+  generatedLabelKeys,
   photoSrc,
   type GetListingPhotosResponse,
   type GetListingShareResponse,
@@ -246,8 +247,8 @@ function ListingView({ id }: { id: string }) {
           <div className={`gallery__main lcard__image--${listing.category.toLowerCase()}`}>
             {photo ? <img src={photoSrc(photo.url)} alt={title} /> : <span>{labelOf(listing.category)}</span>}
             {photo?.isGenerated && (
-              <span className="generated-badge" title={t('listingPage.generatedHint')}>
-                {t('listings.card.generated')}
+              <span className="generated-badge" title={t(generatedLabelKeys(photo).hint)}>
+                {t(generatedLabelKeys(photo).label)}
               </span>
             )}
           </div>

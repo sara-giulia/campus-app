@@ -92,6 +92,10 @@ before Render is wired up and remains idempotent afterwards.
    | `Storage__S3__AccessKey` | with `Storage__S3__ServiceUrl` | S3 access key for the bucket. **Only set as an env var** — never commit it to `appsettings.*`. For Supabase: generate an S3 access key in **Project Settings → Storage → S3 Connection**. |
    | `Storage__S3__SecretKey` | with `Storage__S3__ServiceUrl` | S3 secret key paired with `Storage__S3__AccessKey`. **Only set as an env var**, never committed. |
    | `DEEPL_API_KEY` | optional | DeepL API key for the listing translation (see [Listing translation](#listing-translation)). A key ending with `:fx` is a Free key. **Only set as an env var**, never committed. Without it the translation answers 503 `Translation.Unavailable`; the app still starts. |
+   | `ImageGeneration__Provider` | optional | `Svg` (default), `Cloudflare` or `Ollama`: who draws the picture of a listing without photos (see *Generated images for listings without photos*). |
+   | `ImageGeneration__Cloudflare__AccountId` | with `Cloudflare` | Cloudflare account id for Workers AI. **Only set as an env var**. Without it (or the token) the SVG is used and a warning is logged. |
+   | `ImageGeneration__Cloudflare__ApiToken` | with `Cloudflare` | Cloudflare API token with the Workers AI permission. **Only set as an env var**, never committed. |
+   | `ImageGeneration__DailyLimit` | optional | Calls to the image model per UTC day (default 100); past it the SVG is used. |
 
 5. Set up the deploy hook (optional but recommended). In Render, open
    **Settings → Deploy Hook** on the service, copy the URL, and add it as a
@@ -864,14 +868,33 @@ The files are stored under one key per listing: `<listingId>/<photoId>.webp` and
 
 ### Generated images for listings without photos
 
-A listing that is published without any photo gets a picture made by the app, so its card and its page are not empty. The picture is a photo with `isGenerated: true`, shown on the page with the label "Imagine generată", and it goes away as soon as the seller adds a real photo (it does not count towards the 5-photo limit).
+A listing that is published without any photo gets a picture made by the app, so its card and its page are not empty. The picture is a photo with `isGenerated: true` and it goes away as soon as the seller adds a real photo (it does not count towards the 5-photo limit). The page labels an AI illustration "Ilustrație generată AI" / "AI-generated illustration" (with a hint that it is not a photo of the item) and the SVG "Imagine generată".
 
-- Publishing does not wait: `PublishListingEndpoint` puts the listing id in a queue (`IImageGenerationQueue`) and answers 204; `ImageGenerationService` (a background service) makes the images one by one through `GenerateListingImageHandler`, which checks again that the listing is `Active` and has no photo, and saves the file through the same `IPhotoStorage` as the uploads. At start the service also goes through the `Active` listings, so the demo seed on Render gets its pictures after every deploy.
-- `IImageGenerator` has two implementations, chosen with `ImageGeneration:Provider`:
-  - `Svg` (default, used on Render, where there is no GPU): an 800×600 SVG with the colour and icon of the category, the title (at most 3 lines, whole words) and the category name. Only the seller's own words, nothing invented; every text is XML-escaped.
-  - `Ollama`: a local image model through Ollama's OpenAI-compatible `POST /v1/images/generations` (`ImageGeneration:Ollama:BaseUrl`, `Model` `x/z-image-turbo`, `TimeoutSeconds`). The prompt is the title and the first 200 characters of the description, and asks for no text in the picture. Image generation in Ollama is experimental (it ran only on macOS when we checked), so any failure falls back to the SVG.
+- Publishing does not wait: `PublishListingHandler` puts the listing id in a queue (`IImageGenerationQueue`) after the commit and the endpoint answers 204; `ImageGenerationService` (a background service) makes the images one by one through `GenerateListingImageHandler`. At start the service also goes through the `Active` listings, so the demo seed on Render gets its pictures after every deploy.
+- **Never for spam.** A listing the spam model flagged at publish (a pending automatic report, `Report.FlagsSpam`) is not queued, is skipped by the start-up pass, and is refused again by the handler (`Photo.ListingFlaggedAsSpam`), so no external API is called for it. When an Admin dismisses the report, the next start of the service gives it a picture; a confirmed report hides the listing.
+- `GenerateListingImageHandler` checks again that the listing is `Active`, has no photo and is not flagged, because all three can change while it waits.
+- **Provider**, chosen with `ImageGeneration:Provider` (`IImageGenerator`):
+  - `Svg` (default): an 800×600 SVG with the colour and icon of the category, the title (at most 3 lines, whole words) and the category name. Only the seller's own words; every text is XML-escaped. It is also the fallback of the two others.
+  - `Cloudflare` (meant for Render): FLUX.1 [schnell] on Cloudflare Workers AI, free tier (10,000 neurons a day, no card). Why this API: [docs/ml/ai-illustration.md](docs/ml/ai-illustration.md).
+  - `Ollama`: a local image model through Ollama's OpenAI-compatible `POST /v1/images/generations` (`ImageGeneration:Ollama:BaseUrl`, `Model` `x/z-image-turbo`, `TimeoutSeconds`). Image generation in Ollama is experimental (it ran only on macOS when we checked).
+  - With `Cloudflare` or `Ollama`, **any error or timeout** (no network, an error status, the free allowance used up, an answer that is not an image, an image that cannot be decoded) gives the SVG, with a warning in the log. `Cloudflare` without its two keys starts normally, uses the SVG and logs a warning once.
+- **The prompt** is English and asks for no text in the picture: `simple flat cartoon illustration of <subject>, plain light background, soft colors, centered, no text, no letters, no logos, no watermark`. With `Cloudflare` the subject comes from a small LLM on the same account (`@cf/meta/llama-3.1-8b-instruct`, `ImageGeneration:Cloudflare:UseTextModel`), which gets only the title and the first 300 characters of the description after emails, links, phone numbers and @handles are taken out. Its answer is used only when it is a short English noun phrase (letters only, at most 10 words, not a refusal). Otherwise, and for `Ollama`, the subject comes from a word list (`Domain/Photos/IllustrationPrompt`): about 120 things students sell, with their Romanian forms, plus colours, kinds and the subject of a book ("Vând pisică" → "a cat", "Bicicleta MTB rosie" → "a red mountain bike", "Notite curs chimie" → "handwritten chemistry notes"). Only known words are kept, so a name, a brand or a phone number never reaches the picture; with no known word the category gives the subject.
+- **The image** of a model (PNG/JPEG/WebP) goes through `IPhotoProcessor` like an upload (at most 1600 px WebP + 400 px WebP thumbnail, no metadata) and both files are saved through `IPhotoStorage`, so they go to Supabase Storage when `Storage__S3__*` is set. The SVG has no thumbnail.
+- **Daily limit:** at most `ImageGeneration:DailyLimit` (100) calls to the image model per UTC day, the day Cloudflare's free allowance resets (`DailyImageLimit`, with `TimeProvider`). Every call counts, also one that fails, and a deleted illustration does not give its place back. After a restart the count starts again from the model images saved since 00:00 UTC. Past the limit the API is not called and the listing gets the SVG at once: it does not wait for the next day, so its page is never empty, and nothing has to be scheduled. `0` never calls the model; the `Svg` provider has no limit. 100 pictures cost about 5,800 of the 10,000 free neurons, which leaves room for the LLM and for retries.
 - `ImageGeneration:Enabled` (true) turns the whole thing off; the integration tests turn it off except in their own tests.
-- The `Photos` table has a new `IsGenerated` column (part of the `InitialPostgres` migration). On Render the files are lost at a restart like the uploaded photos, and the service makes them again at the next start.
+- No migration: an AI illustration uses the existing `IsGenerated` and `ThumbnailFileName` columns of `Photos`.
+
+**Turning it on (Render):** create a free Cloudflare account, copy the Account ID (Workers AI page), create an API token with the *Workers AI* permission (template "Workers AI"), and set these environment variables:
+
+| Variable | Value |
+|---|---|
+| `ImageGeneration__Provider` | `Cloudflare` (`Svg` or `Ollama` to change provider) |
+| `ImageGeneration__Cloudflare__AccountId` | the Account ID. **Only as an env var**, never in `appsettings.*`. |
+| `ImageGeneration__Cloudflare__ApiToken` | the API token. **Only as an env var**, never committed. |
+| `ImageGeneration__DailyLimit` | optional, default `100` |
+| `ImageGeneration__Cloudflare__UseTextModel` | optional, `false` to use only the word list for the prompt |
+
+`ml/scripts/measure-image-api.sh` draws the 10 demo pictures of the model card with the same keys, to check them.
 
 ### Listing translation
 
@@ -1607,6 +1630,10 @@ Model card: [docs/ml/semantic-search.md](docs/ml/semantic-search.md). Pretrained
 ### Category from a photo model
 
 Model card: [docs/ml/photo-category.md](docs/ml/photo-category.md). Pretrained (CLIP ViT-B/32, image part, 8-bit), zero-shot, chosen among seven variants of CLIP and SigLIP by accuracy, memory and speed, then evaluated by `PhotoCategoryEvaluationTests` on 116 photos with a free license (60 dev, 56 test, split by item): accuracy 0.85 dev / 0.98 test against 0.25 / 0.27 for the most frequent category. The minimum confidence (0.60) is chosen on dev; on test 98% of the photos get a suggestion and 98% of those are right. The test fails under 0.85 on test or 0.80 on dev.
+
+### AI illustration (image API)
+
+Model card: [docs/ml/ai-illustration.md](docs/ml/ai-illustration.md). Not trained: FLUX.1 [schnell] on Cloudflare Workers AI, chosen against the anonymous Pollinations API and Hugging Face Inference Providers by quality on 10 demo listings, time, free limits, image license and whether a card is needed. The English prompt comes from a small LLM, or from a word list when it fails, checked by unit tests on real Romanian titles.
 
 ### Spam detection model (B5)
 

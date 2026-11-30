@@ -77,15 +77,20 @@ public sealed class Photo
         };
     }
 
-    // Only an Active listing (a public page) with no photo at all gets a generated image. Checked before
-    // the image is drawn, and again when it is saved.
-    public static Error? CheckCanGenerate(Listing listing, int existingCount)
+    // Only an Active listing (a public page) with no photo at all gets a generated image, and never one the
+    // spam model flagged (a pending automatic report, see Report.FlagsSpam): no picture is made, and no
+    // external service is called, for a listing an Admin still has to check. Checked before the image is
+    // drawn, and again when it is saved.
+    public static Error? CheckCanGenerate(Listing listing, int existingCount, bool flaggedAsSpam = false)
     {
         if (listing.Status != ListingStatus.Active)
             return Error.Validation("Photo.ListingNotActive", "Only an active listing gets a generated image.");
 
         if (existingCount > 0)
             return Error.Conflict("Photo.ListingHasPhotos", "The listing already has a photo.");
+
+        if (flaggedAsSpam)
+            return Error.Validation("Photo.ListingFlaggedAsSpam", "A listing flagged as spam does not get a generated image.");
 
         return null;
     }
@@ -114,6 +119,18 @@ public sealed class Photo
             CreatedAt = createdAt,
             IsGenerated = true
         };
+    }
+
+    // An AI illustration (PNG/JPEG/WebP from an image model) after IPhotoProcessor, kept like an upload: a
+    // WebP image and a WebP thumbnail, both without metadata.
+    public static Result<Photo> CreateGenerated(
+        Listing listing, int existingCount, ProcessedPhoto processed, DateTimeOffset createdAt)
+    {
+        var created = CreateGenerated(listing, existingCount, processed.Image, PhotoFormat.WebP, createdAt);
+        if (created.IsSuccess)
+            created.Value.ThumbnailFileName = $"{created.Value.Id}.thumb{PhotoFormat.WebP.Extension}";
+
+        return created;
     }
 
     public void MoveTo(int position) => Position = position;

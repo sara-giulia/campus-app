@@ -61,6 +61,14 @@ generate, dataset v2: 5000 de rânduri, 10% spam, seed 2026) și sunt salvate ca
   0.1 CPU) API-ul rămâne la ~400 MiB. Nu e în git (89 MB):
   `ml/scripts/download-photo-model.sh`. Fișa: [docs/ml/photo-category.md](docs/ml/photo-category.md).
 
+- **Ilustrație AI din anunț** (FLUX.1 [schnell] pe Cloudflare Workers AI, **API extern**,
+  nimic antrenat) — un anunț publicat fără poze primește o ilustrație desenată după un
+  prompt în engleză: subiectul îl scrie un LLM mic de pe același cont, iar dacă pică,
+  o listă de cuvinte din `Domain/Photos/IllustrationPrompt.cs` („Vând pisică” → „a cat”).
+  Ales față de Pollinations și Hugging Face (limită gratuită pe zi, fără card, licență
+  Apache-2.0, fără watermark). Orice eroare sau limita zilnică → imaginea SVG. Fișa:
+  [docs/ml/ai-illustration.md](docs/ml/ai-illustration.md).
+
 Alte modele în repo: nu există; `ml/models/` conține cele cinci `.zip` și
 `photo-category-prompts.json`, iar `ml/models/semantic-search/` și
 `ml/models/photo-category/` (ignorate de git) modelele descărcate.

@@ -5,19 +5,30 @@ using CampusMarket.Api.Domain.Categories;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Photos;
+using CampusMarket.Api.Domain.Reports;
+using Microsoft.Extensions.Options;
 
 namespace CampusMarket.Api.Features.Photos.GenerateListingImage;
 
 // Makes a picture for an Active listing that has no photo and saves it as a generated photo. The checks
-// run again here, because the seller may have added a photo, or hidden or sold the listing, while it
-// waited in the queue.
+// run again here, because the seller may have added a photo, or hidden or sold the listing, or the spam
+// model may have flagged it, while it waited in the queue.
+// With an image model (Provider Ollama or Cloudflare) the model is called at most ImageGeneration:DailyLimit
+// times per UTC day (DailyImageLimit); past it, and when the model's image cannot be processed, the SVG is
+// saved instead. The listing does not wait for the next day: its page is never left empty.
+// A model image goes through IPhotoProcessor like an upload: a WebP image and a WebP thumbnail.
 public sealed class GenerateListingImageHandler(
     IListingRepository listings,
     IPhotoRepository photos,
     ICategoryRepository categories,
+    IReportRepository reports,
     IImageGenerator generator,
+    IFallbackImageGenerator fallback,
+    IPhotoProcessor processor,
     IPhotoStorage storage,
     IUnitOfWork unitOfWork,
+    IOptions<ImageGenerationOptions> options,
+    DailyImageLimit dailyLimit,
     TimeProvider timeProvider)
     : ICommandHandler<GenerateListingImageCommand, PhotoResponse>
 {
@@ -28,9 +39,10 @@ public sealed class GenerateListingImageHandler(
             return Result<PhotoResponse>.Failure(
                 Error.NotFound("Listing.NotFound", $"Listing '{command.ListingId}' was not found."));
 
-        // Checked before drawing, so no image is made for nothing.
+        // Checked before drawing, so no image is made (and no API is called) for nothing.
         var existing = await photos.CountForListingAsync(listing.Id, ct);
-        var listingError = Photo.CheckCanGenerate(listing, existing);
+        var flaggedAsSpam = (await reports.GetPendingByListingAsync(listing.Id, ct)).Any(r => r.FlagsSpam);
+        var listingError = Photo.CheckCanGenerate(listing, existing, flaggedAsSpam);
         if (listingError is not null)
             return Result<PhotoResponse>.Failure(listingError);
 
@@ -38,10 +50,23 @@ public sealed class GenerateListingImageHandler(
         var category = await categories.GetByKeyAsync(listing.Category, ct);
         var prompt = new ImagePrompt(
             listing.Title, listing.Description, listing.Category, category?.DisplayName ?? listing.Category.ToString());
-        var image = await generator.GenerateAsync(prompt, ct);
+
+        var now = timeProvider.GetUtcNow();
+        var image = await CanUseModelAsync(now, ct)
+            ? await generator.GenerateAsync(prompt, ct)
+            : await fallback.GenerateAsync(prompt, ct);
+
+        if (image.Format != PhotoFormat.Svg)
+        {
+            var processed = processor.Process(image.Content);
+            if (processed.IsSuccess)
+                return await SaveModelImageAsync(listing, existing, processed.Value, now, ct);
+
+            image = await fallback.GenerateAsync(prompt, ct);
+        }
 
         // Fails only when the generator gave an empty or too large file.
-        var created = Photo.CreateGenerated(listing, existing, image.Content, image.Format, timeProvider.GetUtcNow());
+        var created = Photo.CreateGenerated(listing, existing, image.Content, image.Format, now);
         if (created.IsFailure)
             return Result<PhotoResponse>.Failure(created.Error);
 
@@ -49,9 +74,41 @@ public sealed class GenerateListingImageHandler(
 
         // The file first, as for an upload: a failed save leaves an unused file, never a row without its file.
         await storage.SaveAsync(listing.Id, photo.FileName, image.Content, photo.ContentType, ct);
+        return await AddAsync(photo, ct);
+    }
+
+    // The Svg provider has no limit. Otherwise the first call of a day (or the first after a restart, which
+    // Render does after 15 idle minutes) starts the count from the model images saved since 00:00 UTC.
+    private async Task<bool> CanUseModelAsync(DateTimeOffset now, CancellationToken ct)
+    {
+        if (options.Value.Provider == ImageGenerationOptions.SvgProvider)
+            return true;
+
+        var day = DailyImageLimit.StartOfDay(now);
+        if (dailyLimit.NeedsStart(day))
+            dailyLimit.StartDay(day, await photos.CountModelImagesSinceAsync(day, ct));
+
+        return dailyLimit.TryUse();
+    }
+
+    private async Task<Result<PhotoResponse>> SaveModelImageAsync(
+        Listing listing, int existing, ProcessedPhoto processed, DateTimeOffset now, CancellationToken ct)
+    {
+        // Fails only when the processed image is empty or too large.
+        var created = Photo.CreateGenerated(listing, existing, processed, now);
+        if (created.IsFailure)
+            return Result<PhotoResponse>.Failure(created.Error);
+
+        var photo = created.Value;
+        await storage.SaveAsync(listing.Id, photo.FileName, processed.Image, photo.ContentType, ct);
+        await storage.SaveAsync(listing.Id, photo.ThumbnailFileName!, processed.Thumbnail, photo.ContentType, ct);
+        return await AddAsync(photo, ct);
+    }
+
+    private async Task<Result<PhotoResponse>> AddAsync(Photo photo, CancellationToken ct)
+    {
         await photos.AddAsync(photo, ct);
         await unitOfWork.CommitAsync(ct);
-
         return PhotoResponse.From(photo);
     }
 }

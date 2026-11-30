@@ -359,34 +359,68 @@ public static class CampusMarketSetup
         services.AddSingleton<IPhotoStorage, S3PhotoStorage>();
     }
 
-    // Generated images for listings without photos: the SVG by default, Ollama when
-    // ImageGeneration:Provider is "Ollama" (it falls back to the SVG). The background service only
-    // runs when ImageGeneration:Enabled is true (the tests turn it off to keep the host quiet).
+    // Generated images for listings without photos: the SVG by default, an image model when
+    // ImageGeneration:Provider is "Ollama" (local) or "Cloudflare" (Workers AI, on Render); both fall back
+    // to the SVG. Cloudflare without AccountId/ApiToken in the environment uses the SVG and logs a warning
+    // at start. The background service only runs when ImageGeneration:Enabled is true (the tests turn it off
+    // to keep the host quiet).
     private static void AddImageGeneration(IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(ImageGenerationOptions.SectionName);
         services.AddOptions<ImageGenerationOptions>()
             .Bind(section)
-            .Validate(o => o.Provider is ImageGenerationOptions.SvgProvider or ImageGenerationOptions.OllamaProvider,
-                "ImageGeneration:Provider must be Svg or Ollama.")
+            .Validate(o => o.Provider is ImageGenerationOptions.SvgProvider or ImageGenerationOptions.OllamaProvider
+                    or ImageGenerationOptions.CloudflareProvider,
+                "ImageGeneration:Provider must be Svg, Ollama or Cloudflare.")
+            .Validate(o => o.DailyLimit >= 0, "ImageGeneration:DailyLimit must not be negative.")
             .ValidateOnStart();
 
         services.AddSingleton<IImageGenerationQueue, ImageGenerationQueue>();
+        services.AddSingleton<DailyImageLimit>();
         services.AddSingleton<SvgImageGenerator>();
+        services.AddSingleton<IFallbackImageGenerator>(sp => sp.GetRequiredService<SvgImageGenerator>());
 
         var options = new ImageGenerationOptions();
         section.Bind(options);
+        var cloudflare = options.Cloudflare;
         if (options.Provider == ImageGenerationOptions.OllamaProvider)
+        {
+            services.AddSingleton<IIllustrationPromptWriter, SimplePromptWriter>();
             services.AddHttpClient<IImageGenerator, OllamaImageGenerator>(client =>
             {
                 client.BaseAddress = new Uri(options.Ollama.BaseUrl.TrimEnd('/') + "/");
                 client.Timeout = TimeSpan.FromSeconds(options.Ollama.TimeoutSeconds);
             });
+        }
+        else if (options.Provider == ImageGenerationOptions.CloudflareProvider && cloudflare.HasCredentials)
+        {
+            if (cloudflare.UseTextModel)
+                services.AddHttpClient<IIllustrationPromptWriter, CloudflarePromptWriter>(client =>
+                    ConfigureCloudflare(client, cloudflare, cloudflare.TextTimeoutSeconds));
+            else
+                services.AddSingleton<IIllustrationPromptWriter, SimplePromptWriter>();
+
+            services.AddHttpClient<IImageGenerator, CloudflareImageGenerator>(client =>
+                ConfigureCloudflare(client, cloudflare, cloudflare.TimeoutSeconds));
+        }
         else
+        {
+            if (options.Provider == ImageGenerationOptions.CloudflareProvider)
+                services.AddHostedService<MissingCloudflareKeyWarning>();
+            services.AddSingleton<IIllustrationPromptWriter, SimplePromptWriter>();
             services.AddSingleton<IImageGenerator>(sp => sp.GetRequiredService<SvgImageGenerator>());
+        }
 
         if (options.Enabled)
             services.AddHostedService<ImageGenerationService>();
+    }
+
+    private static void ConfigureCloudflare(HttpClient client, CloudflareImageOptions cloudflare, int timeoutSeconds)
+    {
+        client.BaseAddress = new Uri(cloudflare.BaseUrl.TrimEnd('/') + "/");
+        client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", cloudflare.ApiToken);
     }
 
     // Fails fast in Production when the JWT signing key is missing or too short,

@@ -20,6 +20,10 @@ public sealed class EfPhotoRepository(CampusMarketDbContext db) : IPhotoReposito
     public Task<int> CountForListingAsync(Guid listingId, CancellationToken ct = default) =>
         db.Photos.CountAsync(p => p.ListingId == listingId, ct);
 
+    public Task<int> CountModelImagesSinceAsync(DateTimeOffset since, CancellationToken ct = default) =>
+        db.Photos.CountAsync(
+            p => p.IsGenerated && p.ContentType != PhotoFormat.Svg.ContentType && p.CreatedAt >= since, ct);
+
     public void Update(Photo photo) => db.Photos.Update(photo);
 
     public void Delete(Photo photo) => db.Photos.Remove(photo);

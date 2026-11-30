@@ -25,6 +25,10 @@ public sealed class Report
     public bool IsAutomatic => ReporterId is null;
     public bool IsPending => Resolution == ReportResolution.Pending;
 
+    // The spam model flagged the listing and no Admin has looked at it yet. A confirmed report hides the
+    // listing; a dismissed one means it is not spam.
+    public bool FlagsSpam => IsAutomatic && IsPending;
+
     private Report() { }
 
     public static Result<Report> Create(Guid reporterId, Listing listing, string? reason, DateTimeOffset createdAt)

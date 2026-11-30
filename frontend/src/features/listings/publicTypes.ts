@@ -2,6 +2,7 @@
 // the API answers in src/CampusMarket.Api/Features/Listings and Features/Photos.
 import { formatDate as formatLocalDate, formatNumber } from '../../i18n/format'
 import { translate } from '../../i18n/store'
+import type { TKey } from '../../i18n/ro'
 import type { Category, Condition } from './types'
 
 
@@ -14,9 +15,17 @@ export interface PhotoItem {
   contentType: string
   sizeBytes: number
   createdAt: string
-  // Made by the app for a listing without photos (title and category on a coloured picture); it goes
-  // away when the seller adds a real photo.
+  // Made by the app for a listing without photos: an AI illustration (WebP) or, when no image model
+  // is used, the title and category on a coloured picture (SVG). It goes away when the seller adds a
+  // real photo.
   isGenerated: boolean
+}
+
+// The label and the hint of a generated image: an AI illustration or the app's own SVG picture.
+export function generatedLabelKeys(photo: PhotoItem): { label: TKey; hint: TKey } {
+  return photo.contentType === 'image/svg+xml'
+    ? { label: 'listings.card.generated', hint: 'listingPage.generatedHint' }
+    : { label: 'listings.card.aiGenerated', hint: 'listingPage.aiGeneratedHint' }
 }
 
 export interface GetListingPhotosResponse {
