@@ -33,177 +33,186 @@ public static partial class IllustrationPrompt
         [Category.Other] = "a cardboard box with student items"
     };
 
-    // Romanian words (without diacritics, with their usual forms) → the thing in English. Prefix goes
-    // before a topic ("handwritten" + math + "notes"); only books and notes take a topic.
-    private static readonly Dictionary<string, Noun> Nouns = BuildNouns(
-    [
-        // pets and animals
-        (new Noun("", "cat"), "pisica pisici pisicuta pisicute pisoi pisoiul pisoias motan"),
-        (new Noun("", "dog"), "caine caini catel catelus catei cainele"),
-        (new Noun("", "parrot"), "papagal papagali perus perusi"),
-        (new Noun("", "hamster"), "hamster hamsteri"),
-        (new Noun("", "rabbit"), "iepure iepuras iepurasi"),
-        (new Noun("", "fish", Plural: true), "pesti pestisori"),
-        (new Noun("", "aquarium"), "acvariu acvariul"),
-        (new Noun("", "pet cage"), "cusca custi"),
-        // books and notes
-        (new Noun("", "textbook", TakesTopic: true), "manual manualul manuale"),
-        (new Noun("", "book", TakesTopic: true), "carte cartea carti"),
-        (new Noun("", "exercise workbook", TakesTopic: true), "culegere culegerea culegeri"),
-        (new Noun("printed", "lecture notes", Plural: true, TakesTopic: true), "curs cursul cursuri"),
-        (new Noun("handwritten", "notes", Plural: true, TakesTopic: true), "notite notitele notita"),
-        (new Noun("", "notebook", TakesTopic: true), "caiet caietul caiete agenda"),
-        (new Noun("", "dictionary"), "dictionar dictionarul"),
-        (new Noun("", "atlas"), "atlas"),
-        // electronics
-        (new Noun("", "laptop"), "laptop laptopul laptopuri notebook"),
-        (new Noun("", "calculator"), "calculator calculatorul"),
-        (new Noun("", "smartphone"), "telefon telefonul telefoane smartphone iphone"),
-        (new Noun("", "tablet"), "tableta tablete ipad"),
-        (new Noun("computer", "monitor"), "monitor monitorul monitoare"),
-        (new Noun("", "keyboard"), "tastatura tastaturi"),
-        (new Noun("computer", "mouse"), "mouse mouseul"),
-        (new Noun("", "headphones", Plural: true), "casti castile"),
-        (new Noun("", "speakers", Plural: true), "boxe boxa boxele"),
-        (new Noun("", "printer"), "imprimanta imprimante"),
-        (new Noun("wifi", "router"), "router routerul"),
-        (new Noun("", "charger"), "incarcator incarcatorul"),
-        (new Noun("", "cable"), "cablu cabluri"),
-        (new Noun("", "solid state drive"), "ssd"),
-        (new Noun("", "hard disk drive"), "hdd hard"),
-        (new Noun("", "hub"), "hub"),
-        (new Noun("", "battery"), "baterie acumulator"),
-        (new Noun("", "video game console"), "consola playstation xbox"),
-        (new Noun("", "game controller"), "controller maneta"),
-        (new Noun("", "television"), "televizor tv"),
-        (new Noun("", "wristwatch"), "ceas ceasul"),
-        (new Noun("", "smartwatch"), "smartwatch"),
-        (new Noun("", "webcam"), "webcam"),
-        (new Noun("", "electronic components", Plural: true), "componente"),
-        (new Noun("", "breadboard"), "breadboard"),
-        (new Noun("", "microcontroller board"), "arduino raspberry"),
-        // lab and drawing
-        (new Noun("digital", "multimeter"), "multimetru multimetrul"),
-        (new Noun("", "oscilloscope"), "osciloscop osciloscopul"),
-        (new Noun("", "pipette"), "pipeta pipete"),
-        (new Noun("", "test tubes", Plural: true), "eprubeta eprubete"),
-        (new Noun("", "microscope"), "microscop microscopul"),
-        (new Noun("white", "lab coat"), "halat halatul"),
-        (new Noun("", "resistors", Plural: true), "rezistente rezistori"),
-        (new Noun("", "drawing compass"), "compas compasul"),
-        (new Noun("", "ruler"), "rigla rigle"),
-        (new Noun("", "set square"), "echer"),
-        (new Noun("", "protractor"), "raportor"),
-        // home, sport, clothes
-        (new Noun("", "bike"), "bicicleta biciclete"),
-        (new Noun("", "kick scooter"), "trotineta trotinete"),
-        (new Noun("", "desk"), "birou biroul"),
-        (new Noun("", "chair"), "scaun scaunul scaune"),
-        (new Noun("", "desk lamp"), "lampa veioza"),
-        (new Noun("", "table"), "masa"),
-        (new Noun("", "wardrobe"), "dulap"),
-        (new Noun("", "shelf"), "raft rafturi"),
-        (new Noun("", "mattress"), "saltea"),
-        (new Noun("", "pillow"), "perna perne"),
-        (new Noun("", "blanket"), "patura paturi"),
-        (new Noun("small", "fridge"), "frigider"),
-        (new Noun("electric", "kettle"), "fierbator ceainic"),
-        (new Noun("", "coffee machine"), "cafetiera espressor expresor"),
-        (new Noun("", "vacuum cleaner"), "aspirator"),
-        (new Noun("", "electric fan"), "ventilator"),
-        (new Noun("", "backpack"), "rucsac ghiozdan"),
-        (new Noun("", "bag"), "geanta genti"),
-        (new Noun("", "suitcase"), "valiza troler troller"),
-        (new Noun("", "jacket"), "geaca geci"),
-        (new Noun("", "shoes", Plural: true), "pantofi"),
-        (new Noun("", "sneakers", Plural: true), "adidasi"),
-        (new Noun("", "t-shirt"), "tricou tricouri"),
-        (new Noun("", "hoodie"), "hanorac"),
-        (new Noun("", "dress"), "rochie"),
-        (new Noun("acoustic", "guitar"), "chitara"),
-        (new Noun("", "ball"), "minge mingi"),
-        (new Noun("", "tennis racket"), "racheta"),
-        (new Noun("", "dumbbells", Plural: true), "gantere"),
-        (new Noun("", "potted plant"), "planta plante ghiveci"),
-        (new Noun("", "sofa"), "canapea canapele"),
-        (new Noun("", "umbrella"), "umbrela umbrele"),
-        (new Noun("", "cooking pots", Plural: true), "oale oala cratite"),
-        (new Noun("", "duvet"), "plapuma plapume pilota")
-    ]);
+    // The word lists are text, one thing per line, so the list stays easy to read and to extend. A noun
+    // line is "English | prefix | flags | Romanian forms": the prefix goes before a topic ("handwritten" +
+    // math + "notes"), flag P is a plural, flag T a thing that takes a topic (books and notes); "#" starts
+    // a comment. The Romanian forms are without diacritics, with their usual endings.
+    private const string NounList = """
+        # pets and animals
+        cat | | | pisica pisici pisicuta pisicute pisoi pisoiul pisoias motan
+        dog | | | caine caini catel catelus catei cainele
+        parrot | | | papagal papagali perus perusi
+        hamster | | | hamster hamsteri
+        rabbit | | | iepure iepuras iepurasi
+        fish | | P | pesti pestisori
+        aquarium | | | acvariu acvariul
+        pet cage | | | cusca custi
+        # books and notes
+        textbook | | T | manual manualul manuale
+        book | | T | carte cartea carti
+        exercise workbook | | T | culegere culegerea culegeri
+        lecture notes | printed | PT | curs cursul cursuri
+        notes | handwritten | PT | notite notitele notita
+        notebook | | T | caiet caietul caiete agenda
+        dictionary | | | dictionar dictionarul
+        atlas | | | atlas
+        # electronics
+        laptop | | | laptop laptopul laptopuri notebook
+        calculator | | | calculator calculatorul
+        smartphone | | | telefon telefonul telefoane smartphone iphone
+        tablet | | | tableta tablete ipad
+        monitor | computer | | monitor monitorul monitoare
+        keyboard | | | tastatura tastaturi
+        mouse | computer | | mouse mouseul
+        headphones | | P | casti castile
+        speakers | | P | boxe boxa boxele
+        printer | | | imprimanta imprimante
+        router | wifi | | router routerul
+        charger | | | incarcator incarcatorul
+        cable | | | cablu cabluri
+        solid state drive | | | ssd
+        hard disk drive | | | hdd hard
+        hub | | | hub
+        battery | | | baterie acumulator
+        video game console | | | consola playstation xbox
+        game controller | | | controller maneta
+        television | | | televizor tv
+        wristwatch | | | ceas ceasul
+        smartwatch | | | smartwatch
+        webcam | | | webcam
+        electronic components | | P | componente
+        breadboard | | | breadboard
+        microcontroller board | | | arduino raspberry
+        # lab and drawing
+        multimeter | digital | | multimetru multimetrul
+        oscilloscope | | | osciloscop osciloscopul
+        pipette | | | pipeta pipete
+        test tubes | | P | eprubeta eprubete
+        microscope | | | microscop microscopul
+        lab coat | white | | halat halatul
+        resistors | | P | rezistente rezistori
+        drawing compass | | | compas compasul
+        ruler | | | rigla rigle
+        set square | | | echer
+        protractor | | | raportor
+        # home, sport, clothes
+        bike | | | bicicleta biciclete
+        kick scooter | | | trotineta trotinete
+        desk | | | birou biroul
+        chair | | | scaun scaunul scaune
+        desk lamp | | | lampa veioza
+        table | | | masa
+        wardrobe | | | dulap
+        shelf | | | raft rafturi
+        mattress | | | saltea
+        pillow | | | perna perne
+        blanket | | | patura paturi
+        fridge | small | | frigider
+        kettle | electric | | fierbator ceainic
+        coffee machine | | | cafetiera espressor expresor
+        vacuum cleaner | | | aspirator
+        electric fan | | | ventilator
+        backpack | | | rucsac ghiozdan
+        bag | | | geanta genti
+        suitcase | | | valiza troler troller
+        jacket | | | geaca geci
+        shoes | | P | pantofi
+        sneakers | | P | adidasi
+        t-shirt | | | tricou tricouri
+        hoodie | | | hanorac
+        dress | | | rochie
+        guitar | acoustic | | chitara
+        ball | | | minge mingi
+        tennis racket | | | racheta
+        dumbbells | | P | gantere
+        potted plant | | | planta plante ghiveci
+        sofa | | | canapea canapele
+        umbrella | | | umbrela umbrele
+        cooking pots | | P | oale oala cratite
+        duvet | | | plapuma plapume pilota
+        """;
 
-    // Two words that are one thing ("camera web"). Matched before the single words, "de" left out.
-    private static readonly Dictionary<(string, string), Noun> TwoWordNouns = new()
-    {
-        [("camera", "web")] = new Noun("", "webcam"),
-        [("suport", "curs")] = new Noun("printed", "lecture notes", Plural: true, TakesTopic: true),
-        [("suport", "laptop")] = new Noun("", "laptop stand"),
-        [("aparat", "foto")] = new Noun("", "photo camera"),
-        [("memorie", "ram")] = new Noun("", "RAM memory stick"),
-        [("uscator", "par")] = new Noun("", "hair dryer"),
-        [("suport", "telefon")] = new Noun("", "phone stand"),
-        [("incarcator", "laptop")] = new Noun("", "laptop charger"),
-        [("incarcator", "telefon")] = new Noun("", "phone charger"),
-        [("trusa", "desen")] = new Noun("", "technical drawing set"),
-        [("lampa", "birou")] = new Noun("", "desk lamp"),
-        [("ochelari", "protectie")] = new Noun("", "safety goggles"),
-        [("hard", "disk")] = new Noun("", "hard disk drive"),
-        [("pantofi", "sport")] = new Noun("", "sneakers", Plural: true)
-    };
+    // Two words that are one thing ("camera web"), the same columns. Matched before the single words, "de"
+    // left out.
+    private const string TwoWordNounList = """
+        webcam | | | camera web
+        lecture notes | printed | PT | suport curs
+        laptop stand | | | suport laptop
+        photo camera | | | aparat foto
+        RAM memory stick | | | memorie ram
+        hair dryer | | | uscator par
+        phone stand | | | suport telefon
+        laptop charger | | | incarcator laptop
+        phone charger | | | incarcator telefon
+        technical drawing set | | | trusa desen
+        desk lamp | | | lampa birou
+        safety goggles | | | ochelari protectie
+        hard disk drive | | | hard disk
+        sneakers | | P | pantofi sport
+        """;
 
-    // Colours go first, then the kind ("a red mountain bike").
-    private static readonly Dictionary<string, string> Colours = BuildWords(
-    [
-        ("red", "rosu rosie rosii rosi"),
-        ("blue", "albastru albastra albastri albastre"),
-        ("green", "verde verzi"),
-        ("black", "negru neagra negri negre"),
-        ("white", "alb alba albi albe"),
-        ("yellow", "galben galbena galbeni galbene"),
-        ("grey", "gri"),
-        ("pink", "roz"),
-        ("purple", "mov"),
-        ("orange", "portocaliu portocalie"),
-        ("brown", "maro")
-    ]);
+    // "English | Romanian forms". Colours go first, then the kind ("a red mountain bike").
+    private const string ColourList = """
+        red | rosu rosie rosii rosi
+        blue | albastru albastra albastri albastre
+        green | verde verzi
+        black | negru neagra negri negre
+        white | alb alba albi albe
+        yellow | galben galbena galbeni galbene
+        grey | gri
+        pink | roz
+        purple | mov
+        orange | portocaliu portocalie
+        brown | maro
+        """;
 
-    private static readonly Dictionary<string, string> Kinds = BuildWords(
-    [
-        ("scientific", "stiintific stiintifica"),
-        ("mechanical", "mecanica mecanic"),
-        ("wireless", "wireless"),
-        ("bluetooth", "bluetooth"),
-        ("USB", "usb"),
-        ("HDMI", "hdmi"),
-        ("portable", "portabil portabila"),
-        ("foldable", "pliabil pliabila pliant"),
-        ("ergonomic", "ergonomic ergonomica"),
-        ("graduated", "gradata gradat"),
-        ("mountain", "mtb"),
-        ("gaming", "gaming"),
-        ("electric", "electrica electric"),
-        ("wooden", "lemn"),
-        ("small", "mic mica"),
-        ("large", "mare")
-    ]);
+    private const string KindList = """
+        scientific | stiintific stiintifica
+        mechanical | mecanica mecanic
+        wireless | wireless
+        bluetooth | bluetooth
+        USB | usb
+        HDMI | hdmi
+        portable | portabil portabila
+        foldable | pliabil pliabila pliant
+        ergonomic | ergonomic ergonomica
+        graduated | gradata gradat
+        mountain | mtb
+        gaming | gaming
+        electric | electrica electric
+        wooden | lemn
+        small | mic mica
+        large | mare
+        """;
 
     // The subject of a book or of notes ("Manual Chimie generala" → "a chemistry textbook").
-    private static readonly Dictionary<string, string> Topics = BuildWords(
-    [
-        ("math", "matematica analiza algebra geometrie statistica probabilitati grafurilor grafuri"),
-        ("physics", "fizica"),
-        ("chemistry", "chimie"),
-        ("biology", "biologie"),
-        ("programming", "programare algoritmi java python poo"),
-        ("computer networks", "retele"),
-        ("database", "baze sql"),
-        ("electronics", "electronica"),
-        ("operating systems", "operare"),
-        ("economics", "economie"),
-        ("law", "drept"),
-        ("medicine", "medicina anatomie"),
-        ("English", "engleza"),
-        ("history", "istorie")
-    ]);
+    private const string TopicList = """
+        math | matematica analiza algebra geometrie statistica probabilitati grafurilor grafuri
+        physics | fizica
+        chemistry | chimie
+        biology | biologie
+        programming | programare algoritmi java python poo
+        computer networks | retele
+        database | baze sql
+        electronics | electronica
+        operating systems | operare
+        economics | economie
+        law | drept
+        medicine | medicina anatomie
+        English | engleza
+        history | istorie
+        """;
+
+    private static readonly Dictionary<string, Noun> Nouns = BuildNouns(NounList);
+
+    private static readonly Dictionary<(string, string), Noun> TwoWordNouns =
+        ParseNouns(TwoWordNounList).ToDictionary(e => (e.Forms[0], e.Forms[1]), e => e.Noun);
+
+    private static readonly Dictionary<string, string> Colours = BuildWords(ColourList);
+
+    private static readonly Dictionary<string, string> Kinds = BuildWords(KindList);
+
+    private static readonly Dictionary<string, string> Topics = BuildWords(TopicList);
 
     // Words that put a second thing in the subject ("compas si rigla", "breadboard plus componente").
     private static readonly HashSet<string> Joins = ["si", "plus", "cu"];
@@ -346,23 +355,35 @@ public static partial class IllustrationPrompt
             .ToList();
     }
 
-    private static Dictionary<string, Noun> BuildNouns((Noun Noun, string Forms)[] entries)
+    // The first line that has a form wins, so a form is never read twice.
+    private static Dictionary<string, Noun> BuildNouns(string list)
     {
         var nouns = new Dictionary<string, Noun>(StringComparer.Ordinal);
-        foreach (var (noun, forms) in entries)
-            foreach (var form in forms.Split(' '))
+        foreach (var (noun, forms) in ParseNouns(list))
+            foreach (var form in forms)
                 nouns.TryAdd(form, noun);
         return nouns;
     }
 
-    private static Dictionary<string, string> BuildWords((string English, string Forms)[] entries)
+    private static Dictionary<string, string> BuildWords(string list)
     {
         var words = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (english, forms) in entries)
-            foreach (var form in forms.Split(' '))
-                words.TryAdd(form, english);
+        foreach (var fields in Rows(list))
+            foreach (var form in fields[1].Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                words.TryAdd(form, fields[0]);
         return words;
     }
+
+    private static IEnumerable<(Noun Noun, string[] Forms)> ParseNouns(string list) =>
+        Rows(list).Select(f => (
+            new Noun(f[1], f[0], Plural: f[2].Contains('P'), TakesTopic: f[2].Contains('T')),
+            f[3].Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+
+    // The lines of a list, without the empty ones and the "#" comments, split on "|".
+    private static IEnumerable<string[]> Rows(string list) =>
+        list.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(line => !line.StartsWith('#'))
+            .Select(line => line.Split('|', StringSplitOptions.TrimEntries));
 
     private sealed record Noun(string Prefix, string Head, bool Plural = false, bool TakesTopic = false);
 

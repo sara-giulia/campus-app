@@ -4295,3 +4295,13 @@ Weeks 9–10, Anca's task "Ilustrație AI din anunț": a listing published witho
     - Rule 14 of the unit-testing skill and a "Never do" line of the integration-testing skill, so the next runs do not copy helpers or constructor calls.
 - **Checks:** build 0 errors, 0 warnings; 2584 unit tests and the 60 tests of `AiIllustrationTests` + `GeneratedImagesTests` pass; no block of 10 or more lines added by the PR repeats existing code.
 - **Commits:** the commit of this run
+
+### Run 3 (SonarCloud duplication, the real cause)
+
+- **Prompt:** `da ce ai reparat ca sunt in continuare uita te bineee` (with the SonarCloud page: 2.5% duplication, all of it 75 lines in `IllustrationPrompt.cs`)
+- **Findings and decisions:**
+    - Run 2 looked for duplicates by exact text, so it found only test helpers; SonarCloud does not analyse the test projects here and compares tokens with the literal values ignored. The word list of `IllustrationPrompt` (about 110 lines like `(new Noun("", "cat"), "pisica ...")`) is the same token sequence again and again, so it counted as duplicated code.
+    - The lists are now text in raw string literals (`NounList`, `TwoWordNounList`, `ColourList`, `KindList`, `TopicList`, one thing per line, `English | prefix | flags | Romanian forms`, `#` comments), read once into the same dictionaries. A string is one token for SonarCloud, and the list is easier to read and extend.
+    - The test-helper changes of Run 2 stay (they remove real copies), but they were not what SonarCloud reported.
+- **Checks:** the prompt of every demo listing and of 31 more titles, for each of the 5 categories (455 prompts), is the same before and after; `IllustrationPrompt.cs` 131/131 lines and 90/90 branches; 2584 unit tests pass; build 0 warnings. With literals ignored, the old file had about 124 duplicated lines in blocks of 10, the new one 0, and so do the other `src` files of the PR.
+- **Commits:** the commit of this run
