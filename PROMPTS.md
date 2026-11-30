@@ -1497,6 +1497,33 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** after the SonarCloud analysis of PR #167, general rule 13: a private helper that uses no instance field is `static` (CA1822), and a `Type` is checked with `Be<T>()`, not `Be(typeof(T))`. `PhotoCategoryRegistrationTests` was fixed by hand the same way (4 lines).
 - **Commits:** cdd9e9b (skill section in aa81678)
 
+### Run 62, skill v64 (Feature: Audit log)
+
+- **Why a new version:** Carina's task "Audit log", branch `feature/audit-log` (code b3cc509, migration 3350627). New domain `Domain/AuditLog/` (`AuditEntry`, `IAuditLogRepository`), the query handler `GetAuditLogHandler` (`GET /api/v1/admin/audit-log`), `PaymentAudit`, and one audit entry added by 15 existing handlers (moderation, categories, pickup points, members, password, 2FA, Google sign-in, payments). The checks of `AuditEntry.Create`, the exact `Details` of every handler, which failures record nothing and the paging and filter rules of the handler are decisions of the code, not guessable.
+
+#### Change to SKILL.md (v63 → v64) and why
+
+| # | v63 (before) | v64 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the audit log. | New section *"Feature: Audit log (Carina)"*: the checks of `AuditEntry.Create` in their order, `Shorten`; `AddIfValid`; a table with the action, actor, role, target and exact `Details` of each of the 15 audited handlers (only on success, a replay or an unchanged 2FA flag records nothing); `PaymentAudit.Details`; the order of the checks of `GetAuditLogHandler`, the actor names, `TotalPages`; the new `FakeAuditLogRepository` and the `GetByIdCount` of `FakeMemberRepository`; how to update the 15 existing handler test files; the tests to add. | Without it a run would not know the exact details text of each action, that a failure must record nothing, or that an empty actor id must not make the action fail. |
+
+- **Prompt:** three messages in the same session: (a) the "Audit log" unit-testing task; (b) `Decision: fix 1, AddIfValid …` (the fix of problem a below); (c) `AuditEntry.cs:55 .Value + two Stryker disable comments …` (the fixes of problems b and c below). (no git commands that change state, no Co-Authored-By)
+- **Skill version:** v64 (the last unit-testing version was v63, Run 61)
+- **Result:** 2323 unit tests (2130 before, once the old tests compiled again), 193 new, all pass.
+    - New files: `Domain/AuditLog/AuditEntryTests.cs` (36), `Domain/AuditLog/AuditLogRepositoryExtensionsTests.cs` (2), `Features/AuditLog/GetAuditLog/GetAuditLogHandlerTests.cs` (38), `Features/Payments/PaymentAuditTests.cs` (4), and 104 tests in the 15 `*AuditTests.cs` files next to the tests of each audited handler; `Fakes/FakeAuditLogRepository.cs`, and a `GetByIdCount` counter on `FakeMemberRepository`.
+    - 9 more tests kill mutants that were already alive before this run: `CustomPickupTests` +4, `ListingTests` +2, `GoogleSignInHandlerTests` +1, `StripeWebhookHandlerTests` +1, `TwoFactorChallengeTests` +1.
+    - The 15 existing handler test files only got the new constructor arguments, plus `AdminId` in four commands.
+    - Coverage: 100% lines (4493/4493) and branches (1510/1510). `AuditEntry.cs` 49/49 lines, 24/24 branches; `GetAuditLogHandler.cs` 44/44, 26/26; `AuditLogRepositoryExtensions.cs`, `PaymentAudit.cs` and the 15 audited handlers at 100%.
+    - Stryker: **100.00%** (2185 killed, 0 survived, 0 timeout). `dotnet build` of the solution: 0 errors; 5 warnings, the CS8604 ones in `tests/CampusMarket.IntegrationTests/Auth/ChangePasswordTests.cs`, not touched here (fixed in Run 72 of integration-testing).
+- **Problems seen:**
+    - a. `.Value` on a failed `AuditEntry.Create` made every audited handler throw when the actor id was empty; the two existing `EmptyAdminId` tests failed. Fixed in `src/` with `AddIfValid` (new `Domain/AuditLog/AuditLogRepositoryExtensions.cs`, used by the 15 handlers): the action is saved without an entry.
+    - b. The lifted `Guid?` comparison at `AuditEntry.cs:55` left one branch that no input can reach. Fixed with `actorId is null || actorId.Value == Guid.Empty`.
+    - c. Two equivalent mutants (`AuditEntry.Shorten` and `GoogleSignInHandler.ResolveName`, `<=` vs `<` at the exact length) are marked with `// Stryker disable once Equality` and the reason; no tests are written for them.
+    - d. The `"D6"` → `""` mutant in `TwoFactorChallenge` survived only sometimes, because the code is random. It is now killed by one test that makes 200 codes.
+    - e. The `CustomPickup`, `Listing.PickupAmbiguous`, `ResolveName` and webhook `listings.Update` mutants were alive before this run; the new tests above kill them.
+- **Change to SKILL.md after the run:** the last rule of the section now says that the actor check uses `.Value` after `is null` (no unreachable branch) and that the two equivalent mutants are marked with the reason, without tests.
+- **Commits:** 7072042 (src fix found during the run), a2c3428 (skill), 8babb0e (tests)
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -2842,6 +2869,32 @@ saved.Should().BeEquivalentTo(listing);
     - The flaky expiry test above (older, not part of this feature).
 - **Change to SKILL.md after the run:** none.
 - **Commits:** cdd9e9b (skill section in aa81678)
+
+### Run 72, skill v71 (Feature: Audit log)
+
+- **Why a new version:** Carina's task "Audit log", branch `feature/audit-log` (code b3cc509, migration 3350627, fix 7072042, unit tests 8babb0e). New endpoint `GET /api/v1/admin/audit-log` (Admins only, filters and paging), an audit entry saved by 15 handlers in the same commit as their change, the immutability check in `EfUnitOfWork` and the migration `AddAuditLog`. The unit tests cannot show that the entry and the change are one transaction, the ordering and filtering in PostgreSQL, the immutability check or the schema.
+
+#### Change to SKILL.md (v70 → v71) and why
+
+| # | v70 (before) | v71 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the audit log. | New section *"Feature: Audit log (Carina)"*: the endpoint with every status and code; the facts (inclusive `from`/`to` compared as moments, trimmed `targetId`, `actorName` null for System and a deleted actor, no foreign keys, the columns and the four indexes, the immutability message); the uuid tie order in PostgreSQL; the tests for the endpoint, for real actions through the API (one entry each, with the exact details), for the same transaction (a `CHECK` constraint in the test's own database makes the audit insert fail), for `EfUnitOfWork` and for the migration; two exceptions to the general rules (no HTTP call in the immutability tests, raw SQL schema change in one test). | Without it a run would not know how to prove the same transaction without replacing the `DbContext` or the unit of work, or that the immutability can only be reached through the unit of work. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do NOT change anything under src/. If you find a bug in src/, STOP and tell me instead of fixing it. Do NOT edit README.md or PROMPTS.md, and do not touch tests/CampusMarket.UnitTests. Never touch the untracked folders frontend/playwright/, frontend/playwright-report/ and frontend/test-results/. Use the integration-testing skill (.claude/skills/integration-testing/SKILL.md) for the feature "Audit log" and follow it exactly. The feature is in commits b3cc509, 3350627 and 7072042 on this branch (git show them). Cover at least: - GET /api/v1/admin/audit-log: 401 without a token, 403 for a non-admin, 400 for each invalid filter (page < 1, pageSize outside 1-100, unknown action or target type, from after to), filters, paging, ordering (newest first, then by Id), actorName (null for System and for a deleted member). - Real actions through the API record their entry in the database in the same transaction, for a representative set: hide listing, suspend member and lift the suspension, change password, delete member, update category, create pickup point, and a Stripe webhook if the integration tests already have the infrastructure for it. - An audit entry survives deleting the member it refers to (no foreign keys). - The immutability check in EfUnitOfWork: modifying or deleting an existing audit entry throws. - The AddAuditLog migration, in the same style as the existing migration tests (table, columns, the four indexes, no foreign keys). - If the 5 CS8604 warnings in tests/CampusMarket.IntegrationTests/Auth/ChangePasswordTests.cs can be fixed without changing what those tests check, fix them; otherwise leave them and tell me. Add the feature section to the skill file if the skill requires it, the same way earlier features did. Run the whole integration test project and make sure everything passes. At the end: list the files in two groups, (A) skill file changes and (B) tests, and give me the data for the PROMPTS.md entry (next Run number and skill version in the integration-testing section of PROMPTS.md on this branch, the prompt, the number of tests, the results).`, then, after the second and third full runs were stopped: `Do not restart the whole suite. Run 1 already passed 1132/1132. Instead run only the 59 targeted tests (the 45 new audit-log tests plus the 14 ChangePasswordTests) two more times, one after the other, with dotnet test --filter, so that together with the earlier targeted run they pass 3 times in a row. Change no files. Then give me the updated results for the PROMPTS.md entry (run 1 full suite, then the 3 targeted runs with their times).` (no git commands that change state, no Co-Authored-By)
+- **Skill version:** v71 (section written with Claude Code in the same run; the last integration-testing version was v70, Run 71)
+- **Result:** 1132 integration tests in total (1087 before), 45 new.
+    - New files: `AuditLog/GetAuditLogTests.cs` (23), `AuditLog/AuditTrailTests.cs` (13), `AuditLog/AuditEntryImmutabilityTests.cs` (3), `Persistence/AddAuditLogMigrationTests.cs` (6).
+    - Endpoint: 401, 403, every 400 (8 cases), each filter alone and combined, paging, newest first with ties by Id, `actorName` null for System, for a seeded deleted actor and after a real change-password + self-delete flow.
+    - Real actions through the API: hide listing, suspend, lift suspension, change password (and a failed change that records nothing), delete member (by an Admin and by themself), update category, create pickup point, the Stripe webhook paid and unpaid (with the `FakeStripeWebhookVerifier` the factory already had). Same transaction: a `CHECK` constraint in the test's own database refuses the `MemberSuspended` row → 500, the member is not suspended and there is no entry. An entry survives the deletion of its member (through the API and with raw SQL in the migration test).
+    - `EfUnitOfWork`: a changed or deleted entry → `InvalidOperationException`, and nothing of that commit is saved. Migration: the columns, the four indexes (`OccurredAt` is `DESC`), no foreign keys, migrating down.
+    - `Auth/ChangePasswordTests.cs`: the 5 CS8604 warnings fixed without changing any assertion (`LoginResponse.Token` and `RefreshToken` became nullable with 2FA; the `LoginAsync` helper now returns a private record `Session(string Token, string RefreshToken)` and throws a clear exception when a token is missing). `dotnet build`: 0 warnings; the SARIF log shows no CA/IDE diagnostic in the new or changed files.
+    - Full suite, run 1: 1132/1132 passed (16 min 21 s). Full-suite runs 2 and 3 were stopped by Claude Code because the machine ran out of memory; they were not restarted. Instead the 59 targeted tests (the 45 new ones and the 14 `ChangePasswordTests`, `dotnet test --filter "FullyQualifiedName~AuditLog|FullyQualifiedName~AddAuditLogMigration|FullyQualifiedName~ChangePasswordTests"`) passed 3 times in a row: 59/59 in 1 min 14 s, 46 s and 45 s.
+- **Problems seen:**
+    - None in the API; nothing in `src/` was changed.
+    - The immutability check cannot be reached through HTTP (no endpoint changes an entry), so those tests call the unit of work directly; the section records this as an exception.
+    - Only one of the three full-suite runs finished (memory, see above).
+- **Change to SKILL.md after the run:** none.
+- **Commits:** 6d36d6e (skill), 606bb17 (tests)
 
 ## code-review
 
