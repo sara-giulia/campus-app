@@ -19,7 +19,7 @@ public class ResetPasswordHandlerTests
         FakeUnitOfWork unitOfWork,
         FakePasswordHasher hasher,
         FakeEmailSender emailSender) =>
-        new(tokens, members, refreshTokens, unitOfWork, hasher, emailSender, new FixedTimeProvider(Now));
+        new(tokens, members, refreshTokens, new FakeAuditLogRepository(), unitOfWork, hasher, emailSender, new FixedTimeProvider(Now));
 
     private static Member BuildMember()
     {
@@ -301,7 +301,7 @@ public class ResetPasswordHandlerTests
         var unitOfWork = new FakeUnitOfWork();
         var emailSender = new FakeEmailSender();
         var handler = new ResetPasswordHandler(
-            tokens, members, refreshTokens, unitOfWork, new EmptyHashPasswordHasher(), emailSender, new FixedTimeProvider(Now));
+            tokens, members, refreshTokens, new FakeAuditLogRepository(), unitOfWork, new EmptyHashPasswordHasher(), emailSender, new FixedTimeProvider(Now));
         var command = new ResetPasswordCommand(plain, ValidPassword, ValidPassword);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);

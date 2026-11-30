@@ -25,7 +25,7 @@ public class DismissMemberReportsHandlerTests
     {
         _members.Items[_member.Id] = _member;
         _members.Items[_other.Id] = _other;
-        _handler = new DismissMemberReportsHandler(_members, _reports, _unitOfWork, new FixedTimeProvider(Now));
+        _handler = new DismissMemberReportsHandler(_members, _reports, new FakeAuditLogRepository(), _unitOfWork, new FixedTimeProvider(Now));
     }
 
     private MemberReport SeedReport(Guid reporterId, Guid reportedId)

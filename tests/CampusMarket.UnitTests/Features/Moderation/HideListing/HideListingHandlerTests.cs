@@ -33,7 +33,7 @@ public class HideListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new HideListingHandler(repository, new FakeReportRepository(), new FakeTrainingExampleRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, new FakeReportRepository(), new FakeTrainingExampleRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -50,7 +50,7 @@ public class HideListingHandlerTests
     {
         var repository = new FakeListingRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new HideListingHandler(repository, new FakeReportRepository(), new FakeTrainingExampleRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, new FakeReportRepository(), new FakeTrainingExampleRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var unknownId = Guid.NewGuid();
         var command = new HideListingCommand(unknownId, AdminId);
 
@@ -72,7 +72,7 @@ public class HideListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new HideListingHandler(repository, new FakeReportRepository(), new FakeTrainingExampleRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, new FakeReportRepository(), new FakeTrainingExampleRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -92,7 +92,7 @@ public class HideListingHandlerTests
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new HideListingHandler(repository, new FakeReportRepository(), new FakeTrainingExampleRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, new FakeReportRepository(), new FakeTrainingExampleRepository(), new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -119,7 +119,7 @@ public class HideListingHandlerTests
         reports.Items.Add(automaticReport);
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new HideListingHandler(repository, reports, examples, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, reports, examples, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -152,7 +152,7 @@ public class HideListingHandlerTests
         repository.Items[listing.Id] = listing;
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new HideListingHandler(repository, new FakeReportRepository(), examples, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, new FakeReportRepository(), examples, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -177,7 +177,7 @@ public class HideListingHandlerTests
         reports.Items.Add(dismissed);
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new HideListingHandler(repository, reports, examples, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, reports, examples, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -202,7 +202,7 @@ public class HideListingHandlerTests
         var otherReport = Report.Create(ReporterId, otherListing, "Fake photos", Now).Value;
         reports.Items.Add(otherReport);
         var examples = new FakeTrainingExampleRepository();
-        var handler = new HideListingHandler(repository, reports, examples, new FakeUnitOfWork(), new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, reports, examples, new FakeAuditLogRepository(), new FakeUnitOfWork(), new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -226,7 +226,7 @@ public class HideListingHandlerTests
         var existing = TrainingExample.ForSpamDecision(listing, false, OtherAdminId, Now.AddDays(-1)).Value;
         examples.Items.Add(existing);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new HideListingHandler(repository, reports, examples, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, reports, examples, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -252,7 +252,7 @@ public class HideListingHandlerTests
         var examples = new FakeTrainingExampleRepository();
         var categoryExample = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now.AddDays(-1)).Value;
         examples.Items.Add(categoryExample);
-        var handler = new HideListingHandler(repository, reports, examples, new FakeUnitOfWork(), new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, reports, examples, new FakeAuditLogRepository(), new FakeUnitOfWork(), new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -277,7 +277,7 @@ public class HideListingHandlerTests
         reports.Items.Add(report);
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new HideListingHandler(repository, reports, examples, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, reports, examples, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, Guid.Empty);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -301,7 +301,7 @@ public class HideListingHandlerTests
         reports.Items.Add(report);
         var examples = new FakeTrainingExampleRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new HideListingHandler(repository, reports, examples, unitOfWork, new FixedTimeProvider(Now));
+        var handler = new HideListingHandler(repository, reports, examples, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
         var command = new HideListingCommand(listing.Id, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);

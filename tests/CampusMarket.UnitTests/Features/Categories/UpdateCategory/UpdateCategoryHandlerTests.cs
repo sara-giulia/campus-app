@@ -7,13 +7,16 @@ namespace CampusMarket.UnitTests.Features.Categories.UpdateCategory;
 
 public class UpdateCategoryHandlerTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
+    private static readonly Guid AdminId = new("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+
     [Fact]
     public async Task Given_ExistingCategory_When_HandlingValidCommand_Then_ChangesValuesUpdatesAndSavesOnce()
     {
         var repository = new FakeCategoryRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateCategoryHandler(repository, unitOfWork);
-        var command = new UpdateCategoryCommand("textbook", "  Manuale noi  ", "  Cărți pentru cursuri  ", false);
+        var handler = new UpdateCategoryHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var command = new UpdateCategoryCommand("textbook", "  Manuale noi  ", "  Cărți pentru cursuri  ", false, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -33,8 +36,8 @@ public class UpdateCategoryHandlerTests
     {
         var repository = new FakeCategoryRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateCategoryHandler(repository, unitOfWork);
-        var command = new UpdateCategoryCommand(key, "Manuale", null, true);
+        var handler = new UpdateCategoryHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var command = new UpdateCategoryCommand(key, "Manuale", null, true, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -52,8 +55,8 @@ public class UpdateCategoryHandlerTests
         var repository = new FakeCategoryRepository();
         repository.Items.Remove(Category.Notes);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateCategoryHandler(repository, unitOfWork);
-        var command = new UpdateCategoryCommand("Notes", "Notițe", null, true);
+        var handler = new UpdateCategoryHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var command = new UpdateCategoryCommand("Notes", "Notițe", null, true, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -70,8 +73,8 @@ public class UpdateCategoryHandlerTests
     {
         var repository = new FakeCategoryRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateCategoryHandler(repository, unitOfWork);
-        var command = new UpdateCategoryCommand("Textbook", "Manuale noi", null, null);
+        var handler = new UpdateCategoryHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var command = new UpdateCategoryCommand("Textbook", "Manuale noi", null, null, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -89,8 +92,8 @@ public class UpdateCategoryHandlerTests
     {
         var repository = new FakeCategoryRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateCategoryHandler(repository, unitOfWork);
-        var command = new UpdateCategoryCommand("Textbook", "   ", "New description", false);
+        var handler = new UpdateCategoryHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var command = new UpdateCategoryCommand("Textbook", "   ", "New description", false, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -114,8 +117,8 @@ public class UpdateCategoryHandlerTests
         repository.Deactivate(Category.LabEquipment);
         repository.Deactivate(Category.Other);
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new UpdateCategoryHandler(repository, unitOfWork);
-        var command = new UpdateCategoryCommand("Textbook", "Manuale noi", null, false);
+        var handler = new UpdateCategoryHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var command = new UpdateCategoryCommand("Textbook", "Manuale noi", null, false, AdminId);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 

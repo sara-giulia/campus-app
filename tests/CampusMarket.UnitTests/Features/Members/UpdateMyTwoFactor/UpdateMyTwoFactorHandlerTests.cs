@@ -13,7 +13,7 @@ public class UpdateMyTwoFactorHandlerTests
         FakeMemberRepository repository,
         FakePasswordHasher hasher,
         FakeUnitOfWork unitOfWork) =>
-        new(repository, hasher, unitOfWork);
+        new(repository, hasher, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
 
     private static Member SeedStudent(FakeMemberRepository members, FakePasswordHasher hasher)
     {

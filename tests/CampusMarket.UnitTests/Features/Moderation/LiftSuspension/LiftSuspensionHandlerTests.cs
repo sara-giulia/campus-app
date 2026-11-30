@@ -25,13 +25,13 @@ public class LiftSuspensionHandlerTests
     {
         _members.Items[_member.Id] = _member;
         _handler = new LiftSuspensionHandler(
-            _members, _unitOfWork, _suspensionCheck, _emailSender,
+            _members, new FakeAuditLogRepository(), _unitOfWork, _suspensionCheck, _emailSender,
             Options.Create(new FrontendOptions { BaseUrl = "https://campus.example/" }),
             new FixedTimeProvider(Now), _logger);
     }
 
     private Task<Result<Guid>> LiftAsync(Guid memberId) =>
-        _handler.HandleAsync(new LiftSuspensionCommand(memberId), CancellationToken.None);
+        _handler.HandleAsync(new LiftSuspensionCommand(memberId, AdminId), CancellationToken.None);
 
     private static string LiftedBody(string name, string link)
     {

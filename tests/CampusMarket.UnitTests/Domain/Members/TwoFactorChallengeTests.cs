@@ -180,4 +180,14 @@ public partial class TwoFactorChallengeTests
         challenge.Attempts.Should().Be(0);
         challenge.LastSentAt.Should().Be(resendAt);
     }
+
+    // The code is random: a code below 100000 only shows the zero padding, so 200 codes are created
+    // (the chance that none of them is below 100000 is 0.9^200, about 7e-10).
+    [Fact]
+    public void Given_ManyChallenges_When_Creating_Then_EveryCodeIsZeroPaddedToSixDigits()
+    {
+        var codes = Enumerable.Range(0, 200).Select(_ => TwoFactorChallenge.Create(MemberId, Now).PlainCode).ToList();
+
+        codes.Should().OnlyContain(code => code.Length == TwoFactorChallenge.CodeLength);
+    }
 }

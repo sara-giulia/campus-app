@@ -38,6 +38,7 @@ public class GoogleSignInHandlerTests
             fakes.RefreshTokens,
             fakes.TwoFactor,
             fakes.Emails,
+            new FakeAuditLogRepository(),
             fakes.UnitOfWork,
             new FixedTimeProvider(Now));
         return (handler, fakes);
@@ -313,5 +314,13 @@ public class GoogleSignInHandlerTests
     public void ResolveName_With_Overlong_Name_Truncates()
     {
         GoogleSignInHandler.ResolveName(new string('X', 250), "ada@ubb.ro").Should().Be(new string('X', 100));
+    }
+
+    [Fact]
+    public void Given_NameOfExactlyTwoCharacters_When_ResolvingName_Then_KeepsTheName()
+    {
+        var name = GoogleSignInHandler.ResolveName("Al", "someuser@gmail.com");
+
+        name.Should().Be("Al");
     }
 }

@@ -10,6 +10,8 @@ public sealed class FakeMemberRepository : IMemberRepository
 
     public int UpdateCount { get; private set; }
 
+    public int GetByIdCount { get; private set; }
+
     public Task<bool> AddAsync(Member member, CancellationToken ct = default)
     {
         if (RejectAdd)
@@ -24,6 +26,7 @@ public sealed class FakeMemberRepository : IMemberRepository
 
     public Task<Member?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
+        GetByIdCount++;
         Items.TryGetValue(id, out var member);
         return Task.FromResult(member);
     }

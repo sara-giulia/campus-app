@@ -36,7 +36,7 @@ public class SuspendMemberHandlerTests
     {
         _members.Items[_member.Id] = _member;
         _handler = new SuspendMemberHandler(
-            _members, _reports, _refreshTokens, _listings, _offers, _notifications, _unitOfWork,
+            _members, _reports, _refreshTokens, _listings, _offers, _notifications, new FakeAuditLogRepository(), _unitOfWork,
             _suspensionCheck, _liveEvents, _emailSender, new FixedTimeProvider(Now), _logger);
     }
 
