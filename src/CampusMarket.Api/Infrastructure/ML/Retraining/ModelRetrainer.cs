@@ -37,9 +37,16 @@ public sealed class ModelRetrainer
 {
     public const string FeedbackTemplatePrefix = "feedback-";
 
+    // The least a set must have before a model is fitted on it or its threshold is chosen on it. With a single
+    // category the multiclass SDCA trainer never returns (and ML.NET cannot cancel it); a set without spam or without
+    // good listings has no AUC and no F1 to compare.
+    public const int MinCategories = 2;
+    public const int MinRowsPerClass = 1;
+
     private readonly byte[] _listingsCsvBytes;
     private readonly string _listingsCsvPath;
     private readonly List<ListingRow> _external;
+    private readonly List<ListingRow> _train;
     private readonly IReadOnlyList<FeedbackExample> _feedback;
     private readonly int _feedbackWeight;
     private readonly int _holdoutPercent;
@@ -65,6 +72,7 @@ public sealed class ModelRetrainer
         MedianNonSpamPrice = nonSpamPrices.Count == 0 ? 0 : Median(nonSpamPrices);
 
         var split = Split(_measure);
+        _train = split.Train;
         Validation = split.Validation;
         Test = split.Test;
     }
@@ -107,6 +115,46 @@ public sealed class ModelRetrainer
 
     public IReadOnlyList<FeedbackExample> HoldoutFeedback(MlModel model) =>
         _feedback.Where(f => f.Model == model && IsHoldout(f.ListingId, _holdoutPercent)).OrderBy(f => f.ListingId).ToList();
+
+    /// <summary>
+    /// Why <paramref name="model"/> cannot be trained on this data, one line per missing part; empty when it can.
+    /// The train part is the train part of listings.csv plus the model's feedback (as it is fitted); the validation
+    /// part is where its threshold is chosen and where the gate measures it.
+    /// </summary>
+    public IReadOnlyList<string> DataProblemsOf(MlModel model)
+    {
+        var train = _train.Concat(TrainFeedback(model).Select(ToRow)).ToList();
+        var problems = new List<string>();
+        if (model == MlModel.Category)
+        {
+            var categories = train.Where(r => !r.IsSpam).Select(r => r.Category).Distinct(StringComparer.Ordinal).Count();
+            Require(problems, categories, MinCategories,
+                $"Category: {categories} categories in the training data, at least {MinCategories} needed.");
+            var validation = Validation.Count(r => !r.IsSpam);
+            Require(problems, validation, MinRowsPerClass,
+                $"Category: {validation} listings that are not spam in the validation data, at least {MinRowsPerClass} needed.");
+            return problems;
+        }
+
+        foreach (var (set, rows) in new[] { ("training", (IReadOnlyList<ListingRow>)train), ("validation", Validation) })
+        {
+            foreach (var isSpam in new[] { true, false })
+            {
+                var n = rows.Count(r => r.IsSpam == isSpam);
+                var label = isSpam ? TrainingExample.SpamLabel : TrainingExample.NotSpamLabel;
+                Require(problems, n, MinRowsPerClass,
+                    $"Spam: {n} '{label}' rows in the {set} data, at least {MinRowsPerClass} needed.");
+            }
+        }
+
+        return problems;
+    }
+
+    private static void Require(List<string> problems, int count, int minimum, FormattableString problem)
+    {
+        if (count < minimum)
+            problems.Add(problem.ToString(CultureInfo.InvariantCulture));
+    }
 
     // ---- training -----------------------------------------------------------------------------------------------
 
@@ -198,10 +246,11 @@ public sealed class ModelRetrainer
         return (data, mlContext.Data.LoadFromEnumerable(rows));
     }
 
-    private (List<ListingRow> Validation, List<ListingRow> Test) Split(MLContext mlContext)
+    private (List<ListingRow> Train, List<ListingRow> Validation, List<ListingRow> Test) Split(MLContext mlContext)
     {
-        var (_, validation, test) = DatasetSplit.Split(mlContext, Load(mlContext, _listingsCsvPath));
+        var (train, validation, test) = DatasetSplit.Split(mlContext, Load(mlContext, _listingsCsvPath));
         return (
+            mlContext.Data.CreateEnumerable<ListingRow>(train, reuseRowObject: false).ToList(),
             mlContext.Data.CreateEnumerable<ListingRow>(validation, reuseRowObject: false).ToList(),
             mlContext.Data.CreateEnumerable<ListingRow>(test, reuseRowObject: false).ToList());
     }

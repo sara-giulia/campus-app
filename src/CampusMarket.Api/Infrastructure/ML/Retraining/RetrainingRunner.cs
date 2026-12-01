@@ -79,7 +79,13 @@ public sealed partial class RetrainingRunner(
             var examples = await work.Examples.GetAllAsync(ct);
             var feedback = examples.Select(ModelRetrainer.From).ToList();
             var dataAt = timeProvider.GetUtcNow();
-            var counts = await CountAsync(work, examples, feedback, settings, ct);
+
+            // The data is read before the run starts, so a model whose sets cannot be trained on is skipped (with the
+            // reason) instead of being fitted: a fit on a single category never returns.
+            var dataPath = Path.Combine(AppContext.BaseDirectory, settings.DataPath);
+            var retrainer = await TrainingThread.RunAsync(() =>
+                ModelRetrainer.Load(dataPath, feedback, settings.FeedbackWeight, settings.FeedbackHoldoutPercent, ct));
+            var counts = await CountAsync(work, examples, feedback, retrainer, settings, ct);
 
             var started = run.Start(dataAt, counts.ToJson());
             if (started.IsFailure)
@@ -95,14 +101,15 @@ public sealed partial class RetrainingRunner(
 
             if (counts.TrainedModels.Count == 0)
             {
-                // The start handler checked it, but the examples can change before the worker reads them.
-                run.Fail("No model has enough feedback to be retrained any more: " +
+                // The start handler checked the feedback, but the examples can change before the worker reads them,
+                // and only the worker checks the training data.
+                run.Fail("No model can be retrained any more: " +
                          string.Join(" ", Enum.GetValues<MlModel>().Select(m => counts.For(m).SkipReason)), timeProvider.GetUtcNow());
                 await work.UnitOfWork.CommitAsync(ct);
                 return run.Status;
             }
 
-            await TrainAndSaveAsync(work, run, feedback, counts.TrainedModels, dataAt, ct);
+            await TrainAndSaveAsync(work, run, retrainer, counts.TrainedModels, dataAt, ct);
             LogFinished(logger, runId, run.Status, watch.Elapsed);
             return run.Status;
         }
@@ -185,7 +192,7 @@ public sealed partial class RetrainingRunner(
     }
 
     private async Task TrainAndSaveAsync(
-        RunWork work, RetrainingRun run, IReadOnlyList<FeedbackExample> feedback, IReadOnlyList<MlModel> models,
+        RunWork work, RetrainingRun run, ModelRetrainer retrainer, IReadOnlyList<MlModel> models,
         DateTimeOffset dataAt, CancellationToken ct)
     {
         var settings = options.Value;
@@ -199,9 +206,6 @@ public sealed partial class RetrainingRunner(
             current[model] = (version, await ModelBytes.ReadAsync(version, mlOptions.Value, () => work.Artifacts, ct));
         }
 
-        var dataPath = Path.Combine(AppContext.BaseDirectory, settings.DataPath);
-        var retrainer = await TrainingThread.RunAsync(() =>
-            ModelRetrainer.Load(dataPath, feedback, settings.FeedbackWeight, settings.FeedbackHoldoutPercent, ct));
         await ProgressAsync(work, run, RetrainingStage.Loading, 10, ct);
 
         var gate = new QualityGate(settings.Gate);
@@ -352,10 +356,10 @@ public sealed partial class RetrainingRunner(
         Inv($"threshold {candidate.Threshold:0.00}."));
 
     // How many examples the run uses, per model (in train, in the holdout, per label), and which models it trains:
-    // the same rules as the start handler, on the examples read for this run.
+    // the same rules as the start handler, on the examples read for this run, then the check of the training data.
     private static async Task<RetrainingExampleCounts> CountAsync(
         RunWork work, IReadOnlyList<TrainingExample> examples, IReadOnlyList<FeedbackExample> feedback,
-        RetrainingOptions settings, CancellationToken ct)
+        ModelRetrainer retrainer, RetrainingOptions settings, CancellationToken ct)
     {
         var perModel = new Dictionary<MlModel, ModelFeedbackCounts>();
         foreach (var model in Enum.GetValues<MlModel>())
@@ -363,6 +367,8 @@ public sealed partial class RetrainingRunner(
             var history = await work.Versions.GetByModelAsync(model, ct);
             var count = RetrainingEligibility.Count(model, examples, RetrainingEligibility.LastTrainedAt(history));
             var problems = RetrainingEligibility.ProblemsOf(count, settings.Minimums);
+            if (problems.Count == 0)
+                problems = retrainer.DataProblemsOf(model);
             var holdout = feedback.Count(f => f.Model == model && ModelRetrainer.IsHoldout(f.ListingId, settings.FeedbackHoldoutPercent));
             perModel[model] = new ModelFeedbackCounts(
                 count.Total, count.New, count.Total - holdout, holdout, count.PerLabel,
