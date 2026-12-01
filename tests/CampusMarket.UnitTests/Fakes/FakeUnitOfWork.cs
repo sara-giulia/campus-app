@@ -8,8 +8,13 @@ public sealed class FakeUnitOfWork : IUnitOfWork
 
     public int TransactionCount { get; private set; }
 
+    // When set, CommitAsync throws it and does not count the save (the database refused it).
+    public Exception? CommitException { get; set; }
+
     public Task<int> CommitAsync(CancellationToken ct)
     {
+        if (CommitException is not null)
+            throw CommitException;
         SaveCount++;
         return Task.FromResult(0);
     }
