@@ -112,6 +112,7 @@ public static class CampusMarketSetup
         services.AddScoped<IAuditLogRepository, EfAuditLogRepository>();
         services.AddScoped<IModelVersionRepository, EfModelVersionRepository>();
         services.AddScoped<IModelArtifactRepository, EfModelArtifactRepository>();
+        services.AddScoped<IRetrainingRunRepository, EfRetrainingRunRepository>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
         AddPhotoStorage(services, configuration);
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();

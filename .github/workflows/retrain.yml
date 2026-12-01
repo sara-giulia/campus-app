@@ -1,0 +1,75 @@
+name: Retrain ML models
+
+# Started only by the API (POST /api/v1/admin/ml/retraining with Ml:Retraining:Executor = GitHubActions), through
+# the workflow_dispatch REST API, with the id of the RetrainingRun it saved as Queued. The job runs
+# ml/CampusMarket.ML.Retrainer, which uses the same RetrainingRunner and repositories as the in-process mode: it
+# moves the run to Running, reports the stage and progress, trains the Category and Spam models, applies the
+# quality gate and saves the versions, their artifacts and the audit entries in the production database.
+# Nothing is activated: an Admin activates an Accepted version from the API.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Id of the RetrainingRun (Queued) created by the API'
+        required: true
+        type: string
+
+# The job only reads the repository; the database is reached with the NEON_DATABASE_URL secret.
+permissions:
+  contents: read
+
+# One retraining at a time (the database allows only one open run anyway).
+concurrency:
+  group: retrain
+  cancel-in-progress: false
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+      # The input goes through the environment, never straight into a script (no injection).
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      # The connection string stays in the environment of the steps that need it; it is never echoed, and GitHub
+      # masks the secret value if it ever reaches the log.
+      - name: Check the run id and the secret
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          if ! printf '%s' "$RUN_ID" | grep -Eq '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$'; then
+            echo "::error title=Invalid run id::run_id must be the GUID of a RetrainingRun."
+            exit 1
+          fi
+          if [ -z "$NEON_DATABASE_URL" ]; then
+            echo "::error title=Missing secret::The NEON_DATABASE_URL repository secret is not set. Add it under Settings -> Secrets and variables -> Actions (the postgresql://... URL from the Neon console)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 11.0.x
+
+      # Builds the API project too (referenced): its csproj puts ml/models into ml-models/ (the BuiltIn versions to
+      # compare with) and ml/data/listings.csv and external.csv into ml-data/ next to the retrainer.
+      - name: Build the retrainer
+        run: dotnet build ml/CampusMarket.ML.Retrainer/CampusMarket.ML.Retrainer.csproj --configuration Release
+
+      - name: Retrain the Category and Spam models
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: dotnet ml/CampusMarket.ML.Retrainer/bin/Release/net11.0/CampusMarket.ML.Retrainer.dll --run "$RUN_ID"
+
+      # The job was cancelled, timed out or crashed before the runner recorded the outcome: the run must not stay
+      # Running (the API refuses a new run while one is open). A run that already ended is left as it is.
+      - name: Mark the run as failed if the job did not finish it
+        if: failure() || cancelled()
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: dotnet ml/CampusMarket.ML.Retrainer/bin/Release/net11.0/CampusMarket.ML.Retrainer.dll --fail "$RUN_ID" --reason "The retraining workflow ended without finishing the run."

@@ -32,6 +32,9 @@ public sealed class RetrainingRun
     public const int MaxErrorLength = 2000;
     public const int MaxProgress = 100;
 
+    // The partial unique index that allows at most one Queued or Running run (created in AddModelVersions).
+    public const string OneOpenIndexName = "IX_RetrainingRuns_OneOpen";
+
     public Guid Id { get; private set; }
     public Guid RequestedBy { get; private set; }
     public DateTimeOffset RequestedAt { get; private set; }
@@ -112,6 +115,37 @@ public sealed class RetrainingRun
         FinishedAt = finishedAt.ToUniversalTime();
         return this;
     }
+
+    /// <summary>
+    /// Queued -> Failed: the run never started (the worker could not be dispatched, or it did not pick the run
+    /// up in time). A Running run fails through <see cref="Fail"/>.
+    /// </summary>
+    public Result<RetrainingRun> FailBeforeStart(string error, DateTimeOffset finishedAt)
+    {
+        if (Status != RetrainingRunStatus.Queued)
+            return InvalidTransition(RetrainingRunStatus.Failed);
+
+        Status = RetrainingRunStatus.Failed;
+        Error = Shorten(error);
+        FinishedAt = finishedAt.ToUniversalTime();
+        return this;
+    }
+
+    public static string QueuedTooLongMessage(TimeSpan timeout) => string.Create(
+        System.Globalization.CultureInfo.InvariantCulture,
+        $"The run did not start within {timeout.TotalMinutes:0} minutes: the retraining worker never picked it up.");
+
+    public static string RunningTooLongMessage(TimeSpan timeout) => string.Create(
+        System.Globalization.CultureInfo.InvariantCulture,
+        $"The run did not finish within {timeout.TotalMinutes:0} minutes: the retraining worker stopped without reporting.");
+
+    /// <summary>True when the run is still Queued more than <paramref name="timeout"/> after it was asked for.</summary>
+    public bool IsQueuedLongerThan(TimeSpan timeout, DateTimeOffset now) =>
+        Status == RetrainingRunStatus.Queued && now - RequestedAt > timeout;
+
+    /// <summary>True when the run is still Running more than <paramref name="timeout"/> after it started.</summary>
+    public bool IsRunningLongerThan(TimeSpan timeout, DateTimeOffset now) =>
+        Status == RetrainingRunStatus.Running && StartedAt is { } started && now - started > timeout;
 
     public Result<RetrainingRun> Interrupt(string reason, DateTimeOffset finishedAt)
     {

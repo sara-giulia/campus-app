@@ -407,4 +407,201 @@ public class RetrainingRunTests
         run.Error.Should().Be(error);
         run.FinishedAt.Should().Be(finishedAt);
     }
+
+    // ---------- FailBeforeStart, timeouts (model retraining) ----------
+
+    [Fact]
+    public void Given_QueuedRun_When_FailingBeforeStart_Then_IsFailedWithTrimmedErrorAndFinishTimeAndNeverStarted()
+    {
+        var run = RunIn(RetrainingRunStatus.Queued);
+        var finishedAt = new DateTimeOffset(2026, 1, 1, 12, 30, 0, TimeSpan.FromHours(2));
+
+        var result = run.FailBeforeStart("  GitHub refused the dispatch  ", finishedAt);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeSameAs(run);
+        run.Status.Should().Be(RetrainingRunStatus.Failed);
+        run.Error.Should().Be("GitHub refused the dispatch");
+        run.FinishedAt.Should().Be(Later);
+        run.FinishedAt!.Value.Offset.Should().Be(TimeSpan.Zero);
+        run.StartedAt.Should().BeNull();
+        run.Stage.Should().BeNull();
+        run.Progress.Should().Be(0);
+        run.IsOpen.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Given_QueuedRun_When_FailingBeforeStartWithBlankError_Then_ErrorIsNull(string error)
+    {
+        var run = RunIn(RetrainingRunStatus.Queued);
+
+        var result = run.FailBeforeStart(error, Later);
+
+        result.IsSuccess.Should().BeTrue();
+        run.Status.Should().Be(RetrainingRunStatus.Failed);
+        run.Error.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_QueuedRun_When_FailingBeforeStartWithErrorLongerThanMax_Then_ErrorIsCut()
+    {
+        var run = RunIn(RetrainingRunStatus.Queued);
+
+        run.FailBeforeStart(new string('d', RetrainingRun.MaxErrorLength + 1), Later);
+
+        run.Error.Should().Be(new string('d', RetrainingRun.MaxErrorLength));
+    }
+
+    [Theory]
+    [InlineData(RetrainingRunStatus.Running)]
+    [InlineData(RetrainingRunStatus.Succeeded)]
+    [InlineData(RetrainingRunStatus.Failed)]
+    [InlineData(RetrainingRunStatus.Interrupted)]
+    public void Given_RunNotQueued_When_FailingBeforeStart_Then_ReturnsInvalidTransitionAndChangesNothing(
+        RetrainingRunStatus status)
+    {
+        var run = RunIn(status);
+        var error = run.Error;
+        var finishedAt = run.FinishedAt;
+        var startedAt = run.StartedAt;
+
+        var result = run.FailBeforeStart("Dispatch failed", Later);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(InvalidTransition(status, RetrainingRunStatus.Failed));
+        run.Status.Should().Be(status);
+        run.Error.Should().Be(error);
+        run.FinishedAt.Should().Be(finishedAt);
+        run.StartedAt.Should().Be(startedAt);
+    }
+
+    [Fact]
+    public void Given_RunFailedBeforeStart_When_Starting_Then_ReturnsInvalidTransition()
+    {
+        var run = RunIn(RetrainingRunStatus.Queued);
+        run.FailBeforeStart("Dispatch failed", EndedAt);
+
+        var result = run.Start(Later);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(InvalidTransition(RetrainingRunStatus.Failed, RetrainingRunStatus.Running));
+        run.StartedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_Timeout_When_GettingQueuedTooLongMessage_Then_NamesTheMinutes()
+    {
+        var message = RetrainingRun.QueuedTooLongMessage(TimeSpan.FromMinutes(15));
+
+        message.Should().Be("The run did not start within 15 minutes: the retraining worker never picked it up.");
+    }
+
+    [Fact]
+    public void Given_Timeout_When_GettingRunningTooLongMessage_Then_NamesTheMinutes()
+    {
+        var message = RetrainingRun.RunningTooLongMessage(TimeSpan.FromMinutes(90));
+
+        message.Should().Be("The run did not finish within 90 minutes: the retraining worker stopped without reporting.");
+    }
+
+    [Fact]
+    public void Given_TimeoutOfTwoHours_When_GettingTheMessages_Then_TheTotalMinutesAreShown()
+    {
+        var timeout = TimeSpan.FromHours(2);
+
+        var queued = RetrainingRun.QueuedTooLongMessage(timeout);
+        var running = RetrainingRun.RunningTooLongMessage(timeout);
+
+        queued.Should().StartWith("The run did not start within 120 minutes:");
+        running.Should().StartWith("The run did not finish within 120 minutes:");
+    }
+
+    [Fact]
+    public void Given_OneOpenIndexName_When_Reading_Then_IsTheNameOfThePartialUniqueIndex()
+    {
+        var name = RetrainingRun.OneOpenIndexName;
+
+        name.Should().Be("IX_RetrainingRuns_OneOpen");
+    }
+
+    [Fact]
+    public void Given_QueuedRunExactlyAtTimeout_When_CheckingQueuedLongerThan_Then_ReturnsFalse()
+    {
+        var run = RunIn(RetrainingRunStatus.Queued);
+
+        var tooLong = run.IsQueuedLongerThan(TimeSpan.FromMinutes(15), Now.AddMinutes(15));
+
+        tooLong.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_QueuedRunOneSecondPastTimeout_When_CheckingQueuedLongerThan_Then_ReturnsTrue()
+    {
+        var run = RunIn(RetrainingRunStatus.Queued);
+
+        var tooLong = run.IsQueuedLongerThan(TimeSpan.FromMinutes(15), Now.AddMinutes(15).AddSeconds(1));
+
+        tooLong.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(RetrainingRunStatus.Running)]
+    [InlineData(RetrainingRunStatus.Succeeded)]
+    [InlineData(RetrainingRunStatus.Failed)]
+    [InlineData(RetrainingRunStatus.Interrupted)]
+    public void Given_RunNotQueued_When_CheckingQueuedLongerThanLongAfter_Then_ReturnsFalse(RetrainingRunStatus status)
+    {
+        var run = RunIn(status);
+
+        var tooLong = run.IsQueuedLongerThan(TimeSpan.FromMinutes(15), Now.AddDays(1));
+
+        tooLong.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_RunningRunExactlyAtTimeout_When_CheckingRunningLongerThan_Then_ReturnsFalse()
+    {
+        var run = RunIn(RetrainingRunStatus.Running);
+
+        var tooLong = run.IsRunningLongerThan(TimeSpan.FromMinutes(90), StartedAt.AddMinutes(90));
+
+        tooLong.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_RunningRunOneSecondPastTimeout_When_CheckingRunningLongerThan_Then_ReturnsTrue()
+    {
+        var run = RunIn(RetrainingRunStatus.Running);
+
+        var tooLong = run.IsRunningLongerThan(TimeSpan.FromMinutes(90), StartedAt.AddMinutes(90).AddSeconds(1));
+
+        tooLong.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_RunningRunStartedLongAfterRequest_When_CheckingRunningLongerThan_Then_CountsFromTheStart()
+    {
+        var run = RetrainingRun.Queue(AdminId, Now).Value;
+        run.Start(Now.AddMinutes(60));
+
+        var tooLong = run.IsRunningLongerThan(TimeSpan.FromMinutes(90), Now.AddMinutes(120));
+
+        tooLong.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(RetrainingRunStatus.Queued)]
+    [InlineData(RetrainingRunStatus.Succeeded)]
+    [InlineData(RetrainingRunStatus.Failed)]
+    [InlineData(RetrainingRunStatus.Interrupted)]
+    public void Given_RunNotRunning_When_CheckingRunningLongerThanLongAfter_Then_ReturnsFalse(RetrainingRunStatus status)
+    {
+        var run = RunIn(status);
+
+        var tooLong = run.IsRunningLongerThan(TimeSpan.FromMinutes(90), Now.AddDays(1));
+
+        tooLong.Should().BeFalse();
+    }
 }

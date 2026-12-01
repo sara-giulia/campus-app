@@ -99,34 +99,19 @@ public sealed partial class ActiveModelRegistry(
 
     private async Task<byte[]> ReadModelAsync(ModelVersion version, CancellationToken ct)
     {
-        switch (version.Status)
+        // The scope (and its DbContext) only for an Accepted version: a BuiltIn version is read from ml-models.
+        IServiceScope? scope = null;
+        try
         {
-            case ModelVersionStatus.BuiltIn:
+            return await ModelBytes.ReadAsync(version, mlOptions.Value, () =>
             {
-                // A BuiltIn version is the shipped file with that SHA; after a deploy with another file the old
-                // BuiltIn version can no longer be loaded (its bytes are gone).
-                var path = ShippedModels.PathOf(mlOptions.Value, version.Model);
-                if (!File.Exists(path))
-                    throw new InvalidOperationException($"The shipped model file {ShippedModels.FileName(version.Model)} is missing.");
-                var bytes = await File.ReadAllBytesAsync(path, ct);
-                if (!string.Equals(ModelArtifact.Sha256Of(bytes), version.ModelSha256, StringComparison.Ordinal))
-                    throw new InvalidOperationException(
-                        $"The shipped model file of {version.Model} is not the one of v{version.Version} any more (SHA-256 differs).");
-                return bytes;
-            }
-            case ModelVersionStatus.Accepted:
-            {
-                using var scope = scopeFactory.CreateScope();
-                var artifacts = scope.ServiceProvider.GetRequiredService<IModelArtifactRepository>();
-                var bytes = await artifacts.GetContentAsync(version.Id, ct)
-                            ?? throw new InvalidOperationException($"v{version.Version} of {version.Model} has no stored model.");
-                if (!string.Equals(ModelArtifact.Sha256Of(bytes), version.ModelSha256, StringComparison.Ordinal))
-                    throw new InvalidOperationException(
-                        $"The stored model of v{version.Version} of {version.Model} does not match its SHA-256.");
-                return bytes;
-            }
-            default:
-                throw new InvalidOperationException("A rejected version has no model to load.");
+                scope ??= scopeFactory.CreateScope();
+                return scope.ServiceProvider.GetRequiredService<IModelArtifactRepository>();
+            }, ct);
+        }
+        finally
+        {
+            scope?.Dispose();
         }
     }
 

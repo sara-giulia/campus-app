@@ -2,6 +2,9 @@ using CampusMarket.Api.Features.Admin.ModelVersions.ActivateModelVersion;
 using CampusMarket.Api.Features.Admin.ModelVersions.GetModelVersions;
 using CampusMarket.Api.Features.Admin.PriceAccuracy;
 using CampusMarket.Api.Features.Admin.PriceFeedback;
+using CampusMarket.Api.Features.Admin.Retraining.GetRetrainingRun;
+using CampusMarket.Api.Features.Admin.Retraining.GetRetrainingRuns;
+using CampusMarket.Api.Features.Admin.Retraining.StartRetraining;
 using CampusMarket.Api.Features.Admin.TrainingExamples;
 using CampusMarket.Api.Features.AuditLog.GetAuditLog;
 
@@ -18,6 +21,9 @@ public static class AdminEndpoints
         TrainingExamplesEndpoint.Map(ml);
         GetModelVersionsEndpoint.Map(ml);
         ActivateModelVersionEndpoint.Map(ml);
+        StartRetrainingEndpoint.Map(ml);
+        GetRetrainingRunsEndpoint.Map(ml);
+        GetRetrainingRunEndpoint.Map(ml);
 
         // Admins only: /api/v1/admin/audit-log (read-only)
         var auditLog = app.MapGroup("/admin/audit-log");

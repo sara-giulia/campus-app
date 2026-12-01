@@ -3,10 +3,12 @@ using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.ModelVersions;
 using CampusMarket.Api.Domain.Notifications;
 using CampusMarket.Api.Infrastructure.Search;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Npgsql;
 
 namespace CampusMarket.Api.Infrastructure.Persistence;
 
@@ -24,7 +26,22 @@ public sealed class EfUnitOfWork(CampusMarketDbContext db, ILiveEvents liveEvent
         var listingsChanged = db.ChangeTracker.Entries<Listing>()
             .Any(e => e.State is EntityState.Added or EntityState.Modified);
 
-        var saved = await db.SaveChangesAsync(ct);
+        int saved;
+        try
+        {
+            saved = await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+                                           {
+                                               SqlState: PostgresErrorCodes.UniqueViolation,
+                                               ConstraintName: RetrainingRun.OneOpenIndexName
+                                           })
+        {
+            // Only the "one open retraining run" index: StartRetrainingHandler can only see two Admins starting at
+            // the same moment after the save, and Features cannot depend on EF/Npgsql. The DbUpdateException stays
+            // the inner exception. Every other failed save still throws the DbUpdateException unchanged.
+            throw new UniqueConstraintException(RetrainingRun.OneOpenIndexName, ex);
+        }
 
         foreach (var (memberId, liveEvent) in pending)
             liveEvents.Publish(memberId, liveEvent);
