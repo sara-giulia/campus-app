@@ -29,10 +29,13 @@ export const AUDIT_ACTIONS = [
   'PaymentSucceededPromotionNotApplied',
   // ML models
   'ModelVersionActivated',
+  'ModelRetrainingStarted',
+  'ModelVersionAccepted',
+  'ModelVersionRejected',
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
-export const AUDIT_TARGET_TYPES = ['Listing', 'Member', 'Category', 'PickupPoint', 'Payment', 'ModelVersion'] as const
+export const AUDIT_TARGET_TYPES = ['Listing', 'Member', 'Category', 'PickupPoint', 'Payment', 'ModelVersion', 'RetrainingRun'] as const
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number]
 
 export type AuditActorRole = 'Member' | 'Admin' | 'System'
@@ -74,7 +77,10 @@ export const AUDIT_ACTION_GROUPS: { label: TKey; actions: AuditAction[] }[] = [
     label: 'auditLog.group.payments',
     actions: ['PromotionCheckoutStarted', 'PaymentSucceeded', 'PaymentFailed', 'PaymentSucceededPromotionNotApplied'],
   },
-  { label: 'auditLog.group.ml', actions: ['ModelVersionActivated'] },
+  {
+    label: 'auditLog.group.ml',
+    actions: ['ModelVersionActivated', 'ModelRetrainingStarted', 'ModelVersionAccepted', 'ModelVersionRejected'],
+  },
 ]
 
 export const ACTION_LABELS: Record<AuditAction, TKey> = {
@@ -97,6 +103,9 @@ export const ACTION_LABELS: Record<AuditAction, TKey> = {
   PaymentFailed: 'auditLog.action.PaymentFailed',
   PaymentSucceededPromotionNotApplied: 'auditLog.action.PaymentSucceededPromotionNotApplied',
   ModelVersionActivated: 'auditLog.action.ModelVersionActivated',
+  ModelRetrainingStarted: 'auditLog.action.ModelRetrainingStarted',
+  ModelVersionAccepted: 'auditLog.action.ModelVersionAccepted',
+  ModelVersionRejected: 'auditLog.action.ModelVersionRejected',
 }
 
 export const TARGET_TYPE_LABELS: Record<AuditTargetType, TKey> = {
@@ -106,6 +115,7 @@ export const TARGET_TYPE_LABELS: Record<AuditTargetType, TKey> = {
   PickupPoint: 'auditLog.target.PickupPoint',
   Payment: 'auditLog.target.Payment',
   ModelVersion: 'auditLog.target.ModelVersion',
+  RetrainingRun: 'auditLog.target.RetrainingRun',
 }
 
 export const ROLE_LABELS: Record<AuditActorRole, TKey> = {
