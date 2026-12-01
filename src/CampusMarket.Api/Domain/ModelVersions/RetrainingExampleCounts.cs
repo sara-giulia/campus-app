@@ -48,6 +48,7 @@ public sealed record RetrainingExampleCounts(ModelFeedbackCounts Category, Model
         {
             return JsonSerializer.Deserialize<RetrainingExampleCounts>(json, Json);
         }
+        // Stryker disable once Block : Stryker replaces the block with "return default;", which is the same null
         catch (JsonException)
         {
             return null;
