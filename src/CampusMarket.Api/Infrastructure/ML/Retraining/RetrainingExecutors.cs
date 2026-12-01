@@ -32,7 +32,8 @@ public sealed class RetrainingQueue
 
     public bool TryEnqueue(Guid runId) => _channel.Writer.TryWrite(runId);
 
-    public IAsyncEnumerable<Guid> ReadAllAsync(CancellationToken ct) => _channel.Reader.ReadAllAsync(ct);
+    // The channel is never completed: the read only ends with the cancellation of ct.
+    public ValueTask<Guid> ReadAsync(CancellationToken ct) => _channel.Reader.ReadAsync(ct);
 }
 
 // InProcess: the run is trained by InProcessRetrainingService in this API process.

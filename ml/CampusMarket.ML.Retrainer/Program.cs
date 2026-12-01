@@ -15,7 +15,7 @@ using Microsoft.Extensions.Hosting;
 var mode = args.Length >= 2 ? args[0] : string.Empty;
 if (mode is not ("--run" or "--fail") || !Guid.TryParse(args[1], out var runId))
 {
-    Console.Error.WriteLine("Usage: CampusMarket.ML.Retrainer --run <runId> | --fail <runId> [--reason <text>]");
+    await Console.Error.WriteLineAsync("Usage: CampusMarket.ML.Retrainer --run <runId> | --fail <runId> [--reason <text>]");
     return 2;
 }
 
@@ -28,7 +28,7 @@ var connectionString = DatabaseUrl.ToConnectionString(
     builder.Configuration.GetConnectionString("CampusMarket") ?? builder.Configuration["NEON_DATABASE_URL"]);
 if (connectionString is null)
 {
-    Console.Error.WriteLine("No database: set ConnectionStrings__CampusMarket or NEON_DATABASE_URL.");
+    await Console.Error.WriteLineAsync("No database: set ConnectionStrings__CampusMarket or NEON_DATABASE_URL.");
     return 2;
 }
 

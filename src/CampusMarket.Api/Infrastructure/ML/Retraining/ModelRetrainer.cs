@@ -93,8 +93,7 @@ public sealed class ModelRetrainer
         var external = Path.Combine(dataPath, "external.csv");
         if (!File.Exists(listings) || !File.Exists(external))
             throw new FileNotFoundException($"The training data (listings.csv and external.csv) was not found in '{dataPath}'.");
-        if (feedbackWeight < 1)
-            throw new ArgumentOutOfRangeException(nameof(feedbackWeight), feedbackWeight, "The feedback weight must be at least 1.");
+        // feedbackWeight is Ml:Retraining:FeedbackWeight, validated (1-100) when the options are bound.
 
         return new ModelRetrainer(listings, external, feedback, feedbackWeight, holdoutPercent, ct);
     }

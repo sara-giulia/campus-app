@@ -94,7 +94,7 @@ public sealed class StartRetrainingHandler(
 
     // "Category: 25 new of 30; Spam: 3 new of 28 (not spam 16, spam 12), skipped; executor InProcess"
     private static string Describe(
-        IEnumerable<ModelExampleCount> counts, IReadOnlyDictionary<MlModel, IReadOnlyList<string>> problems,
+        IEnumerable<ModelExampleCount> counts, Dictionary<MlModel, IReadOnlyList<string>> problems,
         RetrainingExecutorKind executor)
     {
         var parts = counts.Select(c =>

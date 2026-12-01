@@ -31,8 +31,10 @@ public sealed partial class InProcessRetrainingService(
     {
         try
         {
-            await foreach (var runId in queue.ReadAllAsync(stoppingToken))
+            // The queue never ends: the loop is left only by the cancellation below.
+            while (true)
             {
+                var runId = await queue.ReadAsync(stoppingToken);
                 try
                 {
                     await runner.RunAsync(runId, stoppingToken);

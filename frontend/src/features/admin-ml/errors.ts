@@ -100,12 +100,23 @@ export function activateVersionError(error: unknown): string {
   return modelsError(error)
 }
 
+const REASON_STARTS = ['Category:', 'Spam:']
+
 // "Category: 3 new examples ... needed. Spam: 2 'spam' examples, ... needed." → one entry per model rule.
+// A new entry starts at each word that begins with "Category:" or "Spam:"; the whitespace inside an entry is kept.
 export function splitReasons(text: string): string[] {
-  return text
+  const reasons: string[] = []
+  let space = ''
+  // The words and the whitespace between them: [word, space, word, space, ..., word].
+  text
     .trim()
-    .split(/\s+(?=(?:Category|Spam):)/)
-    .filter((r) => r.length > 0)
+    .split(/(\s+)/)
+    .forEach((part, i) => {
+      if (i % 2 === 1) space = part
+      else if (reasons.length === 0 || REASON_STARTS.some((start) => part.startsWith(start))) reasons.push(part)
+      else reasons[reasons.length - 1] += space + part
+    })
+  return reasons.filter((r) => r.length > 0)
 }
 
 // The API writes the eligibility rules in English (Domain/ModelVersions/RetrainingEligibility.cs);

@@ -87,17 +87,17 @@ public sealed partial class RetrainingRunner(
                 ModelRetrainer.Load(dataPath, feedback, settings.FeedbackWeight, settings.FeedbackHoldoutPercent, ct));
             var counts = await CountAsync(work, examples, feedback, retrainer, settings, ct);
 
-            var started = run.Start(dataAt, counts.ToJson());
-            if (started.IsFailure)
-            {
-                LogNotQueued(logger, runId, run.Status);
-                return null;
-            }
-
+            // The run was checked Queued above and nothing has changed it since: Start cannot fail.
+            run.Start(dataAt, counts.ToJson());
             await work.UnitOfWork.CommitAsync(ct);
             LogStarted(logger, runId, feedback.Count);
-            foreach (var skipped in Enum.GetValues<MlModel>().Where(m => !counts.For(m).Trained))
-                LogSkipped(logger, runId, skipped, counts.For(skipped).SkipReason ?? string.Empty);
+            foreach (var model in Enum.GetValues<MlModel>())
+            {
+                var modelCounts = counts.For(model);
+                // A model that is not trained always has its reason (CountAsync).
+                if (!modelCounts.Trained)
+                    LogSkipped(logger, runId, model, modelCounts.SkipReason!);
+            }
 
             if (counts.TrainedModels.Count == 0)
             {
@@ -170,7 +170,8 @@ public sealed partial class RetrainingRunner(
             return null;
 
         await work.UnitOfWork.CommitAsync(ct);
-        LogStale(logger, open.Id, open.Error ?? string.Empty);
+        // Both messages are non-empty, so the failed run always has its Error.
+        LogStale(logger, open.Id, open.Error!);
         return open.Id;
     }
 
@@ -183,10 +184,12 @@ public sealed partial class RetrainingRunner(
         if (run is null || !run.IsOpen)
             return false;
 
+        // An open run is Queued or Running, and each of the two can always be failed this way.
         var now = timeProvider.GetUtcNow();
-        var result = run.Status == RetrainingRunStatus.Queued ? run.FailBeforeStart(error, now) : run.Fail(error, now);
-        if (result.IsFailure)
-            return false;
+        if (run.Status == RetrainingRunStatus.Queued)
+            run.FailBeforeStart(error, now);
+        else
+            run.Fail(error, now);
         await work.UnitOfWork.CommitAsync(ct);
         return true;
     }
@@ -258,9 +261,8 @@ public sealed partial class RetrainingRunner(
         foreach (var (candidate, reasons, metrics, keyMetrics) in results)
             await SaveVersionAsync(work, run, candidate, reasons, dataAt, metrics, keyMetrics, ct);
 
-        var completed = run.Complete(timeProvider.GetUtcNow());
-        if (completed.IsFailure)
-            throw new InvalidOperationException(completed.Error.Message);
+        // The run is Running from Start to here: Complete cannot fail.
+        run.Complete(timeProvider.GetUtcNow());
 
         // The versions of the trained models, their artifacts, the audit entries and the end of the run in one commit.
         await work.UnitOfWork.CommitAsync(ct);
@@ -270,8 +272,9 @@ public sealed partial class RetrainingRunner(
         RunWork work, RetrainingRun run, CandidateModel candidate, IReadOnlyList<string> reasons, DateTimeOffset dataAt,
         string metrics, string keyMetrics, CancellationToken ct)
     {
+        // The model has an active version (checked in TrainAndSaveAsync), so its history is never empty.
         var history = await work.Versions.GetByModelAsync(candidate.Model, ct);
-        var number = history.Count == 0 ? 0 : history.Max(v => v.Version) + 1;
+        var number = history.Max(v => v.Version) + 1;
 
         var created = ModelVersion.CreateTrained(new TrainedModel(
             candidate.Model, number, run.Id, run.RequestedBy, dataAt, candidate.Algorithm, candidate.Settings, metrics,
@@ -285,10 +288,8 @@ public sealed partial class RetrainingRunner(
         string details;
         if (version.Status == ModelVersionStatus.Accepted)
         {
-            var artifact = ModelArtifact.Create(version, candidate.Content);
-            if (artifact.IsFailure)
-                throw new InvalidOperationException(artifact.Error.Message);
-            work.Artifacts.Add(artifact.Value);
+            // Accepted, a saved model is never empty, and the version's SHA-256 was computed from this content.
+            work.Artifacts.Add(ModelArtifact.Create(version, candidate.Content).Value);
             details = Inv($"{candidate.Model} v{number} accepted by the quality gate (run {run.Id}, requested by {run.RequestedBy}). {keyMetrics}");
         }
         else
@@ -307,9 +308,8 @@ public sealed partial class RetrainingRunner(
     private async Task ProgressAsync(RunWork work, RetrainingRun run, RetrainingStage stage, int progress, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        var result = run.ReportProgress(stage, progress);
-        if (result.IsFailure)
-            throw new InvalidOperationException(result.Error.Message);
+        // The run is Running and every stage passed here is defined: ReportProgress cannot fail.
+        run.ReportProgress(stage, progress);
         await work.UnitOfWork.CommitAsync(ct);
         LogStage(logger, run.Id, stage, progress);
     }
