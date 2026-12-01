@@ -31,5 +31,8 @@ public enum AuditAction
     PaymentSucceededPromotionNotApplied,
 
     // ML models (versions of the Category and Spam models)
-    ModelVersionActivated
+    ModelVersionActivated,
+    ModelRetrainingStarted,
+    ModelVersionAccepted,
+    ModelVersionRejected
 }

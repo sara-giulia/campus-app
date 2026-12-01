@@ -5,6 +5,7 @@ using CampusMarket.Api.Common.Pricing;
 using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Common.Similarity;
 using CampusMarket.Api.Domain.ModelVersions;
+using CampusMarket.Api.Infrastructure.ML.Retraining;
 using CampusMarket.Api.Infrastructure.ML.Versions;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.ML;
@@ -55,6 +56,8 @@ public static class MlServiceCollectionExtensions
         services.AddSingleton<IPriceSuggester, PriceSuggester>();
 
         AddVersionedModels(services);
+        // Retraining of the Category and Spam models from the moderators' decisions (Ml:Retraining).
+        services.AddCampusMarketRetraining(configuration);
 
         services.AddPredictionEnginePool<CategoryInput, CategoryPrediction>();
         AddVersionedLoader<CategoryInput, CategoryPrediction>(services, CategorySuggester.ModelName, MlModel.Category);

@@ -11,7 +11,7 @@ public sealed class RetrainingRunConfiguration : IEntityTypeConfiguration<Retrai
 
     // Created by hand in the AddModelVersions migration: an index on a constant, so at most ONE row is
     // Queued or Running (a unique index on Status with this filter would allow one Queued AND one Running).
-    public const string OpenRunIndexName = "IX_RetrainingRuns_OneOpen";
+    public const string OpenRunIndexName = RetrainingRun.OneOpenIndexName;
 
     public void Configure(EntityTypeBuilder<RetrainingRun> builder)
     {

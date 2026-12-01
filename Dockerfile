@@ -17,7 +17,7 @@ RUN bash ml/scripts/download-search-model.sh
 # The image part of CLIP (category from a photo, ~89 MB) is not in git either, same way
 RUN bash ml/scripts/download-photo-model.sh
 RUN dotnet publish src/CampusMarket.Api/CampusMarket.Api.csproj -c Release -o /app
-# Fail the build if one of the trained ML models or the search model was not copied
+# Fail the build if one of the trained ML models, the search model or the retraining data was not copied
 RUN test -f /app/ml-models/price-regression.zip \
     && test -f /app/ml-models/category-classification.zip \
     && test -f /app/ml-models/spam-detection.zip \
@@ -26,7 +26,9 @@ RUN test -f /app/ml-models/price-regression.zip \
     && test -f /app/ml-models/semantic-search/model_q4.onnx_data \
     && test -f /app/ml-models/semantic-search/tokenizer.model \
     && test -f /app/ml-models/photo-category/vision_model_int8.onnx \
-    && test -f /app/ml-models/photo-category-prompts.json
+    && test -f /app/ml-models/photo-category-prompts.json \
+    && test -f /app/ml-data/listings.csv \
+    && test -f /app/ml-data/external.csv
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0
 # curl is used only by the health check below; libgomp1 is needed by the native LightGBM library of the price model
