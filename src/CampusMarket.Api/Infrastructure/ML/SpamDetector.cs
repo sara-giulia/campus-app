@@ -1,15 +1,15 @@
+using CampusMarket.Api.Common.ML;
 using CampusMarket.Api.Common.Moderation;
 using CampusMarket.Api.Infrastructure.Observability;
 using Microsoft.Extensions.ML;
-using Microsoft.Extensions.Options;
 
 namespace CampusMarket.Api.Infrastructure.ML;
 
-// Spam when the probability reaches the configured threshold (Ml:Spam:Threshold, chosen on validation
-// data), not the model's built-in 0.5, or when one of the SpamRules matches.
+// Spam when the probability reaches the threshold of the active Spam model version (chosen on validation
+// data; Ml:Spam:Threshold for a BuiltIn version), not the model's built-in 0.5, or when one of the SpamRules matches.
 public sealed class SpamDetector(
     PredictionEnginePool<SpamInput, SpamPrediction> pool,
-    IOptions<SpamDetectionOptions> options,
+    IActiveModels activeModels,
     MetricsRegistry metrics)
     : ISpamDetector
 {
@@ -26,7 +26,9 @@ public sealed class SpamDetector(
         };
 
         var prediction = metrics.MeasurePrediction(MetricModel, () => pool.Predict(ModelName, input));
-        var byModel = prediction.Probability >= options.Value.Threshold;
+        // Read once, so the model decision and the final one use the same value even during a version swap.
+        var threshold = activeModels.SpamThreshold;
+        var byModel = prediction.Probability >= threshold;
 
         // A clear rule (link, phone, contact outside the app, money bait) makes it spam even when the
         // model missed it; the probability shown to the admin is then at least SpamRules.RuleProbability.
@@ -34,6 +36,6 @@ public sealed class SpamDetector(
             ? Math.Max(prediction.Probability, SpamRules.RuleProbability)
             : prediction.Probability;
 
-        return new SpamCheck(probability >= options.Value.Threshold, Math.Round(probability, 2, MidpointRounding.AwayFromZero));
+        return new SpamCheck(probability >= threshold, Math.Round(probability, 2, MidpointRounding.AwayFromZero));
     }
 }

@@ -59,6 +59,7 @@ public class GetListingTranslationHandlerTests
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Translation.UnsupportedLanguage");
+        result.Error.Message.Should().Be("Language must be en or ro.");
         result.Error.Type.Should().Be(ErrorType.Validation);
         _translator.CallCount.Should().Be(0);
     }
@@ -85,6 +86,7 @@ public class GetListingTranslationHandlerTests
 
         result.Error.Code.Should().Be("Listing.NotFound");
         result.Error.Type.Should().Be(ErrorType.NotFound);
+        result.Error.Message.Should().Match("Listing '*' was not found.");
     }
 
     [Fact]
@@ -124,6 +126,7 @@ public class GetListingTranslationHandlerTests
         var result = await Handle(draft.Id, requester: AdminId, isAdmin: true, onlyActive: true);
 
         result.Error.Code.Should().Be("Translation.NotActive");
+        result.Error.Message.Should().Be("Only an active listing is translated ahead of time.");
         result.Error.Type.Should().Be(ErrorType.Conflict);
         _translator.CallCount.Should().Be(0);
     }
@@ -229,6 +232,7 @@ public class GetListingTranslationHandlerTests
         var result = await Handle(listing.Id);
 
         result.Error.Code.Should().Be("Translation.Unavailable");
+        result.Error.Message.Should().Be("The translation is not available right now.");
         result.Error.Type.Should().Be(ErrorType.Unavailable);
         _translations.Items.Should().BeEmpty();
     }
@@ -242,6 +246,7 @@ public class GetListingTranslationHandlerTests
         var result = await Handle(listing.Id);
 
         result.Error.Code.Should().Be("Translation.QuotaExceeded");
+        result.Error.Message.Should().Be("The translation quota is used up.");
         result.Error.Type.Should().Be(ErrorType.Unavailable);
         _translations.Items.Should().BeEmpty();
     }

@@ -6,9 +6,18 @@ public sealed class FakeUnitOfWork : IUnitOfWork
 {
     public int SaveCount { get; private set; }
 
+    public int TransactionCount { get; private set; }
+
     public Task<int> CommitAsync(CancellationToken ct)
     {
         SaveCount++;
         return Task.FromResult(0);
+    }
+
+    // Nothing to roll back in memory: it only counts the transactions and runs the work, like the default.
+    public Task ExecuteInTransactionAsync(Func<Task> work, CancellationToken ct)
+    {
+        TransactionCount++;
+        return work();
     }
 }

@@ -1,3 +1,5 @@
+using CampusMarket.Api.Features.Admin.ModelVersions.ActivateModelVersion;
+using CampusMarket.Api.Features.Admin.ModelVersions.GetModelVersions;
 using CampusMarket.Api.Features.Admin.PriceAccuracy;
 using CampusMarket.Api.Features.Admin.PriceFeedback;
 using CampusMarket.Api.Features.Admin.TrainingExamples;
@@ -14,6 +16,8 @@ public static class AdminEndpoints
         PriceAccuracyEndpoint.Map(ml);
         PriceFeedbackEndpoint.Map(ml);
         TrainingExamplesEndpoint.Map(ml);
+        GetModelVersionsEndpoint.Map(ml);
+        ActivateModelVersionEndpoint.Map(ml);
 
         // Admins only: /api/v1/admin/audit-log (read-only)
         var auditLog = app.MapGroup("/admin/audit-log");

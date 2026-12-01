@@ -20,6 +20,9 @@ public sealed class TrainingExample
     // Stryker disable once String : the factories always set Title, so the default value is never observable
     public string Title { get; private set; } = string.Empty;
     public string? Description { get; private set; }
+    // The listing price when the decision was made (the Spam model uses it). Null only for the rows saved
+    // before the column existed whose listing no longer exists (the migration filled in the others).
+    public decimal? Price { get; private set; }
     // Stryker disable once String : the factories always set Label, so the default value is never observable
     public string Label { get; private set; } = string.Empty;
     public TrainingExampleSource Source { get; private set; }
@@ -133,6 +136,7 @@ public sealed class TrainingExample
         Kind = kind,
         Title = listing.Title,
         Description = listing.Description,
+        Price = listing.Price.Amount,
         Label = label,
         Source = source,
         CreatedBy = createdBy,
@@ -143,6 +147,7 @@ public sealed class TrainingExample
     {
         Title = listing.Title;
         Description = listing.Description;
+        Price = listing.Price.Amount;
         Label = label;
         CreatedBy = by;
         UpdatedAt = at;

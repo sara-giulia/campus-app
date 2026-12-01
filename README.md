@@ -351,6 +351,8 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Admin | `GetPriceAccuracy` | `GET /api/v1/admin/ml/price-accuracy` | Admins only | 200 `{ count, mae, mape, perCategory, lastRecords }` (`mae`/`mape` null when `count` is 0), 401, 403 |
 | Admin | `GetPriceFeedback` | `GET /api/v1/admin/ml/price-feedback` | Admins only | 200 `text/csv` file `feedback.csv` (header `Title,Description,Category,Condition,Price,IsSpam,TemplateId`, one row per `SaleRecord` whose listing still exists; header only when there are none), 401, 403 |
 | Admin | `GetTrainingExamples` | `GET /api/v1/admin/ml/training-examples` | Admins only | 200 `{ count, perLabel: [{ kind, label, count }], latest }` (the 20 newest examples; `count` 0 and empty lists when there are none), 401, 403 |
+| Admin | `GetModelVersions` | `GET /api/v1/admin/ml/models/{model}/versions` (`Category` or `Spam`, any case) | Admins only | 200 `{ model, activeVersionId, loadedVersionId, versions }`, newest version first; 401, 403, 404 `ModelVersion.UnknownModel`; see [Model versions](#model-versions) |
+| Admin | `ActivateModelVersion` | `POST /api/v1/admin/ml/models/{model}/versions/{versionId}/activate` | Admins only | 204; 400 `ModelVersion.Rejected` / `ModelVersion.Unavailable`, 401, 403, 404 `ModelVersion.NotFound`, 409 `ModelVersion.AlreadyActive`, 500 when the model cannot be loaded (the previous version stays); see [Model versions](#model-versions) |
 | Admin | `GetAdminMetrics` | `GET /api/v1/admin/metrics` | Admins only | 200 `{ endpoints: [{ route, requests, errors, averageMs, p95Ms, statusCodes }], mlPredictions: [{ model, count, averageMs }] }`, 401, 403 |
 | Admin | `GetAuditLog` | `GET /api/v1/admin/audit-log?page=&pageSize=&action=&actorId=&targetType=&targetId=&from=&to=` | Admins only | 200 `{ items, totalCount, page, pageSize, totalPages }`, newest first; 400 `AuditLog.InvalidPage` / `AuditLog.InvalidPageSize` / `AuditLog.InvalidAction` / `AuditLog.InvalidTargetType` / `AuditLog.InvalidRange`, 401, 403; see [Audit log](#audit-log) |
 | Category | `GetCategories` | `GET /api/v1/categories` | everyone | 200 `{ items: [{ key, displayName, description, isActive }], count }` (all 5 base categories, active or not) |
@@ -595,6 +597,11 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `AuditLog.InvalidPage`, `AuditLog.InvalidPageSize` | 400 | wrong paging parameters for `GET /api/v1/admin/audit-log` (`page` ≥ 1, `pageSize` 1–100) |
 | `AuditLog.InvalidAction`, `AuditLog.InvalidTargetType` | 400 | `action` or `targetType` is not one of the names listed in [Audit log](#audit-log) (case does not matter; numbers are refused) |
 | `AuditLog.InvalidRange` | 400 | `from` is after `to` |
+| `ModelVersion.UnknownModel` | 404 | the model in `/admin/ml/models/{model}/versions` is not `Category` or `Spam` (numbers are refused) |
+| `ModelVersion.NotFound` | 404 | no version with that id for that model (also a version of the other model, or an unknown model name) |
+| `ModelVersion.Rejected` | 400 | the version was rejected by the quality gate, so it cannot be activated |
+| `ModelVersion.Unavailable` | 400 | a built-in version whose model file is no longer shipped with the API (another file was deployed) |
+| `ModelVersion.AlreadyActive` | 409 | the version is already the active one |
 
 Validation errors of the data itself (empty title, price 0, invalid email, short name) are 400 with codes such as `Listing.TitleEmpty`, `Listing.DescriptionTooLong` (more than 1000 characters) or `Member.InvalidName`.
 
@@ -727,6 +734,20 @@ Reports are stored in their own table (`Reports`, migration `InitialPostgres`), 
 
 The decisions of the sellers and the Admins are kept as labelled examples (`TrainingExamples` table, migration `AddTrainingExamples`), so the category and spam models can later be retrained on real data. Hiding a listing that has pending reports records a **spam** example; dismissing its reports records a **not spam** example (one spam example per listing, a later decision relabels it). When the seller saves a listing with a `suggestedCategory` different from the category they chose, a **category** example is recorded with the chosen category (one per listing, a later edit relabels it; an edit by an Admin does not count). An example keeps only the listing id, its title and description, the label, the source and the member id of who decided: no names, emails or other personal data. `GET /api/v1/admin/ml/training-examples` (Admins only) shows the counts per label and the latest examples.
 
+### Model versions
+
+The category and spam models now have versions, kept in the database, so an Admin can switch to another version or go back to an earlier one without a deploy.
+
+- **v0 at startup.** When the API starts (after the migrations, before it accepts requests), the model files shipped with it (`ml-models/category-classification.zip`, `spam-detection.zip`) are registered as **v0**, `BuiltIn` and active, identified by their SHA-256. A later deploy with a different file adds a new `BuiltIn` version (v1, v2…); it becomes active only when the active version was `BuiltIn` too, so a version chosen by an Admin is kept. Restarting with the same file adds nothing.
+- **Stored in the database.** `ModelVersions` has one row per version: model, number (unique per model), status (`BuiltIn`, `Accepted`, `Rejected`), who and when created it, the algorithm, the thresholds, the metrics (JSON), the quality-gate reasons of a rejected version, the row counts, the SHA-256 of the dataset and of the model, and the last activation. At most one version per model is active (partial unique index). The `.zip` of an `Accepted` version is in `ModelArtifacts` (`bytea`, its own table so reading the history never loads it); a `BuiltIn` version is the shipped file; a `Rejected` version has no file. `RetrainingRuns` (at most one `Queued` or `Running` run at a time) and `TrainingExamples.Price` are added by the same migration, `AddModelVersions`, for the retraining.
+- **Manual activation and rollback.** Only an Admin activates a version; a rollback is the same call on an older version. The previous version is deactivated and the new one activated in one transaction, with an audit entry `ModelVersionActivated` (`v1 -> v2`, see [Audit log](#audit-log)). `Rejected` versions and `BuiltIn` versions whose file is no longer shipped cannot be activated.
+- **Hot reload, no restart.** After the commit the model is loaded from its artifact (or the shipped file), checked with one prediction and swapped in memory: the next category suggestions and spam checks use it, while requests already running finish on the old one. If it cannot be loaded (a broken artifact), the previous version is made active again in the database, with a second audit entry, the API keeps the previous model and the Admin gets a 500. Only one API instance is assumed (Render free plan).
+- **Thresholds from the active version.** A trained version carries the thresholds chosen on its validation data (`minConfidence` for the category model, `threshold` for spam); while it is active they replace `Ml:Category:MinConfidence` and `Ml:Spam:Threshold`. A `BuiltIn` version has none, so `appsettings.json` applies (see [Decision thresholds](#decision-thresholds-chosen-on-validation)).
+- `GET /api/v1/admin/ml/models/{model}/versions` (`Category` or `Spam`, any case; Admins only): 200 `{ model, activeVersionId, loadedVersionId, versions: [{ id, version, status, isActive, available, runId, createdAt, createdBy, algorithm, settings, metrics, gateReasons, trainRowCount, feedbackRowCount, datasetSha256, modelSha256, activatedAt, activatedBy }] }`, newest version first. `activeVersionId` is the version marked active in the database, `loadedVersionId` the one the API predicts with (the two differ only for a moment during an activation, or when the startup load failed); `available` is false for a `BuiltIn` version whose file is no longer shipped. Only member ids, no names or emails. 401, 403, 404 `ModelVersion.UnknownModel`.
+- `POST /api/v1/admin/ml/models/{model}/versions/{versionId}/activate` (Admins only, no body): 204. 404 `ModelVersion.NotFound` (also a version of the other model), 400 `ModelVersion.Rejected`, 400 `ModelVersion.Unavailable`, 409 `ModelVersion.AlreadyActive`, all without changing anything; 500 when the model cannot be loaded (the previous version stays active), 401, 403.
+- `/health/ready` is unhealthy while the category or spam model has no version loaded (`No active version loaded: Category, Spam`).
+- **Not in this PR:** the retraining itself (an Admin starts a run, the models are trained on the dataset plus the training labels, a quality gate accepts or rejects the new versions) comes in the next PR; the tables above are already there for it.
+
 ### Seller reviews
 
 After a sale is confirmed, the buyer rates the seller once.
@@ -822,13 +843,14 @@ Every admin, security and payment action leaves one line in the audit log: who d
 | Security | `PasswordChanged`, `PasswordReset`, `TwoFactorEnabled`, `TwoFactorDisabled`, `GoogleAccountCreated` | the member (Member) | the member |
 | Payments | `PromotionCheckoutStarted` | the seller (Member) | the payment |
 | Payments | `PaymentSucceeded`, `PaymentFailed`, `PaymentSucceededPromotionNotApplied` | the Stripe webhook (System, no actor id) | the payment |
+| ML models | `ModelVersionActivated` | the Admin (Admin) | the model version |
 
 The role is the authority the action needed, not the account's role: an Admin who changes their own password is a Member action. `details` is a short text for people: what changed (`displayName: 'Manuale' -> 'Manuale de curs'`), how many reports or sessions were affected, the end and reason of a suspension, the listing and amount of a payment. Turning 2FA on when it is already on, signing in with Google to an existing account and a replayed Stripe event record nothing.
 
 - **Never stored:** passwords, hashes, reset or 2FA codes, access or refresh tokens, emails, the Stripe session id, the webhook payload or its signature, card data (it never reaches the API), and the free text of a category description (only "description changed").
 - **Kept forever and never changed:** there is no endpoint and no repository method that changes or deletes a line, and the unit of work refuses to save a changed or deleted line. The table has no foreign keys, so a line stays when its actor or its target is deleted.
 - `GET /api/v1/admin/audit-log` (Admins only; 401 without a token, 403 for a member) returns one page, newest first (then by id): `{ items: [{ id, occurredAt, actorId, actorName, actorRole, action, targetType, targetId, details }], totalCount, page, pageSize, totalPages }`. `actorName` is the actor's current name, null for the System and for a deleted member.
-- Filters, all optional and combinable: `action` and `targetType` (names from the table above and `Listing`, `Member`, `Category`, `PickupPoint`, `Payment`; any case), `actorId`, `targetId` (trimmed), `from` and `to` (ISO 8601, both inclusive; `from` after `to` is 400 `AuditLog.InvalidRange`). Paging: `page` from 1, `pageSize` 1–100, default 20. Example: `GET /api/v1/admin/audit-log?action=MemberSuspended&from=2026-11-01T00:00:00Z&page=1&pageSize=50`.
+- Filters, all optional and combinable: `action` and `targetType` (names from the table above and `Listing`, `Member`, `Category`, `PickupPoint`, `Payment`, `ModelVersion`; any case), `actorId`, `targetId` (trimmed), `from` and `to` (ISO 8601, both inclusive; `from` after `to` is 400 `AuditLog.InvalidRange`). Paging: `page` from 1, `pageSize` 1–100, default 20. Example: `GET /api/v1/admin/audit-log?action=MemberSuspended&from=2026-11-01T00:00:00Z&page=1&pageSize=50`.
 - Stored in `AuditEntries` (indexes on `OccurredAt` descending, actor + time, target + time and action + time); migration `AddAuditLog`.
 
 ### Listing statistics
@@ -1669,9 +1691,10 @@ model's `.json` file, and configured in `src/CampusMarket.Api/appsettings.json`:
   similarity from which a listing of the same seller counts as a duplicate of the draft (see
   [Duplicate listings](#duplicate-listings)). Not trained: measured with the search model on
   synthetic reposts; the closest pair of different products is at 0.869.
-- `SuggestCategoryHandler` and `SpamDetector` read them through `IOptions`
-  (`CategorySuggestionOptions`, `SpamDetectionOptions`); the API refuses to start with a
-  value outside 0–1. After retraining, copy the two "API setting" lines printed by the
+- `SuggestCategoryHandler` and `SpamDetector` read them through `IActiveModels`: the
+  thresholds of the active [model version](#model-versions) when it has its own, otherwise
+  these settings (`CategorySuggestionOptions`, `SpamDetectionOptions`, always the case for the
+  `BuiltIn` versions); the API refuses to start with a value outside 0–1. After retraining, copy the two "API setting" lines printed by the
   training program to `appsettings.json`: a test in `CampusMarket.ML.Tests` fails when
   the settings and the models' `.json` files disagree.
 

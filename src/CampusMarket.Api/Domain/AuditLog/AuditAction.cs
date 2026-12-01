@@ -28,5 +28,8 @@ public enum AuditAction
     PromotionCheckoutStarted,
     PaymentSucceeded,
     PaymentFailed,
-    PaymentSucceededPromotionNotApplied
+    PaymentSucceededPromotionNotApplied,
+
+    // ML models (versions of the Category and Spam models)
+    ModelVersionActivated
 }
