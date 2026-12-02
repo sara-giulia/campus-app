@@ -2,12 +2,13 @@ namespace CampusMarket.IntegrationTests.Infrastructure;
 
 // A clock that starts at the real time and only moves with Advance. Its timers (PeriodicTimer of the
 // RetrainingRunWatchdog) fire only when Advance passes their due time, so a test makes "one minute later" happen
-// without waiting.
-public sealed class ManualTimeProvider : TimeProvider
+// without waiting. With a start moment (the admin dashboard tests) the clock starts there instead, so the
+// period windows are exact.
+public sealed class ManualTimeProvider(DateTimeOffset? start = null) : TimeProvider
 {
     private readonly object _lock = new();
     private readonly List<ManualTimer> _timers = [];
-    private DateTimeOffset _now = System.GetUtcNow();
+    private DateTimeOffset _now = start ?? System.GetUtcNow();
 
     public override DateTimeOffset GetUtcNow()
     {
