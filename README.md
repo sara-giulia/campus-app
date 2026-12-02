@@ -359,6 +359,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Admin | `GetRetrainingRuns` | `GET /api/v1/admin/ml/retraining/runs?page=&pageSize=` | Admins only | 200 `{ items, totalCount, page, pageSize, totalPages }`, newest first; 400 `Retraining.InvalidPage` / `Retraining.InvalidPageSize`, 401, 403 |
 | Admin | `GetRetrainingRun` | `GET /api/v1/admin/ml/retraining/runs/{runId}` | Admins only | 200 the run with its models and, once it succeeded, its versions; 404 `Retraining.RunNotFound`, 401, 403 |
 | Admin | `GetAdminMetrics` | `GET /api/v1/admin/metrics` | Admins only | 200 `{ endpoints: [{ route, requests, errors, averageMs, p95Ms, statusCodes }], mlPredictions: [{ model, count, averageMs }] }`, 401, 403 |
+| Admin | `GetAdminDashboard` | `GET /api/v1/admin/dashboard?period=` (`today`, `7d` or `30d`, default `7d`) | Admins only | 200 `{ period, from, to, generatedAt, listings, members, reports, messages, trade, payments, reviews, ml, system }` (database numbers cached 30 s per period); 400 `Dashboard.InvalidPeriod`, 401, 403; see [Admin dashboard](#admin-dashboard) |
 | Admin | `GetAuditLog` | `GET /api/v1/admin/audit-log?page=&pageSize=&action=&actorId=&targetType=&targetId=&from=&to=` | Admins only | 200 `{ items, totalCount, page, pageSize, totalPages }`, newest first; 400 `AuditLog.InvalidPage` / `AuditLog.InvalidPageSize` / `AuditLog.InvalidAction` / `AuditLog.InvalidTargetType` / `AuditLog.InvalidRange`, 401, 403; see [Audit log](#audit-log) |
 | Category | `GetCategories` | `GET /api/v1/categories` | everyone | 200 `{ items: [{ key, displayName, description, isActive }], count }` (all 5 base categories, active or not) |
 | Category | `UpdateCategory` | `PUT /api/v1/categories/{category}` (`{ displayName, description, isActive }`) | Admins only | 204, 400 `Category.IsActiveRequired` / `Category.DisplayNameEmpty` / `Category.DisplayNameTooLong` / `Category.DescriptionTooLong`, 401, 403, 404 `Category.NotFound`, 409 `Category.LastActive` |
@@ -613,6 +614,7 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `Retraining.DispatchFailed` | 503 | the run was saved but could not be handed to the worker (GitHub refused or could not be reached, or the in-process queue is full); the run is `Failed` |
 | `Retraining.RunNotFound` | 404 | no retraining run with that id |
 | `Retraining.InvalidPage`, `Retraining.InvalidPageSize` | 400 | wrong paging parameters for `GET /api/v1/admin/ml/retraining/runs` (`page` ≥ 1, `pageSize` 1–100) |
+| `Dashboard.InvalidPeriod` | 400 | `period` of `GET /api/v1/admin/dashboard` is not `today`, `7d` or `30d` (case matters) |
 
 Validation errors of the data itself (empty title, price 0, invalid email, short name) are 400 with codes such as `Listing.TitleEmpty`, `Listing.DescriptionTooLong` (more than 1000 characters) or `Member.InvalidName`.
 
@@ -892,6 +894,15 @@ The role is the authority the action needed, not the account's role: an Admin wh
 - `GET /api/v1/admin/audit-log` (Admins only; 401 without a token, 403 for a member) returns one page, newest first (then by id): `{ items: [{ id, occurredAt, actorId, actorName, actorRole, action, targetType, targetId, details }], totalCount, page, pageSize, totalPages }`. `actorName` is the actor's current name, null for the System and for a deleted member.
 - Filters, all optional and combinable: `action` and `targetType` (names from the table above and `Listing`, `Member`, `Category`, `PickupPoint`, `Payment`, `ModelVersion`, `RetrainingRun`; any case), `actorId`, `targetId` (trimmed), `from` and `to` (ISO 8601, both inclusive; `from` after `to` is 400 `AuditLog.InvalidRange`). Paging: `page` from 1, `pageSize` 1–100, default 20. Example: `GET /api/v1/admin/audit-log?action=MemberSuspended&from=2026-11-01T00:00:00Z&page=1&pageSize=50`.
 - Stored in `AuditEntries` (indexes on `OccurredAt` descending, actor + time, target + time and action + time); migration `AddAuditLog`.
+
+### Admin dashboard
+
+The Admin page `/admin` (menu **Panou admin** / **Admin dashboard**, RO/EN, Admins only) shows the key numbers of the site on one screen, each card with links to the admin page that acts on it: listings (per status, new in the period, promoted now), members (total, registered in the period, suspended now, administrators), pending listing and member reports, messages (sent and suspicious in the period, new conversations), sales, reservations and offers, payments for promotions (per status and the money collected per currency), reviews (count and average rating), the active ML model versions and the last retraining run, and the system (overall health, each health check, requests and 5xx errors). Only counts and sums: no names or emails.
+
+- **Periods, in UTC:** `today` (from 00:00 UTC today), `7d` (the default: the last 7 calendar days, today included) and `30d`. "New" numbers count what was created from the start of the period until now; statuses, suspensions, pending items and promotions are counted as they are now. Payments count the ones created in the period; "collected" is the money of the payments that succeeded in the period.
+- **Cached for 30 seconds:** the database numbers of a period are counted at most every 30 s (one cache entry per period, in memory: a single API instance); `generatedAt` says when they were counted. The ML versions, the health checks and the request numbers are read on every call.
+- **System numbers are since the last restart** of the API (from the in-memory metrics, see [Observability](#observability)), not per period; `errorRate` = 5xx errors / requests, 0 when there was none.
+- `GET /api/v1/admin/dashboard?period=7d` (Admins only): 200 `{ period, from, to, generatedAt, listings, members, reports, messages, trade, payments, reviews, ml, system }`. A missing or empty `period` is `7d`; any other value than `today`, `7d`, `30d` (case matters) is 400 `Dashboard.InvalidPeriod`. 401 without a token, 403 for a member. Read-only.
 
 ### Listing statistics
 
