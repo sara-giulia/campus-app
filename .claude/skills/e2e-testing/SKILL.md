@@ -5,7 +5,7 @@ description: Generates Playwright end-to-end tests for the CampusMarket web fron
 
 # E2E testing skill for CampusMarket
 
-> **Status: v2.** Checked against `frontend/playwright.config.ts`, `frontend/e2e/support/`, `.github/workflows/e2e.yml` and `src/CampusMarket.Api/CampusMarket.Api.csproj` (branch `feature/playwright-e2e`).
+> **Status: v3.** Checked against `frontend/playwright.config.ts`, `frontend/e2e/support/`, `.github/workflows/e2e.yml`, `src/CampusMarket.Api/CampusMarket.Api.csproj` and `src/CampusMarket.Api/CampusMarketSetup.cs` (branch `feature/e2e-full-flow`). v3: the login limit is configurable (`RateLimiting__LoginPermitLimit`, 50 in e2e, 5 in production), new rules for flows with two members (second browser context, live messages, confirm dialogs, sale confirmed through the API).
 
 ## Goal
 Generate Playwright tests that check what a user sees and does in the browser, from the first click to the result on the page, against the real API and the real database. The infrastructure (config, helpers, CI) already exists: a run of this skill adds tests, never changes production code.
@@ -23,7 +23,9 @@ Generate Playwright tests that check what a user sees and does in the browser, f
 - Enum values used by the selects (`value` attribute, never the visible text): `Category` Textbook, Notes, Electronics, LabEquipment, Other; `Condition` New, Good, Worn.
 - The photo model `ml/models/photo-category/vision_model_int8.onnx` (git-ignored) is needed to **build** the API: `CampusMarket.Api.csproj` names it by its exact path, so without it `dotnet build`/`dotnet run` fails with `MSB3030: Could not copy … vision_model_int8.onnx`. Download it once with `bash ml/scripts/download-photo-model.sh` (pinned revision, SHA-256 checked); CI does it in `e2e.yml` before "Build the API", as `build.yml` does.
 - The ONNX features are turned off when the e2e tests run (`SemanticSearch__Enabled=false`, `Ml__PhotoCategory__Enabled=false`, in CI and in the local command below), so the model file is only there for the build: search by words only (no "Găsit după sens" badge), no duplicate-listing dialog (the check answers `checked: false` and the page publishes at once), no category suggestion from a photo (the form just shows none). Photos are stored on the local disk (no S3 credentials). The price suggestion runs automatically after category and condition are chosen; it never blocks the form.
-- Rate limits (per IP address, and every test runs from the same one): policy `login`, **5 per minute, not configurable**, shared by `/auth/login`, `/auth/login/verify-code`, `/auth/login/resend-code` and `/auth/forgot-password`. Policy `register`: 5 per minute by default, raised with `RateLimiting__RegisterPermitLimit` (50 in CI and in the local commands below).
+- Rate limits (per IP address, and every test runs from the same one): policy `login`, shared by `/auth/login`, `/auth/login/verify-code`, `/auth/login/resend-code` and `/auth/forgot-password`: 5 per minute by default (production), raised with `RateLimiting__LoginPermitLimit` (**50** in CI and in the local command below). Policy `register`: 5 per minute by default, raised with `RateLimiting__RegisterPermitLimit` (50 in CI and in the local commands below). Both are read in `src/CampusMarket.Api/CampusMarketSetup.cs`; neither has a key in any `appsettings*.json`.
+- More routes used by the full flow: `/messages/:id` (a conversation), `/my/reservations` (the buyer's reservations and the review form), `/members/:id` (public seller profile with reviews), `/admin/moderation` and `/admin/audit-log` (Admin only).
+- There is **no page to confirm a sale**: only `POST /api/v1/listings/{id}/reservations/{reservationId}/confirm` (seller's token). `/my/listings` shows "Rezervat la {price}" without a button and without the reservation id; the buyer's `GET /api/v1/members/me/reservations` gives the `reservationId`.
 - The 2FA code is **never** in the logs (the logging sender drops the body) and **never** in the database (only its SHA-256 hash). The only place to read it is Mailpit, through `frontend/e2e/support/mailpit.ts`.
 
 ## Folder layout
@@ -59,13 +61,15 @@ frontend/
 - **Only** `login.spec.ts` and `two-factor.spec.ts` go through the login page. They start logged out: `test.use({ storageState: { cookies: [], origins: [] } })` at the top of the file.
 - `register.spec.ts` also starts logged out (same `test.use`): the register page sends a logged-in user to `/`. It does not log in, so it costs no `login` permit.
 - A test that creates data through the API as the shared Student (for example a published listing to search for) takes the access token with `studentAccessToken()` from `e2e/support/api.ts`. It reads `campusmarket.tokens` from the saved `STUDENT_STORAGE_STATE`, so it costs no `login` permit. Never log the Student in again for that.
-- A test that needs a fresh member (for example one whose listings must not collide with other tests) registers it through the API (register permits are raised) and, if it must be logged in, sets its tokens through the API login, counted against the same 5-per-minute budget below.
+- A test that needs a fresh member (for example one whose listings must not collide with other tests) registers it through the API (register permits are raised) and, if it must be logged in, sets its tokens through the API login, counted in the budget below.
 
 ## Rate-limit rules
-- Count the `login` permits of the whole run: the setup (1), every UI login, every verify-code (1 each), every resend-code, every API login. The total must stay **at most 5**, so a full run never sees a 429, whatever the order. Write the count in a comment at the top of `login.spec.ts`.
-- Never test the 429 of login in e2e (the integration tests do it). Never raise or disable the login limit, never change `src/` or the API configuration for it.
+- Count the `login` permits of the whole run: the setup (1), every UI login, every verify-code (1 each), every resend-code, every API login (an Admin API login is 2: login + verify-code). Write the count, file by file, in a comment at the top of `login.spec.ts`.
+- **Budget:** all the logins of a full run must fit under the e2e limit, `RateLimiting__LoginPermitLimit=50` (CI and the local command below). Keep the total well below it (at most 25), so two consecutive runs in the same one-minute window still never see a 429; no pause between runs is needed.
+- Production keeps the default of **5**: never add `LoginPermitLimit` to an `appsettings*.json`, never disable the limiter, never raise it anywhere other than `e2e.yml` and the local e2e command.
+- Never test the 429 of login in e2e (the integration tests do it, on the default of 5).
 - Never retry a login in a loop and never add `retries` to the config to hide a 429.
-- The window is fixed (one minute): a run that uses the whole budget and finishes in under a minute makes the next run fail with 429 if it starts in the same window. Between **consecutive local runs** (for example the three runs of "Check after generating") pause about one minute, only in how the runs are started (`sleep 65` between the commands), never in the tests or in the config.
+- Still prefer no login at all: the shared Student's `storageState` and `studentAccessToken()` cost nothing; log in a new member only when the test needs a second person (buyer, reporter, seller of someone else's listing).
 
 ## Two-factor (Mailpit)
 - The API must send email through SMTP to Mailpit (`Email__Host`, `Email__Port=1025`, `Email__UseSsl=false`); the commands are in "Run locally". Without Mailpit the 2FA test fails with the helper's message "Mailpit is not reachable…": that is the expected failure, do not skip it silently.
@@ -75,12 +79,22 @@ frontend/
 - Use the Admin seed only if a test is really about the Admin; it costs the same permits and its address is shared by every run.
 - The Admin flow: import `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `e2e/support/admin.ts` (defaults are the Development seed of `appsettings.Development.json`, overridden with `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`; never write them in a spec). The Admin always has 2FA, so no API login is needed before: `deleteMessagesTo(ADMIN_EMAIL)`, open an Admin page (for example `/admin/moderation`, which sends you to `/login`), log in through the page, type the code from `getLatestTwoFactorCode(ADMIN_EMAIL)`, then assert the Admin page. 2 permits (login + verify-code).
 
+## Two members in one test (buyer and seller, reporter and Admin)
+- The seller is usually the shared Student (default `page`, its token from `studentAccessToken()`). The other member is registered and logged in through the API (1 permit), then opened in a **second browser context** with its tokens in localStorage, without going through `/login`:
+  `browser.newContext({ storageState: { cookies: [], origins: [{ origin: BASE_URL, localStorage: [{ name: TOKENS_STORAGE_KEY, value: JSON.stringify(tokens) }] }] } })`, then `context.newPage()`. Take `browser` from the test arguments.
+- **Close the second context** at the end of the test (`await context.close()`): it holds an open live stream (`/members/me/events`).
+- The sale: the buyer reserves through the page (`ro['listingPage.reserve']`); the seller **confirms the sale through the API** (no page exists for it, see Project facts), then the test asserts on the pages (`/my/reservations`, `/listings/:id`).
+- Live messages (`src/features/live`, `fetch` on `GET /api/v1/members/me/events`, not `EventSource`): the conversation page reloads on a live event and only falls back to polling every 5 s when the stream is not connected. Open the page of the member who must **receive** the message first and **wait for its live connection** before the other member sends or replies: `page.waitForResponse((r) => r.url().includes('/members/me/events') && r.ok())`, set up before the `goto` that opens the page. Then assert with `await expect(page.getByText(reply, { exact: true })).toBeVisible()`, never with a delay.
+- Message texts are plain and short with a `uniqueToken()` (no links, phone numbers or emails): the message spam guard may mark or block the others.
+
 ## Selectors
 1. `page.getByRole(role, { name: ro['…'], exact: true })` first, then `page.getByLabel(ro['…'], { exact: true })` for fields. `exact: true` always: several Romanian texts contain each other ("Parolă" / "Confirmă parola").
 2. The same text can be a link and a button ("Intră în cont" is the header link and the submit button of the login form; "Caută" is the search field and its button): the role decides which one.
 3. Selects: `page.getByLabel(ro['listingForm.category'], { exact: true }).selectOption('Electronics')`, always **by value** (the enum value), never by the visible label: the labels change with the language and with the admin's display names.
 4. Photos: `page.locator('input[type="file"]').setInputFiles('e2e/fixtures/<file>.jpg')` (the input is hidden inside its label, which is the only reason for a CSS locator).
-5. Never CSS classes, never XPath, never `nth()` on a list whose order the test does not control, never a text written by hand that exists in `ro.ts`.
+5. The chat box of `/messages/:id` has no label, only a placeholder: `page.getByPlaceholder(ro['messages.placeholder'], { exact: true })` (the only field found by its placeholder). Messages have no role: find them by their unique text.
+6. `window.confirm` dialogs (hide a listing and dismiss reports in `/admin/moderation`, cancel a reservation, delete a listing): register `page.once('dialog', (dialog) => dialog.accept())` **before** the click that opens it.
+7. Never CSS classes, never XPath, never `nth()` on a list whose order the test does not control, never a text written by hand that exists in `ro.ts`.
 
 ## Waiting
 - Only web-first assertions and waits that end on a condition: `await expect(locator).toBeVisible()`, `toHaveURL(/\/my\/listings$/)`, `toHaveText`, `expect.poll(...)`, `page.waitForResponse(...)` when a test needs the answer of a call.
@@ -110,7 +124,7 @@ bash ml/scripts/download-photo-model.sh   # once: the API does not build without
 ```
 cd src/CampusMarket.Api
 Email__Host=localhost Email__Port=1025 Email__UseSsl=false RateLimiting__RegisterPermitLimit=50 \
-  SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
+  RateLimiting__LoginPermitLimit=50 SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
   dotnet run --launch-profile http
 ```
 ```
@@ -126,7 +140,7 @@ npm run e2e                           # starts `npm run dev` when 5173 is free; 
 
 ## Never do
 - Never change `src/` (frontend or API), `playwright.config.ts`, `e2e/support/env.ts`, the CI workflows, `README.md`, `PROMPTS.md` or `.claude/skills/` (this skill included). If something here is wrong or missing, stop and report it.
-- Never add a test-only endpoint, a fixed 2FA code, a log of the code, a lower security setting or a higher login limit.
+- Never add a test-only endpoint, a fixed 2FA code, a log of the code, a lower security setting, or a login limit raised anywhere other than `e2e.yml` and the local e2e command (see "Rate-limit rules").
 - Never read the 2FA code from logs or from the database.
 - Never use `page.waitForTimeout`, `test.slow()`, retries or a bigger timeout to make a test pass.
 - Never use `test.only` (CI forbids it) and never leave a `test.skip` without a reason in its message.
@@ -161,7 +175,7 @@ test.describe('Create listing', () => {
 - `npm run lint` (oxlint) has no new warning or error in `e2e/`.
 - `npm run build` passes (it type-checks `playwright.config.ts` and `e2e/` through `tsconfig.e2e.json`).
 - `npx playwright test --list` lists the new tests under `setup` and `chromium`.
-- `npm run e2e` passes **three runs in a row** on the local setup above, with about one minute between runs (see "Rate-limit rules"), no 429 in the API log and no flaky test.
+- `npm run e2e` passes **three runs in a row** on the local setup above, back to back (no pause needed, see "Rate-limit rules"), no 429 in the API log and no flaky test.
 - After the first spec exists, remove `--pass-with-no-tests` from the `Run the Playwright tests` step of `.github/workflows/e2e.yml` (report it; the person running the skill makes that change).
 - `git status` shows changes only in `frontend/e2e/` (and `e2e/support/api.ts` / `e2e/fixtures/` when the run added them).
 
@@ -169,6 +183,6 @@ test.describe('Create listing', () => {
 Report, in this order:
 1. The files created or changed, one per line.
 2. The tests, as a table: file, test title, what it checks.
-3. The `login` permit count of a full run (must be ≤ 5).
+3. The `login` permit count of a full run (must fit under the e2e limit of 50, see "Rate-limit rules").
 4. The results: lint, build, `--list`, and the three `npm run e2e` runs (passed / failed / duration).
 5. Anything in this skill that was wrong or missing, as a list for the next version (never fixed in the skill by the run itself).
