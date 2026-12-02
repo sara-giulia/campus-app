@@ -167,12 +167,15 @@ public static class CampusMarketSetup
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            // Configurable so the end-to-end tests, which log in several members from one IP, can raise it;
+            // production keeps the default of 5.
+            var loginLimit = configuration.GetValue("RateLimiting:LoginPermitLimit", 5);
             options.AddPolicy("login", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     ClientPartitionKey(context),
                     _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 5,
+                        PermitLimit = loginLimit,
                         Window = TimeSpan.FromMinutes(1)
                     }));
 

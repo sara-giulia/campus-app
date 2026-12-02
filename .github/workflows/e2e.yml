@@ -70,8 +70,8 @@ jobs:
 
       # Development: the dev JWT key and the seeded Admin of appsettings.Development.json. Email goes to Mailpit.
       # The ONNX models (search by meaning, category from a photo) are not downloaded: the API falls back to
-      # the search by words and shows no photo suggestion. Only the register limit is raised; the login limit
-      # (5 per minute) stays as in production, the tests reuse one saved login instead.
+      # the search by words and shows no photo suggestion. The register and login limits are raised to 50 per
+      # minute (every test runs from one IP and several tests log in their own members); production keeps 5.
       - name: Start the API
         working-directory: src/CampusMarket.Api
         env:
@@ -83,6 +83,7 @@ jobs:
           Email__UseSsl: "false"
           Email__From: noreply@campusmarket.local
           RateLimiting__RegisterPermitLimit: "50"
+          RateLimiting__LoginPermitLimit: "50"
           SemanticSearch__Enabled: "false"
           Ml__PhotoCategory__Enabled: "false"
         run: nohup dotnet run -c Release --no-build --no-launch-profile > "$GITHUB_WORKSPACE/api.log" 2>&1 &
