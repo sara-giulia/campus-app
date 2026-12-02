@@ -1,11 +1,18 @@
-// "login" rate-limit budget of a full run (5 per minute per IP, shared by /auth/login, /auth/login/verify-code,
-// /auth/login/resend-code and /auth/forgot-password):
-//   auth.setup.ts      API login of the shared Student              1
-//   login.spec.ts      UI login of a Student without 2FA            1
-//   login.spec.ts      UI login with a wrong password               1
-//   two-factor.spec.ts UI login of the Admin + verify-code          2
-//   total                                                           5 (must stay <= 5)
-// A wrong 2FA code is not tested here (it would make 7): the integration test
+// "login" rate-limit budget of a full run, per minute per IP, shared by /auth/login, /auth/login/verify-code,
+// /auth/login/resend-code and /auth/forgot-password. The e2e limit is RateLimiting__LoginPermitLimit=50 (e2e.yml and
+// the local command of the e2e-testing skill); production keeps the default of 5.
+//   auth.setup.ts            API login of the shared Student                         1
+//   login.spec.ts            UI login of a Student without 2FA                       1
+//   login.spec.ts            UI login with a wrong password                          1
+//   two-factor.spec.ts       UI login of the Admin + verify-code                     2
+//   messaging.spec.ts        API login of the buyer                                  1
+//   reservation-sale.spec.ts API login of the buyer                                  1
+//   review.spec.ts           API login of the buyer                                  1
+//   report-listing.spec.ts   API login of the seller                                 1
+//   moderation.spec.ts       API login of the seller, Admin API login + verify-code  3
+//   total                                                                           12 (keep <= 25 of the 50,
+//                                                                                       so two runs in one minute fit)
+// A wrong 2FA code is not tested here: the integration test
 // TwoFactorLoginTests.Given_WrongCode_When_VerifyingCode_Then_Returns400AndIncrementsAttempts covers it.
 import { expect, test } from '@playwright/test'
 import { ro } from '../src/i18n/ro.ts'

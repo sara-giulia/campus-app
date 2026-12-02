@@ -3345,6 +3345,68 @@ Skill written and run by Carina Coman. It generates Playwright end-to-end tests 
 
 - **Commits:** 9c97860 (Playwright setup, Mailpit helper and CI workflow), a46b907 (skill v1), 2484e47 (CI: photo model download, tests required), 2a5ef71 (generated tests), f82d135 (skill v2)
 
+### Run 2, skill v3 (Feature: Full user journey)
+
+- **Prompt:** first message: `VERY IMPORTANT: do NOT run git commit, git push, … Only read-only git commands are allowed. … Do NOT change anything under src/ or frontend/src, and do NOT edit README.md or PROMPTS.md. If a scenario cannot be done without a change in src/ or frontend/src, STOP and tell me. Use the e2e-testing skill (.claude/skills/e2e-testing/SKILL.md, v3) for the feature "Full user journey" and follow it exactly. Implement scenarios 1.1 to 1.5 from …e2e-full.txt (no 1.6 dashboard test): messaging, reservation and sale (direct reservation; the seller confirms through the API), review, report listing, moderation with the audit log entry. Add the helpers from the plan to frontend/e2e/support/api.ts and the new frontend/e2e/support/session.ts. Update the login budget comment in frontend/e2e/login.spec.ts with every file's count and the total. Start what is needed locally as the skill describes (with RateLimiting__LoginPermitLimit=50), run npx playwright test and make the whole e2e suite pass 3 times in a row with no 429 in the API log, then stop what you started (no docker compose down -v). If the skill requires a feature section or a version bump after the run, do it the way it says. …`
+    - Claude implemented the five scenarios with no change in `src/` or `frontend/src`. Two tests failed on the first try and were fixed in the tests: `reservation-sale` (after a direct reservation `/my/listings` shows the badge "Rezervat", not "Rezervat la {price}") and `moderation` (the audit-log filter's `<label>` wraps its `<select>`, so `getByLabel(…, { exact: true })` never matches; `getByRole('combobox', …)` does). It left the skill unchanged (v3 forbids a run to edit `.claude/skills/`) and listed 7 gaps for a v4, among them a possible race: `two-factor.spec.ts` and `moderation.spec.ts` both delete and read the seeded Admin's 2FA emails in Mailpit, and locally all files start together on parallel workers.
+    - Follow-up (same run): `Same run (Run 2, skill v3): 1. Gap 4: make two-factor.spec.ts and moderation.spec.ts never run at the same time, locally or in CI, with the smallest change in frontend/playwright.config.ts (for example a separate project for the Admin-mailbox tests that depends on the other one, or the equivalent), keeping the setup dependency and everything else the same. Do not slow down the other tests. 2. Update .claude/skills/e2e-testing/SKILL.md to v4 with all 7 gaps you listed (including the new rule that tests reading the same Mailpit mailbox must not run in parallel, and how the config enforces it), recorded the way the skill records versions. 3. Run the whole e2e suite 3 times in a row again and confirm the two Admin tests no longer overlap (from the Playwright report or timing). Stop what you started (no docker compose down -v). …`
+- **Skill version:** v3, commit 5b4282a, for the run; v4 written at the end of the run, commit 2ff226c
+- **Result:** 12 tests in 11 files (1 setup + 11 scenarios), 5 of them new, all passing.
+    - New files: `messaging.spec.ts`, `reservation-sale.spec.ts`, `review.spec.ts`, `report-listing.spec.ts`, `moderation.spec.ts`, `support/session.ts` (`newMember`, `openAs`, `text`). Changed: `support/api.ts` (`getMyProfile`, `reserveListing`, `getMyReservations`, `getReservationId`, `confirmSale`, `startConversation`, `reportListing`, `loginAdminThroughApi`; the 2FA code is never logged), `login.spec.ts` (only the budget comment), `playwright.config.ts` (the Admin-mailbox projects).
+    - `text(key, params)` turns a `ro.ts` text with placeholders into a whole-text RegExp: the fixed parts come from `ro.ts`, a value passed in `params` must match exactly, any other placeholder matches anything (`text('reviews.seller.ratingOf5', { rating: 5 })` → `/^5 din 5$/`).
+    - `login` budget of a full run: 12 (setup 1, login 2, two-factor 2, messaging 1, reservation-sale 1, review 1, report-listing 1, moderation 3 = seller 1 + Admin login and verify-code 2), against the e2e limit of 50, written file by file at the top of `login.spec.ts`.
+    - Admin-mailbox projects: `ADMIN_MAILBOX_SPECS` in `playwright.config.ts` lists `two-factor.spec.ts` and `moderation.spec.ts`; `chromium` ignores them, `admin-mailbox-1` runs the first, `admin-mailbox-2` the second and depends on `setup` and `admin-mailbox-1`. If two-factor fails, moderation is skipped (Playwright dependencies).
+    - Lint has no warning in `e2e/` or the config (the only one is the older warning in `src/features/pickup-points/distance.ts`); `npm run build` passes; `npx playwright test --list` shows 12 tests in the projects `setup`, `chromium`, `admin-mailbox-1` and `admin-mailbox-2`.
+    - 3 runs in a row before the config change, no pause, default local workers: run 1 12/12 passed in 24.6 s, run 2 12/12 in 22.8 s, run 3 12/12 in 23.7 s.
+    - 3 runs in a row after the config change, 8 workers, no pause; times in seconds from the start of each run, from the JSON report (`startTime` + `duration`):
+
+        | Run | Result | Total | two-factor | moderation | Gap | chromium (9 tests) |
+        |---|---|---|---|---|---|---|
+        | 1 | 12/12 | 26.2 s | 12.7 → 18.4 | 21.4 → 24.0 | 3.0 s | 2.4 → 20.4 |
+        | 2 | 12/12 | 25.0 s | 14.5 → 18.8 | 20.4 → 22.8 | 1.6 s | 2.2 → 19.1 |
+        | 3 | 12/12 | 25.2 s | 14.2 → 18.0 | 19.4 → 22.1 | 1.4 s | 2.2 → 18.4 |
+
+      The two Admin tests never overlapped. The `chromium` tests are not slower (they end at 18–20 s, as before); a whole run takes about 1.5 s longer, because moderation now waits for two-factor at the end.
+    - No 429: all 72 login-limited calls of the 6 runs succeeded, and a 429 on any of them would have failed its test. The API log cannot show a 429 (`Microsoft.AspNetCore` logs at `Warning`, the rate limiter logs rejections only at `Debug`), so a grep of the log for 429 proves nothing on its own.
+    - No change in `src/` or `frontend/src`.
+
+#### Change to SKILL.md before the run (v2 → v3) and why
+
+Made with Claude Code before Run 2, in a separate step, together with the code change c9bb45e: `src/CampusMarket.Api/CampusMarketSetup.cs` reads the `login` policy's limit from `RateLimiting:LoginPermitLimit`, default 5, like the register limit (no key in any `appsettings*.json`, so production and the integration tests keep 5), and `.github/workflows/e2e.yml` sets `RateLimiting__LoginPermitLimit: "50"` in "Start the API". Checks: `dotnet build` 0 warnings; the existing 429 integration tests (login, two-factor, Google sign-in, register, translation) 9/9 pass with the default of 5.
+
+| # | v2 (before) | v3 (after) | Why |
+|---|---|---|---|
+| 1 | *"policy `login`, **5 per minute, not configurable**"*; *"The total must stay **at most 5**"*; *"Never raise or disable the login limit, never change `src/` or the API configuration for it."* | *"5 per minute by default (production), raised with `RateLimiting__LoginPermitLimit` (**50** in CI and in the local command below)"*; **Budget:** *"all the logins of a full run must fit under the e2e limit … (at most 25), so two consecutive runs in the same one-minute window still never see a 429"*; *"Production keeps the default of **5**: never add `LoginPermitLimit` to an `appsettings*.json`, never disable the limiter, never raise it anywhere other than `e2e.yml` and the local e2e command."* | The full journey needs 12 logins per run (5 already used by the first 7 scenarios); with a fixed limit of 5 per minute it was impossible without waiting, which the skill forbids. |
+| 2 | *"Between **consecutive local runs** … pause about one minute … (`sleep 65` between the commands)"* | Removed; *"back to back (no pause needed, see "Rate-limit rules")"* | With 12 of 50 permits per run, two runs fit in one minute. |
+| 3 | `… RateLimiting__RegisterPermitLimit=50 \ SemanticSearch__Enabled=false …` | the same + `RateLimiting__LoginPermitLimit=50` | The local API must behave like the one in CI. |
+| 4 | No rule for a second member | New section *"Two members in one test"*: the other member registered and logged in through the API (1 permit) and opened in a **second browser context** with its tokens in localStorage, **closed at the end**; the seller **confirms the sale through the API**; wait for the receiving page's live connection (`/members/me/events`) before the other member replies; plain message texts with a `uniqueToken()` | Messaging, the sale, the review and moderation need two people; there is no page to confirm a sale; live messages must not depend on the 5 s polling. |
+| 5 | Selectors 1–5 | + *"The chat box of `/messages/:id` has no label, only a placeholder: `page.getByPlaceholder(ro['messages.placeholder'], { exact: true })`"*; + *"`window.confirm` dialogs … register `page.once('dialog', (dialog) => dialog.accept())` **before** the click"* | The chat box has no label, and hiding a listing asks for a confirmation. |
+| 6 | — | Project facts: the routes of the full flow (`/messages/:id`, `/my/reservations`, `/members/:id`, `/admin/moderation`, `/admin/audit-log`) and *"There is **no page to confirm a sale**"* | The tests must not look for a page that does not exist. |
+
+#### Problems seen (gaps in v3)
+
+1. The skill said `/my/listings` shows "Rezervat la {price}" for a reserved listing; it does only when the reserved price differs from the listing's price (an accepted offer). After a direct reservation the row shows only the badge `listings.status.Reserved`, so the first `reservation-sale` run failed.
+2. `getByLabel(…, { exact: true })` never matches a `<label>` that wraps its `<select>` (the filters of `/admin/audit-log`): the label's text also holds every option. The first `moderation` run timed out on it.
+3. "No 429 in the API log" cannot be checked from the log: `Microsoft.AspNetCore` logs at `Warning`, the rate limiter logs rejections only at `Debug`, and there is no line per request with its status.
+4. `two-factor.spec.ts` and `moderation.spec.ts` both delete and read the seeded Admin's 2FA emails in Mailpit; locally all files start together on 8 workers, so one could take or delete the other's code. It did not happen in the first 3 runs, and CI uses 1 worker, but nothing prevented it.
+5. The rule "match its fixed part with a `RegExp`" did not say how; the run added `text(key, params)` in `support/session.ts`.
+6. The folder layout did not list `session.ts` or the new `api.ts` helpers.
+7. "Remove `--pass-with-no-tests` from … e2e.yml" in "Check after generating" was stale (done in Run 1).
+
+#### Change to SKILL.md (v3 → v4) and why
+
+| # | v3 (before) | v4 (after) | Why |
+|---|---|---|---|
+| 1 | *"`/my/listings` shows "Rezervat la {price}" without a button and without the reservation id"* | *"after a **direct** reservation (at the listing's price) the row shows only the status badge `ro['listings.status.Reserved']`; "Rezervat la {price}" (`myListings.reservedAt`) appears only when the reserved price differs from the listing's price (an accepted offer)"* | The first `reservation-sale` run failed on it. |
+| 2 | Selectors 1–7 | New rule 5: *"A `<label>` that wraps its `<select>` … Use `page.getByRole('combobox', { name: ro['auditLog.filter.action'], exact: true })`, then `selectOption` by value."* | The label's text includes every option, so `getByLabel(exact)` timed out on `/admin/audit-log`. |
+| 3 | *"no 429 in the API log"* | *""No 429" is proven by the tests, not by the API log"*: why, and that every login of the helpers and pages checks success, so green runs mean no 429 | A grep of the log finds nothing even when a 429 happens. |
+| 4 | No rule on shared mailboxes; `chromium` runs every other file; *"Never change … `playwright.config.ts`"* | *"**Tests that read the same Mailpit mailbox must not run in parallel**"*: every spec that logs the seeded Admin in is added to `ADMIN_MAILBOX_SPECS` and gets its own project `admin-mailbox-<n>` depending on `setup` and `admin-mailbox-<n-1>` (the only config change a run may make); the Admin-mailbox projects in Project facts and the layout; a check that they never overlap, from the JSON report | `two-factor` and `moderation` share the Admin's mailbox and started together on 8 workers. |
+| 5 | *"match its fixed part with a `RegExp`"* | *"with the `RegExp` built by `text(key, params)` from `e2e/support/session.ts` … Never write that `RegExp` by hand."* | One way to match texts with placeholders, all from `ro.ts`. |
+| 6 | Layout: `api.ts` with the v1 helpers; 5 flows | The new `api.ts` helpers, `session.ts` (`newMember`, `openAs`, `text`), the 5 new flows; *"Any other Admin test takes its tokens with `loginAdminThroughApi()` and opens them with `openAs(browser, tokens)`"* | The layout must match the files. |
+| 7 | *"After the first spec exists, remove `--pass-with-no-tests` …"* | Removed | Done in Run 1. |
+
+- **Commits:** c9bb45e (configurable login rate limit, 50 in e2e), 5b4282a (skill v3), debce61 (generated tests), 2ff226c (skill v4)
+
 ## ml-dataset
 
 Dataset generator for the ML part (week 5, task B1). Run by Sara Matasel.

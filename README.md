@@ -94,6 +94,7 @@ before Render is wired up and remains idempotent afterwards.
    | `Storage__S3__SecretKey` | with `Storage__S3__ServiceUrl` | S3 secret key paired with `Storage__S3__AccessKey`. **Only set as an env var**, never committed. |
    | `Ml__Retraining__GitHub__Token` | for retraining | GitHub token that may start the `retrain.yml` workflow: a fine-grained personal access token on this repository with **Actions: Read and write** (nothing else). Without it `POST /api/v1/admin/ml/retraining` answers 503 `Retraining.Disabled`; the app still starts. **Only set as an env var**, never committed or logged (see [Model retraining](#model-retraining)). |
    | `DEEPL_API_KEY` | optional | DeepL API key for the listing translation (see [Listing translation](#listing-translation)). A key ending with `:fx` is a Free key. **Only set as an env var**, never committed. Without it the translation answers 503 `Translation.Unavailable`; the app still starts. |
+   | `RateLimiting__LoginPermitLimit` | no, leave unset | Login attempts per minute per IP for the `login` policy (login, 2FA code check, resend-code, forgot-password). Default **5**, which production keeps; only the e2e tests raise it to 50 (`e2e.yml` and the local e2e command, see [End-to-end tests](#end-to-end-tests-playwright)). |
 
 5. Set up the deploy hook (optional but recommended). In Render, open
    **Settings → Deploy Hook** on the service, copy the URL, and add it as a
@@ -479,7 +480,7 @@ Listings (with their reservations) and members are stored in PostgreSQL through 
 - Passwords are stored only as a hash, never returned.
 - Refresh tokens are long random strings (64 bytes from `RandomNumberGenerator`). Only their SHA-256 hash is stored, so a copy of the database cannot be used to log in. An unknown, expired, already used or cancelled refresh token gets the same 401 `Auth.InvalidRefreshToken`.
 - A wrong email and a wrong password get the same 401 `Auth.InvalidCredentials`, so nobody can find out which emails have an account.
-- Login allows 5 attempts per minute from the same IP, then 429.
+- Login allows 5 attempts per minute from the same IP, then 429. The number is `RateLimiting:LoginPermitLimit` (default 5, which production keeps; only the e2e tests raise it to 50, in `e2e.yml` and in the local e2e command).
 - Roles: `Student` and `Admin`. In the Development environment an Admin account is created at startup from `Seed:AdminEmail` / `Seed:AdminPassword` in `appsettings.Development.json`. The JWT key is also there, for development only.
 
 ### Two-factor sign-in (email code)
@@ -488,7 +489,7 @@ Email-code 2FA is required for every Admin and optional for Students (opt-in fro
 
 - `POST /api/v1/auth/login/verify-code { challengeId, code }` → **200** with the normal `{ token, expiresAt, refreshToken }`. A wrong code → **400** `Auth.InvalidTwoFactorCode` (attempts counted); expired, already used, too many attempts, or an unknown `challengeId` → **400** `Auth.TwoFactorChallengeExpired` (same answer to all of them so ids never leak).
 - `POST /api/v1/auth/login/resend-code { challengeId }` → **204** with a fresh code; the old one stops working. Throttled to one resend per 60 seconds (`Auth.TwoFactorResendTooSoon`).
-- Verify-code and resend-code are rate-limited the same as login (5 per minute per IP).
+- Verify-code and resend-code are rate-limited the same as login (5 per minute per IP, the same `RateLimiting:LoginPermitLimit`).
 - `PUT /api/v1/members/me/two-factor { enabled, currentPassword }` (logged in) flips the opt-in flag after the current password is checked. The Admin role is always on regardless of the stored flag, and the profile page shows it as always on.
 - `GET /api/v1/members/me` returns `twoFactorEnabled` (the stored flag) and `twoFactorRequired` (`role == "Admin" || twoFactorEnabled`).
 - Codes are never logged. In the Development environment with `LoggingEmailSender` the log line only says `email to {to}: {subject}`, so the plain code only exists in the SMTP transport and in the member's inbox.
@@ -1225,7 +1226,7 @@ However the work is split, every slice comes with its tests, its Postman request
 
 ### End-to-end tests (Playwright)
 
-`frontend/e2e/` drives Chromium through the real pages against the real API on PostgreSQL; the 2FA codes are read from Mailpit. They cover: register (success screen → `/login`), login (Student without 2FA, wrong password), two-factor login of the seeded Admin (code from Mailpit → admin page), publishing a listing with a photo (it appears on its page) and search by keyword. A setup project registers one Student and logs in once; the other tests reuse that saved login. The tests are generated with the `e2e-testing` skill (`.claude/skills/e2e-testing/SKILL.md`).
+`frontend/e2e/` drives Chromium through the real pages against the real API on PostgreSQL; the 2FA codes are read from Mailpit. They cover: register (success screen → `/login`), login (Student without 2FA, wrong password), two-factor login of the seeded Admin (code from Mailpit → admin page), publishing a listing with a photo (it appears on its page), search by keyword, and the full user journey: messaging (a buyer finds a listing and writes, the seller replies, both see the conversation live), reservation and sale (the buyer reserves, the seller confirms the sale through the API, the buyer sees it completed and the listing sold), review (after a completed purchase the buyer rates the seller, the review appears on the seller's profile), report listing (a member reports someone else's listing and sees the thank-you notice) and moderation (the Admin hides a reported listing, it leaves the queue and the "Anunț ascuns" entry appears in the audit log). A setup project registers one Student and logs in once; the other tests reuse that saved login, and a test that needs a second member (buyer, seller, Admin) opens it in a second browser context. The tests are generated with the `e2e-testing` skill (`.claude/skills/e2e-testing/SKILL.md`).
 
 Run locally (Git Bash, from the repository root):
 
@@ -1237,7 +1238,7 @@ bash ml/scripts/download-photo-model.sh     # once: the API does not build witho
 ```
 cd src/CampusMarket.Api
 Email__Host=localhost Email__Port=1025 Email__UseSsl=false RateLimiting__RegisterPermitLimit=50 \
-  SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
+  RateLimiting__LoginPermitLimit=50 SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
   dotnet run --launch-profile http
 ```
 
@@ -1248,7 +1249,8 @@ npx playwright install chromium             # once
 npm run e2e                                 # starts `npm run dev` when nothing answers on 5173; npm run e2e:ui for the UI mode
 ```
 
-- **Login rate limit:** the API allows 5 login attempts per minute per IP (login and 2FA code check together, not configurable). One full run uses exactly 5, so wait **about one minute between consecutive local runs**, or the next run gets 429.
+- **Login rate limit:** the `login` policy (login, 2FA code check, resend-code and forgot-password together, per minute per IP) is `RateLimiting:LoginPermitLimit`: **5** by default, which production keeps (no key in any `appsettings*.json`), and **50** in `e2e.yml` and in the local e2e command above. One full run uses 12 (written file by file at the top of `frontend/e2e/login.spec.ts`), so consecutive local runs need no pause.
+- **Admin-mailbox tests:** `two-factor.spec.ts` and `moderation.spec.ts` both read the seeded Admin's 2FA emails in Mailpit, so they run one after the other, never in parallel: `playwright.config.ts` puts them in the projects `admin-mailbox-1` and `admin-mailbox-2` (the second depends on the first), while the other tests run in parallel in `chromium`.
 - **Report:** `npx playwright show-report` (`frontend/playwright-report/`); traces of failed tests in `frontend/test-results/`. Both are git-ignored.
 - **CI:** `.github/workflows/e2e.yml` runs on every pull request and on pushes to `main`: PostgreSQL (`pgvector/pgvector:pg17`) and Mailpit as services, the photo model download (cached), the API in Development, the production build of the frontend with `vite preview` on 5173, then `npx playwright test` (Chromium only). On failure it uploads the report, the traces and the API log as the artifact `playwright-report`.
 
