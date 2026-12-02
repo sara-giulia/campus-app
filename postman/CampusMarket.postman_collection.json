@@ -14872,6 +14872,132 @@
           ]
         },
         {
+          "name": "Admin dashboard - last 7 days (Admin, 200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/dashboard?period=7d",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "7d"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Period 7d, starting at 00:00 UTC six days ago\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.period).to.eql(\"7d\");",
+                  "  const from = new Date(body.from);",
+                  "  const to = new Date(body.to);",
+                  "  pm.expect(from.getUTCHours() + from.getUTCMinutes() + from.getUTCSeconds()).to.eql(0);",
+                  "  const startOfToday = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());",
+                  "  pm.expect(from.getTime()).to.eql(startOfToday - 6 * 24 * 60 * 60 * 1000);",
+                  "  pm.expect(Date.parse(body.generatedAt)).to.be.at.most(to.getTime());",
+                  "});",
+                  "pm.test(\"Has every section\", () => {",
+                  "  const body = pm.response.json();",
+                  "  [\"listings\", \"members\", \"reports\", \"messages\", \"trade\", \"payments\", \"reviews\", \"ml\", \"system\"]",
+                  "    .forEach(k => pm.expect(body).to.have.property(k));",
+                  "  pm.expect(body.listings.byStatus).to.have.all.keys(\"draft\", \"active\", \"reserved\", \"sold\", \"hidden\", \"expired\");",
+                  "  pm.expect(body.payments.collected).to.be.an(\"array\");",
+                  "  pm.expect(body.ml.activeVersions).to.be.an(\"array\");",
+                  "  pm.expect(body.system.checks).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"The admin seen in Auth is counted, and the system numbers are since the start\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.members.admins).to.be.at.least(1);",
+                  "  pm.expect(body.system.requestsSinceStart).to.be.at.least(body.system.errorsSinceStart);",
+                  "  pm.expect(body.system.errorRate).to.be.within(0, 1);",
+                  "});",
+                  "pm.test(\"No names or emails\", () => {",
+                  "  const text = pm.response.text();",
+                  "  pm.expect(text).to.not.include(\"@\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin dashboard - invalid period (400 Dashboard.InvalidPeriod)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/dashboard?period=1d",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "1d"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error code is Dashboard.InvalidPeriod\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.code).to.eql(\"Dashboard.InvalidPeriod\");",
+                  "  pm.expect(body.type).to.eql(\"Validation\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Audit log (Admin, 200)",
           "request": {
             "auth": {

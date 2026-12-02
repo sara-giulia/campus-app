@@ -1858,3 +1858,39 @@ Rules for this feature:
 - Equivalent mutant: one is marked in `src/` with `// Stryker disable once Block` and the reason, and gets no test: the body of the `catch (JsonException)` block of `RetrainingExampleCounts.FromJson`. Stryker replaces a removed block of a method that returns a value with `return default;`, which is the same `null`. The invalid-JSON tests stay, for the coverage. The `>=` of `QualityGate.AtLeast` is not equivalent: it is killed by a value of exactly `limit - 1e-9` (passes) next to one of `limit - 1e-8` (fails). A new mutant is marked only after looking for an input that kills it.
 - Then run the tests with coverage as this skill says: `QualityGate.cs`, `RetrainingEligibility.cs`, `RetrainingExampleCounts.cs`, `RetrainingRun.cs`, `UniqueConstraintException.cs` and the three handlers at 100% lines and branches, and `dotnet stryker` at 100%.
 - If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
+
+## Feature: Admin dashboard (Carina)
+
+Production code (written by hand, read it before generating; commit 9557645):
+- `Features/Admin/Dashboard/GetDashboard/GetDashboardHandler.cs`: query handler `(IDashboardStatsReader, IModelVersionRepository, IRetrainingRunRepository, IRequestMetricsSummary, HealthCheckService, TimeProvider)`, no `IUnitOfWork`. `GetDashboardQuery(Period)`: `Today` = `"today"`, `SevenDays` = `"7d"`, `ThirtyDays` = `"30d"`, `DefaultPeriod` = `"7d"`. A null or empty `Period` is `"7d"`; any other text that is not exactly one of the three (ordinal, so `"7D"`, `"Today"`, `" 7d"` and `" "` are refused) → Validation `Dashboard.InvalidPeriod` with the message `"Period '{period}' is not valid; use one of: today, 7d, 30d."`, and nothing is read (no stats, no runs, no health check, no request totals).
+- The window is in UTC: `To` = `GetUtcNow()`, `From` = 00:00 UTC of the UTC day of `To`, minus 0 (today), 6 (7d) or 29 (30d) days, offset zero. `IDashboardStatsReader.ReadAsync(period, From, To)` is called once with the period name. A clock with a non-zero offset uses its UTC day (01:30 at +03:00 is the day before).
+- Every number of `DashboardCounts` is copied to the response (listings by status, new, promoted; members; reports; messages; trade with `SalesTotal`; payments with `Collected` per currency; reviews). `GeneratedAt` is the reader's (the cached moment), not `To`. `AverageRating` is passed through as it is: the rounding to 2 decimals and the `null` for no review are done by `EfDashboardStatsReader` (integration tests).
+- `Ml.ActiveVersions`: one item per model (in `MlModel` order: `Category`, then `Spam`) that has an active version (`GetActiveAsync`), with `Model`, `Version`, `Status`, `ActivatedAt`; a model without one is left out. `Ml.LastRetraining`: the first item of `GetPageAsync(1, 1)` (the newest request) with `Id`, `Status`, `Stage`, `Progress`, `RequestedAt`, `FinishedAt`, or null when there is no run.
+- `System`: `Health` = `HealthReport.Status`; `Checks` = the report entries ordered by name (ordinal: `"Zeta"` before `"alpha"`) with their status; `RequestsSinceStart` and `ErrorsSinceStart` from `IRequestMetricsSummary.Read()`; `ErrorRate` = 0 when there was no request, otherwise `Math.Round(errors / requests, 4)`.
+- `Infrastructure/Observability/RequestMetricsSummary.cs`: adds up `Requests` and `Errors` of every route of one `MetricsRegistry.Snapshot()`. Pure logic: tested here with a real `MetricsRegistry` and `ManualTimeProvider`, but it is not in the report filter (adding it would change the list of exclusions that the README copies); its coverage is reported separately and stays 100%.
+- `Infrastructure/Persistence/CachedDashboardStatsReader.cs` takes the concrete `EfDashboardStatsReader` (a `CampusMarketDbContext`), so it cannot get a fake inner reader: the cache (second call from the cache, one key per period, expiry after 30 s) is tested by the integration-testing skill, never here with EF Core or reflection.
+
+Fakes (hand-written, in `Fakes/`):
+- `FakeDashboardStatsReader : IDashboardStatsReader`: returns `Counts` (settable; by default every number 0, `Collected` empty, `AverageRating` null) and records every call in `Calls` (`period`, `from`, `now`).
+- `FakeRequestMetricsSummary : IRequestMetricsSummary`: returns `Totals` (default `(0, 0)`), counts `ReadCount`.
+- `FakeHealthCheckService : HealthCheckService`: overrides the abstract `CheckHealthAsync(predicate, ct)`, returns `Report` (default: no entries, so `Healthy`), counts `CheckCount`. Build reports with `new HealthReport(entries, TimeSpan.Zero)`, so the overall status is computed from the entries like the real service does.
+- Reuse `FakeModelVersionRepository`, `FakeRetrainingRunRepository` (its `LastPage` and `LastPageSize`) and `FixedTimeProvider`.
+
+Files: `Features/Admin/Dashboard/GetDashboard/GetDashboardHandlerTests.cs`, `Infrastructure/Observability/RequestMetricsSummaryTests.cs` (new).
+
+Arrange: a fixed `Now` (`2026-03-15 14:30 UTC`), a `GeneratedAt` different from it; active versions through the domain (`CreateTrained` / `CreateBuiltIn`, then `Activate`), runs through `RetrainingRun.Queue`, `Start`, `ReportProgress`, `Complete`.
+
+Tests to add:
+- Period: `null` and `""` → `"7d"`; `today`, `7d`, `30d` → the exact `From` (`2026-03-15`, `2026-03-09`, `2026-02-14` at 00:00 UTC), `To` = `Now`, and the reader called once with `(period, From, Now)`; the clock exactly at 00:00 UTC (`From` = `To`), at 23:59:59 UTC, with a +03:00 offset (the UTC day, `From.Offset` zero), and `30d` across the year end; `[Theory]` `"7D"`, `"Today"`, `"30D"`, `"1d"`, `"week"`, `" 7d"`, `" "` → the whole `Error` record and nothing read.
+- Mapping: every number with distinct values (records compared with `Be`, `Collected` with `Equal`); `GeneratedAt` from the reader; no review → `AverageRating` null; `4.333333` passed through unrounded; nothing collected → empty.
+- ML: no active version (a non-active one seeded) and no run → empty list and null; both models active, seeded Spam first and with a non-active Spam version → Category then Spam with every field; only Spam active → only Spam; a Running run with a stage and progress → every field, `FinishedAt` null; two runs → the newest request, `GetPageAsync(1, 1)`.
+- System: all healthy, one degraded, one unhealthy → the overall status and the checks by name; names in different case → ordinal order; no checks → `Healthy` and empty; no request → rate 0; `(200, 5)` → 0.025; `[Theory]` `(3, 1)` 0.3333, `(3, 2)` 0.6667, `(7, 7)` 1, `(10, 0)` 0, `(30000, 1)` 0, `(15000, 1)` 0.0001.
+- `RequestMetricsSummary`: nothing recorded → `(0, 0)`; two routes with 2xx, 4xx and 5xx → the sums; only 4xx (400, 499) → no errors; a second `Read` after more requests → the new totals.
+
+Rules for this feature:
+- Every error assertion compares the whole record: `result.Error.Should().Be(new Error(code, message, type))`.
+- Never use real time: the window comes only from `FixedTimeProvider`.
+- Never run a real health check, never use EF Core, `IMemoryCache` with a database reader, or reflection.
+- Avoid error rates at an exact midpoint of the 4th decimal (`1/20000`): `Math.Round` uses banker's rounding and the double is not exact, so such a value tests the floating-point representation, not the handler.
+- Then run the tests with coverage as this skill says: `GetDashboardHandler.cs` at 100% lines and branches (also `RequestMetricsSummary.cs`, outside the report), and `dotnet stryker` at 100%.
+- If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
