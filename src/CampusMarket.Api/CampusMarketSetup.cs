@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
+using CampusMarket.Api.Common.Admin;
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Observability;
 using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
@@ -83,6 +85,7 @@ public static class CampusMarketSetup
         // so counters survive across requests.
         services.AddSingleton<CampusMarketMeters>();
         services.AddSingleton<MetricsRegistry>();
+        services.AddSingleton<IRequestMetricsSummary, RequestMetricsSummary>();
 
         services.AddCampusMarketMl(configuration);
 
@@ -113,6 +116,9 @@ public static class CampusMarketSetup
         services.AddScoped<IModelVersionRepository, EfModelVersionRepository>();
         services.AddScoped<IModelArtifactRepository, EfModelArtifactRepository>();
         services.AddScoped<IRetrainingRunRepository, EfRetrainingRunRepository>();
+        // Admin dashboard: the database numbers, cached 30 s per period (CachedDashboardStatsReader).
+        services.AddScoped<EfDashboardStatsReader>();
+        services.AddScoped<IDashboardStatsReader, CachedDashboardStatsReader>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
         AddPhotoStorage(services, configuration);
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();

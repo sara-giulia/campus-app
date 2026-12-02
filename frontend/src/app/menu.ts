@@ -10,6 +10,8 @@ export interface MenuItem {
   show: 'always' | 'guest' | 'user' | Role
   // 'account': in the menu that opens from the avatar (and in the phone menu), not in the top bar.
   place?: 'account'
+  // true: active only on exactly this path, not on the pages under it (/admin, not /admin/metrics).
+  end?: boolean
 }
 
 export const menuItems: MenuItem[] = [
@@ -31,4 +33,5 @@ export const menuItems: MenuItem[] = [
   { to: '/admin/pickup-points', label: 'menu.pickupPoints', show: 'Admin', place: 'account' },
   { to: '/admin/audit-log', label: 'menu.auditLog', show: 'Admin', place: 'account' },
   { to: '/admin/models', label: 'menu.models', show: 'Admin', place: 'account' },
+  { to: '/admin', label: 'menu.dashboard', show: 'Admin', place: 'account', end: true },
 ]

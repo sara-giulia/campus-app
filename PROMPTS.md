@@ -1591,6 +1591,34 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** the equivalent-mutant rule in the new section and the 1e-9 / 1e-8 cases of the `QualityGate` tests (row 2 above).
 - **Commits:** 7a21034 (src marker, comment only), 856298f (skill), 63b4753 (tests)
 
+### Run 66, skill v68 (Feature: Admin dashboard)
+
+- **Why a new version:** Carina's task "Admin dashboard", branch `feature/admin-dashboard` (endpoint 9557645, page e6ff48a). A new query handler `GetDashboardHandler` (`Features/Admin/Dashboard/GetDashboard/`) builds the period window in UTC (`today`, `7d`, `30d`, default `7d`, anything else `Dashboard.InvalidPeriod`), copies the numbers of `IDashboardStatsReader`, adds the active ML versions and the last retraining run, the health report and the request totals of `IRequestMetricsSummary` (`Infrastructure/Observability/RequestMetricsSummary.cs`). The skill had nothing on the window rules, the mapping, the order of the versions and checks, the rounding of the error rate, or the fakes for a stats reader and a `HealthCheckService`.
+
+#### Change to SKILL.md (v67 → v68) and why
+
+| # | v67 (before) | v68 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the admin dashboard. | New section *"Feature: Admin dashboard (Carina)"*: the handler and its dependencies; the period rules (null or empty → `7d`, the exact `From` at 00:00 UTC of the UTC day, a clock with an offset, the reader called once with the period name); every number copied, `GeneratedAt` from the reader, `AverageRating` passed through unrounded; the ML versions in `MlModel` order and the last run from `GetPageAsync(1, 1)`; the checks in ordinal order and `ErrorRate` rounded to 4 decimals (0 without requests); `RequestMetricsSummary` tested with a real `MetricsRegistry`; the new fakes `FakeDashboardStatsReader`, `FakeRequestMetricsSummary`, `FakeHealthCheckService`; the tests to add; rules: whole `Error` records, no real time, no real health check, no EF Core, no reflection, no error rate at an exact midpoint of the 4th decimal. | Without it a run would not know that the rounding of the average and the cache are not the handler's, or how to fake a `HealthCheckService`. |
+| 2 | — | In the same section: `CachedDashboardStatsReader` takes the concrete `EfDashboardStatsReader` (a `CampusMarketDbContext`), so the cache (second call, one key per period, expiry after 30 s) is left to the integration-testing skill. | A fake inner reader cannot be passed in; testing it here would need EF Core, which the skill forbids. |
+
+- **Prompt:** the "Admin dashboard" unit-testing task (`VERY IMPORTANT: do NOT run git commit…`, use the unit-testing skill for "Admin dashboard", the feature in commit 9557645). (no git commands that change state, no Co-Authored-By)
+- **Skill version:** v68 (the last unit-testing version was v67, Run 65)
+- **Result:** 2837 unit tests (2794 before), 43 new, all pass.
+    - New files: `Features/Admin/Dashboard/GetDashboard/GetDashboardHandlerTests.cs` (39), `Infrastructure/Observability/RequestMetricsSummaryTests.cs` (4).
+    - New fakes `Fakes/FakeDashboardStatsReader.cs`, `Fakes/FakeRequestMetricsSummary.cs` and `Fakes/FakeHealthCheckService.cs`.
+    - Period: null/empty → 7d; today, 7d and 30d with the exact `From` at 00:00 UTC; midnight, 23:59:59, a +03:00 clock and a 30d window across the year end; 7 invalid values including `"7D"`, each checked with the whole error and nothing read.
+    - Mapping: every number copied. ML: active versions in model order, with none, one or both models; the last retraining run, or null when there is none. System: Healthy, Degraded and Unhealthy, the checks ordered by name; error rate 0 with no requests and rounded to 4 decimals.
+    - Coverage: 100% lines (5194/5194) and branches (1736/1736); `GetDashboardHandler.cs` 73/73 lines, 14/14 branches. `RequestMetricsSummary.cs` (outside the report filter) measured separately: 5/5 lines, no branches.
+    - Stryker: **100.00%** (2526 killed, 0 survived, 0 timeout); the handler alone 18/18 killed. No equivalent mutants, no markers.
+- **Problems seen:**
+    - a. `averageRating` is not rounded by the handler: it copies what the reader gives it. The rounding to 2 decimals and the null without reviews are in `EfDashboardStatsReader` (EF Core, covered by the integration tests), so the unit tests only check that null and an unrounded 4.333333 come through unchanged.
+    - b. `CachedDashboardStatsReader` was left for the integration tests (row 2 above).
+    - c. `RequestMetricsSummary` is pure logic and is tested here, but it was not added to the coverage-report filter: that would change the list of exclusions the README copies word for word.
+    - d. The test project still references Moq, which the skill forbids. It was already there, is not used, and the `.csproj` was not touched.
+- **Change to SKILL.md after the run:** none (the cache note is row 2 above).
+- **Commits:** a12d1ec (skill), f359321 (tests)
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3085,6 +3113,34 @@ saved.Should().BeEquivalentTo(listing);
     - Test-side fixes during the run: feedback older than a seeded trained version does not count as new; `TestModelVersions` overflows `CreatedAt` for `int.MaxValue`; the retrainer's console also prints its host's logs; the DbContext's connection string has no password once opened.
 - **Change to SKILL.md after the run:** none (the follow-up changes are rows 2 and 3 above).
 - **Commits:** 8d6988d (src fix: skip models whose training data cannot be trained), fcd94fc (skill), c9e06f3 (tests)
+
+### Run 77, skill v76 (Feature: Admin dashboard)
+
+- **Why a new version:** Carina's task "Admin dashboard", branch `feature/admin-dashboard` (endpoint 9557645, page e6ff48a, unit tests f359321). `GET /api/v1/admin/dashboard` counts the numbers of the site in PostgreSQL (`EfDashboardStatsReader`: one aggregate query per table, `COUNT(*) FILTER`, distinct counts, sums per currency, the average rating rounded to 2 decimals), caches them 30 s per period (`CachedDashboardStatsReader` on `IMemoryCache`), and adds the ML versions, the health checks and the request totals since the start. The unit tests cannot show the SQL, the window limits on real rows, or the cache; and a test with the real clock could not hit the exact limits or the 30 s expiry without waiting.
+
+#### Change to SKILL.md (v75 → v76) and why
+
+| # | v75 (before) | v76 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the admin dashboard. | New section *"Feature: Admin dashboard (Carina)"*: the endpoint with every status and code; the facts (the UTC window and its inclusive start, what each number counts and against which date, the empty database with the two v0 versions, the ML part, the health checks in ordinal order, the request totals of the host's `MetricsRegistry` without the call itself, the 30 s cache per period and the `null` entry); the test host (a copy whose `TimeProvider` and `MemoryCacheOptions.Clock` are one `ManualTimeProvider` fixed at 2026-11-30 15:30 UTC); the helpers (`ManualTimeProvider` with a start moment, `TimeProviderCacheClock`); the files and the tests per class; the seeding rules (members behind a foreign key seeded first, no `Id` set by reflection, the edge at `From` and one microsecond before); rules; the coverage check. | Without it a run would use the real clock (no exact window, a 30 s wait for the cache), or replace the reader instead of testing the SQL. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do NOT change anything under src/ or frontend/. If you find a bug, or a line can only be covered with a change in src/, STOP and tell me first. Do NOT edit README.md, PROMPTS.md or tests/CampusMarket.UnitTests. Use the integration-testing skill (.claude/skills/integration-testing/SKILL.md) for the feature "Admin dashboard" and follow it exactly. The feature is in commit 9557645 (git show it). Cover at least: - GET /api/v1/admin/dashboard: 401, 403 for a Student, 400 for an invalid period, 200 on an empty database (zeros, averageRating null, collected empty, lastRetraining null when there is no run). - EfDashboardStatsReader with real data: listings in every status, new vs old (the exact window limits for today, 7d and 30d with a controllable TimeProvider), promoted now; members new/old, admins, a permanent suspension, an active temporary one and an expired one (only the first two counted); pending vs resolved listing and member reports, with distinct listings/members; messages in and out of the period, suspicious ones, new conversations; sales and the sales total, active and new reservations, pending/new/accepted offers; payments by status in the period and collected per currency only for Succeeded with CompletedAt in the period; reviews count and averageRating rounded to 2 decimals. - CachedDashboardStatsReader: a second call within 30 s returns the cached numbers (same generatedAt) while health and metrics are fresh, a separate cache per period, and fresh numbers after 30 s. - ML: active versions and the last retraining run; system: health checks and requests/errors since start. Reach 100% line and branch coverage on EfDashboardStatsReader.cs, CachedDashboardStatsReader.cs and the endpoint (measure it the way CI does, XPlat Code Coverage); list anything unreachable with the reason. Add the feature section to the skill file the same way earlier features did. Do NOT run the whole suite; run the new test classes three times in a row with a filter. At the end: the files in two groups (skill, tests), the coverage of the new files, and the data for the PROMPTS.md entry (next Run number and skill version in the integration-testing section on this branch, the prompt, tests, the 3 runs with their times).`
+- **Skill version:** v76 (section written with Claude Code in the same run; the last integration-testing version was v75, Run 76)
+- **Result:** 31 new integration tests in 3 classes (16 + 11 + 4; three `[Theory]` groups with 5, 3 and 3 cases), no existing test changed.
+    - New files in `Admin/`: `DashboardTestBase.cs` (the copy with the fixed clock, `AdminClient`, `ReadDashboardAsync`), `GetDashboardTests.cs` (16), `DashboardStatsTests.cs` (11), `DashboardCacheTests.cs` (4); new helper `Infrastructure/TimeProviderCacheClock.cs`; `Infrastructure/ManualTimeProvider.cs` got an optional start moment (without one it starts at the real time, as before).
+    - Endpoint: 401, 403 (ProblemDetails); 400 `Dashboard.InvalidPeriod` for `1d`, `7D`, `TODAY`, `week` and a space; the empty database (every number 0, `averageRating` null, `collected` empty, `lastRetraining` null, the two built-in v0 versions); `?period=` empty → 7d; the window start for today, 7d and 30d. ML: Category v1 activated through the API and the newest of two retraining runs. System: a 200, a 401 and a real 500 → 3 requests, 1 error, `errorRate` 0.3333; Unhealthy when the ML model files are missing; the checks ordered by name.
+    - Numbers on real rows: listings in every status, new vs old, promoted now (a promotion ending exactly now is not counted); the exact window start per period (a row at 00:00 UTC counts, one a microsecond earlier does not); members, admins and four suspensions (permanent and running counted); pending vs resolved listing and member reports with distinct listings and members; messages in and out of the period, suspicious ones, new conversations; sales, reservations and offers; payments per status and collected per currency; reviews 5, 5, 4 → 3 and 4.67.
+    - Cache: 29 s later the same numbers and `generatedAt` while ML, health and requests are fresh; at exactly 30 s counted again; one entry per period (and no period = the `7d` entry); a `null` entry treated as missing.
+    - Coverage (XPlat Code Coverage, `coverlet.runsettings`, the three classes): `EfDashboardStatsReader.cs` 134/134 lines, 28/28 branches; `CachedDashboardStatsReader.cs` 10/10, 4/4; `GetDashboardEndpoint.cs` 11/11, 2/2; `GetDashboardHandler.cs` 73/73, 14/14; `RequestMetricsSummary.cs` 5/5; `DashboardErrors.cs` 2/2; `GetDashboardQuery.cs` 1/1. Nothing unreachable.
+    - `dotnet build`: 0 warnings; the SARIF log shows no CA/IDE diagnostic in the new files.
+    - Targeted runs (`dotnet test --filter "FullyQualifiedName~CampusMarket.IntegrationTests.Admin.GetDashboardTests|FullyQualifiedName~CampusMarket.IntegrationTests.Admin.DashboardStatsTests|FullyQualifiedName~CampusMarket.IntegrationTests.Admin.DashboardCacheTests"`, 31 tests), 3 in a row: 31/31 in 51 s, 50 s and 50 s (56 s, 53 s and 53 s wall clock). Before them one first run (31/31 in 54 s) and one coverage run (31/31). The full suite was not run locally; it is run by CI on the pull request.
+- **Problems seen:**
+    - None in the API; nothing in `src/` or `frontend/` was changed, and every test passed on its first run.
+    - The skill's general rules say never to edit `.claude/skills/`; the section was added because the prompt asked for it, like the earlier feature sections.
+    - A first draft set a member's fixed `Id` by reflection to match the listings' seller; replaced by creating the listings with the seeded member's own `Id` (the skill now says so).
+    - After the three runs, three new files were switched to CRLF line endings to match their folders; nothing else changed in them.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** 94cc3e0 (skill), 9e4883c (tests)
 
 ## code-review
 

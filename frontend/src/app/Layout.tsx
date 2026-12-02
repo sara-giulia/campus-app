@@ -115,7 +115,7 @@ function LayoutShell() {
             ))}
             {/* On the phone the account links are part of this menu too. */}
             {accountLinks.map((item) => (
-              <NavLink key={item.to} to={item.to} className="nav__link nav__link--account">
+              <NavLink key={item.to} to={item.to} end={item.end} className="nav__link nav__link--account">
                 {t(item.label)}
               </NavLink>
             ))}
@@ -140,7 +140,7 @@ function LayoutShell() {
                   <div className="account__menu" role="menu">
                     <p className="account__email">{user.email}</p>
                     {accountLinks.map((item) => (
-                      <NavLink key={item.to} to={item.to} className="account__link" role="menuitem">
+                      <NavLink key={item.to} to={item.to} end={item.end} className="account__link" role="menuitem">
                         {t(item.label)}
                       </NavLink>
                     ))}
