@@ -1681,7 +1681,7 @@ The skill was improved three times before its run, by comparing it with the real
 - **Result:** 3034 unit tests, all pass (2 new). Checked that both new tests fail when the catch is turned off.
 - **Problems seen:** none.
 - **Change to SKILL.md after the run:** none.
-- **Commits:** (pending)
+- **Commits:** 0280443
 
 ## integration-testing
 
@@ -3530,7 +3530,7 @@ Made with Claude Code before Run 2, in a separate step, together with the code c
 
 - **Why:** live-review Run 3 moved My listings (delete) and My reservations (cancel) to `ConfirmDialog`, which fires no `dialog` event. No e2e test deletes a listing or cancels a reservation yet.
 - **Who:** Diana Preutu-Grigore with Claude Code.
-- **Commit:** (pending)
+- **Commit:** 0280443
 
 ## ml-dataset
 
@@ -4726,4 +4726,4 @@ Fixes found during the live review of the app, on branch `fix/live-review`, by D
     - Tests: unit-testing Run 69 (`BackgroundServiceStopTests`); e2e-testing skill update v4 → v5 (the selector rule for the new dialogs, no test generated).
     - Checked locally: `dotnet test tests/CampusMarket.UnitTests` (3034 pass), `npx tsc --noEmit` in `frontend` (no errors), `oxlint` (no new warning).
 - **Problems seen:** the first version (only `.WithCancellation`) changed the stop behavior; the `TranslationService` unit test caught it.
-- **Commits:** (pending)
+- **Commits:** 0280443
