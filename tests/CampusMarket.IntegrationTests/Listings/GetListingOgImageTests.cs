@@ -62,7 +62,7 @@ public sealed class GetListingOgImageTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_OnlyAGeneratedSvg_When_Asking_Then_Returns404AndTheOgPageUsesTheDefaultImage()
+    public async Task Given_OnlyAGeneratedSvg_When_Asking_Then_ReturnsBrandedJpegAndTheOgPageUsesTheOgImage()
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
         var listing = PublishedListing(seller);
@@ -72,7 +72,20 @@ public sealed class GetListingOgImageTests : IntegrationTestBase
         var image = await Client.GetAsync($"/api/v1/listings/{listing.Id}/og-image");
         var og = await Client.GetStringAsync($"/api/v1/listings/{listing.Id}/og");
 
-        image.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        image.StatusCode.Should().Be(HttpStatusCode.OK);
+        image.Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
+        og.Should().Contain($"<meta property=\"og:image\" content=\"{FrontendBaseUrl}/api/v1/listings/{listing.Id}/og-image\"");
+    }
+
+    [Fact]
+    public async Task Given_NoPhotos_When_AskingOgPage_Then_UsesTheDefaultImage()
+    {
+        var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
+        var listing = PublishedListing(seller);
+        await SeedAsync(seller, listing);
+
+        var og = await Client.GetStringAsync($"/api/v1/listings/{listing.Id}/og");
+
         og.Should().Contain($"<meta property=\"og:image\" content=\"{FrontendBaseUrl}/og-default.png\"");
     }
 
