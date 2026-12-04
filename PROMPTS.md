@@ -4727,3 +4727,4 @@ Fixes found during the live review of the app, on branch `fix/live-review`, by D
     - Checked locally: `dotnet test tests/CampusMarket.UnitTests` (3034 pass), `npx tsc --noEmit` in `frontend` (no errors), `oxlint` (no new warning).
 - **Problems seen:** the first version (only `.WithCancellation`) changed the stop behavior; the `TranslationService` unit test caught it.
 - **Commits:** 0280443
+- Follow-up: Sonar issues (logging guard, nullable warnings) + coverage tests for new code

@@ -36,7 +36,7 @@ public class UpdateListingHandlerTests
         result.Value.Should().Be(listing.Id);
         listing.Title.Should().Be("Linear algebra");
         listing.Condition.Should().Be(Condition.New);
-        listing.Price.Amount.Should().Be(30m);
+        listing.Price!.Amount.Should().Be(30m);
         listing.Version.Should().Be(2);
         unitOfWork.SaveCount.Should().Be(1);
         repository.UpdateCount.Should().Be(1);
@@ -100,7 +100,7 @@ public class UpdateListingHandlerTests
         repository.Items.Should().ContainKey(listing.Id);
         listing.Title.Should().Be("Algebra book");
         listing.Condition.Should().Be(Condition.Good);
-        listing.Price.Amount.Should().Be(25m);
+        listing.Price!.Amount.Should().Be(25m);
         listing.Version.Should().Be(1);
         unitOfWork.SaveCount.Should().Be(0);
     }
@@ -121,7 +121,7 @@ public class UpdateListingHandlerTests
         result.Value.Should().Be(listing.Id);
         listing.Title.Should().Be("Linear algebra");
         listing.Condition.Should().Be(Condition.New);
-        listing.Price.Amount.Should().Be(30m);
+        listing.Price!.Amount.Should().Be(30m);
         listing.Version.Should().Be(2);
         unitOfWork.SaveCount.Should().Be(1);
     }
@@ -227,7 +227,7 @@ public class UpdateListingHandlerTests
         listing.Title.Should().Be("Algebra book");
         listing.Category.Should().Be(Category.Textbook);
         listing.Condition.Should().Be(Condition.Good);
-        listing.Price.Amount.Should().Be(25m);
+        listing.Price!.Amount.Should().Be(25m);
         listing.Version.Should().Be(1);
         repository.UpdateCount.Should().Be(0);
         unitOfWork.SaveCount.Should().Be(0);
@@ -274,7 +274,7 @@ public class UpdateListingHandlerTests
         listing.Title.Should().Be("Linear algebra");
         listing.Category.Should().Be(Category.Textbook);
         listing.Condition.Should().Be(Condition.New);
-        listing.Price.Amount.Should().Be(30m);
+        listing.Price!.Amount.Should().Be(30m);
         listing.Version.Should().Be(2);
         repository.UpdateCount.Should().Be(1);
         unitOfWork.SaveCount.Should().Be(1);

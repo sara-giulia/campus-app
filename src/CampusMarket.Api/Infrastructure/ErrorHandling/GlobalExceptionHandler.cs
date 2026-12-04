@@ -17,7 +17,8 @@ public sealed class GlobalExceptionHandler(
         // failed on the server, so it is 499 "client closed request", not a 500, and nobody reads a body.
         if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
         {
-            logger.LogDebug("Request on {Path} was aborted by the client", httpContext.Request.Path);
+            if (logger.IsEnabled(LogLevel.Debug))
+                logger.LogDebug("Request on {Path} was aborted by the client", httpContext.Request.Path);
             httpContext.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
             return true;
         }

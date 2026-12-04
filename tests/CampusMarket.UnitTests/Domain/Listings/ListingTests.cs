@@ -32,7 +32,7 @@ public class ListingTests
         result.Value.Title.Should().Be("Algebra book");
         result.Value.Category.Should().Be(Category.Textbook);
         result.Value.Condition.Should().Be(Condition.Good);
-        result.Value.Price.Amount.Should().Be(25m);
+        result.Value.Price!.Amount.Should().Be(25m);
         result.Value.Status.Should().Be(ListingStatus.Draft);
         result.Value.Version.Should().Be(1);
         result.Value.CreatedAt.Should().Be(Now);
@@ -203,7 +203,7 @@ public class ListingTests
         listing.Title.Should().Be("New title");
         listing.Category.Should().Be(Category.Electronics);
         listing.Condition.Should().Be(Condition.New);
-        listing.Price.Amount.Should().Be(50m);
+        listing.Price!.Amount.Should().Be(50m);
         listing.Version.Should().Be(2);
     }
 
@@ -651,7 +651,7 @@ public class ListingTests
         var titleBefore = listing.Title;
         var categoryBefore = listing.Category;
         var conditionBefore = listing.Condition;
-        var priceBefore = listing.Price.Amount;
+        var priceBefore = listing.Price!.Amount;
         var versionBefore = listing.Version;
 
         var result = listing.UpdateDetails("New title", Category.Electronics, Condition.New, 50m);
@@ -1143,7 +1143,7 @@ public class ListingTests
         result.Value.PriceFor(listing).Should().Be(18m);
         result.Value.MemberId.Should().Be(buyerId);
         listing.Status.Should().Be(ListingStatus.Reserved);
-        listing.Price.Amount.Should().Be(25m);
+        listing.Price!.Amount.Should().Be(25m);
     }
 
     [Fact]
@@ -1303,5 +1303,99 @@ public class ListingTests
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
         result.Error.Message.Should().Be("A listing cannot have both a pickup point and a custom pickup.");
+    }
+
+    // Drafts saved without category, condition or price (a draft needs just a title).
+
+    [Fact]
+    public void Given_OnlyATitle_When_Creating_Then_ReturnsIncompleteDraft()
+    {
+        var result = Listing.Create(Guid.NewGuid(), "Algebra book", null, null, null, Now);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Status.Should().Be(ListingStatus.Draft);
+        result.Value.Category.Should().BeNull();
+        result.Value.Condition.Should().BeNull();
+        result.Value.Price.Should().BeNull();
+        result.Value.IsComplete.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true, true, true, true)]
+    [InlineData(false, true, true, false)]
+    [InlineData(true, false, true, false)]
+    [InlineData(true, true, false, false)]
+    public void Given_DraftDetails_When_CheckingIsComplete_Then_IsTrueOnlyWithCategoryConditionAndPrice(
+        bool hasCategory, bool hasCondition, bool hasPrice, bool expected)
+    {
+        var listing = Listing.Create(Guid.NewGuid(), "Algebra book",
+            hasCategory ? Category.Textbook : null,
+            hasCondition ? Condition.Good : null,
+            hasPrice ? 25m : null,
+            Now).Value;
+
+        listing.IsComplete.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(false, true, true, "Listing.CategoryRequired", "Category is required to publish the listing.")]
+    [InlineData(true, false, true, "Listing.ConditionRequired", "Condition is required to publish the listing.")]
+    [InlineData(true, true, false, "Listing.PriceRequired", "Price is required to publish the listing.")]
+    [InlineData(false, false, false, "Listing.CategoryRequired", "Category is required to publish the listing.")]
+    public void Given_IncompleteDraft_When_Publishing_Then_ReturnsFirstMissingDetailAndStaysDraft(
+        bool hasCategory, bool hasCondition, bool hasPrice, string code, string message)
+    {
+        var listing = Listing.Create(Guid.NewGuid(), "Algebra book",
+            hasCategory ? Category.Textbook : null,
+            hasCondition ? Condition.Good : null,
+            hasPrice ? 25m : null,
+            Now).Value;
+
+        var result = listing.Publish(Now.AddDays(30));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Code.Should().Be(code);
+        result.Error.Message.Should().Be(message);
+        listing.Status.Should().Be(ListingStatus.Draft);
+        listing.ExpiresAt.Should().BeNull();
+        listing.Version.Should().Be(1);
+    }
+
+    [Fact]
+    public void Given_CompleteDraft_When_ClearingCategoryConditionAndPrice_Then_SavesIncompleteDraft()
+    {
+        var listing = DraftListing();
+
+        var result = listing.UpdateDetails("Algebra book", null, null, null);
+
+        result.IsSuccess.Should().BeTrue();
+        listing.Category.Should().BeNull();
+        listing.Condition.Should().BeNull();
+        listing.Price.Should().BeNull();
+        listing.Version.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(false, true, true, "Listing.CategoryRequired")]
+    [InlineData(true, false, true, "Listing.ConditionRequired")]
+    [InlineData(true, true, false, "Listing.PriceRequired")]
+    public void Given_ActiveListing_When_ClearingADetail_Then_ReturnsRequiredErrorAndChangesNothing(
+        bool hasCategory, bool hasCondition, bool hasPrice, string code)
+    {
+        var listing = ActiveListing();
+
+        var result = listing.UpdateDetails("Other title",
+            hasCategory ? Category.Notes : null,
+            hasCondition ? Condition.Worn : null,
+            hasPrice ? 30m : null);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be(code);
+        listing.Title.Should().Be("Algebra book");
+        listing.Category.Should().Be(Category.Textbook);
+        listing.Condition.Should().Be(Condition.Good);
+        listing.Price!.Amount.Should().Be(25m);
+        listing.Version.Should().Be(2);
     }
 }

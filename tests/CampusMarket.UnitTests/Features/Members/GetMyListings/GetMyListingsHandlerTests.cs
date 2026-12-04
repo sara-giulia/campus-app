@@ -1,3 +1,4 @@
+using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Features.Members.GetMyListings;
 using CampusMarket.UnitTests.Fakes;
@@ -180,5 +181,30 @@ public class GetMyListingsHandlerTests
         item.Status.Should().Be(ListingStatus.Draft);
         item.CreatedAt.Should().Be(Now);
         repository.Items.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public void Given_DraftWithOnlyATitleAndNoCover_When_MappingItem_Then_DetailsAndCoverAreNull()
+    {
+        var draft = Listing.Create(MemberId, "Algebra book", null, null, null, Now).Value;
+
+        var item = MyListingItem.From(draft, cover: null);
+
+        item.Category.Should().BeNull();
+        item.Condition.Should().BeNull();
+        item.Price.Should().BeNull();
+        item.CoverPhotoUrl.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_ListingWithCover_When_MappingItem_Then_CoverPhotoUrlIsTheThumbnail()
+    {
+        var listing = BuildActive(MemberId, "Algebra book", Now);
+        var cover = Photo.Create(listing, new ProcessedPhoto([1], [2]), Now);
+
+        var item = MyListingItem.From(listing, cover);
+
+        item.Price.Should().Be(25m);
+        item.CoverPhotoUrl.Should().Be($"/api/v1/photos/{cover.Id}/thumbnail");
     }
 }
