@@ -91,6 +91,11 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:latest
             ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          # The frontend reads the Google client id at build time (not a secret: it is public in the page).
+          # Set it under Settings -> Secrets and variables -> Actions -> Variables, the same value as
+          # Google__ClientId on Render.
+          build-args: |
+            VITE_GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
 
   trigger-render:
     needs: publish-image

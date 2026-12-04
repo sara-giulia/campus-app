@@ -40,7 +40,7 @@ public sealed class GetListingShareTests : IntegrationTestBase
             50m,
             $"{FrontendBaseUrl}/listings/{listing.Id}",
             $"{FrontendBaseUrl}/api/v1/listings/{listing.Id}/og",
-            null,
+            $"{FrontendBaseUrl}/og-default.png",
             "Carte folosita un semestru."));
 
         var count = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().CountAsync());
@@ -48,7 +48,7 @@ public sealed class GetListingShareTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_ActiveListingWithPhoto_When_Handling_Then_ReturnsCoverImageUrl()
+    public async Task Given_ActiveListingWithPhoto_When_Handling_Then_ReturnsOgImageUrl()
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
         var listing = PublishedListing(seller, "Manual POO");
@@ -60,7 +60,7 @@ public sealed class GetListingShareTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<GetListingShareResponse>(Json);
-        body!.ImageUrl.Should().Be($"{FrontendBaseUrl}/api/v1/photos/{cover.Id}");
+        body!.ImageUrl.Should().Be($"{FrontendBaseUrl}/api/v1/listings/{listing.Id}/og-image");
         body.CanonicalUrl.Should().Be($"{FrontendBaseUrl}/listings/{listing.Id}");
         body.OgUrl.Should().Be($"{FrontendBaseUrl}/api/v1/listings/{listing.Id}/og");
 

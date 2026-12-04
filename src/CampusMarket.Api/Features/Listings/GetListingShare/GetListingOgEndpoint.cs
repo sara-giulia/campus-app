@@ -3,19 +3,20 @@ using System.Security.Claims;
 using System.Text;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Images;
 using CampusMarket.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Listings.GetListingShare;
 
-// HTML page scraped by WhatsApp and Facebook to show the preview of a listing (cover image, title and
+// GET and HEAD (some link checkers ask with HEAD first). HTML page scraped by WhatsApp and Facebook to show the preview of a listing (cover image, title and
 // price). A human visitor sees the same page but is sent on to the SPA by a meta-refresh; the og: tags
 // stay in the <head> so the social preview keeps working.
 public static class GetListingOgEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{id:guid}/og", Handle)
+        group.MapMethods("/{id:guid}/og", [HttpMethods.Get, HttpMethods.Head], Handle)
             .WithName("GetListingOg");
     }
 
@@ -56,7 +57,11 @@ public static class GetListingOgEndpoint
         sb.Append("<meta property=\"og:description\" content=\"").Append(description).Append("\" />");
         sb.Append("<meta property=\"og:url\" content=\"").Append(canonical).Append("\" />");
         if (image is not null)
+        {
             sb.Append("<meta property=\"og:image\" content=\"").Append(image).Append("\" />");
+            sb.Append("<meta property=\"og:image:width\" content=\"").Append(IShareImageRenderer.Width).Append("\" />");
+            sb.Append("<meta property=\"og:image:height\" content=\"").Append(IShareImageRenderer.Height).Append("\" />");
+        }
         sb.Append("<meta property=\"og:price:amount\" content=\"").Append(price).Append("\" />");
         sb.Append("<meta property=\"og:price:currency\" content=\"RON\" />");
         sb.Append("<meta name=\"twitter:card\" content=\"summary_large_image\" />");

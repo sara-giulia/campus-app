@@ -62,8 +62,11 @@ public sealed class GetListingOgTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain($"<meta property=\"og:image\" content=\"{FrontendBaseUrl}/api/v1/photos/{cover.Id}\"");
-        html.Should().Contain($"<meta name=\"twitter:image\" content=\"{FrontendBaseUrl}/api/v1/photos/{cover.Id}\"");
+        var ogImage = $"{FrontendBaseUrl}/api/v1/listings/{listing.Id}/og-image";
+        html.Should().Contain($"<meta property=\"og:image\" content=\"{ogImage}\"");
+        html.Should().Contain("<meta property=\"og:image:width\" content=\"1200\"");
+        html.Should().Contain($"<meta name=\"twitter:image\" content=\"{ogImage}\"");
+        cover.Id.Should().NotBeEmpty();
     }
 
     [Fact]
