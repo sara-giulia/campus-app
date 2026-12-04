@@ -1,3 +1,4 @@
+import type { ListingStatus } from '../listings/types'
 import type { Offer } from '../offers/types'
 
 // Shapes of the conversation endpoints (src/CampusMarket.Api/Features/Conversations).
@@ -8,8 +9,9 @@ export interface MyConversationItem {
   listingTitle: string
   otherMemberId: string
   otherMemberName: string
-  lastMessage: string
-  lastMessageSenderId: string
+  // Null when an offer opened the conversation and nobody has written yet.
+  lastMessage: string | null
+  lastMessageSenderId: string | null
   // The spam check flagged the last message (see ConversationMessage.isSuspicious).
   lastMessageIsSuspicious: boolean
   lastMessageAt: string
@@ -37,6 +39,10 @@ export interface ConversationDetail {
   id: string
   listingId: string
   listingTitle: string
+  // The listing as it is now: its asking price (shown struck through next to each offer; null on a draft)
+  // and its status (a new offer only while it is Active).
+  listingPrice: number | null
+  listingStatus: ListingStatus
   sellerId: string
   sellerName: string
   buyerId: string

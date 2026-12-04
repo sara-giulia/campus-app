@@ -248,7 +248,7 @@ public static class Spam
             .Replace("{PRICE}", price.ToString());
     }
 
-    private static IReadOnlyList<SpamPattern> BuildPatterns()
+    private static List<SpamPattern> BuildPatterns()
     {
         var all = new List<SpamPattern>(LegacyPatternCount + NewPatterns.Length);
         for (var i = 0; i < LegacyPatternCount; i++)

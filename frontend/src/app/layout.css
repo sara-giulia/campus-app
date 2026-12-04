@@ -254,6 +254,13 @@ button.account__avatar {
   color: var(--accent);
 }
 
+.account__link--admin {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-weight: 650;
+}
+
 .account__logout {
   margin-top: 4px;
   border-top: 1px solid var(--line);
@@ -273,4 +280,20 @@ button.account__avatar {
   .account__menu .account__link:not(.account__logout) {
     display: none;
   }
+}
+
+/* A page whose code could not be loaded (see app/LazyPage.tsx). */
+.chunk-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.chunk-failed p {
+  margin: 0;
 }

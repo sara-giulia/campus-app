@@ -26,8 +26,15 @@ import { translate } from '../../i18n/store'
 // then the order is sent (PUT /listings/{id}/photos/order). A draft also has "Publică", which first
 // warns about almost identical listings of the seller (useDuplicateCheck).
 
-const ACTIONS: ListingFormAction[] = [{ intent: 'save', label: 'listings.action.saveChanges', submittingLabel: 'listings.action.saving' }]
-const DRAFT_ACTIONS: ListingFormAction[] = [...ACTIONS, { intent: 'publish', label: 'listings.action.publish', submittingLabel: 'listings.action.publishing' }]
+// A published listing keeps all its details; a draft is saved with just a title and checked in full only
+// when it is published.
+const ACTIONS: ListingFormAction[] = [
+  { intent: 'save', label: 'listings.action.saveChanges', submittingLabel: 'listings.action.saving', requires: 'all' },
+]
+const DRAFT_ACTIONS: ListingFormAction[] = [
+  { intent: 'save', label: 'listings.action.saveDraft', submittingLabel: 'listings.action.saving', requires: 'title' },
+  { intent: 'publish', label: 'listings.action.publish', submittingLabel: 'listings.action.publishing', requires: 'all' },
+]
 
 export function EditListingPage() {
   const t = useT()
@@ -54,9 +61,9 @@ export function EditListingPage() {
         setInitialValues({
           title: data.title,
           description: data.description ?? '',
-          category: data.category,
-          condition: data.condition,
-          price: String(data.price),
+          category: data.category ?? undefined,
+          condition: data.condition ?? undefined,
+          price: data.price === null ? '' : String(data.price),
           pickupPointId: data.pickupPointId ?? null,
           customPickup: data.customPickup ?? null,
         })

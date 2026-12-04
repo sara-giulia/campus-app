@@ -52,7 +52,18 @@ export interface PublicProfile {
   memberSince: string
   averageRating: number | null
   reviewCount: number
-  activeListings: { id: string; title: string; price: number }[]
+  activeListings: PublicListingItem[]
+}
+
+// An Active listing on the public profile, with what its card shows. coverPhotoUrl: the cover's thumbnail,
+// null without photos (the card then shows the category illustration).
+export interface PublicListingItem {
+  id: string
+  title: string
+  price: number
+  category: Category
+  condition: Condition
+  coverPhotoUrl: string | null
 }
 
 export interface MyFavoriteItem {

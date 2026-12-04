@@ -30,7 +30,107 @@
 }
 
 .admin-ml__table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+}
+
+/* A card of a flex column would otherwise grow to the table's width and be cut off by the page:
+   it keeps the page's width and the table scrolls sideways inside it. */
+.admin-ml .listings-card {
+  min-width: 0;
+}
+
+/* Routes can be long ("GET /api/v1/listings/{id}/reservations/{reservationId}/confirm"): they wrap,
+   but only after a "/" (RouteText puts a <wbr> there) or at the space after the method, never inside a word. */
+.admin-ml__table td.admin-ml__route {
+  min-width: 220px;
+  max-width: 380px;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* The endpoints: the table on a wide screen, one stacked card per endpoint on a phone. */
+.admin-ml__endpoints-cards {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .admin-ml__endpoints-table {
+    display: none;
+  }
+
+  .admin-ml__endpoints-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+.admin-ml__sort-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.admin-ml__sort-select select {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.admin-ml__endpoint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-ml__endpoint {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.admin-ml__endpoint-route {
+  margin: 0;
+  font-weight: 650;
+  font-size: 0.9rem;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.admin-ml__endpoint-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.admin-ml__endpoint-stats dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.admin-ml__endpoint-stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-ml__endpoint-codes {
+  grid-column: 1 / -1;
 }
 
 .admin-ml__table {

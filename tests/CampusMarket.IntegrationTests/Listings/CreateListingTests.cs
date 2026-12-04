@@ -55,7 +55,7 @@ public sealed class CreateListingTests : IntegrationTestBase
         saved.Title.Should().Be("Manual POO");
         saved.Category.Should().Be(Category.Textbook);
         saved.Condition.Should().Be(Condition.Good);
-        saved.Price.Amount.Should().Be(50m);
+        saved.Price!.Amount.Should().Be(50m);
         saved.Status.Should().Be(ListingStatus.Draft);
         saved.Version.Should().Be(1);
     }
@@ -229,9 +229,9 @@ public sealed class CreateListingTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_NoCategory_When_CreatingListing_Then_Returns400CategoryRequiredAndSavesNothing()
+    public async Task Given_NoCategory_When_CreatingListing_Then_Returns201AndSavesDraftWithoutCategory()
     {
-        // Arrange
+        // Arrange: a draft needs only a title; the category is required when publishing.
         AuthenticateAs(SellerId);
         var body = new { title = "Manual POO", condition = Condition.Good, price = 50m };
 
@@ -239,20 +239,17 @@ public sealed class CreateListingTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync("/api/v1/listings", body, Json);
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.CategoryRequired");
-        error.Type.Should().Be(ErrorType.Validation);
-
-        var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
-        count.Should().Be(0);
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
+        saved.Status.Should().Be(ListingStatus.Draft);
+        saved.Category.Should().BeNull();
     }
 
     [Fact]
-    public async Task Given_NoCondition_When_CreatingListing_Then_Returns400ConditionRequiredAndSavesNothing()
+    public async Task Given_NoCondition_When_CreatingListing_Then_Returns201AndSavesDraftWithoutCondition()
     {
-        // Arrange
+        // Arrange: a draft needs only a title; the condition is required when publishing.
         AuthenticateAs(SellerId);
         var body = new { title = "Manual POO", category = Category.Textbook, price = 50m };
 
@@ -260,14 +257,11 @@ public sealed class CreateListingTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync("/api/v1/listings", body, Json);
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.ConditionRequired");
-        error.Type.Should().Be(ErrorType.Validation);
-
-        var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
-        count.Should().Be(0);
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
+        saved.Status.Should().Be(ListingStatus.Draft);
+        saved.Condition.Should().BeNull();
     }
 
     [Fact]

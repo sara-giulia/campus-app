@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth/AuthContext'
 import { errorMessage, isAbort } from '../../app/errorMessage'
@@ -21,9 +21,22 @@ import {
   type SimilarListingItem,
 } from './publicTypes'
 import { useCategories } from './categories'
-import { CONDITION_LABELS, LISTING_STATUS_LABELS, type ListingDetail, type ListingTranslation } from './types'
+import {
+  CONDITION_LABELS,
+  LISTING_STATUS_LABELS,
+  type GetMyReservationsResponse,
+  type ListingDetail,
+  type ListingTranslation,
+  type MyReservationItem,
+} from './types'
 import { recordListingView } from './views'
 import { PickupPointSection } from '../pickup-points/PickupPointSection'
+import { OfferAmountForm } from '../offers/OfferAmountForm'
+import { offerErrorMessage } from '../offers/errors'
+import { categoryIllustration } from '../../shared/illustrations'
+import { PhotoWithFallback } from '../../shared/PhotoWithFallback'
+import { ConfirmSaleButton } from './ConfirmSaleButton'
+import { ReviewForm } from '../reviews/ReviewForm'
 import './browse.css'
 import { useLanguage, useT } from '../../i18n/LanguageContext'
 
@@ -32,6 +45,11 @@ interface MessageSent {
 }
 
 type PromoteListingResponse = { sessionId: string; url: string }
+
+// POST /listings/{id}/offers: the offer lives in the buyer's conversation (started by the offer when there was none).
+interface OfferMade {
+  conversationId: string
+}
 
 // One listing: photos, details, the seller, the actions of a buyer (favorite, reserve, write to the
 // seller, report) or of the seller (photos, edit), and the similar listings.
@@ -46,6 +64,7 @@ function ListingView({ id }: { id: string }) {
   const { labelOf } = useCategories()
   const { user } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
   const [listing, setListing] = useState<ListingDetail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -67,6 +86,13 @@ function ListingView({ id }: { id: string }) {
   const [message, setMessage] = useState('')
   const [reportOpen, setReportOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [offering, setOffering] = useState(false)
+  const [offerError, setOfferError] = useState<string | null>(null)
+  // On a sold listing, the current member's completed purchase of it (null: not the buyer). It gives the
+  // agreed price ("Vândut la X") and whether the buyer may still review the seller. ?review=1 (the link of
+  // the ListingSold notification) opens the review form at once.
+  const [purchase, setPurchase] = useState<MyReservationItem | null>(null)
+  const [reviewing, setReviewing] = useState(searchParams.get('review') === '1')
 
   const isSeller = user !== null && listing !== null && user.id === listing.sellerId
 
@@ -147,6 +173,17 @@ function ListingView({ id }: { id: string }) {
     recordListingView(id)
   }, [id])
 
+  const sold = listing?.status === 'Sold'
+  useEffect(() => {
+    if (!user || !sold || isSeller) return
+    const controller = new AbortController()
+    api
+      .get<GetMyReservationsResponse>('/members/me/reservations', { signal: controller.signal })
+      .then((data) => setPurchase(data.items.find((r) => r.listingId === id && r.status === 'Completed') ?? null))
+      .catch(() => setPurchase(null))
+    return () => controller.abort()
+  }, [id, user, sold, isSeller])
+
   // Is it in my favorites? There is no single-listing check, so look in the first 100 favorites.
   useEffect(() => {
     if (!user) return
@@ -207,6 +244,18 @@ function ListingView({ id }: { id: string }) {
       window.location.href = response.url
     })
 
+  // Makes the offer and opens the conversation, where it appears among the messages.
+  async function makeOffer(amount: number) {
+    setOfferError(null)
+    try {
+      const made = await api.post<OfferMade>(`/listings/${id}/offers`, { amount })
+      navigate(`/messages/${made.conversationId}`)
+    } catch (err) {
+      setOfferError(offerErrorMessage(err))
+      throw err
+    }
+  }
+
   const sendMessage = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     return run('message', async () => {
@@ -245,6 +294,13 @@ function ListingView({ id }: { id: string }) {
   const translated = showTranslated && translation !== null
   const title = translated ? translation.title : listing.title
   const description = translated ? translation.description : listing.description
+  // No photo, or a photo that fails to load: the category illustration and its name.
+  const galleryArt = (
+    <>
+      <img className="gallery__art" src={categoryIllustration(listing.category ?? '')} alt="" />
+      {listing.category && <span>{labelOf(listing.category)}</span>}
+    </>
+  )
 
   return (
     <div className="listing-page">
@@ -254,8 +310,12 @@ function ListingView({ id }: { id: string }) {
 
       <div className="listing-page__top">
         <div className="gallery">
-          <div className={`gallery__main lcard__image--${listing.category.toLowerCase()}`}>
-            {photo ? <img src={photoSrc(photo.url)} alt={title} /> : <span>{labelOf(listing.category)}</span>}
+          <div className={`gallery__main lcard__image--${(listing.category ?? 'Other').toLowerCase()}`}>
+            {photo ? (
+              <PhotoWithFallback src={photoSrc(photo.url)} alt={title} fallback={galleryArt} />
+            ) : (
+              galleryArt
+            )}
             {photo?.isGenerated && (
               <span className="generated-badge" title={t(generatedLabelKeys(photo).hint)}>
                 {t(generatedLabelKeys(photo).label)}
@@ -266,7 +326,11 @@ function ListingView({ id }: { id: string }) {
             <div className="gallery__thumbs">
               {photos.map((p, i) => (
                 <button key={p.id} type="button" className={i === shown ? 'gallery__thumb is-current' : 'gallery__thumb'} onClick={() => setCurrent(i)} aria-label={t('listingPage.photoNumber', { number: i + 1 })}>
-                  <img src={photoSrc(p.thumbnailUrl)} alt="" loading="lazy" />
+                  <PhotoWithFallback
+                    src={photoSrc(p.thumbnailUrl)}
+                    loading="lazy"
+                    fallback={<img className="gallery__thumb-art" src={categoryIllustration(listing.category ?? '')} alt="" />}
+                  />
                 </button>
               ))}
             </div>
@@ -275,12 +339,13 @@ function ListingView({ id }: { id: string }) {
 
         <div className="listing-page__info">
           <div className="listing-page__badges">
-            <Badge tone="accent">{labelOf(listing.category)}</Badge>
-            <Badge>{CONDITION_LABELS[listing.condition]}</Badge>
+            {/* A draft (seen only by its seller) may still lack its category, condition or price. */}
+            {listing.category && <Badge tone="accent">{labelOf(listing.category)}</Badge>}
+            {listing.condition && <Badge>{CONDITION_LABELS[listing.condition]}</Badge>}
             {listing.status !== 'Active' && <Badge tone="warning">{LISTING_STATUS_LABELS[listing.status]}</Badge>}
           </div>
           <h1 className="listing-page__title">{title}</h1>
-          <p className="listing-page__price">{formatPrice(listing.price)}</p>
+          {listing.price !== null && <p className="listing-page__price">{formatPrice(listing.price)}</p>}
           {!translation?.isOriginal && (
             <div className="listing-page__translate">
               {translated ? (
@@ -309,7 +374,7 @@ function ListingView({ id }: { id: string }) {
               <span className="seller-chip__avatar">{seller.name.slice(0, 1).toUpperCase()}</span>
               <span>
                 <strong>{seller.name}</strong>
-                <small>{seller.averageRating === null ? t('listingPage.noReviews') : t('listingPage.reviews', { rating: seller.averageRating.toFixed(1), count: seller.reviewCount })}</small>
+                <small>{seller.averageRating === null ? t('listingPage.noReviews') : seller.reviewCount === 1 ? t('listingPage.reviewsOne', { rating: seller.averageRating.toFixed(1) }) : t('listingPage.reviews', { rating: seller.averageRating.toFixed(1), count: seller.reviewCount })}</small>
               </span>
             </Link>
           )}
@@ -339,6 +404,16 @@ function ListingView({ id }: { id: string }) {
                     {busy === 'promote' ? t('myListings.promoting') : t('myListings.promote')}
                   </Button>
                 )}
+                {listing.status === 'Reserved' && (
+                  <ConfirmSaleButton
+                    listingId={listing.id}
+                    title={listing.title}
+                    onConfirmed={async () => {
+                      setListing(await api.get<ListingDetail>(`/listings/${id}`))
+                      setNotice(t('confirmSale.done'))
+                    }}
+                  />
+                )}
                 <ButtonLink to={`/my/listings/${listing.id}/edit`} variant="secondary">
                   {t('listingPage.edit')}
                 </ButtonLink>
@@ -346,7 +421,32 @@ function ListingView({ id }: { id: string }) {
             </Card>
           )}
 
-          {user && !isSeller && (
+          {/* A sold listing: nothing to save, reserve or offer. Its buyer sees the price paid and can review the seller. */}
+          {user && !isSeller && listing.status === 'Sold' && purchase && (
+            <Card className="listing-page__actions">
+              <p className="listing-page__sold-for">{t('listingPage.soldFor', { price: formatPrice(purchase.agreedPrice ?? purchase.price) })}</p>
+              {!purchase.reviewed && !reviewing && (
+                <div className="listing-page__buttons">
+                  <Button onClick={() => setReviewing(true)}>{t('listingPage.leaveReview')}</Button>
+                </div>
+              )}
+              {!purchase.reviewed && reviewing && (
+                <ReviewForm
+                  listingId={listing.id}
+                  listingTitle={listing.title}
+                  onCancel={() => setReviewing(false)}
+                  onReviewed={() => {
+                    setReviewing(false)
+                    setPurchase({ ...purchase, reviewed: true })
+                    setNotice(t('listingPage.reviewSent'))
+                  }}
+                />
+              )}
+              {purchase.reviewed && <Badge tone="neutral">{t('myReservations.reviewSent')}</Badge>}
+            </Card>
+          )}
+
+          {user && !isSeller && listing.status !== 'Sold' && (
             <Card className="listing-page__actions">
               <div className="listing-page__buttons">
                 {canBuy && (
@@ -354,10 +454,40 @@ function ListingView({ id }: { id: string }) {
                     {t('listingPage.reserve')}
                   </Button>
                 )}
+                {canBuy && (
+                  <Button
+                    variant="secondary"
+                    aria-expanded={offering}
+                    onClick={() => {
+                      setOffering(!offering)
+                      setOfferError(null)
+                    }}
+                  >
+                    {t('offers.panel.make')}
+                  </Button>
+                )}
                 <Button variant="secondary" onClick={toggleFavorite} loading={busy === 'favorite'}>
                   {favorite ? t('listingPage.saved') : t('listingPage.save')}
                 </Button>
               </div>
+
+              {canBuy && offering && (
+                <div className="listing-page__offer">
+                  {listing.price !== null && (
+                    <p className="field__hint">{t('listingPage.offerAskingPrice', { price: formatPrice(listing.price) })}</p>
+                  )}
+                  <OfferAmountForm
+                    label={t('offers.panel.howMuch')}
+                    submitText={t('offers.panel.submit')}
+                    onSubmit={makeOffer}
+                    onCancel={() => {
+                      setOffering(false)
+                      setOfferError(null)
+                    }}
+                  />
+                  {offerError && <Alert tone="error">{offerError}</Alert>}
+                </div>
+              )}
 
               {canWrite && (
                 <form className="listing-page__message" onSubmit={sendMessage}>

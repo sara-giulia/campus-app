@@ -351,4 +351,23 @@ public class PublishListingHandlerTests
         result.Error.Code.Should().Be("Listing.NotDraft");
         queue.Enqueued.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Given_DraftWithoutCategory_When_Publishing_Then_ReturnsCategoryRequiredAndSavesNothing()
+    {
+        var listing = Listing.Create(SellerId, "Algebra book", null, Condition.Good, 25m, Now).Value;
+        var repository = new FakeListingRepository();
+        repository.Items[listing.Id] = listing;
+        var unitOfWork = new FakeUnitOfWork();
+        var queue = new FakeImageGenerationQueue();
+        var handler = BuildHandler(repository, unitOfWork: unitOfWork, queue: queue);
+
+        var result = await handler.HandleAsync(new PublishListingCommand(listing.Id, SellerId, false), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Listing.CategoryRequired");
+        listing.Status.Should().Be(ListingStatus.Draft);
+        unitOfWork.SaveCount.Should().Be(0);
+        repository.UpdateCount.Should().Be(0);
+    }
 }

@@ -22,10 +22,29 @@ public sealed partial class ImageGenerationService(
     {
         await QueueActiveListingsAsync(stoppingToken);
 
-        // When the app stops the queue is closed, so the loop ends after the image it is making.
+        // When the app stops the queue is closed and the wait for the next id is cancelled: the loop ends
+        // after the image it is making, and stopping is a normal end (not a cancelled task).
         await using var stopping = stoppingToken.Register(queue.Complete);
-        await foreach (var listingId in queue.ReadAllAsync())
-            await GenerateAsync(listingId, stoppingToken);
+        try
+        {
+            var enumerator = queue.ReadAllAsync().WithCancellation(stoppingToken).GetAsyncEnumerator();
+            try
+            {
+                while (await enumerator.MoveNextAsync())
+                {
+                    var listingId = enumerator.Current;
+                    await GenerateAsync(listingId, stoppingToken);
+                }
+            }
+            finally
+            {
+                await enumerator.DisposeAsync();
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // The app is stopping.
+        }
     }
 
     private async Task QueueActiveListingsAsync(CancellationToken ct)

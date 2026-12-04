@@ -368,4 +368,73 @@ public class ConversationTests
 
         result.Should().Be(SellerId);
     }
+
+    [Fact]
+    public void Given_ActiveListing_When_Opening_Then_ReturnsConversationWithoutMessages()
+    {
+        var listing = BuildActiveListing();
+
+        var result = Conversation.Open(BuyerId, listing, Now);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Id.Should().NotBeEmpty();
+        result.Value.ListingId.Should().Be(listing.Id);
+        result.Value.SellerId.Should().Be(SellerId);
+        result.Value.BuyerId.Should().Be(BuyerId);
+        result.Value.CreatedAt.Should().Be(Now);
+        result.Value.LastMessageAt.Should().Be(Now);
+        result.Value.Messages.Should().BeEmpty();
+        result.Value.BuyerLastReadNumber.Should().Be(0);
+        result.Value.SellerLastReadNumber.Should().Be(0);
+    }
+
+    [Fact]
+    public void Given_ReservedListing_When_Opening_Then_ReturnsSuccess()
+    {
+        var listing = BuildReservedListing();
+
+        var result = Conversation.Open(BuyerId, listing, Now);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Messages.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Given_EmptyBuyerIdOnDraftListing_When_Opening_Then_ReturnsBuyerEmpty()
+    {
+        var listing = BuildDraftListing();
+
+        var result = Conversation.Open(Guid.Empty, listing, Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Code.Should().Be("Conversation.BuyerEmpty");
+        result.Error.Message.Should().Be("Buyer id must not be empty.");
+    }
+
+    [Fact]
+    public void Given_SellerOnDraftListing_When_Opening_Then_ReturnsOwnListing()
+    {
+        var listing = BuildDraftListing();
+
+        var result = Conversation.Open(SellerId, listing, Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Code.Should().Be("Conversation.OwnListing");
+        result.Error.Message.Should().Be("A seller cannot start a conversation about their own listing.");
+    }
+
+    [Fact]
+    public void Given_SoldListing_When_Opening_Then_ReturnsListingNotAvailable()
+    {
+        var listing = BuildSoldListing();
+
+        var result = Conversation.Open(BuyerId, listing, Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Code.Should().Be("Conversation.ListingNotAvailable");
+        result.Error.Message.Should().Be("A conversation can only be started about a published listing.");
+    }
 }

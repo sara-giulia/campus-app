@@ -5,15 +5,15 @@ import { ApiError } from '../../api/errors'
 import { useAuth } from '../../app/auth/AuthContext'
 import { GoogleAlternative, type GoogleSignInResult } from '../../app/auth/GoogleSignInButton'
 import { Alert, Button, ButtonLink, TextField } from '../../app/ui'
+import { NewPasswordFields } from './NewPasswordFields'
+import { placePasswordError, type PasswordFieldErrors } from './passwordErrors'
 import './register.css'
 import { useT } from '../../i18n/LanguageContext'
 import { translate } from '../../i18n/store'
 
-interface FieldErrors {
+interface FieldErrors extends PasswordFieldErrors {
   name?: string
   email?: string
-  password?: string
-  confirmPassword?: string
 }
 
 interface RegisterWithTokens extends RegisterResponse {
@@ -24,11 +24,9 @@ interface RegisterWithTokens extends RegisterResponse {
 
 // Field-level API errors. Anything not placed on a field becomes a top-of-form alert.
 function placeError(error: ApiError): { fields: FieldErrors; form: string | null } {
+  const passwordError = placePasswordError(error.code)
+  if (passwordError) return { fields: passwordError, form: null }
   switch (error.code) {
-    case 'Auth.WeakPassword':
-      return { fields: { password: translate('auth.error.WeakPassword') }, form: null }
-    case 'Auth.PasswordsDoNotMatch':
-      return { fields: { confirmPassword: translate('auth.error.PasswordsDoNotMatch') }, form: null }
     case 'Member.EmailTaken':
       return { fields: { email: translate('auth.error.EmailTaken') }, form: null }
     case 'Email.Empty':
@@ -36,8 +34,6 @@ function placeError(error: ApiError): { fields: FieldErrors; form: string | null
       return { fields: { email: translate('auth.error.EmailInvalid') }, form: null }
     case 'Member.InvalidName':
       return { fields: { name: translate('auth.error.InvalidName') }, form: null }
-    case 'Member.PasswordRequired':
-      return { fields: { password: translate('auth.error.PasswordRequired') }, form: null }
     case 'Network.Unreachable':
       return { fields: {}, form: translate('common.networkUnreachable') }
     case 'Request.TooManyRequests':
@@ -187,24 +183,13 @@ export function RegisterPage() {
             error={fieldErrors.email}
             required
           />
-          <TextField
-            label={t('login.password')}
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={fieldErrors.password}
-            hint={t('auth.passwordHint')}
-            required
-          />
-          <TextField
-            label={t('auth.confirmPassword')}
-            type="password"
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            error={fieldErrors.confirmPassword}
-            required
+          <NewPasswordFields
+            passwordLabel={t('login.password')}
+            password={password}
+            confirmPassword={confirmPassword}
+            onPasswordChange={setPassword}
+            onConfirmPasswordChange={setConfirmPassword}
+            errors={fieldErrors}
           />
           {formError && <Alert tone="error">{formError}</Alert>}
           <Button type="submit" size="lg" block loading={submitting}>

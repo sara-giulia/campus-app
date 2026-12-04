@@ -10,7 +10,7 @@ export interface MenuItem {
   show: 'always' | 'guest' | 'user' | Role
   // 'account': in the menu that opens from the avatar (and in the phone menu), not in the top bar.
   place?: 'account'
-  // true: active only on exactly this path, not on the pages under it (/admin, not /admin/metrics).
+  // true: active only on exactly this path, not on the pages under it.
   end?: boolean
 }
 
@@ -25,13 +25,6 @@ export const menuItems: MenuItem[] = [
   { to: '/messages', label: 'menu.messages', show: 'user' },
   { to: '/my/favorites', label: 'menu.favorites', show: 'user', place: 'account' },
   { to: '/notifications', label: 'menu.notifications', show: 'user' },
-  { to: '/admin/moderation', label: 'menu.moderation', show: 'Admin', place: 'account' },
-  { to: '/admin/categories', label: 'menu.categories', show: 'Admin', place: 'account' },
-  { to: '/admin/price-accuracy', label: 'menu.priceAccuracy', show: 'Admin', place: 'account' },
-  { to: '/admin/metrics', label: 'menu.metrics', show: 'Admin', place: 'account' },
-  { to: '/admin/members', label: 'menu.reportedMembers', show: 'Admin', place: 'account' },
-  { to: '/admin/pickup-points', label: 'menu.pickupPoints', show: 'Admin', place: 'account' },
-  { to: '/admin/audit-log', label: 'menu.auditLog', show: 'Admin', place: 'account' },
-  { to: '/admin/models', label: 'menu.models', show: 'Admin', place: 'account' },
-  { to: '/admin', label: 'menu.dashboard', show: 'Admin', place: 'account', end: true },
+  // One entry for the whole admin area: its pages are in the side navigation of AdminLayout (app/admin/adminNav.ts).
+  { to: '/admin', label: 'menu.admin', show: 'Admin', place: 'account' },
 ]

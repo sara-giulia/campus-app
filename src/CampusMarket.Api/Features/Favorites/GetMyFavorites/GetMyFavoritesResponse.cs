@@ -18,9 +18,10 @@ public sealed record MyFavoriteItem(
     public static MyFavoriteItem From(Favorite favorite, Listing listing) => new(
         listing.Id,
         listing.Title,
-        listing.Category,
-        listing.Condition,
-        listing.Price.Amount,
+        // Never a draft (only published listings are favorited or searched), so all three are set.
+        listing.Category!.Value,
+        listing.Condition!.Value,
+        listing.Price!.Amount,
         listing.Status,
         favorite.CreatedAt);
 }

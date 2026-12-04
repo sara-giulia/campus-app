@@ -39,7 +39,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
         saved.Title.Should().Be("Notite POO");
         saved.Category.Should().Be(Category.Notes);
         saved.Condition.Should().Be(Condition.Worn);
-        saved.Price.Amount.Should().Be(30m);
+        saved.Price!.Amount.Should().Be(30m);
         saved.Version.Should().Be(2);
     }
 
@@ -135,7 +135,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
         saved.Title.Should().Be("Notite POO");
         saved.Category.Should().Be(Category.Notes);
         saved.Condition.Should().Be(Condition.Worn);
-        saved.Price.Amount.Should().Be(30m);
+        saved.Price!.Amount.Should().Be(30m);
         saved.Version.Should().Be(2);
     }
 
@@ -184,10 +184,12 @@ public sealed class UpdateListingTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_NoCategory_When_UpdatingListing_Then_Returns400CategoryRequiredAndKeepsListing()
+    public async Task Given_NoCategoryOnPublishedListing_When_UpdatingListing_Then_Returns400CategoryRequiredAndKeepsListing()
     {
         // Arrange
+        // A published listing keeps its category and condition (only a draft may lack them).
         var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        listing.Publish(CreatedAt.AddDays(30));
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var body = new { title = "Notite POO", condition = Condition.Worn, price = 30m };
@@ -207,10 +209,12 @@ public sealed class UpdateListingTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_NoCondition_When_UpdatingListing_Then_Returns400ConditionRequiredAndKeepsListing()
+    public async Task Given_NoConditionOnPublishedListing_When_UpdatingListing_Then_Returns400ConditionRequiredAndKeepsListing()
     {
         // Arrange
+        // A published listing keeps its category and condition (only a draft may lack them).
         var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        listing.Publish(CreatedAt.AddDays(30));
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var body = new { title = "Notite POO", category = Category.Notes, price = 30m };
@@ -283,7 +287,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
         saved.Title.Should().Be("Notite POO");
         saved.Category.Should().Be(Category.Notes);
         saved.Condition.Should().Be(Condition.Worn);
-        saved.Price.Amount.Should().Be(30m);
+        saved.Price!.Amount.Should().Be(30m);
         saved.Version.Should().Be(2);
         var examples = await QueryDbAsync(db => db.Set<TrainingExample>().CountAsync());
         examples.Should().Be(0);

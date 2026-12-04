@@ -1643,6 +1643,46 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** the two titles above and `MovableTimeProvider`.
 - **Commits:** 783357a (skill section in 2db44bf)
 
+### Run 68, skill v70 (Feature: Live review fixes)
+
+- **Why a new version:** branch `fix/live-review`. Making an offer no longer writes "Am făcut o ofertă de X lei." in the chat. The new `Conversation.Open` opens a conversation without a message, and `GetMyConversations` has a nullable last message.
+
+#### Change to SKILL.md (v69 → v70) and why
+
+| # | v69 (before) | v70 (after) | Why |
+|---|---|---|---|
+| 1 | "Feature: Price offers (Diana)": a new conversation starts with the first message `"Am făcut o ofertă de {amount} lei."`, checked for `120` and `99.5`. | The conversation is opened with `Conversation.Open` and has **no** message. The `0.##` rule stays, now checked on the notification text. | The message only repeated the offer, which the chat already shows. |
+| 2 | "Feature: Conversations": the last message always exists. | The text and sender of the last message are null, and `LastMessageIsSuspicious` is false, when an offer opened the conversation. `Start` calls `Open`. | `MyConversationItem.LastMessage` and `LastMessageSenderId` are now nullable. |
+| 3 | No section. | New section *"Feature: Live review fixes (Diana)"*: `Open` (success, reserved, the order of the three errors), the changed `MakeOfferHandler` tests and the empty-conversation test of `GetMyConversations`. | Full coverage of the new code. |
+
+- **Prompt:** the live-review task: "Fix the issues below, then do the team workflow… Write unit and integration tests with the skills, aiming for full coverage of new code. Locally run ONLY: dotnet test tests/CampusMarket.UnitTests…"
+- **Skill version:** v70 (the last unit-testing version was v69, Run 67)
+- **Result:** 3026 unit tests, all pass. Changes:
+    - `ConversationTests`: 5 new tests for `Open`.
+    - `MakeOfferHandlerTests`: the Fact that checked the first message became `Given_NoConversation_When_BuyerMakesOffer_Then_OpensConversationWithoutMessage`. The success theory lost its message parameter and asserts `Messages` empty.
+    - `GetMyConversationsHandlerTests`: 1 new test.
+- **Problems seen:** none. The old assertions on the Romanian message were the only tests that broke, and they were rewritten as described in the section.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** e4912e5
+
+### Run 69, skill v71 (Feature: Live review fixes, background services stop)
+
+- **Why a new version:** live-review Run 3. The three background services pass the stopping token to their `await foreach` (SonarCloud) and must still end normally when the app stops.
+
+#### Change to SKILL.md (v70 → v71) and why
+
+| # | v70 (before) | v71 (after) | Why |
+|---|---|---|---|
+| 1 | `TranslationService`: "stopping the host completes the queue." | "…and `ExecuteTask` ends `IsCompletedSuccessfully` (not cancelled)." | With the token, a stop without the catch ends the task as cancelled. |
+| 2 | No rule for the other two services. | In "Feature: Live review fixes (Diana)": `BackgroundServiceStopTests` for `ImageGenerationService` and `ListingIndexService` (start, stop, `IsCompletedSuccessfully`). | Covers the new catch of both services. |
+
+- **Prompt:** the live-review Run 3 task: "Tests for any changed backend/frontend logic per the skills; run locally ONLY: dotnet test tests/CampusMarket.UnitTests, and npx tsc --noEmit in frontend."
+- **Skill version:** v71 (the last unit-testing version was v70, Run 68)
+- **Result:** 3034 unit tests, all pass (2 new). Checked that both new tests fail when the catch is turned off.
+- **Problems seen:** none.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** 0280443
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3193,6 +3233,30 @@ saved.Should().BeEquivalentTo(listing);
 - **Change to SKILL.md after the run:** the three points above about the Ollama tests and the personal-data test.
 - **Commits:** 783357a (skill section in 2db44bf)
 
+### Run 79, skill v78 (Feature: Live review fixes)
+
+- **Why a new version:** branch `fix/live-review`. `POST /listings/{id}/offers` no longer writes a message, and `lastMessage` and `lastMessageSenderId` of `GET /members/me/conversations` can be null. The review after a sale reached through an offer had no end-to-end API test.
+
+#### Change to SKILL.md (v77 → v78) and why
+
+| # | v77 (before) | v78 (after) | Why |
+|---|---|---|---|
+| 1 | "Feature: Price offers (Diana)": the conversation is created with the first message `Am făcut o ofertă de 90 lei.` | The conversation is created **without any message**. | Behaviour change in `MakeOfferHandler`. |
+| 2 | "Feature: Conversations (Anca)": `lastMessage` and `lastMessageSenderId` are always set. | They are null for a conversation an offer opened with no message yet. | `MyConversationItem` is nullable now. |
+| 3 | No section. | New section *"Feature: Live review fixes (Diana)"*: the offer-only conversation in `GetMyConversationsTests`, and the flow offer → accept → confirm → review in `OfferFlowTests`. | Proves on the real API that a buyer can review after a sale through an offer. |
+
+- **Prompt:** same task as unit-testing Run 68. "Do not run integration tests locally": they run on CI.
+- **Skill version:** v78 (the last integration-testing version was v77, Run 78)
+- **Result:**
+    - Changed: `MakeOfferTests` (the conversation has no message).
+    - New tests:
+        - `GetMyConversationsTests.Given_ConversationOpenedByOffer_When_GettingMyConversations_Then_Returns200WithoutLastMessage`
+        - `OfferFlowTests.Given_SaleConfirmedAfterAcceptedOffer_When_BuyerReviews_Then_ReviewIsSavedAndReservationIsReviewed`
+    - `dotnet build` of the integration project passes. The tests were **not run locally** (low disk space); CI runs them.
+- **Problems seen:** none known yet. They are confirmed only once CI has run.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** e4912e5
+
 ## code-review
 
 Skill written and run by Sara Matasel. The skill is read-only: after every run `git status` was clean.
@@ -3457,6 +3521,16 @@ Made with Claude Code before Run 2, in a separate step, together with the code c
 | 7 | *"After the first spec exists, remove `--pass-with-no-tests` …"* | Removed | Done in Run 1. |
 
 - **Commits:** c9bb45e (configurable login rate limit, 50 in e2e), 5b4282a (skill v3), debce61 (generated tests), 2ff226c (skill v4)
+
+### Skill update v4 → v5
+
+| What | Before | After |
+|---|---|---|
+| Selectors, rule 7 | `window.confirm` dialogs for hiding a listing, dismissing reports, cancelling a reservation and deleting a listing | `window.confirm` only in `/admin/moderation`; deleting a listing, cancelling a reservation, confirming a sale and blocking use the in-app `ConfirmDialog`: click the confirm button inside `getByRole('dialog')` |
+
+- **Why:** live-review Run 3 moved My listings (delete) and My reservations (cancel) to `ConfirmDialog`, which fires no `dialog` event. No e2e test deletes a listing or cancels a reservation yet.
+- **Who:** Diana Preutu-Grigore with Claude Code.
+- **Commit:** 0280443
 
 ## ml-dataset
 
@@ -4577,3 +4651,80 @@ Weeks 9–10, Anca's task "Ilustrație AI din anunț": a listing published witho
     - The test-helper changes of Run 2 stay (they remove real copies), but they were not what SonarCloud reported.
 - **Checks:** the prompt of every demo listing and of 31 more titles, for each of the 5 categories (455 prompts), is the same before and after; `IllustrationPrompt.cs` 131/131 lines and 90/90 branches; 2584 unit tests pass; build 0 warnings. With literals ignored, the old file had about 124 duplicated lines in blocks of 10, the new one 0, and so do the other `src` files of the PR.
 - **Commits:** the commit of this run
+
+## live-review
+
+Fixes found during the live review of the app, on branch `fix/live-review`, by Diana Preutu-Grigore with Claude Code. Tests are logged under unit-testing Run 68 and integration-testing Run 79.
+
+### Run 1 (live review parts 1–3)
+
+- **Prompt:** the live-review notes, in three parts.
+    - Part 1: cover photos in My listings; drafts need only a title; drafts and published listings shown separately.
+    - Part 2: an admin area with grouped navigation; a metrics fix; offers in the chat; a confirm-sale button; clickable listings; profile cards; a photo fallback.
+    - Part 3: search never fails; a phone layout for the header; admin tabs and metrics.
+- **Result:** the migration `MakeDraftListingFieldsOptional`. Response changes:
+    - `GetConversation`: `listingPrice` and `listingStatus`.
+    - `GetMyListings`: `reservationId`.
+    - `GetPublicProfile`: listing cards with `category`, `condition` and `coverPhotoUrl`.
+    - `GetListings` skips incomplete rows.
+    - The global error handler answers 499 to an aborted request.
+- **Commits:** aec9e5e, 4ae6b3a, 7e7a6a8
+
+### Run 2 (reviews after a sale, confirmation dialogs, offers in the chat)
+
+- **Prompt:** "Fix the issues below, then do the team workflow". The issues:
+    1. Reviews could not be reached after a sale.
+    2. The inline "Confirmă vânzarea" squeezed the row in My listings.
+    3. Making an offer wrote "Am făcut o ofertă de X lei." in the chat.
+    4. The pending-offer hint text.
+    5. A sold listing still offered Save, and did not show the price paid.
+    6. Blocking used `window.confirm()` with gendered text.
+    7. SonarCloud.
+- **Result:**
+    - Backend:
+        - `Conversation.Open` (no message) is used by `MakeOffer`.
+        - `GetMyConversations` has a nullable last message.
+        - No model change: `has-pending-model-changes` reports none.
+        - `ConfirmSale` already completed the reservation, so the buyer was already allowed to review; only the UI entry point was missing.
+    - Frontend:
+        - A shared `ConfirmDialog` (modal `<dialog>`) for "Confirmă vânzarea" and "Blochează".
+        - The sold listing page shows its buyer "Vândut la X lei" (`agreedPrice ?? price` from `/members/me/reservations`) and "Lasă o recenzie"; Save, offer and reserve are hidden.
+        - `?review=1` opens the review form; the ListingSold notification links to it.
+        - The conversation list shows "Ofertă de preț" for a conversation without a message.
+        - New i18n texts in RO and EN.
+    - Postman (also covering the responses changed in Run 1):
+        - The offer conversation has no message.
+        - A new request checks the null last message.
+        - `listingPrice` and `listingStatus`, `reservationId`, and the profile card fields are tested.
+    - Tests: unit-testing Run 68 and integration-testing Run 79.
+- **Problems seen:** SonarCloud's public API answered "Project doesn't exist" for `sara-giulia_campus-app` (the project is private), so the SonarCloud issues and duplication were not fetched or fixed in this run.
+- **Commits:** e4912e5
+
+### Run 3 (SonarCloud findings on main, small leftovers)
+
+- **Prompt:** "Fix the SonarCloud findings on main plus a few small leftovers. Keep behavior unchanged." The items:
+    1. Pass the stopping token to the `await foreach` of `ImageGenerationService`, `ListingIndexService` and `TranslationService` (`.WithCancellation(stoppingToken)`).
+    2. `Spam.BuildPatterns` returns `List<SpamPattern>` (Sonar performance rule).
+    3. `mutation-report/` (a generated Stryker report, committed by mistake) is ignored.
+    4. The EF migrations are left out of the Sonar duplication.
+    5. The password fields duplicated in `RegisterPage` and `ResetPasswordPage`.
+    6. "1 review-uri" on the seller card.
+    7. Gendered admin texts in `ro.ts` ("anunțurile lui", "contul lui", "rapoartele lui").
+    8. `window.confirm()` for deleting a listing and cancelling a reservation.
+- **Result:**
+    - Backend:
+        - The three background services read their queue with `.WithCancellation(stoppingToken)`. With the token the stop cancels the wait (the channel's own callback runs before `Complete`), so `ExecuteAsync` ended as a cancelled task and the existing `TranslationService` stop test failed. Each loop now catches that `OperationCanceledException` when `stoppingToken.IsCancellationRequested`, so stopping still ends normally. `Register(Complete)` stays.
+        - `Spam.BuildPatterns` returns `List<SpamPattern>`; the public `Patterns` property is still `IReadOnlyList<SpamPattern>`, so no caller changed.
+    - Repository and CI:
+        - `.gitignore`: `mutation-report/` (the folder stays on disk; `coverage-report/`, `StrykerOutput/` and `TestResults/` were already ignored).
+        - `build.yml`: `sonar.cpd.exclusions="ml/**,**/Migrations/**"`. `sonar.coverage.exclusions` already had `**/Migrations/**`. No migration file was touched.
+    - Frontend:
+        - `features/auth/NewPasswordFields.tsx` (the password and confirm-password fields) and `features/auth/passwordErrors.ts` (`placePasswordError`: `Auth.WeakPassword`, `Auth.PasswordsDoNotMatch`, `Member.PasswordRequired` on their field). Both pages use them; same labels, hints, autofocus and errors.
+        - `listingPage.reviewsOne` and `reviews.seller.averageOne` (RO and EN): "1 review" on the seller card of the listing page and on the seller profile.
+        - The `adminMembers` texts say "anunțurile sale", "rapoartele sale" and "contul utilizatorului {name}".
+        - My listings (delete) and My reservations (cancel) ask with `ConfirmDialog` (tone danger, "Renunță" to cancel). After the confirmation the row shows the progress and the errors as before.
+    - Tests: unit-testing Run 69 (`BackgroundServiceStopTests`); e2e-testing skill update v4 → v5 (the selector rule for the new dialogs, no test generated).
+    - Checked locally: `dotnet test tests/CampusMarket.UnitTests` (3034 pass), `npx tsc --noEmit` in `frontend` (no errors), `oxlint` (no new warning).
+- **Problems seen:** the first version (only `.WithCancellation`) changed the stop behavior; the `TranslationService` unit test caught it.
+- **Commits:** 0280443
+- Follow-up: Sonar issues (logging guard, nullable warnings) + coverage tests for new code

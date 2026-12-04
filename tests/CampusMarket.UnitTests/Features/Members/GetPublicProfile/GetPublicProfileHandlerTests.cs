@@ -1,6 +1,7 @@
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Domain.Reviews;
 using CampusMarket.Api.Features.Members.GetPublicProfile;
 using CampusMarket.UnitTests.Fakes;
@@ -60,7 +61,7 @@ public class GetPublicProfileHandlerTests
         listings.Items[draft.Id] = draft;
         listings.Items[sold.Id] = sold;
         var reviews = new FakeReviewRepository();
-        var handler = new GetPublicProfileHandler(members, listings, reviews, new FixedTimeProvider(Now));
+        var handler = new GetPublicProfileHandler(members, listings, reviews, new FakePhotoRepository(), new FixedTimeProvider(Now));
         var query = new GetPublicProfileQuery(seller.Id);
 
         var result = await handler.HandleAsync(query, CancellationToken.None);
@@ -70,8 +71,8 @@ public class GetPublicProfileHandlerTests
         result.Value.Name.Should().Be("Ana Pop");
         result.Value.MemberSince.Should().Be(Now);
         result.Value.ActiveListings.Should().Equal(
-            new PublicListingItem(newer.Id, "OOP textbook", 40m),
-            new PublicListingItem(older.Id, "Algebra book", 25m));
+            new PublicListingItem(newer.Id, "OOP textbook", 40m, Category.Textbook, Condition.Good, null),
+            new PublicListingItem(older.Id, "Algebra book", 25m, Category.Textbook, Condition.Good, null));
         members.Items.Should().ContainSingle();
         listings.Items.Should().HaveCount(4);
         reviews.Items.Should().BeEmpty();
@@ -88,7 +89,7 @@ public class GetPublicProfileHandlerTests
         listings.Items[mine.Id] = mine;
         listings.Items[theirs.Id] = theirs;
         var reviews = new FakeReviewRepository();
-        var handler = new GetPublicProfileHandler(members, listings, reviews, new FixedTimeProvider(Now));
+        var handler = new GetPublicProfileHandler(members, listings, reviews, new FakePhotoRepository(), new FixedTimeProvider(Now));
         var query = new GetPublicProfileQuery(seller.Id);
 
         var result = await handler.HandleAsync(query, CancellationToken.None);
@@ -107,7 +108,7 @@ public class GetPublicProfileHandlerTests
         var members = BuildMembers(seller);
         var listings = new FakeListingRepository();
         var reviews = new FakeReviewRepository();
-        var handler = new GetPublicProfileHandler(members, listings, reviews, new FixedTimeProvider(Now));
+        var handler = new GetPublicProfileHandler(members, listings, reviews, new FakePhotoRepository(), new FixedTimeProvider(Now));
         var query = new GetPublicProfileQuery(seller.Id);
 
         var result = await handler.HandleAsync(query, CancellationToken.None);
@@ -130,7 +131,7 @@ public class GetPublicProfileHandlerTests
         var reviews = new FakeReviewRepository();
         reviews.Items.Add(BuildReview(seller.Id, 5, Now));
         reviews.Items.Add(BuildReview(seller.Id, 4, Now.AddHours(1)));
-        var handler = new GetPublicProfileHandler(members, listings, reviews, new FixedTimeProvider(Now));
+        var handler = new GetPublicProfileHandler(members, listings, reviews, new FakePhotoRepository(), new FixedTimeProvider(Now));
         var query = new GetPublicProfileQuery(seller.Id);
 
         var result = await handler.HandleAsync(query, CancellationToken.None);
@@ -153,7 +154,7 @@ public class GetPublicProfileHandlerTests
         reviews.Items.Add(BuildReview(seller.Id, 5, Now));
         reviews.Items.Add(BuildReview(seller.Id, 4, Now.AddHours(1)));
         reviews.Items.Add(BuildReview(seller.Id, 4, Now.AddHours(2)));
-        var handler = new GetPublicProfileHandler(members, listings, reviews, new FixedTimeProvider(Now));
+        var handler = new GetPublicProfileHandler(members, listings, reviews, new FakePhotoRepository(), new FixedTimeProvider(Now));
         var query = new GetPublicProfileQuery(seller.Id);
 
         var result = await handler.HandleAsync(query, CancellationToken.None);
@@ -175,7 +176,7 @@ public class GetPublicProfileHandlerTests
         var listings = new FakeListingRepository();
         listings.Items[listing.Id] = listing;
         var reviews = new FakeReviewRepository();
-        var handler = new GetPublicProfileHandler(members, listings, reviews, new FixedTimeProvider(Now));
+        var handler = new GetPublicProfileHandler(members, listings, reviews, new FakePhotoRepository(), new FixedTimeProvider(Now));
         var query = new GetPublicProfileQuery(UnknownId);
 
         var result = await handler.HandleAsync(query, CancellationToken.None);
@@ -190,6 +191,33 @@ public class GetPublicProfileHandlerTests
     }
 
     [Fact]
+    public async Task Given_ActiveListingWithTwoPhotos_When_Handling_Then_ItemCarriesTheFirstPhotoThumbnail()
+    {
+        var seller = BuildSeller();
+        var members = BuildMembers(seller);
+        var withPhotos = BuildActiveListing(seller.Id, "OOP textbook", 40m, Now);
+        var withoutPhotos = BuildActiveListing(seller.Id, "Algebra book", 25m, Now.AddHours(1));
+        var listings = new FakeListingRepository();
+        listings.Items[withPhotos.Id] = withPhotos;
+        listings.Items[withoutPhotos.Id] = withoutPhotos;
+        var photos = new FakePhotoRepository();
+        var second = Photo.Create(withPhotos, new ProcessedPhoto([1, 2, 3], [9]), Now, 1);
+        var first = Photo.Create(withPhotos, new ProcessedPhoto([1, 2, 3], [9]), Now, 0);
+        photos.Items.Add(second);
+        photos.Items.Add(first);
+        var handler = new GetPublicProfileHandler(members, listings, new FakeReviewRepository(), photos, new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new GetPublicProfileQuery(seller.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.ActiveListings.Should().HaveCount(2);
+        result.Value.ActiveListings.Single(l => l.Id == withPhotos.Id).CoverPhotoUrl
+            .Should().Be($"/api/v1/photos/{first.Id}/thumbnail");
+        result.Value.ActiveListings.Single(l => l.Id == withoutPhotos.Id).CoverPhotoUrl.Should().BeNull();
+        photos.Items.Should().HaveCount(2);
+    }
+
+    [Fact]
     public async Task Given_TwoActiveListingsWithSameCreatedAt_When_Handling_Then_AreOrderedByIdAscending()
     {
         var seller = BuildSeller();
@@ -200,7 +228,7 @@ public class GetPublicProfileHandlerTests
         listings.Items[first.Id] = first;
         listings.Items[second.Id] = second;
         var reviews = new FakeReviewRepository();
-        var handler = new GetPublicProfileHandler(members, listings, reviews, new FixedTimeProvider(Now));
+        var handler = new GetPublicProfileHandler(members, listings, reviews, new FakePhotoRepository(), new FixedTimeProvider(Now));
         var query = new GetPublicProfileQuery(seller.Id);
 
         var result = await handler.HandleAsync(query, CancellationToken.None);

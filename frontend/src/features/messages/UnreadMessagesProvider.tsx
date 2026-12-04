@@ -11,7 +11,8 @@ import { UnreadMessagesContext, type UnreadMessagesState } from './UnreadMessage
 const REFRESH_THROTTLE_MS = 60_000
 
 // Keeps the number of unread messages for the badge on "Mesaje". A new message ("message") and a
-// conversation read in another tab ("read") arrive on the live stream and load the number at once.
+// conversation read in another tab ("read") arrive on the live stream and load the number at once,
+// except a message in the conversation that is open (see below).
 export function UnreadMessagesProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const location = useLocation()
@@ -42,7 +43,10 @@ export function UnreadMessagesProvider({ children }: { children: ReactNode }) {
     if (lastFetchAtRef.current === 0 || Date.now() - lastFetchAtRef.current >= REFRESH_THROTTLE_MS) refresh()
   }, [user, location.pathname, refresh])
 
+  // A message in the conversation open on the screen is read at once: that page marks it read and then
+  // asks for the number itself, so it never shows up on the badge.
   useLiveEvents((event) => {
+    if (event.type === 'message' && event.conversationId !== null && location.pathname === `/messages/${event.conversationId}`) return
     if (event.type === 'message' || event.type === 'read') refresh()
   })
 

@@ -19,17 +19,17 @@ public sealed class CreateListingHandler(
     public async Task<Result<CreateListingResponse>> HandleAsync(
         CreateListingCommand command, CancellationToken ct)
     {
-        var required = Listing.RequireClassification(command.Category, command.Condition);
-        if (required.IsFailure)
-            return Result<CreateListingResponse>.Failure(required.Error);
-        var (categoryKey, condition) = required.Value;
-
+        // A new listing is a draft: only the title is required here. Category, condition and price are
+        // checked when they are sent and required only by PublishListing.
         // A deactivated category takes no new listings. An unknown category is not found here
         // and is refused by Listing.Create (Listing.CategoryInvalid), as before.
-        var category = await categories.GetByKeyAsync(categoryKey, ct);
-        var categoryError = category?.CheckAcceptsListings();
-        if (categoryError is not null)
-            return Result<CreateListingResponse>.Failure(categoryError);
+        if (command.Category is { } categoryKey)
+        {
+            var category = await categories.GetByKeyAsync(categoryKey, ct);
+            var categoryError = category?.CheckAcceptsListings();
+            if (categoryError is not null)
+                return Result<CreateListingResponse>.Failure(categoryError);
+        }
 
         if (command.PickupPointId is { } pickupPointId)
         {
@@ -51,8 +51,8 @@ public sealed class CreateListingHandler(
         }
 
         var created = Listing.Create(
-            command.SellerId, command.Title, categoryKey,
-            condition, command.Price, timeProvider.GetUtcNow(), command.Description,
+            command.SellerId, command.Title, command.Category,
+            command.Condition, command.Price, timeProvider.GetUtcNow(), command.Description,
             command.PickupPointId, customPickup);
 
         if (created.IsFailure)

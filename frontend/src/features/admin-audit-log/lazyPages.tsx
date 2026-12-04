@@ -1,7 +1,7 @@
-import { lazy } from 'react'
+import { lazyWithReload } from '../../app/lazyWithReload'
 import { LazyPage } from '../../app/LazyPage'
 
-const AuditLogPageLazy = lazy(() => import('./AuditLogPage').then((m) => ({ default: m.AuditLogPage })))
+const AuditLogPageLazy = lazyWithReload(() => import('./AuditLogPage').then((m) => ({ default: m.AuditLogPage })))
 
 export function AuditLogPageRoute() {
   return (

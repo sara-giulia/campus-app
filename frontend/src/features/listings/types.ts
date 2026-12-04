@@ -21,9 +21,10 @@ export interface ListingDetail {
   id: string
   sellerId: string
   title: string
-  category: Category
-  condition: Condition
-  price: number
+  // Null only on a draft saved without them: a draft needs just a title (they are required to publish).
+  category: Category | null
+  condition: Condition | null
+  price: number | null
   status: ListingStatus
   version: number
   createdAt: string
@@ -133,9 +134,10 @@ export interface CreateListingResponse {
   id: string
   sellerId: string
   title: string
-  category: Category
-  condition: Condition
-  price: number
+  // Null only on a draft saved without them: a draft needs just a title (they are required to publish).
+  category: Category | null
+  condition: Condition | null
+  price: number | null
   status: ListingStatus
   version: number
   createdAt: string

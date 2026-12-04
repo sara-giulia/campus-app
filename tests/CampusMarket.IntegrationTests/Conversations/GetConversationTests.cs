@@ -140,6 +140,8 @@ public sealed class GetConversationTests : IntegrationTestBase
         _conversation.Id,
         _listing.Id,
         "Manual POO",
+        50m,
+        ListingStatus.Active,
         _seller.Id,
         "Ion Ionescu",
         _buyer.Id,

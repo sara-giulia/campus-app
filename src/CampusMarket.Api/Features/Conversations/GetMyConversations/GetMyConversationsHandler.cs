@@ -25,8 +25,8 @@ public sealed class GetMyConversationsHandler(
         var items = mine
             .Select(c =>
             {
-                // A conversation always has at least the first message.
-                var last = c.Messages.MaxBy(m => m.Number)!;
+                // Null when an offer opened the conversation and nobody has written yet.
+                var last = c.Messages.MaxBy(m => m.Number);
                 var other = c.OtherParticipant(query.MemberId);
                 return new MyConversationItem(
                     c.Id,
@@ -34,9 +34,9 @@ public sealed class GetMyConversationsHandler(
                     titles[c.ListingId],
                     other,
                     names[other],
-                    last.Text,
-                    last.SenderId,
-                    last.IsSuspicious,
+                    last?.Text,
+                    last?.SenderId,
+                    last?.IsSuspicious ?? false,
                     c.LastMessageAt,
                     c.Messages.Count,
                     c.UnreadCountFor(query.MemberId));

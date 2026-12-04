@@ -69,7 +69,8 @@ public sealed partial class ConfirmSaleHandler(
         int suggested;
         try
         {
-            suggested = suggester.Suggest(listing.Title, listing.Description, listing.Category, listing.Condition);
+            // A reserved listing was published, so it has a category and a condition.
+            suggested = suggester.Suggest(listing.Title, listing.Description, listing.Category!.Value, listing.Condition!.Value);
         }
         catch (Exception ex)
         {
@@ -84,7 +85,7 @@ public sealed partial class ConfirmSaleHandler(
         }
 
         var record = SaleRecord.Create(
-            listing.Id, listing.Category, listing.Condition,
+            listing.Id, listing.Category!.Value, listing.Condition!.Value,
             suggestedPrice: suggested,
             soldPrice: soldPrice,
             soldAt: now);

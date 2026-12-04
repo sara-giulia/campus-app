@@ -108,15 +108,63 @@
   gap: 12px;
 }
 
+.listings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.listings-section__title {
+  margin: 8px 0 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
 .listing-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
   gap: 12px 16px;
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+}
+
+/* The cover photo of the listing, or its category illustration when it has no photo. */
+.listing-row__thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+  object-fit: cover;
+  align-self: center;
+}
+
+.listing-row__thumb--art {
+  object-fit: contain;
+  padding: 8px;
+}
+
+.listing-row--link {
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.listing-row--link:hover {
+  border-color: var(--accent);
+}
+
+.listing-row__title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.listing-row__title-link:hover,
+.listing-row__title-link:focus-visible {
+  text-decoration: underline;
 }
 
 .listing-row__title {
@@ -178,10 +226,16 @@
   }
 
   .listing-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .listing-row__thumb {
+    width: 56px;
+    height: 56px;
   }
 
   .listing-row__actions {
+    grid-column: 1 / -1;
     justify-self: stretch;
   }
 
@@ -289,6 +343,8 @@
 .stats__total { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: var(--radius); text-align: left; }
 .stats__total strong { font-size: 1.4rem; color: var(--ink); }
 .stats__total span { font-size: 0.8rem; color: var(--muted); }
+.stats__help { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.stats__help strong { color: var(--ink); font-weight: 600; }
 .stats__chart svg { width: 100%; height: 160px; display: block; }
 .stats__bar { fill: var(--accent); }
 .stats__bar:hover { fill: var(--accent-hover); }

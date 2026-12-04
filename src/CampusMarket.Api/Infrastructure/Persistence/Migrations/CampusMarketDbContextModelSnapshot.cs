@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130175212_AddModelVersions";
+    public override string LastMigrationId => "20261204151535_MakeDraftListingFieldsOptional";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -260,11 +260,9 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.Property<string>("Category")
-                    .IsRequired()
                     .HasColumnType("text");
 
                 b.Property<string>("Condition")
-                    .IsRequired()
                     .HasColumnType("text");
 
                 b.Property<DateTimeOffset>("CreatedAt")
@@ -280,7 +278,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("PickupPointId")
                     .HasColumnType("uuid");
 
-                b.Property<decimal>("Price")
+                b.Property<decimal?>("Price")
                     .HasColumnType("numeric");
 
                 b.Property<DateTimeOffset?>("PromotedUntil")

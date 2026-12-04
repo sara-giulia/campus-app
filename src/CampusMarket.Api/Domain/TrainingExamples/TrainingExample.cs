@@ -49,11 +49,12 @@ public sealed class TrainingExample
         Listing listing, string? suggestedCategory, Guid sellerId, DateTimeOffset createdAt)
     {
         var error = CheckCategoryChoice(listing, suggestedCategory)
-                    ?? Validate(listing.Id, listing.Title, listing.Description, sellerId);
+                    ?? Validate(listing.Id, listing.Title, listing.Description, sellerId)
+                    ?? CheckHasCategory(listing);
         if (error is not null)
             return Result<TrainingExample>.Failure(error);
 
-        return New(listing, TrainingExampleKind.Category, listing.Category.ToString(),
+        return New(listing, TrainingExampleKind.Category, listing.Category!.Value.ToString(),
             TrainingExampleSource.SellerChoice, sellerId, createdAt);
     }
 
@@ -81,11 +82,12 @@ public sealed class TrainingExample
                 Error.Validation("TrainingExample.KindMismatch", "This example is not the category example of this listing."));
 
         var error = CheckCategoryChoice(listing, suggestedCategory)
-                    ?? Validate(listing.Id, listing.Title, listing.Description, sellerId);
+                    ?? Validate(listing.Id, listing.Title, listing.Description, sellerId)
+                    ?? CheckHasCategory(listing);
         if (error is not null)
             return Result<TrainingExample>.Failure(error);
 
-        Apply(listing, listing.Category.ToString(), sellerId, updatedAt);
+        Apply(listing, listing.Category!.Value.ToString(), sellerId, updatedAt);
         return this;
     }
 
@@ -116,6 +118,12 @@ public sealed class TrainingExample
         return null;
     }
 
+    // A draft saved without a category has no choice to learn from yet.
+    private static Error? CheckHasCategory(Listing listing) =>
+        listing.Category is null
+            ? Error.Validation("TrainingExample.NoCategory", "The listing has no category yet.")
+            : null;
+
     private static Error? Validate(Guid listingId, string title, string? description, Guid createdBy)
     {
         if (listingId == Guid.Empty)
@@ -136,7 +144,7 @@ public sealed class TrainingExample
         Kind = kind,
         Title = listing.Title,
         Description = listing.Description,
-        Price = listing.Price.Amount,
+        Price = listing.Price?.Amount,
         Label = label,
         Source = source,
         CreatedBy = createdBy,
@@ -147,7 +155,7 @@ public sealed class TrainingExample
     {
         Title = listing.Title;
         Description = listing.Description;
-        Price = listing.Price.Amount;
+        Price = listing.Price?.Amount;
         Label = label;
         CreatedBy = by;
         UpdatedAt = at;

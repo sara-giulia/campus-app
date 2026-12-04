@@ -139,8 +139,15 @@ function LayoutShell() {
                 {accountOpen && (
                   <div className="account__menu" role="menu">
                     <p className="account__email">{user.email}</p>
+                    {/* The personal pages, then "Administrare" for an Admin (set apart by a line), then logout. */}
                     {accountLinks.map((item) => (
-                      <NavLink key={item.to} to={item.to} end={item.end} className="account__link" role="menuitem">
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.end}
+                        className={item.show === 'Admin' ? 'account__link account__link--admin' : 'account__link'}
+                        role="menuitem"
+                      >
                         {t(item.label)}
                       </NavLink>
                     ))}

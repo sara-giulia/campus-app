@@ -45,23 +45,24 @@ public class MakeOfferHandlerTests
     }
 
     [Fact]
-    public async Task Given_AmountWithTwoDecimalDigits_When_BuyerMakesOffer_Then_FirstMessageHasNoTrailingZero()
+    public async Task Given_NoConversation_When_BuyerMakesOffer_Then_OpensConversationWithoutMessage()
     {
         var command = new MakeOfferCommand(_buyer.Id, _listing.Id, 99.50m);
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        _conversations.Items.Should().ContainSingle()
-            .Which.Messages.Should().ContainSingle()
-            .Which.Text.Should().Be("Am făcut o ofertă de 99.5 lei.");
+        var conversation = _conversations.Items.Should().ContainSingle().Subject;
+        conversation.Messages.Should().BeEmpty();
+        conversation.CreatedAt.Should().Be(Now);
+        conversation.LastMessageAt.Should().Be(Now);
     }
 
     [Theory]
-    [InlineData(120, "Am făcut o ofertă de 120 lei.", "Ana Pop offered 120 lei for Algebra book")]
-    [InlineData(99.5, "Am făcut o ofertă de 99.5 lei.", "Ana Pop offered 99.5 lei for Algebra book")]
+    [InlineData(120, "Ana Pop offered 120 lei for Algebra book")]
+    [InlineData(99.5, "Ana Pop offered 99.5 lei for Algebra book")]
     public async Task Given_NoConversation_When_BuyerMakesOffer_Then_StartsConversationAddsOfferAndNotifiesSeller(
-        double amount, string firstMessage, string notificationText)
+        double amount, string notificationText)
     {
         var command = new MakeOfferCommand(_buyer.Id, _listing.Id, (decimal)amount);
 
@@ -73,9 +74,7 @@ public class MakeOfferHandlerTests
         conversation.ListingId.Should().Be(_listing.Id);
         conversation.BuyerId.Should().Be(_buyer.Id);
         conversation.SellerId.Should().Be(_seller.Id);
-        conversation.Messages.Should().ContainSingle();
-        conversation.Messages[0].SenderId.Should().Be(_buyer.Id);
-        conversation.Messages[0].Text.Should().Be(firstMessage);
+        conversation.Messages.Should().BeEmpty();
         _offers.Items.Should().ContainSingle();
         var offer = _offers.Items[0];
         offer.ListingId.Should().Be(_listing.Id);
