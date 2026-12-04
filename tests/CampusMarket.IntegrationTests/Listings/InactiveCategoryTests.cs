@@ -90,7 +90,7 @@ public sealed class InactiveCategoryTests : IntegrationTestBase
         saved.Title.Should().Be("Manual POO, editia 2");
         saved.Category.Should().Be(Category.Textbook);
         saved.Condition.Should().Be(Condition.Worn);
-        saved.Price.Amount.Should().Be(45m);
+        saved.Price!.Amount.Should().Be(45m);
         saved.Version.Should().Be(2);
     }
 

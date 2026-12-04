@@ -199,8 +199,9 @@ public class CreateListingHandlerTests
     }
 
     [Fact]
-    public async Task Given_NullCategory_When_Handling_Then_ReturnsCategoryRequiredAndDoesNotStoreOrSave()
+    public async Task Given_NullCategory_When_Handling_Then_StoresDraftWithoutCategory()
     {
+        // A draft needs only a title: the category is required when publishing, not when saving.
         var repository = new FakeListingRepository();
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateListingHandler(repository, unitOfWork, new FixedTimeProvider(Now), new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository());
@@ -208,19 +209,18 @@ public class CreateListingHandlerTests
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Type.Should().Be(ErrorType.Validation);
-        result.Error.Code.Should().Be("Listing.CategoryRequired");
-        result.Error.Message.Should().Be("Category is required.");
-        repository.Items.Should().BeEmpty();
-        repository.AddCount.Should().Be(0);
-        repository.UpdateCount.Should().Be(0);
-        unitOfWork.SaveCount.Should().Be(0);
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Category.Should().BeNull();
+        result.Value.Status.Should().Be(ListingStatus.Draft);
+        repository.Items.Should().ContainKey(result.Value.Id);
+        repository.AddCount.Should().Be(1);
+        unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
-    public async Task Given_NullCondition_When_Handling_Then_ReturnsConditionRequiredAndDoesNotStoreOrSave()
+    public async Task Given_NullCondition_When_Handling_Then_StoresDraftWithoutCondition()
     {
+        // A draft needs only a title: the condition is required when publishing, not when saving.
         var repository = new FakeListingRepository();
         var unitOfWork = new FakeUnitOfWork();
         var handler = new CreateListingHandler(repository, unitOfWork, new FixedTimeProvider(Now), new FakeCategoryRepository(), new FakePickupPointRepository(), new FakeTrainingExampleRepository());
@@ -228,14 +228,12 @@ public class CreateListingHandlerTests
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Type.Should().Be(ErrorType.Validation);
-        result.Error.Code.Should().Be("Listing.ConditionRequired");
-        result.Error.Message.Should().Be("Condition is required.");
-        repository.Items.Should().BeEmpty();
-        repository.AddCount.Should().Be(0);
-        repository.UpdateCount.Should().Be(0);
-        unitOfWork.SaveCount.Should().Be(0);
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Condition.Should().BeNull();
+        result.Value.Status.Should().Be(ListingStatus.Draft);
+        repository.Items.Should().ContainKey(result.Value.Id);
+        repository.AddCount.Should().Be(1);
+        unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]

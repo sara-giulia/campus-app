@@ -325,7 +325,7 @@ public sealed class ConfirmSaleTests : IntegrationTestBase
         saved.Title.Should().Be("Manual POO");
         saved.Category.Should().Be(Category.Textbook);
         saved.Condition.Should().Be(Condition.Good);
-        saved.Price.Amount.Should().Be(50m);
+        saved.Price!.Amount.Should().Be(50m);
         saved.Status.Should().Be(ListingStatus.Sold);
     }
 

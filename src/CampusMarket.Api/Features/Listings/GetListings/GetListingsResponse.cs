@@ -24,9 +24,10 @@ public sealed record GetListingsItem(
         listing.Id,
         listing.SellerId,
         listing.Title,
-        listing.Category,
-        listing.Condition,
-        listing.Price.Amount,
+        // Never a draft (only published listings are favorited or searched), so all three are set.
+        listing.Category!.Value,
+        listing.Condition!.Value,
+        listing.Price!.Amount,
         listing.Status,
         listing.PickupPointId,
         CustomPickupDto.From(listing.CustomPickup),

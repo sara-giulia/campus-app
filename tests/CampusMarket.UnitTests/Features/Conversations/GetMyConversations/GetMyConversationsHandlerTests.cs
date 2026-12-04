@@ -296,4 +296,38 @@ public class GetMyConversationsHandlerTests
         conversation.SellerLastReadNumber.Should().Be(0);
         conversation.BuyerLastReadNumber.Should().Be(2);
     }
+
+    [Fact]
+    public async Task Given_ConversationOpenedByOffer_When_Handling_Then_ReturnsItWithoutLastMessage()
+    {
+        var seller = BuildSeller();
+        var buyer = BuildBuyer();
+        var listing = BuildActiveListing(seller.Id, "Algebra book");
+        var conversation = Conversation.Open(buyer.Id, listing, Now).Value;
+        var conversations = new FakeConversationRepository();
+        conversations.Items.Add(conversation);
+        var listings = new FakeListingRepository();
+        listings.Items[listing.Id] = listing;
+        var members = new FakeMemberRepository();
+        members.Items[seller.Id] = seller;
+        members.Items[buyer.Id] = buyer;
+        var handler = BuildHandler(conversations, listings, members);
+        var query = new GetMyConversationsQuery(seller.Id);
+
+        var result = await handler.HandleAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        var item = result.Value.Items.Should().ContainSingle().Subject;
+        item.Id.Should().Be(conversation.Id);
+        item.ListingTitle.Should().Be("Algebra book");
+        item.OtherMemberId.Should().Be(buyer.Id);
+        item.OtherMemberName.Should().Be("Ana Pop");
+        item.LastMessage.Should().BeNull();
+        item.LastMessageSenderId.Should().BeNull();
+        item.LastMessageIsSuspicious.Should().BeFalse();
+        item.LastMessageAt.Should().Be(Now);
+        item.MessageCount.Should().Be(0);
+        item.UnreadCount.Should().Be(0);
+        conversations.Items.Should().ContainSingle();
+    }
 }

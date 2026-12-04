@@ -976,7 +976,7 @@
               ]
             },
             {
-              "name": "Create listing - no category (400 Listing.CategoryRequired)",
+              "name": "Create listing - title-only draft (201)",
               "request": {
                 "method": "POST",
                 "header": [
@@ -998,7 +998,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"title\": \"Calculus textbook\",\n  \"condition\": \"Good\",\n  \"price\": 40\n}",
+                  "raw": "{\n  \"title\": \"Calculus textbook\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1012,15 +1012,23 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.CategoryRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.CategoryRequired\"));"
+                      "// A draft needs only a title: category, condition and price are required when publishing.",
+                      "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"Saved as a draft without category, condition and price\", () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(\"Draft\");",
+                      "  pm.expect(body.category).to.eql(null);",
+                      "  pm.expect(body.condition).to.eql(null);",
+                      "  pm.expect(body.price).to.eql(null);",
+                      "});",
+                      "pm.collectionVariables.set(\"incompleteDraftId\", pm.response.json().id);"
                     ]
                   }
                 }
               ]
             },
             {
-              "name": "Create listing - no condition (400 Listing.ConditionRequired)",
+              "name": "Publish listing - incomplete draft (400 Listing.CategoryRequired)",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1030,24 +1038,17 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{baseUrl}}/api/v1/listings",
+                  "raw": "{{baseUrl}}/api/v1/listings/{{incompleteDraftId}}/publish",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "listings"
+                    "listings",
+                    "{{incompleteDraftId}}",
+                    "publish"
                   ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"title\": \"Calculus textbook\",\n  \"category\": \"Textbook\",\n  \"price\": 40\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
                 }
               },
               "event": [
@@ -1057,7 +1058,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.ConditionRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.ConditionRequired\"));"
+                      "// The first missing field is reported: category, then condition, then price.",
+                      "pm.test(\"Error code is Listing.CategoryRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.CategoryRequired\"));"
                     ]
                   }
                 }
@@ -3027,7 +3029,21 @@
                       "});",
                       "pm.test(\"Every item has a status\", () => pm.response.json().items.forEach(i => pm.expect(i.status).to.be.a(\"string\").and.not.empty));",
                       "pm.test(\"Every item has expiresAt\", () => pm.response.json().items.forEach(i => pm.expect(i).to.have.property(\"expiresAt\")));",
-                      "pm.test(\"An active listing expires in the future\", () => pm.response.json().items.filter(i => i.status === \"Active\").forEach(i => pm.expect(new Date(i.expiresAt).getTime()).to.be.above(Date.now())));"
+                      "pm.test(\"An active listing expires in the future\", () => pm.response.json().items.filter(i => i.status === \"Active\").forEach(i => pm.expect(new Date(i.expiresAt).getTime()).to.be.above(Date.now())));",
+                      "pm.test(\"Every item has coverPhotoUrl (a photo URL or null)\", () => pm.response.json().items.forEach(i => {",
+                      "  pm.expect(i).to.have.property(\"coverPhotoUrl\");",
+                      "  if (i.coverPhotoUrl !== null) pm.expect(i.coverPhotoUrl.startsWith(\"/api/v1/photos/\")).to.be.true;",
+                      "}));",
+                      "pm.test(\"Every item has reservationId (the active reservation, null when not reserved)\", () => pm.response.json().items.forEach(i => {",
+                      "  pm.expect(i).to.have.property(\"reservationId\");",
+                      "  if (i.status !== \"Reserved\") pm.expect(i.reservationId).to.eql(null);",
+                      "}));",
+                      "pm.test(\"The title-only draft is listed\", () => {",
+                      "  const draft = pm.response.json().items.find(i => i.id === pm.collectionVariables.get(\"incompleteDraftId\"));",
+                      "  pm.expect(draft, \"title-only draft\").to.exist;",
+                      "  pm.expect(draft.status).to.eql(\"Draft\");",
+                      "  pm.expect(draft.price).to.eql(null);",
+                      "});"
                     ]
                   }
                 }
@@ -4970,7 +4986,11 @@
                       "  const ids = body.activeListings.map(l => l.id);",
                       "  pm.expect(ids).to.not.include(pm.collectionVariables.get(\"saleListingId\"));",
                       "  pm.expect(ids).to.not.include(pm.collectionVariables.get(\"listingId\"));",
-                      "});"
+                      "});",
+                      "pm.test(\"Every listing has what a card needs (category, condition, cover photo or null)\", () => body.activeListings.forEach(l => {",
+                      "  pm.expect(l).to.include.all.keys(\"id\", \"title\", \"price\", \"category\", \"condition\", \"coverPhotoUrl\");",
+                      "  if (l.coverPhotoUrl !== null) pm.expect(l.coverPhotoUrl.startsWith(\"/api/v1/photos/\")).to.be.true;",
+                      "}));"
                     ]
                   }
                 }
@@ -9478,7 +9498,11 @@
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.test(\"Three messages in order\", () => pm.expect(body.messages.map(m => m.number)).to.eql([1, 2, 3]));",
-                  "pm.test(\"Listing title\", () => pm.expect(body.listingTitle).to.eql(\"Laptop Lenovo ThinkPad\"));"
+                  "pm.test(\"Listing title\", () => pm.expect(body.listingTitle).to.eql(\"Laptop Lenovo ThinkPad\"));",
+                  "pm.test(\"The listing as it is now: price and status\", () => {",
+                  "  pm.expect(body.listingPrice).to.be.a(\"number\");",
+                  "  pm.expect(body.listingStatus).to.be.oneOf([\"Active\", \"Reserved\", \"Sold\", \"Expired\", \"Hidden\", \"Draft\"]);",
+                  "});"
                 ]
               }
             }
@@ -10749,10 +10773,64 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"The offer started the conversation\", () => pm.expect(body.messages[0].text).to.eql(\"Am făcut o ofertă de 70 lei.\"));",
+                  "pm.test(\"The offer opened the conversation without a message (the offer is shown by itself)\", () => pm.expect(body.messages).to.eql([]));",
+                  "pm.test(\"The asking price and the status of the listing\", () => {",
+                  "  pm.expect(body.listingPrice).to.eql(100);",
+                  "  pm.expect(body.listingStatus).to.eql(\"Active\");",
+                  "});",
                   "pm.test(\"Two offers, the oldest first\", () => {",
                   "  pm.expect(body.offers.map(o => o.amount)).to.eql([70, 90]);",
                   "  pm.expect(body.offers.map(o => o.status)).to.eql([\"Countered\", \"Pending\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My conversations - opened by an offer, no message yet (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/members/me/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "members",
+                "me",
+                "conversations"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const item = pm.response.json().items.find(c => c.id === pm.collectionVariables.get(\"offerConversationId\"));",
+                  "pm.test(\"No last message: lastMessage and lastMessageSenderId are null\", () => {",
+                  "  pm.expect(item, \"offer conversation\").to.exist;",
+                  "  pm.expect(item.lastMessage).to.eql(null);",
+                  "  pm.expect(item.lastMessageSenderId).to.eql(null);",
+                  "  pm.expect(item.lastMessageIsSuspicious).to.eql(false);",
+                  "  pm.expect(item.messageCount).to.eql(0);",
+                  "  pm.expect(item.unreadCount).to.eql(0);",
                   "});"
                 ]
               }
@@ -11092,7 +11170,8 @@
                   "pm.test(\"Reserved at 80\", () => {",
                   "  pm.expect(item.status).to.eql(\"Reserved\");",
                   "  pm.expect(item.reservedPrice).to.eql(80);",
-                  "});"
+                  "});",
+                  "pm.test(\"The active reservation, which the seller confirms as sold\", () => pm.expect(item.reservationId).to.be.a(\"string\").and.not.empty);"
                 ]
               }
             }
@@ -15694,6 +15773,10 @@
     },
     {
       "key": "favListingId",
+      "value": ""
+    },
+    {
+      "key": "incompleteDraftId",
       "value": ""
     },
     {

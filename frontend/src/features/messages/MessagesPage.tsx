@@ -65,8 +65,15 @@ export function MessagesPage() {
                     {c.lastMessageIsSuspicious && c.lastMessageSenderId !== user?.id && (
                       <span className="conv-item__warning">{t('messages.suspiciousShort')} </span>
                     )}
-                    {c.lastMessageSenderId === user?.id ? t('messages.you') : ''}
-                    {c.lastMessage}
+                    {c.lastMessage === null ? (
+                      // Opened by an offer, no message yet: the offer is shown in the conversation.
+                      t('messages.offerPreview')
+                    ) : (
+                      <>
+                        {c.lastMessageSenderId === user?.id ? t('messages.you') : ''}
+                        {c.lastMessage}
+                      </>
+                    )}
                   </span>
                 </span>
               </Link>

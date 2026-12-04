@@ -112,7 +112,7 @@ public class ListingSearchTests
         var chair = NewListing("Scaun birou", Now);
         Listing[] all = [laptop, chair];
 
-        var ranked = ListingSearch.Rank(all.Where(l => l.Price.Amount > 0), "laptop", [], Now);
+        var ranked = ListingSearch.Rank(all.Where(l => l.Price!.Amount > 0), "laptop", [], Now);
 
         ranked.Select(r => r.Listing.Id).Should().Equal(laptop.Id);
     }

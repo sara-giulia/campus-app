@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { api } from '../../api/client'
 import { errorMessage, isAbort } from '../../app/errorMessage'
 import { Alert, Card, EmptyState, Loading, Pagination } from '../../app/ui'
 import { BlockButton } from '../blocks/BlockButton'
 import { ReportMemberButton } from '../member-reports/ReportMemberButton'
-import { formatDate, formatPrice, type PublicProfile } from '../listings/publicTypes'
+import { ListingGrid } from '../listings/ListingCard'
+import { formatDate, type PublicProfile } from '../listings/publicTypes'
+import '../listings/browse.css'
 import './reviews.css'
 import { useT } from '../../i18n/LanguageContext'
 
@@ -77,7 +79,7 @@ function SellerProfile({ id }: { id: string }) {
           <p className="seller__meta">
             {t('reviews.seller.memberSince', { date: formatDate(profile.memberSince) })}
             {' · '}
-            {profile.averageRating === null ? t('reviews.seller.noReviews') : <Stars value={profile.averageRating} label={t('reviews.seller.average', { average: profile.averageRating.toFixed(1), count: profile.reviewCount })} />}
+            {profile.averageRating === null ? t('reviews.seller.noReviews') : <Stars value={profile.averageRating} label={profile.reviewCount === 1 ? t('reviews.seller.averageOne', { average: profile.averageRating.toFixed(1) }) : t('reviews.seller.average', { average: profile.averageRating.toFixed(1), count: profile.reviewCount })} />}
           </p>
         </div>
         <div className="seller__actions">
@@ -91,14 +93,7 @@ function SellerProfile({ id }: { id: string }) {
         {profile.activeListings.length === 0 ? (
           <p className="seller__muted">{t('reviews.seller.noActive')}</p>
         ) : (
-          <ul className="seller__listings">
-            {profile.activeListings.map((l) => (
-              <li key={l.id}>
-                <Link to={`/listings/${l.id}`}>{l.title}</Link>
-                <span>{formatPrice(l.price)}</span>
-              </li>
-            ))}
-          </ul>
+          <ListingGrid listings={profile.activeListings} />
         )}
       </Card>
 

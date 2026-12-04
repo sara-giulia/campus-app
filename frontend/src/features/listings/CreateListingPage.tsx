@@ -17,8 +17,9 @@ import { useDuplicateCheck } from './useDuplicateCheck'
 import './listings.css'
 import { useT } from '../../i18n/LanguageContext'
 
-// POST /api/v1/listings creates a draft (Title, Category, Condition and Price are required, the seller
-// comes from the JWT). Then the draft is synced with the form (removed photos deleted, missing ones uploaded one by one,
+// POST /api/v1/listings creates a draft (only Title is required; Category, Condition and Price are required
+// when publishing; the seller comes from the JWT). "Salvează ca ciornă" checks only the title and then goes to
+// "My listings"; "Publică" checks everything. Then the draft is synced with the form (removed photos deleted, missing ones uploaded one by one,
 // order sent) and only when all of that worked, "Publică" publishes the draft.
 // If a step fails, the id of the draft is kept: the next try updates that same draft, uploads only the
 // photos that are not up yet and goes on. A second listing is never created.
@@ -26,8 +27,8 @@ import { useT } from '../../i18n/LanguageContext'
 // "Renunță" keeps the draft and stays here, renewing the old listing goes to "My listings".
 
 const ACTIONS: ListingFormAction[] = [
-  { intent: 'save', label: 'listings.action.saveDraft', submittingLabel: 'listings.action.saving' },
-  { intent: 'publish', label: 'listings.action.publish', submittingLabel: 'listings.action.publishing' },
+  { intent: 'save', label: 'listings.action.saveDraft', submittingLabel: 'listings.action.saving', requires: 'title' },
+  { intent: 'publish', label: 'listings.action.publish', submittingLabel: 'listings.action.publishing', requires: 'all' },
 ]
 
 export function CreateListingPage() {

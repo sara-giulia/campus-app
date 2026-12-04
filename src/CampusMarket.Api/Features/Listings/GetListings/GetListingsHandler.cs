@@ -37,7 +37,11 @@ public sealed class GetListingsHandler(
         var now = timeProvider.GetUtcNow();
         var listings = await repository.GetAllAsync(ct);
         var suspendedIds = await members.GetSuspendedIdsAsync(now, ct);
-        IEnumerable<Listing> filtered = listings.Where(l => l.Status == ListingStatus.Active && !suspendedIds.Contains(l.SellerId));
+        // Only Active listings that have Category, Condition and Price. The domain never publishes a listing
+        // without them, but a row changed outside it (a draft from before a migration, a manual fix) must
+        // not make the price filter, the price sort or the projection below fail the whole search.
+        IEnumerable<Listing> filtered = listings.Where(l =>
+            l.Status == ListingStatus.Active && l.IsComplete && !suspendedIds.Contains(l.SellerId));
 
         if (query.ViewerId is { } viewerId)
         {
@@ -50,9 +54,9 @@ public sealed class GetListingsHandler(
         if (query.Condition is not null)
             filtered = filtered.Where(l => l.Condition == query.Condition);
         if (query.MinPrice is not null)
-            filtered = filtered.Where(l => l.Price.Amount >= query.MinPrice);
+            filtered = filtered.Where(l => l.Price!.Amount >= query.MinPrice);
         if (query.MaxPrice is not null)
-            filtered = filtered.Where(l => l.Price.Amount <= query.MaxPrice);
+            filtered = filtered.Where(l => l.Price!.Amount <= query.MaxPrice);
         if (query.PickupPointId is { } pickupPointId)
             filtered = filtered.Where(l => l.PickupPointId == pickupPointId);
 
@@ -64,8 +68,8 @@ public sealed class GetListingsHandler(
         // sent to the back of the list by a user-chosen sort.
         var sorted = (query.Sort switch
         {
-            "price_asc" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenBy(f => f.Listing.Price.Amount).ThenBy(f => f.Listing.Id),
-            "price_desc" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenByDescending(f => f.Listing.Price.Amount).ThenBy(f => f.Listing.Id),
+            "price_asc" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenBy(f => f.Listing.Price!.Amount).ThenBy(f => f.Listing.Id),
+            "price_desc" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenByDescending(f => f.Listing.Price!.Amount).ThenBy(f => f.Listing.Id),
             "newest" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenByDescending(f => f.Listing.CreatedAt).ThenBy(f => f.Listing.Id),
             // relevance, or no sort: the order of SearchAsync
             _ => found.AsEnumerable()

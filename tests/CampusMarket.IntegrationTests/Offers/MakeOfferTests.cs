@@ -78,9 +78,8 @@ public sealed class MakeOfferTests : IntegrationTestBase
         conversation.ListingId.Should().Be(_listing.Id);
         conversation.BuyerId.Should().Be(_buyer.Id);
         conversation.SellerId.Should().Be(_seller.Id);
-        conversation.Messages.Should().ContainSingle();
-        conversation.Messages[0].SenderId.Should().Be(_buyer.Id);
-        conversation.Messages[0].Text.Should().Be("Am făcut o ofertă de 90 lei.");
+        // The offer is shown in the conversation by itself: no "I made an offer" message.
+        conversation.Messages.Should().BeEmpty();
     }
 
     [Fact]

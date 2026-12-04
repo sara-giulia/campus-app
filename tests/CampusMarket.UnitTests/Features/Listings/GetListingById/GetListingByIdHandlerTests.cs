@@ -26,7 +26,7 @@ public class GetListingByIdHandlerTests
         result.Value.Title.Should().Be(listing.Title);
         result.Value.Category.Should().Be(listing.Category);
         result.Value.Condition.Should().Be(listing.Condition);
-        result.Value.Price.Should().Be(listing.Price.Amount);
+        result.Value.Price.Should().Be(listing.Price!.Amount);
         result.Value.Status.Should().Be(listing.Status);
         result.Value.Version.Should().Be(listing.Version);
         result.Value.CreatedAt.Should().Be(listing.CreatedAt);

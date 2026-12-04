@@ -1,7 +1,7 @@
-import { lazy } from 'react'
+import { lazyWithReload } from '../../app/lazyWithReload'
 import { LazyPage } from '../../app/LazyPage'
 
-const AdminCategoriesPageLazy = lazy(() => import('./AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage })))
+const AdminCategoriesPageLazy = lazyWithReload(() => import('./AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage })))
 
 export function AdminCategoriesPageRoute() {
   return (

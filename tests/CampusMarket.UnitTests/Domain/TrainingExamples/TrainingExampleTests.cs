@@ -519,4 +519,57 @@ public class TrainingExampleTests
         result.Error.Code.Should().Be("TrainingExample.CreatedByEmpty");
         example.Price.Should().Be(25m);
     }
+
+    [Fact]
+    public void Given_DraftWithoutCategory_When_CreatingForCategoryChoice_Then_ReturnsNoCategory()
+    {
+        var listing = Listing.Create(SellerId, "Algebra book", null, Condition.Good, 25m, Now).Value;
+
+        var result = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation);
+        result.Error.Code.Should().Be("TrainingExample.NoCategory");
+        result.Error.Message.Should().Be("The listing has no category yet.");
+    }
+
+    [Fact]
+    public void Given_CategoryExampleOfDraftWhoseCategoryWasCleared_When_RelabellingCategory_Then_ReturnsNoCategoryAndChangesNothing()
+    {
+        var listing = BuildListing(Category.Textbook);
+        var example = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now).Value;
+        listing.UpdateDetails("Algebra book", null, Condition.Good, 25m, "Second edition").IsSuccess.Should().BeTrue();
+
+        var result = example.RelabelCategory(listing, "Notes", SellerId, Now.AddHours(1));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("TrainingExample.NoCategory");
+        example.Label.Should().Be("Textbook");
+        example.UpdatedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_DraftWithoutPrice_When_CreatingForSpamDecision_Then_PriceIsNull()
+    {
+        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, null, Now).Value;
+
+        var result = TrainingExample.ForSpamDecision(listing, true, AdminId, Now);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Price.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_SpamExampleOfDraftWhosePriceWasCleared_When_Relabelling_Then_PriceIsNull()
+    {
+        var listing = BuildListing();
+        var example = TrainingExample.ForSpamDecision(listing, true, AdminId, Now).Value;
+        listing.UpdateDetails("Algebra book", Category.Textbook, Condition.Good, null, "Second edition").IsSuccess.Should().BeTrue();
+
+        var result = example.RelabelSpam(listing, false, OtherAdminId, Now.AddHours(1));
+
+        result.IsSuccess.Should().BeTrue();
+        example.Price.Should().BeNull();
+        example.Label.Should().Be("not spam");
+    }
 }

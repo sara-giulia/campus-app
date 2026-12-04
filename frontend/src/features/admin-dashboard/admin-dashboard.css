@@ -1,5 +1,7 @@
 .admin-dashboard {
   max-width: 1100px;
+  /* The grid follows the width the page really has (the admin side navigation takes some of it). */
+  container-type: inline-size;
 }
 
 .admin-dashboard__toolbar {
@@ -14,14 +16,28 @@
   font-size: 0.85rem;
 }
 
+/* An even grid: equal columns, and the cards of a row equally tall (their links stay at the bottom). */
 .admin-dashboard__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
+}
+
+@container (max-width: 900px) {
+  .admin-dashboard__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 560px) {
+  .admin-dashboard__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .admin-dashboard__card {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -46,10 +62,11 @@
   margin: 0;
 }
 
+/* Label on the left (wraps), value in a right-aligned column of its own. */
 .admin-dashboard__stat {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
   gap: 12px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
@@ -67,6 +84,7 @@
 
 .admin-dashboard__stat dd {
   margin: 0;
+  justify-self: end;
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;

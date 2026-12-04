@@ -25,7 +25,7 @@ public class GetPublicProfileHandlerSuspendedTests
         var listings = new FakeListingRepository();
         listings.Items[_listing.Id] = _listing;
         _member.Suspend(AdminId, "Scam", Now.AddDays(1), Now);
-        _handler = new GetPublicProfileHandler(members, listings, new FakeReviewRepository(), _clock);
+        _handler = new GetPublicProfileHandler(members, listings, new FakeReviewRepository(), new FakePhotoRepository(), _clock);
     }
 
     [Fact]

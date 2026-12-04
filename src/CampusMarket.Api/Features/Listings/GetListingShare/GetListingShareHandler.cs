@@ -47,7 +47,7 @@ public sealed class GetListingShareHandler(
         return new GetListingShareResponse(
             listing.Id,
             listing.Title,
-            listing.Price.Amount,
+            listing.Price?.Amount,
             canonicalUrl,
             ogUrl,
             imageUrl,

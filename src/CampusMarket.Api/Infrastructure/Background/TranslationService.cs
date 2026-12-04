@@ -18,18 +18,37 @@ public sealed partial class TranslationService(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // When the app stops the queue is closed and the wait for the next id is cancelled: stopping is a
+        // normal end (not a cancelled task).
         await using var stopping = stoppingToken.Register(queue.Complete);
-        await foreach (var listingId in queue.ReadAllAsync())
+        try
         {
-            // The quota is used up: the listings that wait are not tried (they are translated when someone asks,
-            // or by the backfill at the next start).
-            if (DateTimeOffset.UtcNow < _quotaPausedUntil)
+            var enumerator = queue.ReadAllAsync().WithCancellation(stoppingToken).GetAsyncEnumerator();
+            try
             {
-                LogPaused(logger, listingId);
-                continue;
-            }
+                while (await enumerator.MoveNextAsync())
+                {
+                    var listingId = enumerator.Current;
 
-            await TranslateAsync(listingId, stoppingToken);
+                    // The quota is used up: the listings that wait are not tried (they are translated when someone asks,
+                    // or by the backfill at the next start).
+                    if (DateTimeOffset.UtcNow < _quotaPausedUntil)
+                    {
+                        LogPaused(logger, listingId);
+                        continue;
+                    }
+
+                    await TranslateAsync(listingId, stoppingToken);
+                }
+            }
+            finally
+            {
+                await enumerator.DisposeAsync();
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // The app is stopping.
         }
     }
 

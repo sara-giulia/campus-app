@@ -32,7 +32,8 @@ public sealed class RenewListingHandler(
         // expired listing is checked, so any other status still gets Listing.NotExpired from Renew.
         if (listing.Status == ListingStatus.Expired)
         {
-            var category = await categories.GetByKeyAsync(listing.Category, ct);
+            // An expired listing was published, so it has a category.
+            var category = await categories.GetByKeyAsync(listing.Category!.Value, ct);
             var categoryError = category?.CheckAcceptsListings();
             if (categoryError is not null)
                 return Result<Guid>.Failure(categoryError);

@@ -9,7 +9,8 @@ namespace CampusMarket.Api.Features.Listings.GetListingShare;
 public sealed record GetListingShareResponse(
     Guid Id,
     string Title,
-    decimal Price,
+    // Null only for a draft saved without a price.
+    decimal? Price,
     string CanonicalUrl,
     string OgUrl,
     string? ImageUrl,

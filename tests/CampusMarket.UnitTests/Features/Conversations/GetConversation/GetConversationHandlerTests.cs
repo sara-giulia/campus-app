@@ -65,6 +65,8 @@ public class GetConversationHandlerTests
         result.Value.Id.Should().Be(conversation.Id);
         result.Value.ListingId.Should().Be(listing.Id);
         result.Value.ListingTitle.Should().Be("Algebra book");
+        result.Value.ListingPrice.Should().Be(25m);
+        result.Value.ListingStatus.Should().Be(ListingStatus.Active);
         result.Value.SellerId.Should().Be(seller.Id);
         result.Value.SellerName.Should().Be("Ion Ionescu");
         result.Value.BuyerId.Should().Be(buyer.Id);

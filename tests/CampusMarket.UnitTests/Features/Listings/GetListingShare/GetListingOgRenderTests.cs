@@ -123,4 +123,16 @@ public class GetListingOgRenderTests
         html.Should().Contain("<meta property=\"og:url\" content=\"http://localhost:5173/listings/aa?x=&quot;&amp;y\" />");
         html.Should().Contain("<link rel=\"canonical\" href=\"http://localhost:5173/listings/aa?x=&quot;&amp;y\" />");
     }
+
+    [Fact]
+    public void Given_DraftWithoutPrice_When_Rendering_Then_OmitsPriceTags()
+    {
+        var share = new GetListingShareResponse(
+            ListingId, "Manual POO", null, CanonicalUrl, OgUrl, ImageUrl: null, Description: null);
+
+        var html = GetListingOgEndpoint.Render(share);
+
+        html.Should().NotContain("og:price");
+        html.Should().Contain("<meta property=\"og:title\" content=\"Manual POO\" />");
+    }
 }

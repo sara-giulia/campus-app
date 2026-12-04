@@ -13,6 +13,16 @@ public sealed class GlobalExceptionHandler(
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        // The client went away (the browser aborted the fetch: a new search typed, the page left): nothing
+        // failed on the server, so it is 499 "client closed request", not a 500, and nobody reads a body.
+        if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
+        {
+            if (logger.IsEnabled(LogLevel.Debug))
+                logger.LogDebug("Request on {Path} was aborted by the client", httpContext.Request.Path);
+            httpContext.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+            return true;
+        }
+
         var (status, code, detail) = exception switch
         {
             DbUpdateConcurrencyException => (

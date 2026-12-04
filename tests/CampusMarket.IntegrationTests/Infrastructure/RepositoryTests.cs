@@ -364,4 +364,39 @@ public sealed class RepositoryTests : IntegrationTestBase
         var saved = await QueryDbAsync(d => d.Set<Photo>().CountAsync());
         saved.Should().Be(4);
     }
+
+    [Fact]
+    public async Task Given_NoListingIds_When_GettingCovers_Then_ReturnsEmpty()
+    {
+        // Arrange
+        await using var scope = NewScope(out var db);
+        var repository = new EfPhotoRepository(db);
+
+        // Act
+        var covers = await repository.GetCoversAsync([]);
+
+        // Assert
+        covers.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_ListingsWithAndWithoutPhotos_When_GettingCovers_Then_ReturnsTheFirstPhotoByPositionOfEachListingThatHasOne()
+    {
+        // Arrange
+        var withPhotos = PublishedListing(SellerId);
+        var withoutPhotos = PublishedListing(SellerId);
+        var second = Photo.Create(withPhotos, new ProcessedPhoto([1], [1]), CreatedAt, position: 1);
+        var first = Photo.Create(withPhotos, new ProcessedPhoto([1], [1]), CreatedAt.AddMinutes(1), position: 0);
+        await SeedAsync(withPhotos, withoutPhotos, second, first);
+        await using var scope = NewScope(out var db);
+        var repository = new EfPhotoRepository(db);
+
+        // Act
+        var covers = await repository.GetCoversAsync([withPhotos.Id, withoutPhotos.Id]);
+
+        // Assert
+        covers.Should().ContainSingle();
+        covers[withPhotos.Id].Id.Should().Be(first.Id);
+        covers.Should().NotContainKey(withoutPhotos.Id);
+    }
 }

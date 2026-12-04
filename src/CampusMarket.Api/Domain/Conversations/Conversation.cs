@@ -27,6 +27,22 @@ public sealed class Conversation
     // The buyer starts the conversation with a first message.
     public static Result<Conversation> Start(Guid buyerId, Listing listing, string? text, DateTimeOffset now)
     {
+        var opened = Open(buyerId, listing, now);
+        if (opened.IsFailure)
+            return opened;
+
+        var conversation = opened.Value;
+        var first = conversation.Send(buyerId, text, now);
+        if (first.IsFailure)
+            return Result<Conversation>.Failure(first.Error);
+
+        return conversation;
+    }
+
+    // The buyer's first offer opens the conversation without a message: the offer itself is shown in it,
+    // so a text like "I made an offer" would only repeat it.
+    public static Result<Conversation> Open(Guid buyerId, Listing listing, DateTimeOffset now)
+    {
         if (buyerId == Guid.Empty)
             return Result<Conversation>.Failure(
                 Error.Validation("Conversation.BuyerEmpty", "Buyer id must not be empty."));
@@ -41,7 +57,7 @@ public sealed class Conversation
             return Result<Conversation>.Failure(
                 Error.Validation("Conversation.ListingNotAvailable", "A conversation can only be started about a published listing."));
 
-        var conversation = new Conversation
+        return new Conversation
         {
             Id = Guid.NewGuid(),
             ListingId = listing.Id,
@@ -50,12 +66,6 @@ public sealed class Conversation
             CreatedAt = now,
             LastMessageAt = now
         };
-
-        var first = conversation.Send(buyerId, text, now);
-        if (first.IsFailure)
-            return Result<Conversation>.Failure(first.Error);
-
-        return conversation;
     }
 
     public bool IsParticipant(Guid memberId) => memberId == SellerId || memberId == BuyerId;

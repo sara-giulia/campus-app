@@ -63,7 +63,8 @@ public sealed class GetListingDuplicatesHandler(
                 x.Listing.Id,
                 x.Listing.Title,
                 x.Listing.Status,
-                x.Listing.Price.Amount,
+                // The seller's Active, Reserved or Expired listings: published, so priced.
+                x.Listing.Price!.Amount,
                 x.Listing.CreatedAt,
                 x.Listing.ExpiresAt,
                 Math.Round(x.Similarity, 2, MidpointRounding.AwayFromZero)))

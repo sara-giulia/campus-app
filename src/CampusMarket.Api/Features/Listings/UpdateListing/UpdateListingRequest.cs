@@ -4,13 +4,15 @@ namespace CampusMarket.Api.Features.Listings.UpdateListing;
 
 /// <summary>
 /// The JSON body of PUT /api/v1/listings/{id}. The id comes from the route.
+/// On a draft only Title is required (Category, Condition and Price may be null); a listing that is not a
+/// draft must keep all three.
 /// SuggestedCategory (optional): see CreateListingRequest.
 /// </summary>
 public sealed record UpdateListingRequest(
     string Title,
     Category? Category,
     Condition? Condition,
-    decimal Price,
+    decimal? Price,
     string? Description = null,
     string? SuggestedCategory = null,
     Guid? PickupPointId = null,

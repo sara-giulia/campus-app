@@ -11,8 +11,9 @@ public sealed record MyConversationItem(
     string ListingTitle,
     Guid OtherMemberId,
     string OtherMemberName,
-    string LastMessage,
-    Guid LastMessageSenderId,
+    // Null when an offer opened the conversation and nobody has written yet (the offer is shown in it).
+    string? LastMessage,
+    Guid? LastMessageSenderId,
     bool LastMessageIsSuspicious,
     DateTimeOffset LastMessageAt,
     int MessageCount,

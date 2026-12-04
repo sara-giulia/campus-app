@@ -10,7 +10,7 @@ public sealed record UpdateListingCommand(
     string Title,
     Category? Category,
     Condition? Condition,
-    decimal Price,
+    decimal? Price,
     string? Description = null,
     string? SuggestedCategory = null,
     Guid? PickupPointId = null,

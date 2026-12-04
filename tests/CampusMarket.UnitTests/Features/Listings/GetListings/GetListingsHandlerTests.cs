@@ -1048,4 +1048,31 @@ public class GetListingsHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Items.Select(i => i.Id).Should().Equal(promotedOlder.Id, newerNotPromoted.Id);
     }
+
+    [Fact]
+    public async Task Given_DraftWithoutDetailsAndActiveListingMissingPrice_When_SearchingWithPriceFilterAndPriceSort_Then_ReturnsOnlyCompleteActive()
+    {
+        var sellerId = Guid.NewGuid();
+        // A draft saved with only a title: no category, condition or price.
+        var draft = Listing.Create(sellerId, "Carte draft", null, null, null, Now).Value;
+        var complete = Listing.Create(sellerId, "Carte algebra", Category.Textbook, Condition.Good, 30m, Now.AddHours(1)).Value;
+        complete.Publish(Now.AddDays(30));
+        // An Active row whose price was lost outside the domain (the database allows null since drafts may lack it).
+        var broken = Listing.Create(sellerId, "Carte fizica", Category.Textbook, Condition.Good, 40m, Now.AddHours(2)).Value;
+        broken.Publish(Now.AddDays(30));
+        typeof(Listing).GetProperty(nameof(Listing.Price))!.SetValue(broken, null);
+        var repository = new FakeListingRepository();
+        repository.Items[draft.Id] = draft;
+        repository.Items[complete.Id] = complete;
+        repository.Items[broken.Id] = broken;
+        var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
+        var query = new GetListingsQuery(MinPrice: 10m, MaxPrice: 100m, Search: "carte", Sort: "price_asc", Lang: "en");
+
+        var result = await handler.HandleAsync(query, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Select(i => i.Id).Should().Equal(complete.Id);
+        result.Value.TotalCount.Should().Be(1);
+        repository.Items.Should().HaveCount(3);
+    }
 }

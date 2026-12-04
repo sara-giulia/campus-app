@@ -29,14 +29,11 @@ public sealed class UpdateListingHandler(
             return Result<Guid>.Failure(
                 Error.Forbidden("Listing.NotOwner", "Only the seller or an Admin can change this listing."));
 
-        var required = Listing.RequireClassification(command.Category, command.Condition);
-        if (required.IsFailure)
-            return Result<Guid>.Failure(required.Error);
-        var (categoryKey, condition) = required.Value;
-
+        // A draft may leave category, condition and price empty; Listing.UpdateDetails refuses to clear
+        // them on a listing that is not a draft (Listing.CategoryRequired / ConditionRequired / PriceRequired).
         // Only moving the listing into a deactivated category is refused: a listing that is already
         // in a deactivated category can still be edited while it stays there.
-        if (categoryKey != listing.Category)
+        if (command.Category is { } categoryKey && categoryKey != listing.Category)
         {
             var category = await categories.GetByKeyAsync(categoryKey, ct);
             var categoryError = category?.CheckAcceptsListings();
@@ -66,7 +63,7 @@ public sealed class UpdateListingHandler(
         }
 
         var updated = listing.UpdateDetails(
-            command.Title, categoryKey, condition, command.Price, command.Description,
+            command.Title, command.Category, command.Condition, command.Price, command.Description,
             command.PickupPointId, customPickup);
 
         if (updated.IsFailure)

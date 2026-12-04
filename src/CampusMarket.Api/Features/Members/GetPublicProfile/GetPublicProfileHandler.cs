@@ -2,7 +2,9 @@ using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Domain.Reviews;
+using CampusMarket.Api.Features.Photos;
 
 namespace CampusMarket.Api.Features.Members.GetPublicProfile;
 
@@ -10,6 +12,7 @@ public sealed class GetPublicProfileHandler(
     IMemberRepository members,
     IListingRepository listings,
     IReviewRepository reviews,
+    IPhotoRepository photos,
     TimeProvider timeProvider)
     : IQueryHandler<GetPublicProfileQuery, GetPublicProfileResponse>
 {
@@ -22,11 +25,22 @@ public sealed class GetPublicProfileHandler(
                 Error.NotFound("Member.NotFound", $"Member '{query.MemberId}' was not found."));
 
         // Only what anyone may see: the member's Active listings, newest first.
-        var active = (await listings.GetAllAsync(ct))
+        var mine = (await listings.GetAllAsync(ct))
             .Where(l => l.SellerId == member.Id && l.Status == ListingStatus.Active)
             .OrderByDescending(l => l.CreatedAt)
             .ThenBy(l => l.Id)
-            .Select(l => new PublicListingItem(l.Id, l.Title, l.Price.Amount))
+            .ToList();
+
+        // The covers of all the listings come from one query.
+        var covers = await photos.GetCoversAsync(mine.Select(l => l.Id).ToList(), ct);
+        var active = mine
+            .Select(l =>
+            {
+                var cover = covers.GetValueOrDefault(l.Id);
+                return new PublicListingItem(
+                    l.Id, l.Title, l.Price!.Amount, l.Category, l.Condition,
+                    cover is null ? null : PhotoResponse.From(cover).ThumbnailUrl);
+            })
             .ToList();
 
         var memberReviews = await reviews.GetBySellerAsync(member.Id, ct);

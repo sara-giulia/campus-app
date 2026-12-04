@@ -14,6 +14,7 @@ import { adminPickupPointsRoutes } from '../features/admin-pickup-points/routes'
 import { adminAuditLogRoutes } from '../features/admin-audit-log/routes'
 import { adminDashboardRoutes } from '../features/admin-dashboard/routes'
 import { Layout } from './Layout'
+import { AdminLayout } from './admin/AdminLayout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -32,10 +33,15 @@ const featureRoutes: RouteObject[] = [
   ...messagesRoutes,
   ...favoritesRoutes,
   ...reviewsRoutes,
+  ...notificationsRoutes,
+]
+
+// The admin pages share one frame (AdminLayout: grouped side navigation). Their paths stay /admin/...;
+// a new admin page goes here and in app/admin/adminNav.ts.
+const adminRoutes: RouteObject[] = [
   ...moderationRoutes,
   ...adminCategoriesRoutes,
   ...adminMlRoutes,
-  ...notificationsRoutes,
   ...adminMembersRoutes,
   ...adminPickupPointsRoutes,
   ...adminAuditLogRoutes,
@@ -51,6 +57,7 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: 'login', element: <LoginPage /> },
       ...featureRoutes,
+      { element: <AdminLayout />, children: adminRoutes },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

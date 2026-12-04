@@ -8,9 +8,14 @@ import { BlockButton } from '../blocks/BlockButton'
 import { ReportMemberButton } from '../member-reports/ReportMemberButton'
 import { useLiveEvents } from '../live/LiveEventsContext'
 import { formatDateTime } from '../listings/publicTypes'
-import { OffersPanel } from '../offers/OffersPanel'
+import { useNotifications } from '../notifications/NotificationsContext'
+import { OfferAmountForm } from '../offers/OfferAmountForm'
+import { OfferBubble } from '../offers/OfferBubble'
+import { offerErrorMessage } from '../offers/errors'
+import type { Offer } from '../offers/types'
+import '../offers/offers.css'
 import { useUnreadMessages } from './UnreadMessagesContext'
-import type { ConversationDetail } from './types'
+import type { ConversationDetail, ConversationMessage } from './types'
 import './messages.css'
 import { useT } from '../../i18n/LanguageContext'
 
@@ -18,27 +23,51 @@ import { useT } from '../../i18n/LanguageContext'
 // the conversation again at once. Only while the stream is not connected does it ask every few seconds.
 const REFRESH_MS = 5000
 
+type TimelineItem = { kind: 'message'; at: number; message: ConversationMessage } | { kind: 'offer'; at: number; offer: Offer }
+
+// Messages and offers in one timeline, the oldest first. An offer made without a conversation starts it
+// with a message at the same moment: on a tie the message comes first.
+function timeline(conversation: ConversationDetail): TimelineItem[] {
+  const items: TimelineItem[] = [
+    ...conversation.messages.map((message) => ({ kind: 'message' as const, at: Date.parse(message.sentAt), message })),
+    ...conversation.offers.map((offer) => ({ kind: 'offer' as const, at: Date.parse(offer.createdAt), offer })),
+  ]
+  return items.sort((a, b) => a.at - b.at || (a.kind === b.kind ? 0 : a.kind === 'message' ? -1 : 1))
+}
+
 export function ConversationPage() {
   const t = useT()
   const { id = '' } = useParams()
   const { user } = useAuth()
   const { refresh: refreshUnread } = useUnreadMessages()
+  const { setOpenConversationListing } = useNotifications()
   const [conversation, setConversation] = useState<ConversationDetail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
+  const [making, setMaking] = useState(false)
+  const [offerBusy, setOfferBusy] = useState<{ offerId: string; action: string } | null>(null)
+  const [offerError, setOfferError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const lastCount = useRef(0)
 
   // Bumped after sending and on a live event for this conversation, to load it again at once.
   const [version, setVersion] = useState(0)
+  const reload = () => setVersion((v) => v + 1)
 
   // A notification may be about an offer in this conversation (new offer, counter-offer, answer):
   // loading it again is cheap, so any notification refreshes the page too.
   const live = useLiveEvents((event) => {
     if ((event.type === 'message' && event.conversationId === id) || event.type === 'notification') setVersion((v) => v + 1)
   })
+
+  // The offers of this conversation are on the screen: their notifications raise no badge while it is open.
+  const listingId = conversation?.listingId ?? null
+  useEffect(() => {
+    setOpenConversationListing(listingId)
+    return () => setOpenConversationListing(null)
+  }, [listingId, setOpenConversationListing])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -71,9 +100,9 @@ export function ConversationPage() {
     }
   }, [id, version, live, refreshUnread])
 
-  // Scroll to the newest message when one arrives.
+  // Scroll to the newest message or offer when one arrives.
   useEffect(() => {
-    const count = conversation?.messages.length ?? 0
+    const count = (conversation?.messages.length ?? 0) + (conversation?.offers.length ?? 0)
     if (count !== lastCount.current) {
       lastCount.current = count
       endRef.current?.scrollIntoView({ block: 'end' })
@@ -87,11 +116,42 @@ export function ConversationPage() {
     try {
       await api.post(`/conversations/${id}/messages`, { text })
       setText('')
-      setVersion((v) => v + 1)
+      reload()
     } catch (err) {
       setSendError(errorMessage(err))
     } finally {
       setSending(false)
+    }
+  }
+
+  // Accept / reject / withdraw / counter on one offer; the conversation is loaded again after it.
+  async function answer(offerId: string, action: string, body?: unknown) {
+    setOfferBusy({ offerId, action })
+    setOfferError(null)
+    try {
+      await api.post(`/offers/${offerId}/${action}`, body)
+      reload()
+    } catch (err) {
+      setOfferError(offerErrorMessage(err))
+      throw err
+    } finally {
+      setOfferBusy(null)
+    }
+  }
+
+  // Errors are shown under the chat; the rejected promise only keeps the counter-offer form open.
+  const quiet = (p: Promise<unknown>) => void p.catch(() => undefined)
+
+  async function makeOffer(amount: number) {
+    if (!conversation) return
+    setOfferError(null)
+    try {
+      await api.post(`/listings/${conversation.listingId}/offers`, { amount })
+      setMaking(false)
+      reload()
+    } catch (err) {
+      setOfferError(offerErrorMessage(err))
+      throw err
     }
   }
 
@@ -107,6 +167,11 @@ export function ConversationPage() {
 
   const other = user?.id === conversation.sellerId ? conversation.buyerName : conversation.sellerName
   const otherId = user?.id === conversation.sellerId ? conversation.buyerId : conversation.sellerId
+  const isBuyer = user?.id === conversation.buyerId
+  const hasPending = conversation.offers.some((o) => o.status === 'Pending')
+  const listingActive = conversation.listingStatus === 'Active'
+  // Why the buyer cannot make an offer right now, or null when they can.
+  const offerBlocked = hasPending ? t('offers.chat.pendingReason') : !listingActive ? t('offers.chat.notActiveReason') : null
 
   return (
     <div className="chat">
@@ -127,30 +192,63 @@ export function ConversationPage() {
       </div>
 
       <div className="chat__messages">
-        {conversation.messages.map((m) => (
-          <div key={m.id} className={m.senderId === user?.id ? 'bubble bubble--mine' : 'bubble'}>
-            {m.isSuspicious && (
-              <p className="bubble__warning" role="note">
-                {m.senderId === user?.id ? t('messages.suspiciousMine') : t('messages.suspicious')}
-              </p>
-            )}
-            <p>{m.text}</p>
-            <time>{formatDateTime(m.sentAt)}</time>
-          </div>
-        ))}
+        {timeline(conversation).map((item) =>
+          item.kind === 'message' ? (
+            <div key={item.message.id} className={item.message.senderId === user?.id ? 'bubble bubble--mine' : 'bubble'}>
+              {item.message.isSuspicious && (
+                <p className="bubble__warning" role="note">
+                  {item.message.senderId === user?.id ? t('messages.suspiciousMine') : t('messages.suspicious')}
+                </p>
+              )}
+              <p>{item.message.text}</p>
+              <time>{formatDateTime(item.message.sentAt)}</time>
+            </div>
+          ) : (
+            <OfferBubble
+              key={item.offer.id}
+              offer={item.offer}
+              currentUserId={user?.id}
+              listingPrice={conversation.listingPrice}
+              busy={offerBusy?.offerId === item.offer.id ? offerBusy.action : null}
+              onAccept={() => quiet(answer(item.offer.id, 'accept'))}
+              onReject={() => quiet(answer(item.offer.id, 'reject'))}
+              onWithdraw={() => quiet(answer(item.offer.id, 'withdraw'))}
+              onCounter={(amount) => answer(item.offer.id, 'counter', { amount })}
+            />
+          ),
+        )}
         <div ref={endRef} />
       </div>
 
-      <OffersPanel
-        listingId={conversation.listingId}
-        buyerId={conversation.buyerId}
-        currentUserId={user?.id}
-        otherName={other}
-        offers={conversation.offers}
-        onChanged={() => setVersion((v) => v + 1)}
-      />
+      {offerError && <Alert tone="error">{offerError}</Alert>}
+
+      {isBuyer && making && offerBlocked === null && (
+        <OfferAmountForm
+          label={t('offers.panel.howMuch')}
+          submitText={t('offers.panel.submit')}
+          onSubmit={makeOffer}
+          onCancel={() => setMaking(false)}
+        />
+      )}
 
       <form className="chat__form" onSubmit={send}>
+        {isBuyer && (
+          <div className="chat__offer">
+            <Button
+              variant="secondary"
+              disabled={offerBlocked !== null}
+              aria-expanded={making}
+              aria-describedby={offerBlocked !== null ? 'chat-offer-reason' : undefined}
+              title={offerBlocked ?? undefined}
+              onClick={() => {
+                setMaking(!making)
+                setOfferError(null)
+              }}
+            >
+              {t('offers.panel.make')}
+            </Button>
+          </div>
+        )}
         <textarea
           className="chat__input"
           placeholder={t('messages.placeholder')}
@@ -168,6 +266,11 @@ export function ConversationPage() {
           {t('messages.send')}
         </Button>
       </form>
+      {isBuyer && offerBlocked !== null && (
+        <p id="chat-offer-reason" className="chat__offer-reason">
+          {offerBlocked}
+        </p>
+      )}
       {sendError && <Alert tone="error">{sendError}</Alert>}
     </div>
   )

@@ -4,11 +4,13 @@ using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Notifications;
 using CampusMarket.Api.Domain.Offers;
+using CampusMarket.Api.Domain.Reviews;
 using CampusMarket.Api.Features.Conversations.GetConversation;
 using CampusMarket.Api.Features.Members.GetMyReservations;
 using CampusMarket.Api.Features.Offers;
 using CampusMarket.Api.Features.Offers.AcceptOffer;
 using CampusMarket.Api.Features.Offers.MakeOffer;
+using CampusMarket.Api.Features.Reviews.AddReview;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -138,5 +140,44 @@ public sealed class OfferFlowTests : IntegrationTestBase
         record.SoldPrice.Should().Be(100m);
         var reservation = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().Include(l => l.Reservations).SingleAsync());
         reservation.Reservations.Single().AgreedPrice.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_SaleConfirmedAfterAcceptedOffer_When_BuyerReviews_Then_ReviewIsSavedAndReservationIsReviewed()
+    {
+        // Arrange: the buyer offers 90, the seller accepts and confirms the sale.
+        await SeedAsync(_seller, _buyer, _listing);
+        AuthenticateAs(_buyer.Id);
+        var made = await Client.PostAsJsonAsync($"/api/v1/listings/{_listing.Id}/offers", new OfferAmountRequest(90m), Json);
+        var offer = (await made.Content.ReadFromJsonAsync<MakeOfferResponse>(Json))!.Offer;
+        AuthenticateAs(_seller.Id);
+        var accepted = await Client.PostAsync($"/api/v1/offers/{offer.Id}/accept", content: null);
+        var reservationId = (await accepted.Content.ReadFromJsonAsync<AcceptOfferResponse>(Json))!.Reservation.Id;
+        var confirmed = await Client.PostAsync($"/api/v1/listings/{_listing.Id}/reservations/{reservationId}/confirm", content: null);
+        confirmed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // Act: the confirmed sale leaves the buyer allowed to review the seller.
+        AuthenticateAs(_buyer.Id);
+        var reviewed = await Client.PostAsJsonAsync($"/api/v1/listings/{_listing.Id}/reviews", new AddReviewRequest(5, "Totul a fost ok."), Json);
+
+        // Assert
+        reviewed.StatusCode.Should().Be(HttpStatusCode.Created);
+        var body = (await reviewed.Content.ReadFromJsonAsync<AddReviewResponse>(Json))!;
+        body.ListingId.Should().Be(_listing.Id);
+        body.SellerId.Should().Be(_seller.Id);
+        body.Rating.Should().Be(5);
+
+        var review = await QueryDbAsync(db => db.Set<Review>().AsNoTracking().SingleAsync());
+        review.Id.Should().Be(body.Id);
+        review.ReviewerId.Should().Be(_buyer.Id);
+        review.SellerId.Should().Be(_seller.Id);
+        review.Rating.Should().Be(5);
+        review.Comment.Should().Be("Totul a fost ok.");
+
+        var reservations = await Client.GetAsync("/api/v1/members/me/reservations");
+        var item = (await reservations.Content.ReadFromJsonAsync<GetMyReservationsResponse>(Json))!.Items.Should().ContainSingle().Subject;
+        item.Status.Should().Be(ReservationStatus.Completed);
+        item.AgreedPrice.Should().Be(90m);
+        item.Reviewed.Should().BeTrue();
     }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
-import { Alert, Badge, Button, EmptyState, ButtonLink, Loading, PageHeader } from '../../app/ui'
+import { Alert, Badge, Button, ConfirmDialog, EmptyState, ButtonLink, Loading, PageHeader } from '../../app/ui'
 import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
 import { formatDate as formatLocalDate, formatRon } from '../../i18n/format'
 import { ReviewForm } from '../reviews/ReviewForm'
@@ -49,6 +49,8 @@ export function MyReservationsPage() {
   const [items, setItems] = useState<MyReservationItem[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
+  // The reservation whose cancel waits for the in-app confirmation, if any.
+  const [confirmingCancel, setConfirmingCancel] = useState<MyReservationItem | null>(null)
   const [rowError, setRowError] = useState<Record<string, string | null>>({})
   // The completed purchase whose review form is open, if any.
   const [reviewingId, setReviewingId] = useState<string | null>(null)
@@ -87,8 +89,8 @@ export function MyReservationsPage() {
     }
   }
 
+  // Runs after the buyer confirmed in the dialog; the row shows the progress and any error.
   async function handleCancel(reservation: MyReservationItem) {
-    if (!window.confirm(t('myReservations.confirmCancel', { title: reservation.listingTitle }))) return
     setCancellingId(reservation.reservationId)
     setRowError((prev) => ({ ...prev, [reservation.reservationId]: null }))
     try {
@@ -159,9 +161,7 @@ export function MyReservationsPage() {
                     size="sm"
                     disabled={cancellingId === reservation.reservationId}
                     loading={cancellingId === reservation.reservationId}
-                    onClick={() => {
-                      void handleCancel(reservation)
-                    }}
+                    onClick={() => setConfirmingCancel(reservation)}
                   >
                     {cancellingId === reservation.reservationId ? t('myReservations.cancelling') : t('myReservations.cancel')}
                   </Button>
@@ -191,6 +191,20 @@ export function MyReservationsPage() {
             </article>
           ))}
         </div>
+      )}
+      {confirmingCancel && (
+        <ConfirmDialog
+          message={t('myReservations.confirmCancel', { title: confirmingCancel.listingTitle })}
+          confirmText={t('myReservations.cancel')}
+          cancelText={t('confirmDialog.cancel')}
+          tone="danger"
+          onConfirm={() => {
+            const reservation = confirmingCancel
+            setConfirmingCancel(null)
+            void handleCancel(reservation)
+          }}
+          onCancel={() => setConfirmingCancel(null)}
+        />
       )}
     </div>
   )
