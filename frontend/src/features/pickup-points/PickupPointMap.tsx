@@ -61,13 +61,17 @@ interface PickupPointMapProps {
   focus?: { latitude: number; longitude: number } | null
   // Extra CSS class for the wrapper (lets a parent set the height).
   className?: string
+  // When true, zoom out so every marker fits on screen. Use on a listing page once the user has
+  // granted location — without this, the pickup point stays centered at street zoom and the
+  // "you are here" dot is almost always off-screen, which reads as "distance shown but no me".
+  fitAllMarkers?: boolean
 }
 
 // Street-level zoom: at 17 you see individual buildings and street names (like Google Maps when you
 // drop a pin on an address). 14 was city-level and made a precise address useless.
 const STREET_ZOOM = 17
 
-export function PickupPointMap({ markers, center, zoom = STREET_ZOOM, onPick, focus, className }: PickupPointMapProps) {
+export function PickupPointMap({ markers, center, zoom = STREET_ZOOM, onPick, focus, className, fitAllMarkers }: PickupPointMapProps) {
   const effectiveCenter = useMemo<[number, number]>(() => {
     if (center) return [center.latitude, center.longitude]
     if (markers.length > 0) return [markers[0].latitude, markers[0].longitude]
@@ -102,9 +106,27 @@ export function PickupPointMap({ markers, center, zoom = STREET_ZOOM, onPick, fo
         ))}
         {onPick && <ClickHandler onPick={onPick} />}
         {focus && <Recenter latitude={focus.latitude} longitude={focus.longitude} />}
+        {fitAllMarkers && markers.length > 1 && <FitBounds markers={markers} />}
       </MapContainer>
     </div>
   )
+}
+
+// Zoom and pan so every marker fits in view. Runs once per marker-set change (e.g. the moment the
+// "you are here" dot appears), not on every render — otherwise panning the map would snap it back.
+function FitBounds({ markers }: { markers: MapMarker[] }) {
+  const map = useMap()
+  const signature = markers
+    .map((m) => `${m.id}:${m.latitude.toFixed(5)},${m.longitude.toFixed(5)}`)
+    .join('|')
+  useEffect(() => {
+    if (markers.length < 2) return
+    const bounds = L.latLngBounds(markers.map((m) => [m.latitude, m.longitude] as [number, number]))
+    map.fitBounds(bounds, { padding: [32, 32], maxZoom: STREET_ZOOM, animate: true })
+    // signature changes whenever a marker's identity or position changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, signature])
+  return null
 }
 
 function ClickHandler({ onPick }: { onPick: (coords: { latitude: number; longitude: number }) => void }) {

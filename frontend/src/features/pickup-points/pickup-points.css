@@ -30,6 +30,37 @@
   background: #1a73e8;
   border: 3px solid #fff;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 1px 4px rgba(0, 0, 0, 0.3);
+  animation: pickup-map__me-pulse 2s ease-out infinite;
+}
+
+/* A soft pulse ring so the "you are here" dot is easy to spot on a small map even when the
+   pickup pin is also on screen (the pin is bright red and loud; without this the user's own
+   dot blends into the tiles). */
+@keyframes pickup-map__me-pulse {
+  0% {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.2),
+      0 1px 4px rgba(0, 0, 0, 0.3),
+      0 0 0 0 rgba(26, 115, 232, 0.5);
+  }
+  70% {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.2),
+      0 1px 4px rgba(0, 0, 0, 0.3),
+      0 0 0 14px rgba(26, 115, 232, 0);
+  }
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.2),
+      0 1px 4px rgba(0, 0, 0, 0.3),
+      0 0 0 0 rgba(26, 115, 232, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pickup-map__me-marker > span {
+    animation: none;
+  }
 }
 
 .pickup-picker {

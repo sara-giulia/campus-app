@@ -64,6 +64,7 @@ export function PickupPointSection({ pickupPointId, customPickup }: PickupPointS
         className="pickup-map--small"
         markers={markers}
         center={{ latitude: target.latitude, longitude: target.longitude }}
+        fitAllMarkers
       />
       <div className="pickup-distance">
         {geo.status === 'idle' && (
