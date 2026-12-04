@@ -122,6 +122,7 @@ public static class CampusMarketSetup
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
         AddPhotoStorage(services, configuration);
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
+        services.AddSingleton<IShareImageRenderer, SkiaShareImageRenderer>();
         services.AddScoped<INotificationRepository, EfNotificationRepository>();
         services.AddOptions<LiveEventsOptions>()
             .Bind(configuration.GetSection(LiveEventsOptions.SectionName))

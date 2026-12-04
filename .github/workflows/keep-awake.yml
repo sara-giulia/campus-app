@@ -1,0 +1,23 @@
+name: Keep the live app awake
+
+# The free Render instance sleeps after 15 minutes without traffic and needs about a minute to wake up.
+# WhatsApp and Facebook give up on a link preview after a few seconds, so a shared listing showed only the
+# domain. A request every 10 minutes keeps it awake (one instance all month stays under the 750 free hours).
+# GitHub may delay a scheduled run by a few minutes; that is fine here.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APP_URL: ${{ vars.RENDER_APP_URL || 'https://campus-app-latest.onrender.com' }}
+    steps:
+      - name: Ask the health endpoint
+        run: curl -fsS --max-time 120 --retry 2 "$APP_URL/health"

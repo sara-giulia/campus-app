@@ -4,6 +4,7 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Photos;
+using CampusMarket.Api.Features.Listings.GetListingOgImage;
 using Microsoft.Extensions.Options;
 
 namespace CampusMarket.Api.Features.Listings.GetListingShare;
@@ -21,6 +22,8 @@ public sealed class GetListingShareHandler(
     TimeProvider timeProvider)
     : IQueryHandler<GetListingShareQuery, GetListingShareResponse>
 {
+    public const string DefaultImageFileName = "og-default.png";
+
     public async Task<Result<GetListingShareResponse>> HandleAsync(GetListingShareQuery query, CancellationToken ct)
     {
         var listing = await listings.GetByIdAsync(query.Id, ct);
@@ -33,13 +36,13 @@ public sealed class GetListingShareHandler(
         var canonicalUrl = $"{baseUrl}/listings/{listing.Id}";
         var ogUrl = $"{baseUrl}/api/v1/listings/{listing.Id}/og";
 
-        var cover = (await photos.GetByListingAsync(listing.Id, ct))
-            .OrderBy(p => p.Position)
-            .ThenBy(p => p.CreatedAt)
-            .ThenBy(p => p.Id)
-            .FirstOrDefault();
-
-        var imageUrl = cover is null ? null : $"{baseUrl}/api/v1/photos/{cover.Id}";
+        // WhatsApp and Facebook show neither the SVG of a generated image nor, reliably, the WebP of a
+        // stored photo: a real photo is sent as a 1200x630 JPEG (og-image), anything else gets the default
+        // picture of the site (frontend/public/og-default.png, the same size).
+        var cover = GetListingOgImageHandler.ShareCover(await photos.GetByListingAsync(listing.Id, ct));
+        var imageUrl = cover is null
+            ? $"{baseUrl}/{DefaultImageFileName}"
+            : $"{baseUrl}/api/v1/listings/{listing.Id}/og-image";
 
         return new GetListingShareResponse(
             listing.Id,

@@ -6,6 +6,10 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY frontend/ ./
+# Vite puts VITE_* values into the JavaScript at build time, so the Google client id has to come in as a
+# build argument (deploy.yml passes it from the GOOGLE_CLIENT_ID repository variable). Empty: no Google button.
+ARG VITE_GOOGLE_CLIENT_ID=""
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build

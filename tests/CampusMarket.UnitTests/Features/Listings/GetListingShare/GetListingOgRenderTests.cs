@@ -24,6 +24,8 @@ public class GetListingOgRenderTests
         html.Should().Contain("<meta property=\"og:description\" content=\"Carte folosita un semestru.\" />");
         html.Should().Contain($"<meta property=\"og:url\" content=\"{CanonicalUrl}\" />");
         html.Should().Contain($"<meta property=\"og:image\" content=\"{ImageUrl}\" />");
+        html.Should().Contain("<meta property=\"og:image:width\" content=\"1200\" />");
+        html.Should().Contain("<meta property=\"og:image:height\" content=\"630\" />");
         html.Should().Contain("<meta property=\"og:price:amount\" content=\"50\" />");
         html.Should().Contain("<meta property=\"og:price:currency\" content=\"RON\" />");
         html.Should().Contain("<meta name=\"twitter:card\" content=\"summary_large_image\" />");

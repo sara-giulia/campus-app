@@ -3,6 +3,7 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Photos;
+using CampusMarket.Api.Features.Listings.GetListingOgImage;
 using CampusMarket.Api.Features.Listings.GetListingShare;
 using CampusMarket.UnitTests.Fakes;
 using Microsoft.Extensions.Options;
@@ -64,13 +65,14 @@ public class GetListingShareHandlerTests
         result.Value.Price.Should().Be(25m);
         result.Value.CanonicalUrl.Should().Be($"{BaseUrl}/listings/{listing.Id}");
         result.Value.OgUrl.Should().Be($"{BaseUrl}/api/v1/listings/{listing.Id}/og");
-        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/photos/{cover.Id}");
+        GetListingOgImageHandler.ShareCover(photos.Items)!.Id.Should().Be(cover.Id);
+        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/listings/{listing.Id}/og-image");
         result.Value.Description.Should().Be("Clean copy, no highlights.");
         photos.Items.Should().Equal(before);
     }
 
     [Fact]
-    public async Task Given_ListingWithoutPhotos_When_Handling_Then_ReturnsNullImageUrl()
+    public async Task Given_ListingWithoutPhotos_When_Handling_Then_ReturnsDefaultImageUrl()
     {
         var listing = BuildListing();
         var listings = new FakeListingRepository();
@@ -80,7 +82,7 @@ public class GetListingShareHandlerTests
         var result = await handler.HandleAsync(new GetListingShareQuery(listing.Id), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.ImageUrl.Should().BeNull();
+        result.Value.ImageUrl.Should().Be($"{BaseUrl}/og-default.png");
         result.Value.Description.Should().BeNull();
     }
 
@@ -99,7 +101,8 @@ public class GetListingShareHandlerTests
 
         var result = await handler.HandleAsync(new GetListingShareQuery(listing.Id), CancellationToken.None);
 
-        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/photos/{cover.Id}");
+        GetListingOgImageHandler.ShareCover(photos.Items)!.Id.Should().Be(cover.Id);
+        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/listings/{listing.Id}/og-image");
     }
 
     [Fact]
@@ -116,7 +119,8 @@ public class GetListingShareHandlerTests
 
         var result = await handler.HandleAsync(new GetListingShareQuery(listing.Id), CancellationToken.None);
 
-        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/photos/{oldest.Id}");
+        GetListingOgImageHandler.ShareCover(photos.Items)!.Id.Should().Be(oldest.Id);
+        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/listings/{listing.Id}/og-image");
     }
 
     [Fact]
@@ -134,7 +138,8 @@ public class GetListingShareHandlerTests
         var expectedId = new[] { first.Id, second.Id }.OrderBy(id => id).First();
         var result = await handler.HandleAsync(new GetListingShareQuery(listing.Id), CancellationToken.None);
 
-        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/photos/{expectedId}");
+        GetListingOgImageHandler.ShareCover(photos.Items)!.Id.Should().Be(expectedId);
+        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/listings/{listing.Id}/og-image");
     }
 
     [Fact]
@@ -152,7 +157,8 @@ public class GetListingShareHandlerTests
 
         result.Value.CanonicalUrl.Should().Be($"{BaseUrl}/listings/{listing.Id}");
         result.Value.OgUrl.Should().Be($"{BaseUrl}/api/v1/listings/{listing.Id}/og");
-        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/photos/{cover.Id}");
+        GetListingOgImageHandler.ShareCover(photos.Items)!.Id.Should().Be(cover.Id);
+        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/listings/{listing.Id}/og-image");
     }
 
     [Fact]
@@ -283,6 +289,32 @@ public class GetListingShareHandlerTests
 
         var result = await handler.HandleAsync(new GetListingShareQuery(listing.Id), CancellationToken.None);
 
-        result.Value.ImageUrl.Should().BeNull();
+        result.Value.ImageUrl.Should().Be($"{BaseUrl}/og-default.png");
+    }
+
+    [Fact]
+    public async Task Given_OnlyAGeneratedSvg_When_Handling_Then_ReturnsDefaultImageUrl()
+    {
+        var listing = BuildListing();
+        var listings = new FakeListingRepository();
+        listings.Items[listing.Id] = listing;
+        var svg = Photo.CreateGenerated(listing, 0, "<svg/>"u8.ToArray(), PhotoFormat.Svg, Now).Value;
+        var photos = new FakePhotoRepository();
+        photos.Items.Add(svg);
+        var handler = BuildHandler(listings, photos, new FakeMemberRepository());
+
+        var result = await handler.HandleAsync(new GetListingShareQuery(listing.Id), CancellationToken.None);
+
+        result.Value.ImageUrl.Should().Be($"{BaseUrl}/og-default.png");
+    }
+
+    [Fact]
+    public void Given_SvgBeforeARealPhoto_When_PickingTheShareCover_Then_SkipsTheSvg()
+    {
+        var listing = BuildListing();
+        var svg = Photo.CreateGenerated(listing, 0, "<svg/>"u8.ToArray(), PhotoFormat.Svg, Now).Value;
+        var real = BuildPhoto(listing, Now.AddHours(1), position: 1);
+
+        GetListingOgImageHandler.ShareCover([svg, real]).Should().BeSameAs(real);
     }
 }
