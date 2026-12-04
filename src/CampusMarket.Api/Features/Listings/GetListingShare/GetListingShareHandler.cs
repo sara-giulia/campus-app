@@ -40,7 +40,7 @@ public sealed class GetListingShareHandler(
         // or a branded card from the listing's title and category when the only picture is an SVG. Only a
         // listing with no picture at all falls back to the site's default (frontend/public/og-default.png).
         var listingPhotos = await photos.GetByListingAsync(listing.Id, ct);
-        var imageUrl = listingPhotos.Any()
+        var imageUrl = listingPhotos.Count > 0
             ? $"{baseUrl}/api/v1/listings/{listing.Id}/og-image"
             : $"{baseUrl}/{DefaultImageFileName}";
 
