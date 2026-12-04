@@ -749,6 +749,7 @@ export const ro = {
   'pickupPoints.distance.denied': 'Nu ai permis accesul la locație, așa că nu putem spune cât e de departe.',
   'pickupPoints.distance.show': 'Arată-mi cât e de departe de mine',
   'pickupPoints.distance.value': 'La {distance} de locația ta curentă.',
+  'pickupPoints.distance.youAreHere': 'Aici ești tu',
   'pickupPoints.browse.filterLabel': 'Loc de predare',
   'pickupPoints.browse.filterAll': 'Oriunde',
   'pickupPoints.browse.sortClosest': 'Cele mai apropiate de mine',

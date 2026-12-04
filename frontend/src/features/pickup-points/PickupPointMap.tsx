@@ -21,6 +21,17 @@ const iconDefault = L.icon({
 })
 L.Marker.prototype.options.icon = iconDefault
 
+// A small blue dot with a white ring — the "you are here" marker. We use a divIcon rather than a
+// pin so it reads as "current position" (Google Maps / Apple Maps use the same convention) and
+// does not get confused with the pickup-point pin.
+const iconMe = L.divIcon({
+  className: 'pickup-map__me-marker',
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
+  popupAnchor: [0, -9],
+  html: '<span></span>',
+})
+
 // OpenStreetMap requires this exact attribution on every map that uses its tiles.
 // The URL template is z/x/y, not z/y/x — with the axes swapped, the server returns tiles that look
 // like pieces from different streets glued together, which reads as "tiles not loading in chunks".
@@ -33,6 +44,8 @@ export interface MapMarker {
   longitude: number
   label: string
   description?: string
+  // 'me' draws the blue "you are here" dot instead of the default pickup pin.
+  variant?: 'pickup' | 'me'
 }
 
 interface PickupPointMapProps {
@@ -71,7 +84,11 @@ export function PickupPointMap({ markers, center, zoom = STREET_ZOOM, onPick, fo
       >
         <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_URL} maxZoom={19} />
         {markers.map((marker) => (
-          <Marker key={marker.id} position={[marker.latitude, marker.longitude]}>
+          <Marker
+            key={marker.id}
+            position={[marker.latitude, marker.longitude]}
+            icon={marker.variant === 'me' ? iconMe : iconDefault}
+          >
             <Popup>
               <strong>{marker.label}</strong>
               {marker.description && (

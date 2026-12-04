@@ -14,6 +14,24 @@
   height: 420px;
 }
 
+/* The "you are here" marker: a filled blue dot with a white ring, matching the convention used by
+   Google Maps and Apple Maps for the device's own position. The `!important` overrides Leaflet's
+   default `.leaflet-div-icon` white box so only the dot is visible. */
+.pickup-map__me-marker {
+  background: transparent !important;
+  border: none !important;
+}
+
+.pickup-map__me-marker > span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1a73e8;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
 .pickup-picker {
   display: flex;
   flex-direction: column;

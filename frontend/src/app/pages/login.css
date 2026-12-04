@@ -47,11 +47,13 @@
   flex-wrap: wrap;
 }
 
-/* the big picture of the sketch; a soft coral panel until we have real photos */
+/* the big picture of the sketch; a soft coral panel with the campus-market illustration
+   layered above the gradient, and the quote card anchored at the bottom */
 .login__picture {
   position: relative;
   border-radius: var(--radius-lg);
   background:
+    url('/illustrations/auth-hero.svg') no-repeat center 40% / min(72%, 320px),
     radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.55), transparent 45%),
     linear-gradient(160deg, var(--tile-peach), var(--accent-soft) 55%, var(--tile-yellow));
   display: flex;
