@@ -364,7 +364,7 @@ function ListingView({ id }: { id: string }) {
               <span className="seller-chip__avatar">{seller.name.slice(0, 1).toUpperCase()}</span>
               <span>
                 <strong>{seller.name}</strong>
-                <small>{seller.averageRating === null ? t('listingPage.noReviews') : t('listingPage.reviews', { rating: seller.averageRating.toFixed(1), count: seller.reviewCount })}</small>
+                <small>{seller.averageRating === null ? t('listingPage.noReviews') : seller.reviewCount === 1 ? t('listingPage.reviewsOne', { rating: seller.averageRating.toFixed(1) }) : t('listingPage.reviews', { rating: seller.averageRating.toFixed(1), count: seller.reviewCount })}</small>
               </span>
             </Link>
           )}

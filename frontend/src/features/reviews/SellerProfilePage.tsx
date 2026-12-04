@@ -79,7 +79,7 @@ function SellerProfile({ id }: { id: string }) {
           <p className="seller__meta">
             {t('reviews.seller.memberSince', { date: formatDate(profile.memberSince) })}
             {' · '}
-            {profile.averageRating === null ? t('reviews.seller.noReviews') : <Stars value={profile.averageRating} label={t('reviews.seller.average', { average: profile.averageRating.toFixed(1), count: profile.reviewCount })} />}
+            {profile.averageRating === null ? t('reviews.seller.noReviews') : <Stars value={profile.averageRating} label={profile.reviewCount === 1 ? t('reviews.seller.averageOne', { average: profile.averageRating.toFixed(1) }) : t('reviews.seller.average', { average: profile.averageRating.toFixed(1), count: profile.reviewCount })} />}
           </p>
         </div>
         <div className="seller__actions">

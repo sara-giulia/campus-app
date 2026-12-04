@@ -1663,6 +1663,24 @@ The skill was improved three times before its run, by comparing it with the real
     - `GetMyConversationsHandlerTests`: 1 new test.
 - **Problems seen:** none. The old assertions on the Romanian message were the only tests that broke, and they were rewritten as described in the section.
 - **Change to SKILL.md after the run:** none.
+- **Commits:** e4912e5
+
+### Run 69, skill v71 (Feature: Live review fixes, background services stop)
+
+- **Why a new version:** live-review Run 3. The three background services pass the stopping token to their `await foreach` (SonarCloud) and must still end normally when the app stops.
+
+#### Change to SKILL.md (v70 → v71) and why
+
+| # | v70 (before) | v71 (after) | Why |
+|---|---|---|---|
+| 1 | `TranslationService`: "stopping the host completes the queue." | "…and `ExecuteTask` ends `IsCompletedSuccessfully` (not cancelled)." | With the token, a stop without the catch ends the task as cancelled. |
+| 2 | No rule for the other two services. | In "Feature: Live review fixes (Diana)": `BackgroundServiceStopTests` for `ImageGenerationService` and `ListingIndexService` (start, stop, `IsCompletedSuccessfully`). | Covers the new catch of both services. |
+
+- **Prompt:** the live-review Run 3 task: "Tests for any changed backend/frontend logic per the skills; run locally ONLY: dotnet test tests/CampusMarket.UnitTests, and npx tsc --noEmit in frontend."
+- **Skill version:** v71 (the last unit-testing version was v70, Run 68)
+- **Result:** 3034 unit tests, all pass (2 new). Checked that both new tests fail when the catch is turned off.
+- **Problems seen:** none.
+- **Change to SKILL.md after the run:** none.
 - **Commits:** (pending)
 
 ## integration-testing
@@ -3237,7 +3255,7 @@ saved.Should().BeEquivalentTo(listing);
     - `dotnet build` of the integration project passes. The tests were **not run locally** (low disk space); CI runs them.
 - **Problems seen:** none known yet. They are confirmed only once CI has run.
 - **Change to SKILL.md after the run:** none.
-- **Commits:** (pending)
+- **Commits:** e4912e5
 
 ## code-review
 
@@ -3503,6 +3521,16 @@ Made with Claude Code before Run 2, in a separate step, together with the code c
 | 7 | *"After the first spec exists, remove `--pass-with-no-tests` …"* | Removed | Done in Run 1. |
 
 - **Commits:** c9bb45e (configurable login rate limit, 50 in e2e), 5b4282a (skill v3), debce61 (generated tests), 2ff226c (skill v4)
+
+### Skill update v4 → v5
+
+| What | Before | After |
+|---|---|---|
+| Selectors, rule 7 | `window.confirm` dialogs for hiding a listing, dismissing reports, cancelling a reservation and deleting a listing | `window.confirm` only in `/admin/moderation`; deleting a listing, cancelling a reservation, confirming a sale and blocking use the in-app `ConfirmDialog`: click the confirm button inside `getByRole('dialog')` |
+
+- **Why:** live-review Run 3 moved My listings (delete) and My reservations (cancel) to `ConfirmDialog`, which fires no `dialog` event. No e2e test deletes a listing or cancels a reservation yet.
+- **Who:** Diana Preutu-Grigore with Claude Code.
+- **Commit:** (pending)
 
 ## ml-dataset
 
@@ -4670,4 +4698,32 @@ Fixes found during the live review of the app, on branch `fix/live-review`, by D
         - `listingPrice` and `listingStatus`, `reservationId`, and the profile card fields are tested.
     - Tests: unit-testing Run 68 and integration-testing Run 79.
 - **Problems seen:** SonarCloud's public API answered "Project doesn't exist" for `sara-giulia_campus-app` (the project is private), so the SonarCloud issues and duplication were not fetched or fixed in this run.
+- **Commits:** e4912e5
+
+### Run 3 (SonarCloud findings on main, small leftovers)
+
+- **Prompt:** "Fix the SonarCloud findings on main plus a few small leftovers. Keep behavior unchanged." The items:
+    1. Pass the stopping token to the `await foreach` of `ImageGenerationService`, `ListingIndexService` and `TranslationService` (`.WithCancellation(stoppingToken)`).
+    2. `Spam.BuildPatterns` returns `List<SpamPattern>` (Sonar performance rule).
+    3. `mutation-report/` (a generated Stryker report, committed by mistake) is ignored.
+    4. The EF migrations are left out of the Sonar duplication.
+    5. The password fields duplicated in `RegisterPage` and `ResetPasswordPage`.
+    6. "1 review-uri" on the seller card.
+    7. Gendered admin texts in `ro.ts` ("anunțurile lui", "contul lui", "rapoartele lui").
+    8. `window.confirm()` for deleting a listing and cancelling a reservation.
+- **Result:**
+    - Backend:
+        - The three background services read their queue with `.WithCancellation(stoppingToken)`. With the token the stop cancels the wait (the channel's own callback runs before `Complete`), so `ExecuteAsync` ended as a cancelled task and the existing `TranslationService` stop test failed. Each loop now catches that `OperationCanceledException` when `stoppingToken.IsCancellationRequested`, so stopping still ends normally. `Register(Complete)` stays.
+        - `Spam.BuildPatterns` returns `List<SpamPattern>`; the public `Patterns` property is still `IReadOnlyList<SpamPattern>`, so no caller changed.
+    - Repository and CI:
+        - `.gitignore`: `mutation-report/` (the folder stays on disk; `coverage-report/`, `StrykerOutput/` and `TestResults/` were already ignored).
+        - `build.yml`: `sonar.cpd.exclusions="ml/**,**/Migrations/**"`. `sonar.coverage.exclusions` already had `**/Migrations/**`. No migration file was touched.
+    - Frontend:
+        - `features/auth/NewPasswordFields.tsx` (the password and confirm-password fields) and `features/auth/passwordErrors.ts` (`placePasswordError`: `Auth.WeakPassword`, `Auth.PasswordsDoNotMatch`, `Member.PasswordRequired` on their field). Both pages use them; same labels, hints, autofocus and errors.
+        - `listingPage.reviewsOne` and `reviews.seller.averageOne` (RO and EN): "1 review" on the seller card of the listing page and on the seller profile.
+        - The `adminMembers` texts say "anunțurile sale", "rapoartele sale" and "contul utilizatorului {name}".
+        - My listings (delete) and My reservations (cancel) ask with `ConfirmDialog` (tone danger, "Renunță" to cancel). After the confirmation the row shows the progress and the errors as before.
+    - Tests: unit-testing Run 69 (`BackgroundServiceStopTests`); e2e-testing skill update v4 → v5 (the selector rule for the new dialogs, no test generated).
+    - Checked locally: `dotnet test tests/CampusMarket.UnitTests` (3034 pass), `npx tsc --noEmit` in `frontend` (no errors), `oxlint` (no new warning).
+- **Problems seen:** the first version (only `.WithCancellation`) changed the stop behavior; the `TranslationService` unit test caught it.
 - **Commits:** (pending)

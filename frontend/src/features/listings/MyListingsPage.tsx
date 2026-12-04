@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
 import { useAuth } from '../../app/auth/AuthContext'
-import { Alert, Badge, Button, EmptyState, ButtonLink, Loading, PageHeader, Pagination } from '../../app/ui'
+import { Alert, Badge, Button, ConfirmDialog, EmptyState, ButtonLink, Loading, PageHeader, Pagination } from '../../app/ui'
 import { EMPTY_ILLUSTRATION, categoryIllustration } from '../../shared/illustrations'
 import { PhotoWithFallback } from '../../shared/PhotoWithFallback'
 import { ConfirmSaleButton } from './ConfirmSaleButton'
@@ -106,6 +106,8 @@ export function MyListingsPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  // The listing whose delete waits for the in-app confirmation, if any.
+  const [confirmingDelete, setConfirmingDelete] = useState<MyListingItem | null>(null)
   const [publishingId, setPublishingId] = useState<string | null>(null)
   const [renewingId, setRenewingId] = useState<string | null>(null)
   const [promotingId, setPromotingId] = useState<string | null>(null)
@@ -152,8 +154,8 @@ export function MyListingsPage() {
     }
   }
 
+  // Runs after the seller confirmed in the dialog; the row shows the progress and any error.
   async function handleDelete(listing: MyListingItem) {
-    if (!window.confirm(t('myListings.confirmDelete', { title: listing.title }))) return
     setDeletingId(listing.id)
     setRowError((prev) => ({ ...prev, [listing.id]: null }))
     setFormError(null)
@@ -393,9 +395,7 @@ export function MyListingsPage() {
             size="sm"
             disabled={deletingId === listing.id}
             loading={deletingId === listing.id}
-            onClick={() => {
-              void handleDelete(listing)
-            }}
+            onClick={() => setConfirmingDelete(listing)}
           >
             {deletingId === listing.id ? t('myListings.deleting') : t('myListings.delete')}
           </Button>
@@ -478,6 +478,20 @@ export function MyListingsPage() {
         </>
       )}
       {dialog}
+      {confirmingDelete && (
+        <ConfirmDialog
+          message={t('myListings.confirmDelete', { title: confirmingDelete.title })}
+          confirmText={t('myListings.delete')}
+          cancelText={t('confirmDialog.cancel')}
+          tone="danger"
+          onConfirm={() => {
+            const listing = confirmingDelete
+            setConfirmingDelete(null)
+            void handleDelete(listing)
+          }}
+          onCancel={() => setConfirmingDelete(null)}
+        />
+      )}
     </div>
   )
 }

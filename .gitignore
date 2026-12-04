@@ -448,3 +448,6 @@ ml/data/feedback.csv
 ml/models/semantic-search/
 # The image part of CLIP (~89 MB, category from a photo): downloaded by ml/scripts/download-photo-model.sh
 ml/models/photo-category/
+
+# Stryker HTML report copied out of StrykerOutput (generated, never committed)
+mutation-report/

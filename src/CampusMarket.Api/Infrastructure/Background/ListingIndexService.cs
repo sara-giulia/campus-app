@@ -32,12 +32,20 @@ public sealed partial class ListingIndexService(
         }
 
         await IndexAsync(stoppingToken);
-        // When the app stops the signal is closed, so the loop ends after the pass it is doing.
+        // When the app stops the signal is closed and the wait is cancelled: the loop ends after the pass
+        // it is doing, and stopping is a normal end (not a cancelled task).
         await using var stopping = stoppingToken.Register(signal.Complete);
-        await foreach (var _ in signal.ReadAllAsync())
+        try
         {
-            await Task.Delay(Debounce, stoppingToken);
-            await IndexAsync(stoppingToken);
+            await foreach (var _ in signal.ReadAllAsync().WithCancellation(stoppingToken))
+            {
+                await Task.Delay(Debounce, stoppingToken);
+                await IndexAsync(stoppingToken);
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // The app is stopping.
         }
     }
 

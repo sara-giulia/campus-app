@@ -3,31 +3,24 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import { resetPassword } from '../../api/auth'
 import { ApiError } from '../../api/errors'
 import { useAuth } from '../../app/auth/AuthContext'
-import { Alert, Button, ButtonLink, TextField } from '../../app/ui'
+import { Alert, Button, ButtonLink } from '../../app/ui'
+import { NewPasswordFields } from './NewPasswordFields'
+import { placePasswordError, type PasswordFieldErrors } from './passwordErrors'
 import { ResetShell } from './ResetShell'
 import { useT } from '../../i18n/LanguageContext'
 import { translate } from '../../i18n/store'
 
-interface FieldErrors {
-  password?: string
-  confirmPassword?: string
-}
-
 interface PlacedError {
-  fields: FieldErrors
+  fields: PasswordFieldErrors
   form: string | null
   tokenInvalid: boolean
 }
 
 // Field-level API errors. Anything not placed on a field becomes a top-of-form alert.
 function placeError(error: ApiError): PlacedError {
+  const passwordError = placePasswordError(error.code)
+  if (passwordError) return { fields: passwordError, form: null, tokenInvalid: false }
   switch (error.code) {
-    case 'Auth.WeakPassword':
-      return { fields: { password: translate('auth.error.WeakPassword') }, form: null, tokenInvalid: false }
-    case 'Auth.PasswordsDoNotMatch':
-      return { fields: { confirmPassword: translate('auth.error.PasswordsDoNotMatch') }, form: null, tokenInvalid: false }
-    case 'Member.PasswordRequired':
-      return { fields: { password: translate('auth.error.PasswordRequired') }, form: null, tokenInvalid: false }
     case 'Auth.InvalidResetToken':
       return { fields: {}, form: null, tokenInvalid: true }
     case 'Network.Unreachable':
@@ -47,7 +40,7 @@ export function ResetPasswordPage() {
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [fieldErrors, setFieldErrors] = useState<PasswordFieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [tokenInvalid, setTokenInvalid] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -126,25 +119,14 @@ export function ResetPasswordPage() {
   return (
     <ResetShell title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')}>
       <form onSubmit={handleSubmit} className="reset__form" noValidate>
-        <TextField
-          label={t('auth.reset.newPassword')}
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={fieldErrors.password}
-          hint={t('auth.passwordHint')}
-          required
+        <NewPasswordFields
+          passwordLabel={t('auth.reset.newPassword')}
+          password={password}
+          confirmPassword={confirmPassword}
+          onPasswordChange={setPassword}
+          onConfirmPasswordChange={setConfirmPassword}
+          errors={fieldErrors}
           autoFocus
-        />
-        <TextField
-          label={t('auth.confirmPassword')}
-          type="password"
-          autoComplete="new-password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          error={fieldErrors.confirmPassword}
-          required
         />
         {formError && <Alert tone="error">{formError}</Alert>}
         <Button type="submit" size="lg" block loading={submitting}>
