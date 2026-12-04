@@ -22,8 +22,10 @@ const iconDefault = L.icon({
 L.Marker.prototype.options.icon = iconDefault
 
 // OpenStreetMap requires this exact attribution on every map that uses its tiles.
+// The URL template is z/x/y, not z/y/x — with the axes swapped, the server returns tiles that look
+// like pieces from different streets glued together, which reads as "tiles not loading in chunks".
 const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-const OSM_URL = 'https://{s}.tile.openstreetmap.org/{z}/{y}/{x}.png'
+const OSM_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 
 export interface MapMarker {
   id: string
@@ -40,7 +42,9 @@ interface PickupPointMapProps {
   zoom?: number
   // Called with the clicked position; omit to make the map read-only.
   onPick?: (coords: { latitude: number; longitude: number }) => void
-  // When set, the map recenters on it. Use for "jump to the current pickup point".
+  // When set, the map recenters on it. Use for "jump to the current pickup point" after a search
+  // or a geolocation pick — never on every map click, which would animate the map on each pin
+  // and fight the user trying to look around.
   focus?: { latitude: number; longitude: number } | null
   // Extra CSS class for the wrapper (lets a parent set the height).
   className?: string
@@ -59,8 +63,13 @@ export function PickupPointMap({ markers, center, zoom = STREET_ZOOM, onPick, fo
 
   return (
     <div className={`pickup-map ${className ?? ''}`.trim()}>
-      <MapContainer center={effectiveCenter} zoom={zoom} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
-        <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_URL} />
+      <MapContainer
+        center={effectiveCenter}
+        zoom={zoom}
+        scrollWheelZoom
+        style={{ height: '100%', width: '100%' }}
+      >
+        <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_URL} maxZoom={19} />
         {markers.map((marker) => (
           <Marker key={marker.id} position={[marker.latitude, marker.longitude]}>
             <Popup>
@@ -93,10 +102,10 @@ function ClickHandler({ onPick }: { onPick: (coords: { latitude: number; longitu
 function Recenter({ latitude, longitude }: { latitude: number; longitude: number }) {
   const map = useMap()
   useEffect(() => {
-    // If the user has zoomed in further themselves, keep their zoom; otherwise go to street level
-    // so a search result or a pin drop lands close enough to read the address.
-    const nextZoom = Math.max(map.getZoom(), STREET_ZOOM)
-    map.setView([latitude, longitude], nextZoom, { animate: true })
+    // Keep the user's current zoom. Forcing street level back on every focus change undid their
+    // "zoom out to look at the neighbourhood" the moment they picked a search result or geolocated,
+    // which felt like the map was fighting them.
+    map.setView([latitude, longitude], map.getZoom(), { animate: true })
   }, [map, latitude, longitude])
   return null
 }

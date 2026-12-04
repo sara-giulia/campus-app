@@ -31,6 +31,12 @@ export function PickupLocationSection({ pickupPointId, customPickup, onChange }:
   const [labelDraft, setLabelDraft] = useState(customPickup?.label ?? '')
   const [latitude, setLatitude] = useState(customPickup?.latitude ?? DEFAULT_LAT)
   const [longitude, setLongitude] = useState(customPickup?.longitude ?? DEFAULT_LNG)
+  // Only a search result or a "use my location" pick re-centers the map. A click on the map just
+  // moves the pin — otherwise the map animated back after every tap and the user could not pan
+  // or zoom to look for the right spot.
+  const [focus, setFocus] = useState<{ latitude: number; longitude: number } | null>(
+    customPickup ? { latitude: customPickup.latitude, longitude: customPickup.longitude } : null,
+  )
 
   const groupId = useId()
   const selectId = useId()
@@ -60,7 +66,13 @@ export function PickupLocationSection({ pickupPointId, customPickup, onChange }:
     }
   }
 
-  async function pickOnMap(coords: { latitude: number; longitude: number; label?: string }): Promise<void> {
+  // `recenter` is true for a search pick or a geolocation jump (we want the map to fly to the new
+  // point); it stays false for a plain map click so the map does not animate on top of the user.
+  async function pickOnMap(
+    coords: { latitude: number; longitude: number; label?: string },
+    recenter: boolean,
+  ): Promise<void> {
+    if (recenter) setFocus({ latitude: coords.latitude, longitude: coords.longitude })
     if (coords.label) {
       emitCustom(coords.latitude, coords.longitude, coords.label)
       return
@@ -173,9 +185,8 @@ export function PickupLocationSection({ pickupPointId, customPickup, onChange }:
         <>
           <p className="custom-pickup-warning">{t('customPickup.warning')}</p>
           <p className="pickup-picker__hint">{t('customPickup.mapHint')}</p>
-          <MapPickerControls onPick={pickOnMap} />
+          <MapPickerControls onPick={(coords) => void pickOnMap(coords, true)} />
           <PickupPointMap
-            className="pickup-map--small"
             markers={[
               {
                 id: 'custom',
@@ -185,8 +196,8 @@ export function PickupLocationSection({ pickupPointId, customPickup, onChange }:
               },
             ]}
             center={{ latitude, longitude }}
-            focus={{ latitude, longitude }}
-            onPick={(coords) => void pickOnMap(coords)}
+            focus={focus}
+            onPick={(coords) => void pickOnMap(coords, false)}
           />
           <div className="field">
             <label className="field__label" htmlFor={labelId}>{t('customPickup.label')}</label>

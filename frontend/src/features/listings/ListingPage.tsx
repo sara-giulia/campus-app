@@ -31,6 +31,8 @@ interface MessageSent {
   conversationId: string
 }
 
+type PromoteListingResponse = { sessionId: string; url: string }
+
 // One listing: photos, details, the seller, the actions of a buyer (favorite, reserve, write to the
 // seller, report) or of the seller (photos, edit), and the similar listings.
 export function ListingPage() {
@@ -197,6 +199,14 @@ function ListingView({ id }: { id: string }) {
       setNotice(t('listingPage.reserved', { date: formatDateTime(r.expiresAt) }))
     })
 
+  // Starts the same Stripe Checkout flow as the "Promovează" button on /my/listings, so the seller
+  // can pay from the listing page itself without first going back to their list.
+  const promote = () =>
+    run('promote', async () => {
+      const response = await api.post<PromoteListingResponse>(`/listings/${id}/promote`)
+      window.location.href = response.url
+    })
+
   const sendMessage = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     return run('message', async () => {
@@ -323,9 +333,16 @@ function ListingView({ id }: { id: string }) {
           {user && isSeller && (
             <Card className="listing-page__actions">
               <p>{t('listingPage.yours')}</p>
-              <ButtonLink to={`/my/listings/${listing.id}/edit`} variant="secondary">
-                {t('listingPage.edit')}
-              </ButtonLink>
+              <div className="listing-page__buttons">
+                {listing.status === 'Active' && (
+                  <Button onClick={promote} loading={busy === 'promote'}>
+                    {busy === 'promote' ? t('myListings.promoting') : t('myListings.promote')}
+                  </Button>
+                )}
+                <ButtonLink to={`/my/listings/${listing.id}/edit`} variant="secondary">
+                  {t('listingPage.edit')}
+                </ButtonLink>
+              </div>
             </Card>
           )}
 
