@@ -18,25 +18,26 @@ public sealed class SvgImageGenerator : IFallbackImageGenerator
     private const int MaxLineLength = 24;
     private const int MaxLines = 3;
 
-    // Background, accent (icon and category name) and the icon's drawing, per category.
-    private static readonly Dictionary<Category, (string Background, string Accent, string Icon)> Styles = new()
+    // The colours are shared with the branded share preview (CategoryPalette); the icon drawing stays here.
+    private static readonly Dictionary<Category, string> Icons = new()
     {
-        [Category.Textbook] = ("#fde7e1", "#c9361f",
-            "<rect x='-50' y='-60' width='100' height='120' rx='8'/><line x1='-30' y1='-60' x2='-30' y2='60'/>"),
-        [Category.Notes] = ("#fff4d6", "#b7791f",
+        [Category.Textbook] =
+            "<rect x='-50' y='-60' width='100' height='120' rx='8'/><line x1='-30' y1='-60' x2='-30' y2='60'/>",
+        [Category.Notes] =
             "<rect x='-45' y='-60' width='90' height='120' rx='6'/><line x1='-25' y1='-25' x2='25' y2='-25'/>"
-            + "<line x1='-25' y1='0' x2='25' y2='0'/><line x1='-25' y1='25' x2='10' y2='25'/>"),
-        [Category.Electronics] = ("#e3ecfb", "#2f5fb3",
-            "<rect x='-60' y='-50' width='120' height='75' rx='6'/><path d='M-80 40 H80 L68 55 H-68 Z'/>"),
-        [Category.LabEquipment] = ("#e2f4ec", "#1f7a55",
-            "<path d='M-18 -60 H18 M-12 -60 V-15 L-50 50 Q-55 60 -44 60 H44 Q55 60 50 50 L12 -15 V-60'/>"),
-        [Category.Other] = ("#efe9f7", "#6b46c1",
-            "<path d='M-55 -15 L0 -50 L55 -15 V45 H-55 Z'/><line x1='-55' y1='-15' x2='55' y2='-15'/>"),
+            + "<line x1='-25' y1='0' x2='25' y2='0'/><line x1='-25' y1='25' x2='10' y2='25'/>",
+        [Category.Electronics] =
+            "<rect x='-60' y='-50' width='120' height='75' rx='6'/><path d='M-80 40 H80 L68 55 H-68 Z'/>",
+        [Category.LabEquipment] =
+            "<path d='M-18 -60 H18 M-12 -60 V-15 L-50 50 Q-55 60 -44 60 H44 Q55 60 50 50 L12 -15 V-60'/>",
+        [Category.Other] =
+            "<path d='M-55 -15 L0 -50 L55 -15 V45 H-55 Z'/><line x1='-55' y1='-15' x2='55' y2='-15'/>",
     };
 
     public Task<GeneratedImage> GenerateAsync(ImagePrompt prompt, CancellationToken ct = default)
     {
-        var (background, accent, icon) = Styles[prompt.Category];
+        var (background, accent) = CategoryPalette.ColorsFor(prompt.Category);
+        var icon = Icons[prompt.Category];
         var lines = WrapTitle(prompt.Title);
         var firstLineY = 360 - (lines.Count - 1) * 26;
 
