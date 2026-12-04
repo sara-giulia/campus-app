@@ -153,6 +153,97 @@ dotnet test tests/CampusMarket.ML.Tests
 care compară `ml/models/*.json` noi cu cele de referință și pică dacă R², accuracy
 sau F1 scad cu mai mult de 0.02 sau dacă MAE crește cu mai mult de 5%.
 
+## Versiuni de model (categorie și spam)
+
+Modelele de categorie și de spam au versiuni, păstrate în baza de date, ca un Admin
+să poată trece la altă versiune sau să revină la una mai veche fără deploy. Detalii,
+endpoint-uri și coduri de eroare: secțiunea „Model versions” din [README.md](README.md#model-versions).
+
+- **v0 la pornire.** La pornirea API-ului (după migrări, înainte de primele cereri),
+  fișierele livrate cu el (`category-classification.zip`, `spam-detection.zip`) devin
+  **v0**, `BuiltIn` și activă, identificată prin SHA-256. Un deploy cu alt fișier adaugă
+  o nouă versiune `BuiltIn`, activată doar dacă cea activă era tot `BuiltIn`; o versiune
+  aleasă de un Admin rămâne. Aceleași fișiere la o nouă pornire nu adaugă nimic.
+- **În baza de date.** `ModelVersions`: o versiune pe rând (număr unic pe model, stare
+  `BuiltIn` / `Accepted` / `Rejected`, algoritm, praguri, metrici JSON, motivele porții
+  de calitate, numărul de rânduri, SHA-256 al datelor și al modelului, ultima activare);
+  cel mult o versiune activă pe model (index unic parțial). `.zip`-ul unei versiuni
+  `Accepted` e în `ModelArtifacts`; o versiune `Rejected` nu are fișier. Migrarea
+  `AddModelVersions` adaugă și `RetrainingRuns` (cel mult o rulare `Queued` sau
+  `Running`) și `TrainingExamples.Price`, pentru reantrenare.
+- **Activare și revenire manuale.** Doar un Admin activează o versiune; revenirea e
+  același apel pe o versiune mai veche. Schimbarea se face într-o tranzacție, cu o
+  intrare în jurnalul de audit (`ModelVersionActivated`, „v1 -> v2”). O versiune
+  `Rejected` sau una `BuiltIn` al cărei fișier nu mai e livrat nu poate fi activată.
+- **Reîncărcare la cald, fără repornire.** După commit modelul e încărcat, verificat cu
+  o predicție și schimbat în memorie; cererile în curs se termină pe modelul vechi.
+  Dacă nu se poate încărca, versiunea anterioară redevine activă în baza de date (a doua
+  intrare de audit), API-ul păstrează modelul vechi și Admin-ul primește 500.
+- **Pragurile vin din versiunea activă.** O versiune antrenată are pragurile alese pe
+  validarea ei (`minConfidence` la categorie, `threshold` la spam), care înlocuiesc
+  `Ml:Category:MinConfidence` (0.60) și `Ml:Spam:Threshold` (0.35) cât timp e activă.
+  Versiunile `BuiltIn` nu au praguri proprii, deci se folosesc cele din `appsettings.json`.
+- **Endpoint-uri (doar Admin):** `GET /api/v1/admin/ml/models/{model}/versions`
+  (`Category` sau `Spam`): 200 cu istoricul, cea mai nouă versiune prima, versiunea
+  activă și cea încărcată; 401, 403, 404 `ModelVersion.UnknownModel`.
+  `POST /api/v1/admin/ml/models/{model}/versions/{versionId}/activate`: 204; 404
+  `ModelVersion.NotFound`, 400 `ModelVersion.Rejected` / `ModelVersion.Unavailable`,
+  409 `ModelVersion.AlreadyActive`, 500 dacă modelul nu se poate încărca; 401, 403.
+- Versiunile noi `Accepted` și `Rejected` vin din reantrenare, secțiunea următoare.
+
+## Reantrenare (categorie și spam)
+
+Un Admin reantrenează modelele de categorie și de spam pe setul de date plus deciziile
+moderatorilor și ale vânzătorilor (`TrainingExamples`). Rularea produce **versiuni noi**,
+nu schimbă modelul folosit de API. Detalii, setări, endpoint-uri și coduri: secțiunea
+„Model retraining” din [README.md](README.md#model-retraining).
+
+- **Ce și din ce.** Exact codul programului de antrenare (`ml/CampusMarket.ML.Pipelines`:
+  aceeași împărțire, aceleași pipeline-uri, aceeași alegere a pragurilor), pe
+  `listings.csv` împărțit ca de obicei, plus exemplele modelului adăugate **doar în
+  partea de antrenare**, de `FeedbackWeight` ori (5). 20% din exemple
+  (`FeedbackHoldoutPercent`, după un hash stabil al id-ului anunțului) nu intră în
+  antrenare și sunt doar măsurate. Exemplele de spam au eticheta deciziei Admin-ului
+  (`spam` / `not spam`), cele de categorie categoria aleasă de vânzător.
+- **Minime și modele sărite.** Un model e antrenat doar cu cel puțin 20 de exemple noi
+  (`MinNewExamples`) de la ultima lui reantrenare; spam-ul mai cere 5 din fiecare
+  etichetă (`MinSpamPerLabel`), categoria 10 în total (`MinCategoryExamples`). Un model
+  care nu le are e **sărit** (motivul rămâne pe rulare, nicio versiune). Dacă niciunul nu
+  le are, pornirea răspunde 400 `Retraining.NotEnoughExamples`.
+- **Verificarea datelor.** Înainte de orice antrenare: categoria are nevoie de cel puțin
+  2 categorii în partea de antrenare și de un anunț care nu e spam în validare; spam-ul
+  de cel puțin un rând `spam` și unul `not spam` în ambele. Altfel modelul e sărit cu
+  motivul (o antrenare pe o singură categorie nu se termină niciodată); dacă nu rămâne
+  niciun model, rularea e `Failed`.
+- **Poarta de calitate.** Versiunea activă și candidatul sunt măsurate în aceeași rulare,
+  cu același cod, fiecare la pragul lui, pe validarea din `listings.csv` (V) și pe
+  `external.csv` (E). Candidatul e `Accepted` doar dacă trec toate regulile, altfel
+  `Rejected`, cu câte un motiv pe regulă:
+  - categorie: acuratețea pe V cel mult 0.005 sub cea activă și cel puțin 0.80; macro-F1
+    pe V cel mult 0.01 sub; sugestiile afișate corecte în cel puțin 90% din cazuri pe V;
+    acuratețea pe E cel mult 0.01 sub;
+  - spam: AUC pe V cel mult 0.005 sub și cel puțin 0.95; F1 la prag pe V cel mult 0.01
+    sub și cel puțin 0.84; pe E nu mai multe anunțuri bune marcate, cel mult un spam
+    ratat în plus, F1 cel mult 0.02 sub.
+
+  Toleranțele sunt setări (`Ml:Retraining:Gate`). Holdout-ul de exemple și partea de
+  test sunt măsurate și păstrate în metricile versiunii, dar nu decid.
+- **Nu se activează nimic automat.** O versiune `Accepted` (cu `.zip`-ul ei) sau
+  `Rejected` (cu motivele) e salvată; Admin-ul o activează din pagina `/admin/models`
+  („Modele ML”), unde vede rularea în curs, rulările recente, versiunile cu metricile și
+  motivele porții și butonul „Activează” (și pentru revenire).
+- **Unde rulează.** `InProcess` (local și în teste): un serviciu din API, pe un fir cu
+  prioritate mică, cu datele din `ml-data/`. `GitHubActions` (producție): API-ul pornește
+  workflow-ul `.github/workflows/retrain.yml`, care rulează
+  `ml/CampusMarket.ML.Retrainer` pe baza de date de producție, cu același cod
+  (Render-ul gratuit nu are destulă memorie și CPU pentru antrenare). Trebuie
+  `Ml__Retraining__GitHub__Token` pe Render și secretul `NEON_DATABASE_URL` (cu drept
+  de scriere) în repository.
+- **O singură rulare deschisă**, iar un watchdog marchează `Failed` o rulare rămasă
+  `Queued` peste 15 minute sau, cu GitHub Actions, `Running` peste 90 de minute.
+- Toate acțiunile intră în jurnalul de audit: `ModelRetrainingStarted` (Admin-ul),
+  `ModelVersionAccepted` / `ModelVersionRejected` (sistemul).
+
 ## Limite
 
 - **Toate:** sunt antrenate pe date generate dintr-un catalog scris de mână

@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
+using CampusMarket.Api.Common.Admin;
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Observability;
 using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
@@ -31,6 +33,7 @@ using CampusMarket.Api.Features.Conversations;
 using CampusMarket.Api.Features.Favorites;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Domain.TrainingExamples;
+using CampusMarket.Api.Domain.ModelVersions;
 using CampusMarket.Api.Features.Moderation;
 using CampusMarket.Api.Domain.Reviews;
 using CampusMarket.Api.Features.Reviews;
@@ -82,6 +85,7 @@ public static class CampusMarketSetup
         // so counters survive across requests.
         services.AddSingleton<CampusMarketMeters>();
         services.AddSingleton<MetricsRegistry>();
+        services.AddSingleton<IRequestMetricsSummary, RequestMetricsSummary>();
 
         services.AddCampusMarketMl(configuration);
 
@@ -109,6 +113,12 @@ public static class CampusMarketSetup
         services.AddScoped<IListingTranslationRepository, EfListingTranslationRepository>();
         services.AddScoped<IPaymentRepository, EfPaymentRepository>();
         services.AddScoped<IAuditLogRepository, EfAuditLogRepository>();
+        services.AddScoped<IModelVersionRepository, EfModelVersionRepository>();
+        services.AddScoped<IModelArtifactRepository, EfModelArtifactRepository>();
+        services.AddScoped<IRetrainingRunRepository, EfRetrainingRunRepository>();
+        // Admin dashboard: the database numbers, cached 30 s per period (CachedDashboardStatsReader).
+        services.AddScoped<EfDashboardStatsReader>();
+        services.AddScoped<IDashboardStatsReader, CachedDashboardStatsReader>();
         services.AddOptions<PhotoStorageOptions>().Bind(configuration.GetSection(PhotoStorageOptions.SectionName));
         AddPhotoStorage(services, configuration);
         services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
@@ -163,12 +173,15 @@ public static class CampusMarketSetup
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            // Configurable so the end-to-end tests, which log in several members from one IP, can raise it;
+            // production keeps the default of 5.
+            var loginLimit = configuration.GetValue("RateLimiting:LoginPermitLimit", 5);
             options.AddPolicy("login", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     ClientPartitionKey(context),
                     _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 5,
+                        PermitLimit = loginLimit,
                         Window = TimeSpan.FromMinutes(1)
                     }));
 

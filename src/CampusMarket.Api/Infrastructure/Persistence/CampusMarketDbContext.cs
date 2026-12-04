@@ -5,6 +5,7 @@ using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Favorites;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Domain.ModelVersions;
 using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.Notifications;
@@ -49,6 +50,9 @@ public sealed class CampusMarketDbContext : DbContext
     public DbSet<ListingTranslation> ListingTranslations => Set<ListingTranslation>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<ModelVersion> ModelVersions => Set<ModelVersion>();
+    public DbSet<ModelArtifact> ModelArtifacts => Set<ModelArtifact>();
+    public DbSet<RetrainingRun> RetrainingRuns => Set<RetrainingRun>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

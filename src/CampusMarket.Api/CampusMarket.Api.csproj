@@ -37,6 +37,12 @@
     <InternalsVisibleTo Include="CampusMarket.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The category and spam pipelines, DatasetSplit and the reports, shared with the training program:
+         the retraining (Infrastructure/ML/Retraining) trains with exactly the same code. -->
+    <ProjectReference Include="..\..\ml\CampusMarket.ML.Pipelines\CampusMarket.ML.Pipelines.csproj" />
+  </ItemGroup>
+
   <!--
     Copy every trained model from ml/models/ into the output folder under ml-models/,
     so the API finds them next to the compiled binaries. No error if the folder is
@@ -45,6 +51,15 @@
   <ItemGroup>
     <_MlModels Include="..\..\ml\models\*.zip;..\..\ml\models\photo-category-prompts.json" />
     <None Include="@(_MlModels)" Link="ml-models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    The data the retraining needs (Ml:Retraining:DataPath = ml-data): listings.csv is split exactly as the training
+    program splits it, external.csv is the second set of the quality gate.
+  -->
+  <ItemGroup>
+    <_MlData Include="..\..\ml\data\listings.csv;..\..\ml\data\external.csv" />
+    <None Include="@(_MlData)" Link="ml-data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--
@@ -62,7 +77,8 @@
     Only the file the API needs is copied; without it the form simply shows no suggestion from the photo.
   -->
   <ItemGroup>
-    <_PhotoModel Include="..\..\ml\models\photo-category\vision_model_int8.onnx" />
+    <_PhotoModel Include="..\..\ml\models\photo-category\vision_model_int8.onnx"
+                 Condition="Exists('$(MSBuildThisFileDirectory)..\..\ml\models\photo-category\vision_model_int8.onnx')" />
     <None Include="@(_PhotoModel)" Link="ml-models\photo-category\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

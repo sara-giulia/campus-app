@@ -9,10 +9,14 @@ namespace CampusMarket.Api.Domain.Translations;
 public sealed class ListingTranslation
 {
     public Guid ListingId { get; private set; }
+    // Stryker disable once String : Create always sets TargetLanguage; the private constructor is only used by EF Core, which overwrites it
     public string TargetLanguage { get; private set; } = string.Empty;
+    // Stryker disable once String : Create always sets Title; the private constructor is only used by EF Core, which overwrites it
     public string Title { get; private set; } = string.Empty;
     public string? Description { get; private set; }
+    // Stryker disable once String : Create always sets SourceLanguage; the private constructor is only used by EF Core, which overwrites it
     public string SourceLanguage { get; private set; } = string.Empty;
+    // Stryker disable once String : Create always sets SourceHash; the private constructor is only used by EF Core, which overwrites it
     public string SourceHash { get; private set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; private set; }
 

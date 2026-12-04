@@ -7,5 +7,7 @@ public enum AuditTargetType
     Member,
     Category,
     PickupPoint,
-    Payment
+    Payment,
+    ModelVersion,
+    RetrainingRun
 }

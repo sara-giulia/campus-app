@@ -106,3 +106,190 @@
   align-items: center;
   gap: 6px;
 }
+
+/* --- model versions and retraining (ModelVersionsPage) --- */
+.models-run {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.models-run__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.models-run__head .admin-ml__section-title {
+  margin: 0;
+}
+
+.models-run__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+}
+
+.models-run__facts dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.models-run__facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.models-run__progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.models-progress {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.models-progress__bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+.models-run__percent {
+  min-width: 3.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.models-run__subtitle {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.models-run__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.models-run__error {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.models-reasons {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  white-space: normal;
+}
+
+.models-versions__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.models-versions__algo {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.models-versions__active td {
+  background: var(--accent-soft);
+}
+
+.models-versions__reasons {
+  min-width: 150px;
+  max-width: 220px;
+}
+
+/* The version tables have many columns: let the text cells wrap so "Activate" stays in view. */
+.models .admin-ml__table th,
+.models .admin-ml__table td {
+  white-space: normal;
+  vertical-align: top;
+}
+
+.models .admin-ml__table time {
+  display: inline-block;
+  min-width: 7em;
+}
+
+.models-metrics__row dt,
+.models-metrics__row dd {
+  white-space: nowrap;
+}
+
+.admin-ml__table td.models-versions__reasons {
+  white-space: normal;
+}
+
+.models-versions__action {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.models-versions__why {
+  max-width: 130px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: normal;
+}
+
+.models-versions__member {
+  font-variant-numeric: tabular-nums;
+}
+
+.models-metrics {
+  font-size: 0.82rem;
+}
+
+.models-metrics__against {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.models-metrics dl {
+  margin: 0;
+}
+
+.models-metrics__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.models-metrics__row dt {
+  color: var(--muted);
+}
+
+.models-metrics__row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.models-metrics__current {
+  color: var(--muted);
+}

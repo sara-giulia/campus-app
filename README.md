@@ -26,6 +26,7 @@ npm run dev
 It opens on `http://localhost:5173`. The API allows only the origins in `Cors:AllowedOrigins` (`appsettings.json`: `http://localhost:5173` and the deployed frontend, `https://campus-app-pucf.onrender.com`); for another address set `Cors__AllowedOrigins__2` in the API's environment. To use another API address in the frontend, copy `frontend/.env.example` to `frontend/.env.local` and change `VITE_API_URL`. How the frontend is organised (where to add a page, the API client, login): [frontend/README.md](frontend/README.md).
 
 Admin page `/admin/categories` (menu **Categorii**, Admins only): change the display name, the description and the active flag of the 5 base categories. A deactivated category is not offered for new listings.
+Admin page `/admin/models` (menu **Modele ML**, Admins only): start a retraining of the category and spam models, follow it, compare the versions and activate one (see [Model retraining](#model-retraining)).
 Listings that are already `Active` in a deactivated category stay visible: they still appear in `GET /api/v1/listings`, can be filtered by that category (`?category=...`), and `GET /api/v1/listings/{id}` still returns them. Deactivating only stops new listings (create, move by edit, publish of a draft).
 
 ### With Docker
@@ -91,11 +92,13 @@ before Render is wired up and remains idempotent afterwards.
    | `Storage__S3__PublicBaseUrl` | with `Storage__S3__ServiceUrl` | Public base URL of the bucket, used in the 302 answered by `GET /api/v1/photos/{id}`. For Supabase: `https://<project>.supabase.co/storage/v1/object/public/<bucket>`. |
    | `Storage__S3__AccessKey` | with `Storage__S3__ServiceUrl` | S3 access key for the bucket. **Only set as an env var** — never commit it to `appsettings.*`. For Supabase: generate an S3 access key in **Project Settings → Storage → S3 Connection**. |
    | `Storage__S3__SecretKey` | with `Storage__S3__ServiceUrl` | S3 secret key paired with `Storage__S3__AccessKey`. **Only set as an env var**, never committed. |
+   | `Ml__Retraining__GitHub__Token` | for retraining | GitHub token that may start the `retrain.yml` workflow: a fine-grained personal access token on this repository with **Actions: Read and write** (nothing else). Without it `POST /api/v1/admin/ml/retraining` answers 503 `Retraining.Disabled`; the app still starts. **Only set as an env var**, never committed or logged (see [Model retraining](#model-retraining)). |
    | `DEEPL_API_KEY` | optional | DeepL API key for the listing translation (see [Listing translation](#listing-translation)). A key ending with `:fx` is a Free key. **Only set as an env var**, never committed. Without it the translation answers 503 `Translation.Unavailable`; the app still starts. |
    | `ImageGeneration__Provider` | optional | `Svg` (default), `Cloudflare` or `Ollama`: who draws the picture of a listing without photos (see *Generated images for listings without photos*). |
    | `ImageGeneration__Cloudflare__AccountId` | with `Cloudflare` | Cloudflare account id for Workers AI. **Only set as an env var**. Without it (or the token) the SVG is used and a warning is logged. |
    | `ImageGeneration__Cloudflare__ApiToken` | with `Cloudflare` | Cloudflare API token with the Workers AI permission. **Only set as an env var**, never committed. |
    | `ImageGeneration__DailyLimit` | optional | Calls to the image model per UTC day (default 100); past it the SVG is used. |
+   | `RateLimiting__LoginPermitLimit` | no, leave unset | Login attempts per minute per IP for the `login` policy (login, 2FA code check, resend-code, forgot-password). Default **5**, which production keeps; only the e2e tests raise it to 50 (`e2e.yml` and the local e2e command, see [End-to-end tests](#end-to-end-tests-playwright)). |
 
 5. Set up the deploy hook (optional but recommended). In Render, open
    **Settings → Deploy Hook** on the service, copy the URL, and add it as a
@@ -355,7 +358,13 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Admin | `GetPriceAccuracy` | `GET /api/v1/admin/ml/price-accuracy` | Admins only | 200 `{ count, mae, mape, perCategory, lastRecords }` (`mae`/`mape` null when `count` is 0), 401, 403 |
 | Admin | `GetPriceFeedback` | `GET /api/v1/admin/ml/price-feedback` | Admins only | 200 `text/csv` file `feedback.csv` (header `Title,Description,Category,Condition,Price,IsSpam,TemplateId`, one row per `SaleRecord` whose listing still exists; header only when there are none), 401, 403 |
 | Admin | `GetTrainingExamples` | `GET /api/v1/admin/ml/training-examples` | Admins only | 200 `{ count, perLabel: [{ kind, label, count }], latest }` (the 20 newest examples; `count` 0 and empty lists when there are none), 401, 403 |
+| Admin | `GetModelVersions` | `GET /api/v1/admin/ml/models/{model}/versions` (`Category` or `Spam`, any case) | Admins only | 200 `{ model, activeVersionId, loadedVersionId, versions }`, newest version first; 401, 403, 404 `ModelVersion.UnknownModel`; see [Model versions](#model-versions) |
+| Admin | `ActivateModelVersion` | `POST /api/v1/admin/ml/models/{model}/versions/{versionId}/activate` | Admins only | 204; 400 `ModelVersion.Rejected` / `ModelVersion.Unavailable`, 401, 403, 404 `ModelVersion.NotFound`, 409 `ModelVersion.AlreadyActive`, 500 when the model cannot be loaded (the previous version stays); see [Model versions](#model-versions) |
+| Admin | `StartRetraining` | `POST /api/v1/admin/ml/retraining` (no body) | Admins only | 202 `{ runId }` with `Location` to the run; 400 `Retraining.NotEnoughExamples`, 401, 403, 409 `Retraining.AlreadyRunning`, 503 `Retraining.Disabled` / `Retraining.DispatchFailed`; see [Model retraining](#model-retraining) |
+| Admin | `GetRetrainingRuns` | `GET /api/v1/admin/ml/retraining/runs?page=&pageSize=` | Admins only | 200 `{ items, totalCount, page, pageSize, totalPages }`, newest first; 400 `Retraining.InvalidPage` / `Retraining.InvalidPageSize`, 401, 403 |
+| Admin | `GetRetrainingRun` | `GET /api/v1/admin/ml/retraining/runs/{runId}` | Admins only | 200 the run with its models and, once it succeeded, its versions; 404 `Retraining.RunNotFound`, 401, 403 |
 | Admin | `GetAdminMetrics` | `GET /api/v1/admin/metrics` | Admins only | 200 `{ endpoints: [{ route, requests, errors, averageMs, p95Ms, statusCodes }], mlPredictions: [{ model, count, averageMs }] }`, 401, 403 |
+| Admin | `GetAdminDashboard` | `GET /api/v1/admin/dashboard?period=` (`today`, `7d` or `30d`, default `7d`) | Admins only | 200 `{ period, from, to, generatedAt, listings, members, reports, messages, trade, payments, reviews, ml, system }` (database numbers cached 30 s per period); 400 `Dashboard.InvalidPeriod`, 401, 403; see [Admin dashboard](#admin-dashboard) |
 | Admin | `GetAuditLog` | `GET /api/v1/admin/audit-log?page=&pageSize=&action=&actorId=&targetType=&targetId=&from=&to=` | Admins only | 200 `{ items, totalCount, page, pageSize, totalPages }`, newest first; 400 `AuditLog.InvalidPage` / `AuditLog.InvalidPageSize` / `AuditLog.InvalidAction` / `AuditLog.InvalidTargetType` / `AuditLog.InvalidRange`, 401, 403; see [Audit log](#audit-log) |
 | Category | `GetCategories` | `GET /api/v1/categories` | everyone | 200 `{ items: [{ key, displayName, description, isActive }], count }` (all 5 base categories, active or not) |
 | Category | `UpdateCategory` | `PUT /api/v1/categories/{category}` (`{ displayName, description, isActive }`) | Admins only | 204, 400 `Category.IsActiveRequired` / `Category.DisplayNameEmpty` / `Category.DisplayNameTooLong` / `Category.DescriptionTooLong`, 401, 403, 404 `Category.NotFound`, 409 `Category.LastActive` |
@@ -475,7 +484,7 @@ Listings (with their reservations) and members are stored in PostgreSQL through 
 - Passwords are stored only as a hash, never returned.
 - Refresh tokens are long random strings (64 bytes from `RandomNumberGenerator`). Only their SHA-256 hash is stored, so a copy of the database cannot be used to log in. An unknown, expired, already used or cancelled refresh token gets the same 401 `Auth.InvalidRefreshToken`.
 - A wrong email and a wrong password get the same 401 `Auth.InvalidCredentials`, so nobody can find out which emails have an account.
-- Login allows 5 attempts per minute from the same IP, then 429.
+- Login allows 5 attempts per minute from the same IP, then 429. The number is `RateLimiting:LoginPermitLimit` (default 5, which production keeps; only the e2e tests raise it to 50, in `e2e.yml` and in the local e2e command).
 - Roles: `Student` and `Admin`. In the Development environment an Admin account is created at startup from `Seed:AdminEmail` / `Seed:AdminPassword` in `appsettings.Development.json`. The JWT key is also there, for development only.
 
 ### Two-factor sign-in (email code)
@@ -484,7 +493,7 @@ Email-code 2FA is required for every Admin and optional for Students (opt-in fro
 
 - `POST /api/v1/auth/login/verify-code { challengeId, code }` → **200** with the normal `{ token, expiresAt, refreshToken }`. A wrong code → **400** `Auth.InvalidTwoFactorCode` (attempts counted); expired, already used, too many attempts, or an unknown `challengeId` → **400** `Auth.TwoFactorChallengeExpired` (same answer to all of them so ids never leak).
 - `POST /api/v1/auth/login/resend-code { challengeId }` → **204** with a fresh code; the old one stops working. Throttled to one resend per 60 seconds (`Auth.TwoFactorResendTooSoon`).
-- Verify-code and resend-code are rate-limited the same as login (5 per minute per IP).
+- Verify-code and resend-code are rate-limited the same as login (5 per minute per IP, the same `RateLimiting:LoginPermitLimit`).
 - `PUT /api/v1/members/me/two-factor { enabled, currentPassword }` (logged in) flips the opt-in flag after the current password is checked. The Admin role is always on regardless of the stored flag, and the profile page shows it as always on.
 - `GET /api/v1/members/me` returns `twoFactorEnabled` (the stored flag) and `twoFactorRequired` (`role == "Admin" || twoFactorEnabled`).
 - Codes are never logged. In the Development environment with `LoggingEmailSender` the log line only says `email to {to}: {subject}`, so the plain code only exists in the SMTP transport and in the member's inbox.
@@ -599,6 +608,18 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `AuditLog.InvalidPage`, `AuditLog.InvalidPageSize` | 400 | wrong paging parameters for `GET /api/v1/admin/audit-log` (`page` ≥ 1, `pageSize` 1–100) |
 | `AuditLog.InvalidAction`, `AuditLog.InvalidTargetType` | 400 | `action` or `targetType` is not one of the names listed in [Audit log](#audit-log) (case does not matter; numbers are refused) |
 | `AuditLog.InvalidRange` | 400 | `from` is after `to` |
+| `ModelVersion.UnknownModel` | 404 | the model in `/admin/ml/models/{model}/versions` is not `Category` or `Spam` (numbers are refused) |
+| `ModelVersion.NotFound` | 404 | no version with that id for that model (also a version of the other model, or an unknown model name) |
+| `ModelVersion.Rejected` | 400 | the version was rejected by the quality gate, so it cannot be activated |
+| `ModelVersion.Unavailable` | 400 | a built-in version whose model file is no longer shipped with the API (another file was deployed) |
+| `ModelVersion.AlreadyActive` | 409 | the version is already the active one |
+| `Retraining.NotEnoughExamples` | 400 | no model has enough new feedback to be retrained; the message lists what each model is missing |
+| `Retraining.AlreadyRunning` | 409 | a retraining run is already `Queued` or `Running` (also when two Admins start one at the same moment) |
+| `Retraining.Disabled` | 503 | retraining is switched off, the training data is not on the server (in-process) or the GitHub settings are missing |
+| `Retraining.DispatchFailed` | 503 | the run was saved but could not be handed to the worker (GitHub refused or could not be reached, or the in-process queue is full); the run is `Failed` |
+| `Retraining.RunNotFound` | 404 | no retraining run with that id |
+| `Retraining.InvalidPage`, `Retraining.InvalidPageSize` | 400 | wrong paging parameters for `GET /api/v1/admin/ml/retraining/runs` (`page` ≥ 1, `pageSize` 1–100) |
+| `Dashboard.InvalidPeriod` | 400 | `period` of `GET /api/v1/admin/dashboard` is not `today`, `7d` or `30d` (case matters) |
 
 Validation errors of the data itself (empty title, price 0, invalid email, short name) are 400 with codes such as `Listing.TitleEmpty`, `Listing.DescriptionTooLong` (more than 1000 characters) or `Member.InvalidName`.
 
@@ -731,6 +752,47 @@ Reports are stored in their own table (`Reports`, migration `InitialPostgres`), 
 
 The decisions of the sellers and the Admins are kept as labelled examples (`TrainingExamples` table, migration `AddTrainingExamples`), so the category and spam models can later be retrained on real data. Hiding a listing that has pending reports records a **spam** example; dismissing its reports records a **not spam** example (one spam example per listing, a later decision relabels it). When the seller saves a listing with a `suggestedCategory` different from the category they chose, a **category** example is recorded with the chosen category (one per listing, a later edit relabels it; an edit by an Admin does not count). An example keeps only the listing id, its title and description, the label, the source and the member id of who decided: no names, emails or other personal data. `GET /api/v1/admin/ml/training-examples` (Admins only) shows the counts per label and the latest examples.
 
+### Model versions
+
+The category and spam models now have versions, kept in the database, so an Admin can switch to another version or go back to an earlier one without a deploy.
+
+- **v0 at startup.** When the API starts (after the migrations, before it accepts requests), the model files shipped with it (`ml-models/category-classification.zip`, `spam-detection.zip`) are registered as **v0**, `BuiltIn` and active, identified by their SHA-256. A later deploy with a different file adds a new `BuiltIn` version (v1, v2…); it becomes active only when the active version was `BuiltIn` too, so a version chosen by an Admin is kept. Restarting with the same file adds nothing.
+- **Stored in the database.** `ModelVersions` has one row per version: model, number (unique per model), status (`BuiltIn`, `Accepted`, `Rejected`), who and when created it, the algorithm, the thresholds, the metrics (JSON), the quality-gate reasons of a rejected version, the row counts, the SHA-256 of the dataset and of the model, and the last activation. At most one version per model is active (partial unique index). The `.zip` of an `Accepted` version is in `ModelArtifacts` (`bytea`, its own table so reading the history never loads it); a `BuiltIn` version is the shipped file; a `Rejected` version has no file. `RetrainingRuns` (at most one `Queued` or `Running` run at a time) and `TrainingExamples.Price` are added by the same migration, `AddModelVersions`, for the retraining.
+- **Manual activation and rollback.** Only an Admin activates a version; a rollback is the same call on an older version. The previous version is deactivated and the new one activated in one transaction, with an audit entry `ModelVersionActivated` (`v1 -> v2`, see [Audit log](#audit-log)). `Rejected` versions and `BuiltIn` versions whose file is no longer shipped cannot be activated.
+- **Hot reload, no restart.** After the commit the model is loaded from its artifact (or the shipped file), checked with one prediction and swapped in memory: the next category suggestions and spam checks use it, while requests already running finish on the old one. If it cannot be loaded (a broken artifact), the previous version is made active again in the database, with a second audit entry, the API keeps the previous model and the Admin gets a 500. Only one API instance is assumed (Render free plan).
+- **Thresholds from the active version.** A trained version carries the thresholds chosen on its validation data (`minConfidence` for the category model, `threshold` for spam); while it is active they replace `Ml:Category:MinConfidence` and `Ml:Spam:Threshold`. A `BuiltIn` version has none, so `appsettings.json` applies (see [Decision thresholds](#decision-thresholds-chosen-on-validation)).
+- `GET /api/v1/admin/ml/models/{model}/versions` (`Category` or `Spam`, any case; Admins only): 200 `{ model, activeVersionId, loadedVersionId, versions: [{ id, version, status, isActive, available, runId, createdAt, createdBy, algorithm, settings, metrics, gateReasons, trainRowCount, feedbackRowCount, datasetSha256, modelSha256, activatedAt, activatedBy }] }`, newest version first. `activeVersionId` is the version marked active in the database, `loadedVersionId` the one the API predicts with (the two differ only for a moment during an activation, or when the startup load failed); `available` is false for a `BuiltIn` version whose file is no longer shipped. Only member ids, no names or emails. 401, 403, 404 `ModelVersion.UnknownModel`.
+- `POST /api/v1/admin/ml/models/{model}/versions/{versionId}/activate` (Admins only, no body): 204. 404 `ModelVersion.NotFound` (also a version of the other model), 400 `ModelVersion.Rejected`, 400 `ModelVersion.Unavailable`, 409 `ModelVersion.AlreadyActive`, all without changing anything; 500 when the model cannot be loaded (the previous version stays active), 401, 403.
+- `/health/ready` is unhealthy while the category or spam model has no version loaded (`No active version loaded: Category, Spam`).
+- New `Accepted` and `Rejected` versions come from the retraining, below.
+
+### Model retraining
+
+An Admin retrains the category and spam models on the dataset plus the decisions of the moderators and sellers ([Training labels](#training-labels)). The run produces new **versions**: it never changes the model the API uses. An Admin compares them on `/admin/models` and activates one with the existing endpoint ([Model versions](#model-versions)).
+
+- **What is retrained, and from what.** Both models are trained again with exactly the code of the training program (`ml/CampusMarket.ML.Pipelines`: the same split, pipelines and threshold selection), on `listings.csv` split as always, plus the `TrainingExamples` of that model added to the **train part only**, `FeedbackWeight` times (5). The feedback is split by a stable hash of the listing id: `FeedbackHoldoutPercent` (20%) is kept out of training and only measured. Spam examples are labelled by the Admin's decision (`spam` / `not spam`), category examples by the category the seller chose. An example without a price (its listing was deleted) gets the median price of `listings.csv`.
+- **Minimums, and skipped models.** A model is trained only when it has `MinNewExamples` (20) examples added or relabelled since its last retraining; Spam also needs `MinSpamPerLabel` (5) of each label, Category `MinCategoryExamples` (10) in total. A model that does not qualify is **skipped**: the run records the reason and creates no version for it. When neither qualifies, `POST` answers 400 `Retraining.NotEnoughExamples` with what each model is missing.
+- **The data check.** Before anything is fitted, the worker checks the data of each model it would train: Category needs at least 2 categories in its train part and one listing that is not spam in the validation part; Spam needs at least one `spam` and one `not spam` row in both. A model that fails is skipped with the reason (for example `Category: 1 categories in the training data, at least 2 needed.`), because a fit on a single category never ends. When no model is left, the run is `Failed` with `No model can be retrained any more: …`.
+- **The quality gate.** The active version and the candidate are measured in the same run, with the same code, each at its own threshold: on the validation part of `listings.csv` (V) and on `external.csv` (E, real listings written by people). The candidate is `Accepted` only when every rule holds, otherwise `Rejected` with one reason per failed rule (`E.microAccuracy 0.598 < 0.608 (the active version)`):
+  - Category: V micro accuracy at most 0.005 below the active version and at least 0.80; V macro-F1 at most 0.01 below; the suggestions shown (confidence ≥ its minimum confidence) right at least 90% of the time on V; E micro accuracy at most 0.01 below.
+  - Spam: V AUC at most 0.005 below and at least 0.95; V F1 at its threshold at most 0.01 below and at least 0.84; on E no more good listings flagged than the active version, at most one more spam missed, F1 at most 0.02 below.
+  The tolerances are settings (`Ml:Retraining:Gate`). The feedback holdout and the test part are measured and stored in the version's metrics, but do not decide.
+- **Nothing is activated automatically.** The run saves, in one commit, one version per trained model (an `Accepted` version with its `.zip` in `ModelArtifacts`, a `Rejected` one with its reasons and no file), their audit entries and the end of the run. The Admin activates an `Accepted` version on `/admin/models`; a later retraining compares against whatever version is active then.
+- **Two executors** (`Ml:Retraining:Executor`):
+  - `InProcess` (local development and the tests, `appsettings.Development.json`): a background service of the API trains the run on its own low-priority thread. The data comes from `ml-data/` next to the API (`listings.csv` and `external.csv`, copied by the `.csproj` and by the Dockerfile). A run left open when the API stops or restarts becomes `Interrupted` at the next start.
+  - `GitHubActions` (production, `appsettings.json`): the API saves the run as `Queued` and starts `.github/workflows/retrain.yml` through the GitHub REST API (`workflow_dispatch` with the run id; the Render free plan has too little memory and CPU to train). The workflow runs `ml/CampusMarket.ML.Retrainer` (`--run <runId>`), which uses the same `RetrainingRunner` on the production database: it moves the run to `Running`, reports the stage and progress, trains, applies the gate and saves the versions. If the job fails or is cancelled, a last step (`--fail <runId>`) marks the run `Failed`.
+- **Settings and secrets** (production):
+  - On Render: `Ml__Retraining__GitHub__Token` (see the environment table: a fine-grained token with **Actions: Read and write** on this repository). Owner, repository, workflow and branch are in `appsettings.json` (`Ml:Retraining:GitHub`). Without a complete configuration the start answers 503 `Retraining.Disabled`.
+  - In the GitHub repository: the `NEON_DATABASE_URL` secret (the `postgresql://...` URL from the Neon console, also used by the database backup). The retrainer converts it to an Npgsql connection string and never prints it. **It must have write access**: the workflow updates `RetrainingRuns` and writes `ModelVersions`, `ModelArtifacts` and `AuditEntries`.
+  - Other settings (`Ml:Retraining`, validated at start): `Enabled`, `Executor`, `DataPath`, `FeedbackWeight` (1–100), `FeedbackHoldoutPercent` (0–90), the three minimums, `QueuedTimeoutMinutes` (15) and `RunningTimeoutMinutes` (90).
+- **One run at a time.** At most one run is `Queued` or `Running` (a partial unique index, `IX_RetrainingRuns_OneOpen`): a second start gets 409 `Retraining.AlreadyRunning`, also when two Admins press the button at the same moment. A run is `Queued` → `Running` (stages `Loading`, `TrainingCategory`, `EvaluatingCategory`, `TrainingSpam`, `EvaluatingSpam`, `Saving`, with a progress from 0 to 100) → `Succeeded` (even when the gate rejected every version), `Failed` (with the error) or `Interrupted`.
+- **The watchdog.** Once a minute (and at startup) the API fails a run still `Queued` after `QueuedTimeoutMinutes` (the worker never picked it up) and, with `GitHubActions`, a run still `Running` after `RunningTimeoutMinutes` (the workflow died without reporting). A stale `Queued` run is also failed when an Admin starts a new one, so a lost dispatch never blocks retraining.
+- **Audit.** `ModelRetrainingStarted` (the Admin, target the run, with the counts of examples per model, `skipped` after a model that does not qualify, and the executor), then `ModelVersionAccepted` / `ModelVersionRejected` (System, target the version, with the run, the reasons and the key metrics of both versions).
+- `POST /api/v1/admin/ml/retraining` (Admins only, no body): 202 `{ runId }` with `Location` `/api/v1/admin/ml/retraining/runs/{runId}`. 503 `Retraining.Disabled` (nothing saved), 409 `Retraining.AlreadyRunning`, 400 `Retraining.NotEnoughExamples`, 503 `Retraining.DispatchFailed` (the run is saved and then `Failed` with the reason), 401, 403.
+- `GET /api/v1/admin/ml/retraining/runs?page=1&pageSize=20` (Admins only): `{ items: [{ id, status, stage, progress, requestedBy, requestedAt, startedAt, finishedAt, error, exampleCounts, models }], totalCount, page, pageSize, totalPages }`, newest first. `exampleCounts` holds, per model, the examples (total, new, in train, in the holdout, per label) and whether the run trained it; `models` says which models were trained and why the others were skipped. Only member ids. 400 `Retraining.InvalidPage` / `Retraining.InvalidPageSize`, 401, 403.
+- `GET /api/v1/admin/ml/retraining/runs/{runId}` (Admins only): the same item plus `versions` (`id, model, version, status, isActive, settings, gateReasons`) once the run `Succeeded`. 404 `Retraining.RunNotFound`, 401, 403.
+- **Admin page** `/admin/models` (menu **Modele ML**, RO/EN): the **Reantrenează** button (disabled while a run is open, with the reasons when the API refuses), the current run polled every 3 seconds while it is `Queued` or `Running` (stage, progress, models trained or skipped, then the versions it produced and the gate result), the recent runs, and each model's versions with their metrics, the gate reasons and the **Activează** button (also for a rollback).
+
 ### Seller reviews
 
 After a sale is confirmed, the buyer rates the seller once.
@@ -826,14 +888,26 @@ Every admin, security and payment action leaves one line in the audit log: who d
 | Security | `PasswordChanged`, `PasswordReset`, `TwoFactorEnabled`, `TwoFactorDisabled`, `GoogleAccountCreated` | the member (Member) | the member |
 | Payments | `PromotionCheckoutStarted` | the seller (Member) | the payment |
 | Payments | `PaymentSucceeded`, `PaymentFailed`, `PaymentSucceededPromotionNotApplied` | the Stripe webhook (System, no actor id) | the payment |
+| ML models | `ModelVersionActivated` | the Admin (Admin) | the model version |
+| ML models | `ModelRetrainingStarted` | the Admin (Admin) | the retraining run |
+| ML models | `ModelVersionAccepted`, `ModelVersionRejected` | the retraining (System, no actor id) | the model version |
 
 The role is the authority the action needed, not the account's role: an Admin who changes their own password is a Member action. `details` is a short text for people: what changed (`displayName: 'Manuale' -> 'Manuale de curs'`), how many reports or sessions were affected, the end and reason of a suspension, the listing and amount of a payment. Turning 2FA on when it is already on, signing in with Google to an existing account and a replayed Stripe event record nothing.
 
 - **Never stored:** passwords, hashes, reset or 2FA codes, access or refresh tokens, emails, the Stripe session id, the webhook payload or its signature, card data (it never reaches the API), and the free text of a category description (only "description changed").
 - **Kept forever and never changed:** there is no endpoint and no repository method that changes or deletes a line, and the unit of work refuses to save a changed or deleted line. The table has no foreign keys, so a line stays when its actor or its target is deleted.
 - `GET /api/v1/admin/audit-log` (Admins only; 401 without a token, 403 for a member) returns one page, newest first (then by id): `{ items: [{ id, occurredAt, actorId, actorName, actorRole, action, targetType, targetId, details }], totalCount, page, pageSize, totalPages }`. `actorName` is the actor's current name, null for the System and for a deleted member.
-- Filters, all optional and combinable: `action` and `targetType` (names from the table above and `Listing`, `Member`, `Category`, `PickupPoint`, `Payment`; any case), `actorId`, `targetId` (trimmed), `from` and `to` (ISO 8601, both inclusive; `from` after `to` is 400 `AuditLog.InvalidRange`). Paging: `page` from 1, `pageSize` 1–100, default 20. Example: `GET /api/v1/admin/audit-log?action=MemberSuspended&from=2026-11-01T00:00:00Z&page=1&pageSize=50`.
+- Filters, all optional and combinable: `action` and `targetType` (names from the table above and `Listing`, `Member`, `Category`, `PickupPoint`, `Payment`, `ModelVersion`, `RetrainingRun`; any case), `actorId`, `targetId` (trimmed), `from` and `to` (ISO 8601, both inclusive; `from` after `to` is 400 `AuditLog.InvalidRange`). Paging: `page` from 1, `pageSize` 1–100, default 20. Example: `GET /api/v1/admin/audit-log?action=MemberSuspended&from=2026-11-01T00:00:00Z&page=1&pageSize=50`.
 - Stored in `AuditEntries` (indexes on `OccurredAt` descending, actor + time, target + time and action + time); migration `AddAuditLog`.
+
+### Admin dashboard
+
+The Admin page `/admin` (menu **Panou admin** / **Admin dashboard**, RO/EN, Admins only) shows the key numbers of the site on one screen, each card with links to the admin page that acts on it: listings (per status, new in the period, promoted now), members (total, registered in the period, suspended now, administrators), pending listing and member reports, messages (sent and suspicious in the period, new conversations), sales, reservations and offers, payments for promotions (per status and the money collected per currency), reviews (count and average rating), the active ML model versions and the last retraining run, and the system (overall health, each health check, requests and 5xx errors). Only counts and sums: no names or emails.
+
+- **Periods, in UTC:** `today` (from 00:00 UTC today), `7d` (the default: the last 7 calendar days, today included) and `30d`. "New" numbers count what was created from the start of the period until now; statuses, suspensions, pending items and promotions are counted as they are now. Payments count the ones created in the period; "collected" is the money of the payments that succeeded in the period.
+- **Cached for 30 seconds:** the database numbers of a period are counted at most every 30 s (one cache entry per period, in memory: a single API instance); `generatedAt` says when they were counted. The ML versions, the health checks and the request numbers are read on every call.
+- **System numbers are since the last restart** of the API (from the in-memory metrics, see [Observability](#observability)), not per period; `errorRate` = 5xx errors / requests, 0 when there was none.
+- `GET /api/v1/admin/dashboard?period=7d` (Admins only): 200 `{ period, from, to, generatedAt, listings, members, reports, messages, trade, payments, reviews, ml, system }`. A missing or empty `period` is `7d`; any other value than `today`, `7d`, `30d` (case matters) is 400 `Dashboard.InvalidPeriod`. 401 without a token, 403 for a member. Read-only.
 
 ### Listing statistics
 
@@ -1175,7 +1249,7 @@ However the work is split, every slice comes with its tests, its Postman request
 
 ### End-to-end tests (Playwright)
 
-`frontend/e2e/` drives Chromium through the real pages against the real API on PostgreSQL; the 2FA codes are read from Mailpit. They cover: register (success screen → `/login`), login (Student without 2FA, wrong password), two-factor login of the seeded Admin (code from Mailpit → admin page), publishing a listing with a photo (it appears on its page) and search by keyword. A setup project registers one Student and logs in once; the other tests reuse that saved login. The tests are generated with the `e2e-testing` skill (`.claude/skills/e2e-testing/SKILL.md`).
+`frontend/e2e/` drives Chromium through the real pages against the real API on PostgreSQL; the 2FA codes are read from Mailpit. They cover: register (success screen → `/login`), login (Student without 2FA, wrong password), two-factor login of the seeded Admin (code from Mailpit → admin page), publishing a listing with a photo (it appears on its page), search by keyword, and the full user journey: messaging (a buyer finds a listing and writes, the seller replies, both see the conversation live), reservation and sale (the buyer reserves, the seller confirms the sale through the API, the buyer sees it completed and the listing sold), review (after a completed purchase the buyer rates the seller, the review appears on the seller's profile), report listing (a member reports someone else's listing and sees the thank-you notice) and moderation (the Admin hides a reported listing, it leaves the queue and the "Anunț ascuns" entry appears in the audit log). A setup project registers one Student and logs in once; the other tests reuse that saved login, and a test that needs a second member (buyer, seller, Admin) opens it in a second browser context. The tests are generated with the `e2e-testing` skill (`.claude/skills/e2e-testing/SKILL.md`).
 
 Run locally (Git Bash, from the repository root):
 
@@ -1187,7 +1261,7 @@ bash ml/scripts/download-photo-model.sh     # once: the API does not build witho
 ```
 cd src/CampusMarket.Api
 Email__Host=localhost Email__Port=1025 Email__UseSsl=false RateLimiting__RegisterPermitLimit=50 \
-  SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
+  RateLimiting__LoginPermitLimit=50 SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
   dotnet run --launch-profile http
 ```
 
@@ -1198,7 +1272,8 @@ npx playwright install chromium             # once
 npm run e2e                                 # starts `npm run dev` when nothing answers on 5173; npm run e2e:ui for the UI mode
 ```
 
-- **Login rate limit:** the API allows 5 login attempts per minute per IP (login and 2FA code check together, not configurable). One full run uses exactly 5, so wait **about one minute between consecutive local runs**, or the next run gets 429.
+- **Login rate limit:** the `login` policy (login, 2FA code check, resend-code and forgot-password together, per minute per IP) is `RateLimiting:LoginPermitLimit`: **5** by default, which production keeps (no key in any `appsettings*.json`), and **50** in `e2e.yml` and in the local e2e command above. One full run uses 12 (written file by file at the top of `frontend/e2e/login.spec.ts`), so consecutive local runs need no pause.
+- **Admin-mailbox tests:** `two-factor.spec.ts` and `moderation.spec.ts` both read the seeded Admin's 2FA emails in Mailpit, so they run one after the other, never in parallel: `playwright.config.ts` puts them in the projects `admin-mailbox-1` and `admin-mailbox-2` (the second depends on the first), while the other tests run in parallel in `chromium`.
 - **Report:** `npx playwright show-report` (`frontend/playwright-report/`); traces of failed tests in `frontend/test-results/`. Both are git-ignored.
 - **CI:** `.github/workflows/e2e.yml` runs on every pull request and on pushes to `main`: PostgreSQL (`pgvector/pgvector:pg17`) and Mailpit as services, the photo model download (cached), the API in Development, the production build of the frontend with `vite preview` on 5173, then `npx playwright test` (Chromium only). On failure it uploads the report, the traces and the API log as the artifact `playwright-report`.
 
@@ -1696,9 +1771,10 @@ model's `.json` file, and configured in `src/CampusMarket.Api/appsettings.json`:
   similarity from which a listing of the same seller counts as a duplicate of the draft (see
   [Duplicate listings](#duplicate-listings)). Not trained: measured with the search model on
   synthetic reposts; the closest pair of different products is at 0.869.
-- `SuggestCategoryHandler` and `SpamDetector` read them through `IOptions`
-  (`CategorySuggestionOptions`, `SpamDetectionOptions`); the API refuses to start with a
-  value outside 0–1. After retraining, copy the two "API setting" lines printed by the
+- `SuggestCategoryHandler` and `SpamDetector` read them through `IActiveModels`: the
+  thresholds of the active [model version](#model-versions) when it has its own, otherwise
+  these settings (`CategorySuggestionOptions`, `SpamDetectionOptions`, always the case for the
+  `BuiltIn` versions); the API refuses to start with a value outside 0–1. After retraining, copy the two "API setting" lines printed by the
   training program to `appsettings.json`: a test in `CampusMarket.ML.Tests` fails when
   the settings and the models' `.json` files disagree.
 

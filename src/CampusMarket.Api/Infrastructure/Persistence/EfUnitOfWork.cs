@@ -3,10 +3,12 @@ using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.ModelVersions;
 using CampusMarket.Api.Domain.Notifications;
 using CampusMarket.Api.Infrastructure.Search;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Npgsql;
 
 namespace CampusMarket.Api.Infrastructure.Persistence;
 
@@ -24,7 +26,22 @@ public sealed class EfUnitOfWork(CampusMarketDbContext db, ILiveEvents liveEvent
         var listingsChanged = db.ChangeTracker.Entries<Listing>()
             .Any(e => e.State is EntityState.Added or EntityState.Modified);
 
-        var saved = await db.SaveChangesAsync(ct);
+        int saved;
+        try
+        {
+            saved = await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+                                           {
+                                               SqlState: PostgresErrorCodes.UniqueViolation,
+                                               ConstraintName: RetrainingRun.OneOpenIndexName
+                                           })
+        {
+            // Only the "one open retraining run" index: StartRetrainingHandler can only see two Admins starting at
+            // the same moment after the save, and Features cannot depend on EF/Npgsql. The DbUpdateException stays
+            // the inner exception. Every other failed save still throws the DbUpdateException unchanged.
+            throw new UniqueConstraintException(RetrainingRun.OneOpenIndexName, ex);
+        }
 
         foreach (var (memberId, liveEvent) in pending)
             liveEvents.Publish(memberId, liveEvent);
@@ -32,6 +49,16 @@ public sealed class EfUnitOfWork(CampusMarketDbContext db, ILiveEvents liveEvent
             listingIndex.Notify();
 
         return saved;
+    }
+
+    // One database transaction around every CommitAsync of the work. Live events and the listing index signal
+    // of those commits are sent when each one saves (before the transaction commits); the work that uses this
+    // (moving the active model version) has neither.
+    public async Task ExecuteInTransactionAsync(Func<Task> work, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await work();
+        await transaction.CommitAsync(ct);
     }
 
     // The audit log is append-only: an entry may be Added, never Modified or Deleted. Nothing in the code

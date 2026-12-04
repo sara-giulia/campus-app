@@ -14451,6 +14451,366 @@
           ]
         },
         {
+          "name": "Model versions - Category (Admin, 200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ml/models/Category/versions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ml",
+                "models",
+                "Category",
+                "versions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has model, activeVersionId, loadedVersionId and versions\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.model).to.eql(\"Category\");",
+                  "  pm.expect(body.versions).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(body.activeVersionId).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"The active version is the one loaded\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.loadedVersionId).to.eql(body.activeVersionId);",
+                  "  const active = body.versions.filter(v => v.isActive);",
+                  "  pm.expect(active.length).to.eql(1);",
+                  "  pm.expect(active[0].id).to.eql(body.activeVersionId);",
+                  "});",
+                  "pm.test(\"Newest version first, v0 is the built-in model\", () => {",
+                  "  const versions = pm.response.json().versions;",
+                  "  versions.slice(1).forEach((v, k) => pm.expect(v.version).to.be.below(versions[k].version));",
+                  "  const v0 = versions[versions.length - 1];",
+                  "  pm.expect(v0.version).to.eql(0);",
+                  "  pm.expect(v0.status).to.eql(\"BuiltIn\");",
+                  "});",
+                  "pm.collectionVariables.set(\"activeModelVersionId\", pm.response.json().activeVersionId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Activate model version - already active (409 ModelVersion.AlreadyActive)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ml/models/Category/versions/{{activeModelVersionId}}/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ml",
+                "models",
+                "Category",
+                "versions",
+                "{{activeModelVersionId}}",
+                "activate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error code is ModelVersion.AlreadyActive\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.code).to.eql(\"ModelVersion.AlreadyActive\");",
+                  "  pm.expect(body.type).to.eql(\"Conflict\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start retraining - no token (401)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ml/retraining",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ml",
+                "retraining"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Never started for real here: the collection runs against a shared database, and a run trains both models.",
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start retraining - student (403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ml/retraining",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ml",
+                "retraining"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error code is Auth.Forbidden\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Forbidden\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retraining runs (Admin, 200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ml/retraining/runs?page=1&pageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ml",
+                "retraining",
+                "runs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has items, totalCount, page, pageSize and totalPages\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.items).to.be.an(\"array\");",
+                  "  pm.expect(body.items.length).to.be.at.most(5);",
+                  "  pm.expect(body.totalCount).to.be.a(\"number\");",
+                  "  pm.expect(body.page).to.eql(1);",
+                  "  pm.expect(body.pageSize).to.eql(5);",
+                  "  pm.expect(body.totalPages).to.eql(Math.ceil(body.totalCount / 5));",
+                  "});",
+                  "pm.test(\"Newest request first, no versions in the list\", () => {",
+                  "  const items = pm.response.json().items;",
+                  "  items.slice(1).forEach((r, k) => pm.expect(Date.parse(r.requestedAt)).to.be.at.most(Date.parse(items[k].requestedAt)));",
+                  "  items.forEach(r => pm.expect(r.versions).to.be.oneOf([null, undefined]));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retraining runs - page 0 (400 Retraining.InvalidPage)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ml/retraining/runs?page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ml",
+                "retraining",
+                "runs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error code is Retraining.InvalidPage\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.code).to.eql(\"Retraining.InvalidPage\");",
+                  "  pm.expect(body.type).to.eql(\"Validation\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retraining run - unknown id (404 Retraining.RunNotFound)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ml/retraining/runs/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ml",
+                "retraining",
+                "runs",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error code is Retraining.RunNotFound\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.code).to.eql(\"Retraining.RunNotFound\");",
+                  "  pm.expect(body.type).to.eql(\"NotFound\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Metrics (Admin, 200)",
           "request": {
             "auth": {
@@ -14505,6 +14865,132 @@
                   "  const routes = pm.response.json().endpoints.map(e => e.route);",
                   "  pm.expect(routes).to.not.include(\"GET /health\");",
                   "  pm.expect(routes).to.not.include(\"GET /api/v1/admin/metrics\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin dashboard - last 7 days (Admin, 200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/dashboard?period=7d",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "7d"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Period 7d, starting at 00:00 UTC six days ago\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.period).to.eql(\"7d\");",
+                  "  const from = new Date(body.from);",
+                  "  const to = new Date(body.to);",
+                  "  pm.expect(from.getUTCHours() + from.getUTCMinutes() + from.getUTCSeconds()).to.eql(0);",
+                  "  const startOfToday = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());",
+                  "  pm.expect(from.getTime()).to.eql(startOfToday - 6 * 24 * 60 * 60 * 1000);",
+                  "  pm.expect(Date.parse(body.generatedAt)).to.be.at.most(to.getTime());",
+                  "});",
+                  "pm.test(\"Has every section\", () => {",
+                  "  const body = pm.response.json();",
+                  "  [\"listings\", \"members\", \"reports\", \"messages\", \"trade\", \"payments\", \"reviews\", \"ml\", \"system\"]",
+                  "    .forEach(k => pm.expect(body).to.have.property(k));",
+                  "  pm.expect(body.listings.byStatus).to.have.all.keys(\"draft\", \"active\", \"reserved\", \"sold\", \"hidden\", \"expired\");",
+                  "  pm.expect(body.payments.collected).to.be.an(\"array\");",
+                  "  pm.expect(body.ml.activeVersions).to.be.an(\"array\");",
+                  "  pm.expect(body.system.checks).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"The admin seen in Auth is counted, and the system numbers are since the start\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.members.admins).to.be.at.least(1);",
+                  "  pm.expect(body.system.requestsSinceStart).to.be.at.least(body.system.errorsSinceStart);",
+                  "  pm.expect(body.system.errorRate).to.be.within(0, 1);",
+                  "});",
+                  "pm.test(\"No names or emails\", () => {",
+                  "  const text = pm.response.text();",
+                  "  pm.expect(text).to.not.include(\"@\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin dashboard - invalid period (400 Dashboard.InvalidPeriod)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/dashboard?period=1d",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "1d"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error code is Dashboard.InvalidPeriod\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.code).to.eql(\"Dashboard.InvalidPeriod\");",
+                  "  pm.expect(body.type).to.eql(\"Validation\");",
                   "});"
                 ]
               }
@@ -15332,6 +15818,10 @@
     },
     {
       "key": "suspendUntil",
+      "value": ""
+    },
+    {
+      "key": "activeModelVersionId",
       "value": ""
     }
   ]

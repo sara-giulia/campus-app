@@ -23,6 +23,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\CampusMarket.Api\CampusMarket.Api.csproj" />
+    <!-- The worker of retrain.yml: RetrainerConsoleTests run its entry point in this process (so it is measured too).
+         An alias, because it has its own top-level Program next to the API's. -->
+    <ProjectReference Include="..\..\ml\CampusMarket.ML.Retrainer\CampusMarket.ML.Retrainer.csproj" Aliases="retrainer" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Small training sets for the retraining tests (Ml:Retraining:DataPath), so a training takes seconds. -->
+    <None Include="Retraining\Data\**\*.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

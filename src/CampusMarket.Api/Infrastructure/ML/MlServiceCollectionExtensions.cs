@@ -1,8 +1,12 @@
 using CampusMarket.Api.Common.Categories;
+using CampusMarket.Api.Common.ML;
 using CampusMarket.Api.Common.Moderation;
 using CampusMarket.Api.Common.Pricing;
 using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Common.Similarity;
+using CampusMarket.Api.Domain.ModelVersions;
+using CampusMarket.Api.Infrastructure.ML.Retraining;
+using CampusMarket.Api.Infrastructure.ML.Versions;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.ML;
 
@@ -42,6 +46,7 @@ public static class MlServiceCollectionExtensions
         // PredictionEnginePool is thread safe and comes from Microsoft.Extensions.ML.
         // The model file path is resolved against AppContext.BaseDirectory, so the API
         // picks up the copy of ml/models/*.zip that the csproj drops next to its binaries.
+        // Category and Spam are the exception: they come from the active model version (see AddVersionedModels).
         services.AddPredictionEnginePool<PriceInput, PricePrediction>()
             .FromFile(
                 modelName: PriceSuggester.ModelName,
@@ -50,20 +55,16 @@ public static class MlServiceCollectionExtensions
 
         services.AddSingleton<IPriceSuggester, PriceSuggester>();
 
-        services.AddPredictionEnginePool<CategoryInput, CategoryPrediction>()
-            .FromFile(
-                modelName: CategorySuggester.ModelName,
-                filePath: Path.Combine(modelsPath, "category-classification.zip"),
-                watchForChanges: true);
+        AddVersionedModels(services);
+        // Retraining of the Category and Spam models from the moderators' decisions (Ml:Retraining).
+        services.AddCampusMarketRetraining(configuration);
 
+        services.AddPredictionEnginePool<CategoryInput, CategoryPrediction>();
+        AddVersionedLoader<CategoryInput, CategoryPrediction>(services, CategorySuggester.ModelName, MlModel.Category);
         services.AddSingleton<ICategorySuggester, CategorySuggester>();
 
-        services.AddPredictionEnginePool<SpamInput, SpamPrediction>()
-            .FromFile(
-                modelName: SpamDetector.ModelName,
-                filePath: Path.Combine(modelsPath, "spam-detection.zip"),
-                watchForChanges: true);
-
+        services.AddPredictionEnginePool<SpamInput, SpamPrediction>();
+        AddVersionedLoader<SpamInput, SpamPrediction>(services, SpamDetector.ModelName, MlModel.Spam);
         services.AddSingleton<ISpamDetector, SpamDetector>();
 
         services.AddPredictionEnginePool<MessageSpamInput, SpamPrediction>()
@@ -85,6 +86,25 @@ public static class MlServiceCollectionExtensions
         AddPhotoCategory(services, configuration);
 
         return services;
+    }
+
+    // The Category and Spam models have versions in the database (retraining, rollback): the active one is
+    // held by ActiveModelRegistry and registered/loaded at startup by ModelVersionStartup, before requests.
+    private static void AddVersionedModels(IServiceCollection services)
+    {
+        services.AddSingleton<ActiveModelRegistry>();
+        services.AddSingleton<IActiveModels>(sp => sp.GetRequiredService<ActiveModelRegistry>());
+        services.AddHostedService<ModelVersionStartup>();
+    }
+
+    // Instead of FromFile: the pool of this model name gets its model from the registry and rebuilds its
+    // prediction engines when the active version changes.
+    private static void AddVersionedLoader<TData, TPrediction>(IServiceCollection services, string modelName, MlModel model)
+        where TData : class
+        where TPrediction : class, new()
+    {
+        services.AddOptions<PredictionEnginePoolOptions<TData, TPrediction>>(modelName)
+            .Configure<ActiveModelRegistry>((options, registry) => options.ModelLoader = new VersionedModelLoader(registry, model));
     }
 
     // CLIP is loaded (on the first photo) only when Ml:PhotoCategory:Enabled is true and its files are next to the
