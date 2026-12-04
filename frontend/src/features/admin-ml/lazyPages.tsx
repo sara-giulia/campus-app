@@ -1,9 +1,9 @@
-import { lazy } from 'react'
+import { lazyWithReload } from '../../app/lazyWithReload'
 import { LazyPage } from '../../app/LazyPage'
 
-const MetricsPageLazy = lazy(() => import('./MetricsPage').then((m) => ({ default: m.MetricsPage })))
-const ModelVersionsPageLazy = lazy(() => import('./ModelVersionsPage').then((m) => ({ default: m.ModelVersionsPage })))
-const PriceAccuracyPageLazy = lazy(() => import('./PriceAccuracyPage').then((m) => ({ default: m.PriceAccuracyPage })))
+const MetricsPageLazy = lazyWithReload(() => import('./MetricsPage').then((m) => ({ default: m.MetricsPage })))
+const ModelVersionsPageLazy = lazyWithReload(() => import('./ModelVersionsPage').then((m) => ({ default: m.ModelVersionsPage })))
+const PriceAccuracyPageLazy = lazyWithReload(() => import('./PriceAccuracyPage').then((m) => ({ default: m.PriceAccuracyPage })))
 
 export function MetricsPageRoute() {
   return (

@@ -5,30 +5,12 @@ import { Alert, Badge, Button, EmptyState, Loading, PageHeader } from '../../app
 import { formatNumber } from '../../i18n/format'
 import { useT } from '../../i18n/LanguageContext'
 import { metricsError } from './errors'
+import { translate } from '../../i18n/store'
 import '../listings/listings.css'
 import './admin-ml.css'
 import { TableCard } from './TableCard'
 
-// GET /api/v1/admin/metrics: an in-memory snapshot since the last server restart.
-interface EndpointMetric {
-  route: string
-  requests: number
-  errors: number
-  averageMs: number
-  p95Ms: number
-  statusCodes: Record<string, number>
-}
-
-interface MlPredictionMetric {
-  model: string
-  count: number
-  averageMs: number
-}
-
-interface MetricsResponse {
-  endpoints: EndpointMetric[]
-  mlPredictions: MlPredictionMetric[]
-}
+import { parseMetrics, type EndpointMetric, type MetricsResponse } from './metricsResponse'
 
 type SortKey = 'requests' | 'errors' | 'p95Ms'
 
@@ -57,10 +39,12 @@ export function MetricsPage() {
   useEffect(() => {
     const controller = new AbortController()
     api
-      .get<MetricsResponse>('/admin/metrics', { signal: controller.signal })
-      .then((result) => {
+      .get<unknown>('/admin/metrics', { signal: controller.signal })
+      .then((body) => {
+        // A body that is not a snapshot is an error message, never a crash.
+        const result = parseMetrics(body)
         setData(result)
-        setError(null)
+        setError(result === null ? translate('metrics.error.unexpected') : null)
         setLoading(false)
       })
       .catch((err: unknown) => {
@@ -79,7 +63,9 @@ export function MetricsPage() {
   const sorted = useMemo(
     () =>
       data
-        ? data.endpoints.filter((e) => showOptions || !isOptionsRoute(e.route)).sort((a, b) => b[sortKey] - a[sortKey])
+        ? data.endpoints
+            .filter((e) => showOptions || !isOptionsRoute(e.route))
+            .sort((a, b) => (b[sortKey] ?? -1) - (a[sortKey] ?? -1))
         : [],
     [data, sortKey, showOptions],
   )
@@ -121,7 +107,7 @@ export function MetricsPage() {
               const rate = errorRate(row)
               return (
                 <tr key={row.route}>
-                  <td>{row.route}</td>
+                  <td className="admin-ml__route">{row.route}</td>
                   <td className="admin-ml__num">{formatNumber(row.requests)}</td>
                   <td className="admin-ml__num">{formatNumber(row.errors)}</td>
                   <td className="admin-ml__num">
@@ -207,7 +193,8 @@ function StatusCodes({ codes }: { codes: Record<string, number> }) {
   )
 }
 
-function formatMs(value: number): string {
+function formatMs(value: number | null): string {
+  if (value === null) return '—'
   return `${formatNumber(value, { maximumFractionDigits: 1 })} ms`
 }
 

@@ -233,6 +233,27 @@
   object-fit: cover;
 }
 
+/* No photo, or a photo that failed to load: the category illustration instead. */
+.gallery__main img.gallery__art {
+  width: 52%;
+  height: auto;
+  max-height: 70%;
+  object-fit: contain;
+  background: none;
+}
+
+.gallery__thumb img.gallery__thumb-art {
+  object-fit: contain;
+  padding: 6px;
+  background: var(--accent-soft);
+}
+
+.listing-page__offer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .listing-page__info {
   display: flex;
   flex-direction: column;

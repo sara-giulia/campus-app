@@ -24,10 +24,20 @@ import { useCategories } from './categories'
 import { CONDITION_LABELS, LISTING_STATUS_LABELS, type ListingDetail, type ListingTranslation } from './types'
 import { recordListingView } from './views'
 import { PickupPointSection } from '../pickup-points/PickupPointSection'
+import { OfferAmountForm } from '../offers/OfferAmountForm'
+import { offerErrorMessage } from '../offers/errors'
+import { categoryIllustration } from '../../shared/illustrations'
+import { PhotoWithFallback } from '../../shared/PhotoWithFallback'
+import { ConfirmSaleButton } from './ConfirmSaleButton'
 import './browse.css'
 import { useLanguage, useT } from '../../i18n/LanguageContext'
 
 interface MessageSent {
+  conversationId: string
+}
+
+// POST /listings/{id}/offers: the offer lives in the buyer's conversation (started by the offer when there was none).
+interface OfferMade {
   conversationId: string
 }
 
@@ -65,6 +75,8 @@ function ListingView({ id }: { id: string }) {
   const [message, setMessage] = useState('')
   const [reportOpen, setReportOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [offering, setOffering] = useState(false)
+  const [offerError, setOfferError] = useState<string | null>(null)
 
   const isSeller = user !== null && listing !== null && user.id === listing.sellerId
 
@@ -197,6 +209,18 @@ function ListingView({ id }: { id: string }) {
       setNotice(t('listingPage.reserved', { date: formatDateTime(r.expiresAt) }))
     })
 
+  // Makes the offer and opens the conversation, where it appears among the messages.
+  async function makeOffer(amount: number) {
+    setOfferError(null)
+    try {
+      const made = await api.post<OfferMade>(`/listings/${id}/offers`, { amount })
+      navigate(`/messages/${made.conversationId}`)
+    } catch (err) {
+      setOfferError(offerErrorMessage(err))
+      throw err
+    }
+  }
+
   const sendMessage = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     return run('message', async () => {
@@ -235,6 +259,13 @@ function ListingView({ id }: { id: string }) {
   const translated = showTranslated && translation !== null
   const title = translated ? translation.title : listing.title
   const description = translated ? translation.description : listing.description
+  // No photo, or a photo that fails to load: the category illustration and its name.
+  const galleryArt = (
+    <>
+      <img className="gallery__art" src={categoryIllustration(listing.category ?? '')} alt="" />
+      {listing.category && <span>{labelOf(listing.category)}</span>}
+    </>
+  )
 
   return (
     <div className="listing-page">
@@ -245,7 +276,11 @@ function ListingView({ id }: { id: string }) {
       <div className="listing-page__top">
         <div className="gallery">
           <div className={`gallery__main lcard__image--${(listing.category ?? 'Other').toLowerCase()}`}>
-            {photo ? <img src={photoSrc(photo.url)} alt={title} /> : listing.category && <span>{labelOf(listing.category)}</span>}
+            {photo ? (
+              <PhotoWithFallback src={photoSrc(photo.url)} alt={title} fallback={galleryArt} />
+            ) : (
+              galleryArt
+            )}
             {photo?.isGenerated && (
               <span className="generated-badge" title={t(generatedLabelKeys(photo).hint)}>
                 {t(generatedLabelKeys(photo).label)}
@@ -256,7 +291,11 @@ function ListingView({ id }: { id: string }) {
             <div className="gallery__thumbs">
               {photos.map((p, i) => (
                 <button key={p.id} type="button" className={i === shown ? 'gallery__thumb is-current' : 'gallery__thumb'} onClick={() => setCurrent(i)} aria-label={t('listingPage.photoNumber', { number: i + 1 })}>
-                  <img src={photoSrc(p.thumbnailUrl)} alt="" loading="lazy" />
+                  <PhotoWithFallback
+                    src={photoSrc(p.thumbnailUrl)}
+                    loading="lazy"
+                    fallback={<img className="gallery__thumb-art" src={categoryIllustration(listing.category ?? '')} alt="" />}
+                  />
                 </button>
               ))}
             </div>
@@ -324,9 +363,21 @@ function ListingView({ id }: { id: string }) {
           {user && isSeller && (
             <Card className="listing-page__actions">
               <p>{t('listingPage.yours')}</p>
-              <ButtonLink to={`/my/listings/${listing.id}/edit`} variant="secondary">
-                {t('listingPage.edit')}
-              </ButtonLink>
+              <div className="listing-page__buttons">
+                {listing.status === 'Reserved' && (
+                  <ConfirmSaleButton
+                    listingId={listing.id}
+                    title={listing.title}
+                    onConfirmed={async () => {
+                      setListing(await api.get<ListingDetail>(`/listings/${id}`))
+                      setNotice(t('confirmSale.done'))
+                    }}
+                  />
+                )}
+                <ButtonLink to={`/my/listings/${listing.id}/edit`} variant="secondary">
+                  {t('listingPage.edit')}
+                </ButtonLink>
+              </div>
             </Card>
           )}
 
@@ -338,10 +389,40 @@ function ListingView({ id }: { id: string }) {
                     {t('listingPage.reserve')}
                   </Button>
                 )}
+                {canBuy && (
+                  <Button
+                    variant="secondary"
+                    aria-expanded={offering}
+                    onClick={() => {
+                      setOffering(!offering)
+                      setOfferError(null)
+                    }}
+                  >
+                    {t('offers.panel.make')}
+                  </Button>
+                )}
                 <Button variant="secondary" onClick={toggleFavorite} loading={busy === 'favorite'}>
                   {favorite ? t('listingPage.saved') : t('listingPage.save')}
                 </Button>
               </div>
+
+              {canBuy && offering && (
+                <div className="listing-page__offer">
+                  {listing.price !== null && (
+                    <p className="field__hint">{t('listingPage.offerAskingPrice', { price: formatPrice(listing.price) })}</p>
+                  )}
+                  <OfferAmountForm
+                    label={t('offers.panel.howMuch')}
+                    submitText={t('offers.panel.submit')}
+                    onSubmit={makeOffer}
+                    onCancel={() => {
+                      setOffering(false)
+                      setOfferError(null)
+                    }}
+                  />
+                  {offerError && <Alert tone="error">{offerError}</Alert>}
+                </div>
+              )}
 
               {canWrite && (
                 <form className="listing-page__message" onSubmit={sendMessage}>

@@ -1,3 +1,4 @@
+import type { ListingStatus } from '../listings/types'
 import type { Offer } from '../offers/types'
 
 // Shapes of the conversation endpoints (src/CampusMarket.Api/Features/Conversations).
@@ -37,6 +38,10 @@ export interface ConversationDetail {
   id: string
   listingId: string
   listingTitle: string
+  // The listing as it is now: its asking price (shown struck through next to each offer; null on a draft)
+  // and its status (a new offer only while it is Active).
+  listingPrice: number | null
+  listingStatus: ListingStatus
   sellerId: string
   sellerName: string
   buyerId: string

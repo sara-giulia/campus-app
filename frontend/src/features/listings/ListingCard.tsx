@@ -5,6 +5,7 @@ import { Badge } from '../../app/ui'
 import { formatPrice, generatedLabelKeys, photoSrc, type GetListingPhotosResponse, type PhotoItem } from './publicTypes'
 import { useCategories } from './categories'
 import { categoryIllustration } from '../../shared/illustrations'
+import { PhotoWithFallback } from '../../shared/PhotoWithFallback'
 import { CONDITION_LABELS, type Category, type Condition, type SearchMatch } from './types'
 import { useT } from '../../i18n/LanguageContext'
 
@@ -15,35 +16,43 @@ interface CardListing {
   condition: Condition
   price: number
   match?: SearchMatch | null
+  // The cover's thumbnail URL when the API already sent it (the public profile): null means no photo, and
+  // the card does not ask for the photos. Left out, the card loads the listing's photos itself.
+  coverPhotoUrl?: string | null
 }
 
 // A listing in a grid: the first photo (or a coloured tile with the category), title, price.
 // In the search results, a listing found only by meaning (its title does not have the words) is marked.
+// A photo that fails to load is replaced by the category illustration.
 export function ListingCard({ listing }: { listing: CardListing }) {
   const t = useT()
   const { labelOf } = useCategories()
-  const [cover, setCover] = useState<PhotoItem | null>(null)
+  const [fetchedCover, setCover] = useState<PhotoItem | null>(null)
+  const known = listing.coverPhotoUrl !== undefined
+  const coverUrl = known ? (listing.coverPhotoUrl ?? null) : (fetchedCover?.thumbnailUrl ?? null)
+  const cover = known ? null : fetchedCover
 
   useEffect(() => {
+    if (known) return
     const controller = new AbortController()
     api
       .get<GetListingPhotosResponse>(`/listings/${listing.id}/photos`, { signal: controller.signal, auth: false })
       .then((data) => setCover(data.items[0] ?? null))
       .catch(() => setCover(null))
     return () => controller.abort()
-  }, [listing.id])
+  }, [listing.id, known])
+
+  const illustration = (
+    <>
+      <img className="lcard__art" src={categoryIllustration(listing.category)} alt="" loading="lazy" />
+      <span>{labelOf(listing.category)}</span>
+    </>
+  )
 
   return (
     <Link to={`/listings/${listing.id}`} className="lcard">
       <div className={`lcard__image lcard__image--${listing.category.toLowerCase()}`}>
-        {cover ? (
-          <img src={photoSrc(cover.thumbnailUrl)} alt="" loading="lazy" />
-        ) : (
-          <>
-            <img className="lcard__art" src={categoryIllustration(listing.category)} alt="" loading="lazy" />
-            <span>{labelOf(listing.category)}</span>
-          </>
-        )}
+        {coverUrl ? <PhotoWithFallback src={photoSrc(coverUrl)} loading="lazy" fallback={illustration} /> : illustration}
         {cover?.isGenerated && <span className="generated-badge">{t(generatedLabelKeys(cover).label)}</span>}
       </div>
       <div className="lcard__body">

@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
 import { useAuth } from '../../app/auth/AuthContext'
 import { Alert, Badge, Button, EmptyState, ButtonLink, Loading, PageHeader, Pagination } from '../../app/ui'
 import { EMPTY_ILLUSTRATION, categoryIllustration } from '../../shared/illustrations'
+import { PhotoWithFallback } from '../../shared/PhotoWithFallback'
+import { ConfirmSaleButton } from './ConfirmSaleButton'
 import { formatRon } from '../../i18n/format'
 import { placeListingError } from './errors'
 import { photoSrc } from './photoSrc'
@@ -26,7 +29,7 @@ const PAGE_SIZE = 10
 // GET /members/me/listings. category, condition and price are null only on a draft saved without them
 // (a draft needs just a title). expiresAt: null for a draft that was never published. reservedPrice: what the
 // buyer of the active reservation pays (an accepted offer's price, or the listing's price), null without an
-// active reservation. coverPhotoUrl: the thumbnail of the first photo (a generated image included), null
+// active reservation. reservationId: that reservation, which the seller confirms as sold. coverPhotoUrl: the thumbnail of the first photo (a generated image included), null
 // without photos: the row then shows the category illustration.
 type MyListingItem = {
   id: string
@@ -39,6 +42,7 @@ type MyListingItem = {
   createdAt: string
   expiresAt: string | null
   reservedPrice: number | null
+  reservationId: string | null
   coverPhotoUrl: string | null
 }
 type MyListingsResponse = { items: MyListingItem[]; count: number }
@@ -53,6 +57,14 @@ function missingForPublish(listing: MyListingItem): string[] {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+// Where a row leads: the public page, or the form for a draft or a hidden listing (no public page for them).
+function rowTarget(listing: MyListingItem): string {
+  return listing.status === 'Draft' || listing.status === 'Hidden' ? `/my/listings/${listing.id}/edit` : `/listings/${listing.id}`
+}
+
+// A click on a button, a link or the open statistics does its own thing; anywhere else the row opens the listing.
+const OWN_CLICK = 'a, button, input, textarea, select, label, .listing-row__stats, .listing-row__inline-error, .confirm-sale'
 
 // "Expiră în X zile" for an active listing; the last day reads "Expiră azi".
 function expiryText(expiresAt: string): string {
@@ -82,6 +94,7 @@ export function MyListingsPage() {
   const t = useT()
   const { labelOf } = useCategories()
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [items, setItems] = useState<MyListingItem[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
@@ -227,20 +240,31 @@ export function MyListingsPage() {
     const details: string[] = []
     if (listing.category !== null) details.push(labelOf(listing.category))
     if (listing.condition !== null) details.push(CONDITION_LABELS[listing.condition])
+    const art = (
+      <img
+        className="listing-row__thumb listing-row__thumb--art"
+        src={categoryIllustration(listing.category ?? '')}
+        alt=""
+        loading="lazy"
+      />
+    )
+    const open = (event: MouseEvent<HTMLElement>) => {
+      if ((event.target as HTMLElement).closest(OWN_CLICK)) return
+      navigate(rowTarget(listing))
+    }
     return (
-      <article key={listing.id} className="listing-row">
+      <article key={listing.id} className="listing-row listing-row--link" onClick={open}>
         {listing.coverPhotoUrl ? (
-          <img className="listing-row__thumb" src={photoSrc(listing.coverPhotoUrl)} alt="" loading="lazy" />
+          <PhotoWithFallback className="listing-row__thumb" src={photoSrc(listing.coverPhotoUrl)} loading="lazy" fallback={art} />
         ) : (
-          <img
-            className="listing-row__thumb listing-row__thumb--art"
-            src={categoryIllustration(listing.category ?? '')}
-            alt=""
-            loading="lazy"
-          />
+          art
         )}
         <div>
-          <h2 className="listing-row__title">{listing.title}</h2>
+          <h2 className="listing-row__title">
+            <Link to={rowTarget(listing)} className="listing-row__title-link">
+              {listing.title}
+            </Link>
+          </h2>
           <div className="listing-row__meta">
             <Badge tone={statusTone(listing.status)}>{LISTING_STATUS_LABELS[listing.status]}</Badge>
             {details.map((text) => (
@@ -266,6 +290,15 @@ export function MyListingsPage() {
             >
               {publishingId === listing.id ? t('myListings.publishing') : t('myListings.publish')}
             </Button>
+          )}
+          {listing.status === 'Reserved' && (
+            <ConfirmSaleButton
+              listingId={listing.id}
+              title={listing.title}
+              reservationId={listing.reservationId}
+              size="sm"
+              onConfirmed={reloadMine}
+            />
           )}
           {listing.status === 'Expired' && (
             <Button

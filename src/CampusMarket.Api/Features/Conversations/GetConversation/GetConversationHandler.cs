@@ -46,6 +46,8 @@ public sealed class GetConversationHandler(
             conversation.Id,
             listing.Id,
             listing.Title,
+            listing.Price?.Amount,
+            listing.Status,
             seller.Id,
             seller.Name,
             buyer.Id,

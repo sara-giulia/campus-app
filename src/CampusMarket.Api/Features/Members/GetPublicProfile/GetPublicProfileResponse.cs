@@ -1,3 +1,5 @@
+using CampusMarket.Api.Domain.Listings;
+
 namespace CampusMarket.Api.Features.Members.GetPublicProfile;
 
 // Public data only: no email, no role.
@@ -9,4 +11,12 @@ public sealed record GetPublicProfileResponse(
     int ReviewCount,
     IReadOnlyList<PublicListingItem> ActiveListings);
 
-public sealed record PublicListingItem(Guid Id, string Title, decimal Price);
+// What a listing card needs. CoverPhotoUrl: the cover's thumbnail URL (first photo by Position, a generated
+// image included), or null when the listing has no photo; the page then shows the category illustration.
+public sealed record PublicListingItem(
+    Guid Id,
+    string Title,
+    decimal Price,
+    Category? Category,
+    Condition? Condition,
+    string? CoverPhotoUrl);

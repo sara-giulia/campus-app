@@ -200,3 +200,25 @@
   align-items: flex-end;
   gap: 8px;
 }
+
+/* The buyer's "Fă o ofertă", right next to the message box; when it is off, the reason under the form. */
+.chat__offer {
+  flex: none;
+}
+
+.chat__offer-reason {
+  margin: -12px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 560px) {
+  .chat__form {
+    flex-wrap: wrap;
+  }
+
+  .chat__input {
+    flex-basis: 100%;
+    order: -1;
+  }
+}

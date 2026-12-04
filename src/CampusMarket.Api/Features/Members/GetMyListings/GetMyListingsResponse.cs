@@ -20,6 +20,9 @@ public sealed record MyListingItem(
     // What the active reservation's buyer pays (the price agreed through an offer, or the listing's price);
     // null when the listing has no active reservation.
     decimal? ReservedPrice,
+    // The active reservation, which the seller confirms as sold (POST /listings/{id}/reservations/{reservationId}/confirm);
+    // null when the listing has no active reservation.
+    Guid? ReservationId,
     // The cover (first photo by Position, a generated image included): its thumbnail URL when it has one,
     // otherwise the photo URL. Null when the listing has no photo; the page then shows the category illustration.
     string? CoverPhotoUrl)
@@ -35,5 +38,6 @@ public sealed record MyListingItem(
         listing.CreatedAt,
         listing.ExpiresAt,
         listing.Reservations.FirstOrDefault(r => r.Status == ReservationStatus.Active)?.PriceFor(listing),
+        listing.Reservations.FirstOrDefault(r => r.Status == ReservationStatus.Active)?.Id,
         cover is null ? null : PhotoResponse.From(cover).ThumbnailUrl);
 }

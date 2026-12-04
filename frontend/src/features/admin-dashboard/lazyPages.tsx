@@ -1,7 +1,7 @@
-import { lazy } from 'react'
+import { lazyWithReload } from '../../app/lazyWithReload'
 import { LazyPage } from '../../app/LazyPage'
 
-const AdminDashboardPageLazy = lazy(() =>
+const AdminDashboardPageLazy = lazyWithReload(() =>
   import('./AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
 )
 

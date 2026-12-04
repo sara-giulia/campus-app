@@ -30,7 +30,22 @@
 }
 
 .admin-ml__table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+}
+
+/* A card of a flex column would otherwise grow to the table's width and be cut off by the page:
+   it keeps the page's width and the table scrolls sideways inside it. */
+.admin-ml .listings-card {
+  min-width: 0;
+}
+
+/* Routes can be long ("GET /api/v1/listings/{id}/reservations/{reservationId}/confirm"): they wrap. */
+.admin-ml__table td.admin-ml__route {
+  min-width: 220px;
+  max-width: 380px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .admin-ml__table {

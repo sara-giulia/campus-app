@@ -1,51 +1,87 @@
-/* Price offers inside a conversation (OffersPanel, OfferCard, OfferAmountForm). */
+/* Price offers inside a conversation: OfferBubble in the message timeline, OfferAmountForm. */
 
-.offers {
+.offer-bubble {
+  align-self: flex-start;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.offer-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 16px;
+  gap: 4px;
+  max-width: 75%;
+  padding: 8px 12px;
   border: 1px solid var(--line);
-  border-left: 4px solid var(--tile-blue);
-  border-radius: var(--radius);
+  border-left: 4px solid var(--warning);
+  border-radius: 12px;
   background: var(--surface);
+  color: var(--ink);
 }
 
-.offer-card--mine {
-  border-left-color: var(--accent);
+.offer-bubble--mine {
+  align-self: flex-end;
 }
 
-.offer-card__head {
+.offer-bubble--accepted {
+  border-left-color: var(--success);
+}
+
+/* Rejected, countered, withdrawn: one short, quiet line. */
+.offer-bubble--rejected,
+.offer-bubble--countered,
+.offer-bubble--withdrawn {
+  padding: 4px 10px;
+  border-left-color: var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.offer-bubble__line {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
 }
 
-.offer-card__kind {
-  font-size: 0.8rem;
+.offer-bubble__kind {
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
 
-.offer-card__amount {
-  margin: 0;
+.offer-bubble__amount {
+  font-size: 1.05rem;
 }
 
-.offer-card time {
-  font-size: 0.75rem;
+.offer-bubble--rejected .offer-bubble__amount,
+.offer-bubble--countered .offer-bubble__amount,
+.offer-bubble--withdrawn .offer-bubble__amount {
+  font-size: inherit;
+}
+
+.offer-bubble__asking {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.offer-bubble__status {
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--muted);
 }
 
-.offer-card__actions,
+.offer-bubble--pending .offer-bubble__status {
+  color: var(--warning);
+}
+
+.offer-bubble--accepted .offer-bubble__status {
+  color: var(--success);
+}
+
+.offer-bubble__time {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.offer-bubble__actions,
 .offer-form__actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,4 +1,5 @@
-import type { ApiError } from '../../api/errors'
+import { ApiError } from '../../api/errors'
+import { errorMessage } from '../../app/errorMessage'
 import { translate } from '../../i18n/store'
 
 // Maps API error codes to field-level and form-level messages for the listing
@@ -80,4 +81,20 @@ export function placeReservationError(error: ApiError): string {
     default:
       return error.message
   }
+}
+
+// POST /listings/{id}/reservations/{reservationId}/confirm (ConfirmSaleHandler, Listing.ConfirmSale).
+export function confirmSaleError(error: unknown): string {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case 'Reservation.Expired':
+        return translate('confirmSale.error.Expired')
+      case 'Reservation.NotActive':
+      case 'Reservation.NotFound':
+        return translate('confirmSale.noReservation')
+      case 'Listing.NotOwner':
+        return translate('confirmSale.error.NotOwner')
+    }
+  }
+  return errorMessage(error)
 }

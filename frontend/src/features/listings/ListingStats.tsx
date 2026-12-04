@@ -112,6 +112,8 @@ export function ListingStats({ listingId }: { listingId: string }) {
                 type="button"
                 className={`stats__total${m.key === metric ? ' is-active' : ''}`}
                 aria-pressed={m.key === metric}
+                aria-describedby={m.key === 'views' ? `stats-views-help-${listingId}` : undefined}
+                title={m.key === 'views' ? t('stats.viewsHelp') : undefined}
                 onClick={() => setMetric(m.key)}
               >
                 <strong>{data.totals[m.key]}</strong>
@@ -119,6 +121,10 @@ export function ListingStats({ listingId }: { listingId: string }) {
               </button>
             ))}
           </div>
+          {/* What "unique" means: the API counts a viewer at most once a day, and never the seller. */}
+          <p id={`stats-views-help-${listingId}`} className="stats__help">
+            <strong>{t('stats.views')}:</strong> {t('stats.viewsHelp')}
+          </p>
           <BarChart daily={data.daily} metric={metric} label={t(current.label)} />
         </>
       )}

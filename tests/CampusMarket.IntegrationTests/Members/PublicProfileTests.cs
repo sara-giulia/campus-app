@@ -40,7 +40,7 @@ public sealed class PublicProfileTests : IntegrationTestBase
         body.MemberSince.Should().Be(CreatedAt);
         body.ReviewCount.Should().Be(0);
         body.AverageRating.Should().BeNull();
-        body.ActiveListings.Should().Equal(new PublicListingItem(active.Id, "Manual POO", 50m));
+        body.ActiveListings.Should().Equal(new PublicListingItem(active.Id, "Manual POO", 50m, Category.Textbook, Condition.Good, null));
 
         var savedMember = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync());
         savedMember.Should().BeEquivalentTo(seller);
@@ -140,7 +140,7 @@ public sealed class PublicProfileTests : IntegrationTestBase
 
         var body = await response.Content.ReadFromJsonAsync<GetPublicProfileResponse>(Json);
         body!.ActiveListings.Should().HaveCount(1);
-        body.ActiveListings.Should().Equal(new PublicListingItem(active.Id, "Manual POO", 50m));
+        body.ActiveListings.Should().Equal(new PublicListingItem(active.Id, "Manual POO", 50m, Category.Textbook, Condition.Good, null));
         body.ActiveListings.Select(l => l.Id).Should().NotContain(expired.Id);
 
         var savedListings = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().ToListAsync());
