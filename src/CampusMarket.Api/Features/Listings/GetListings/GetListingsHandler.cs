@@ -37,8 +37,11 @@ public sealed class GetListingsHandler(
         var now = timeProvider.GetUtcNow();
         var listings = await repository.GetAllAsync(ct);
         var suspendedIds = await members.GetSuspendedIdsAsync(now, ct);
-        // Only Active listings, so Category, Condition and Price are always set below (drafts are skipped).
-        IEnumerable<Listing> filtered = listings.Where(l => l.Status == ListingStatus.Active && !suspendedIds.Contains(l.SellerId));
+        // Only Active listings that have Category, Condition and Price. The domain never publishes a listing
+        // without them, but a row changed outside it (a draft from before a migration, a manual fix) must
+        // not make the price filter, the price sort or the projection below fail the whole search.
+        IEnumerable<Listing> filtered = listings.Where(l =>
+            l.Status == ListingStatus.Active && l.IsComplete && !suspendedIds.Contains(l.SellerId));
 
         if (query.ViewerId is { } viewerId)
         {

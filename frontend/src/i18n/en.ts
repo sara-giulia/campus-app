@@ -1068,5 +1068,6 @@ export const en: Record<TKey, string> = {
   'confirmSale.error.Expired': 'The reservation has expired; the sale can no longer be confirmed.',
   'confirmSale.error.NotOwner': 'Only the seller can confirm the sale.',
   'stats.viewsHelp': 'different people who opened the listing, at most once a day, not counting you.',
+  'metrics.sortBy': 'Sort by',
   // [end]
 }

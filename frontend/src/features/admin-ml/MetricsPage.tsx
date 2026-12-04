@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api/client'
 import { isAbort } from '../../app/errorMessage'
-import { Alert, Badge, Button, EmptyState, Loading, PageHeader } from '../../app/ui'
+import { Alert, Badge, Button, Card, EmptyState, Loading, PageHeader } from '../../app/ui'
 import { formatNumber } from '../../i18n/format'
 import { useT } from '../../i18n/LanguageContext'
 import { metricsError } from './errors'
@@ -90,43 +90,95 @@ export function MetricsPage() {
       )}
 
       {data !== null && data.endpoints.length > 0 && (
-        <TableCard title={t('metrics.endpoints')}>
-          <thead>
-            <tr>
-              <th scope="col">{t('metrics.route')}</th>
-              <SortHeader label={t('metrics.requests')} column="requests" active={sortKey} onSort={setSortKey} />
-              <SortHeader label={t('metrics.errors')} column="errors" active={sortKey} onSort={setSortKey} />
-              <th scope="col" className="admin-ml__num">{t('metrics.errorRate')}</th>
-              <th scope="col" className="admin-ml__num">{t('metrics.average')}</th>
-              <SortHeader label={t('metrics.p95')} column="p95Ms" active={sortKey} onSort={setSortKey} />
-              <th scope="col">{t('metrics.statusCodes')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((row) => {
-              const rate = errorRate(row)
-              return (
-                <tr key={row.route}>
-                  <td className="admin-ml__route">{row.route}</td>
-                  <td className="admin-ml__num">{formatNumber(row.requests)}</td>
-                  <td className="admin-ml__num">{formatNumber(row.errors)}</td>
-                  <td className="admin-ml__num">
-                    {rate >= HIGH_ERROR_RATE ? (
-                      <Badge tone="danger">{formatRate(rate)}</Badge>
-                    ) : (
-                      formatRate(rate)
-                    )}
-                  </td>
-                  <td className="admin-ml__num">{formatMs(row.averageMs)}</td>
-                  <td className="admin-ml__num">{formatMs(row.p95Ms)}</td>
-                  <td>
-                    <StatusCodes codes={row.statusCodes} />
-                  </td>
+        <Card className="listings-card">
+          <h2 className="admin-ml__section-title">{t('metrics.endpoints')}</h2>
+          {/* Desktop: the table. */}
+          <div className="admin-ml__table-wrap admin-ml__endpoints-table">
+            <table className="admin-ml__table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('metrics.route')}</th>
+                  <SortHeader label={t('metrics.requests')} column="requests" active={sortKey} onSort={setSortKey} />
+                  <SortHeader label={t('metrics.errors')} column="errors" active={sortKey} onSort={setSortKey} />
+                  <th scope="col" className="admin-ml__num">{t('metrics.errorRate')}</th>
+                  <th scope="col" className="admin-ml__num">{t('metrics.average')}</th>
+                  <SortHeader label={t('metrics.p95')} column="p95Ms" active={sortKey} onSort={setSortKey} />
+                  <th scope="col">{t('metrics.statusCodes')}</th>
                 </tr>
-              )
-            })}
-          </tbody>
-        </TableCard>
+              </thead>
+              <tbody>
+                {sorted.map((row) => (
+                  <tr key={row.route}>
+                    <td className="admin-ml__route">
+                      <RouteText route={row.route} />
+                    </td>
+                    <td className="admin-ml__num">{formatNumber(row.requests)}</td>
+                    <td className="admin-ml__num">{formatNumber(row.errors)}</td>
+                    <td className="admin-ml__num">
+                      <ErrorRate row={row} />
+                    </td>
+                    <td className="admin-ml__num">{formatMs(row.averageMs)}</td>
+                    <td className="admin-ml__num">{formatMs(row.p95Ms)}</td>
+                    <td>
+                      <StatusCodes codes={row.statusCodes} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Phone: one compact card per endpoint, the route on top and the numbers in a small grid. */}
+          <div className="admin-ml__endpoints-cards">
+            <label className="admin-ml__sort-select">
+              {t('metrics.sortBy')}
+              <select value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)}>
+                <option value="requests">{t('metrics.requests')}</option>
+                <option value="errors">{t('metrics.errors')}</option>
+                <option value="p95Ms">{t('metrics.p95')}</option>
+              </select>
+            </label>
+            <ul className="admin-ml__endpoint-list">
+              {sorted.map((row) => (
+                <li key={row.route} className="admin-ml__endpoint">
+                  <p className="admin-ml__endpoint-route">
+                    <RouteText route={row.route} />
+                  </p>
+                  <dl className="admin-ml__endpoint-stats">
+                    <div>
+                      <dt>{t('metrics.requests')}</dt>
+                      <dd>{formatNumber(row.requests)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('metrics.errors')}</dt>
+                      <dd>{formatNumber(row.errors)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('metrics.errorRate')}</dt>
+                      <dd>
+                        <ErrorRate row={row} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t('metrics.average')}</dt>
+                      <dd>{formatMs(row.averageMs)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('metrics.p95')}</dt>
+                      <dd>{formatMs(row.p95Ms)}</dd>
+                    </div>
+                    <div className="admin-ml__endpoint-codes">
+                      <dt>{t('metrics.statusCodes')}</dt>
+                      <dd>
+                        <StatusCodes codes={row.statusCodes} />
+                      </dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
       )}
 
       {data !== null && data.mlPredictions.length > 0 && (
@@ -176,6 +228,31 @@ function SortHeader({
         {selected ? ' ↓' : ''}
       </button>
     </th>
+  )
+}
+
+// The error rate, as a red badge when it is high.
+function ErrorRate({ row }: { row: EndpointMetric }) {
+  const rate = errorRate(row)
+  return rate >= HIGH_ERROR_RATE ? <Badge tone="danger">{formatRate(rate)}</Badge> : <>{formatRate(rate)}</>
+}
+
+// "GET /api/v1/listings/{id}/photos" may break only right after a "/" (a <wbr> there), never inside a word.
+function RouteText({ route }: { route: string }) {
+  const parts = route.split('/')
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={i}>
+          {part}
+          {i < parts.length - 1 && (
+            <>
+              /<wbr />
+            </>
+          )}
+        </span>
+      ))}
+    </>
   )
 }
 

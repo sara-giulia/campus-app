@@ -1067,6 +1067,7 @@ export const ro = {
   'confirmSale.error.Expired': 'Rezervarea a expirat; vânzarea nu mai poate fi confirmată.',
   'confirmSale.error.NotOwner': 'Doar vânzătorul poate confirma vânzarea.',
   'stats.viewsHelp': 'persoane diferite care au deschis anunțul, cel mult o dată pe zi, fără tine.',
+  'metrics.sortBy': 'Sortează după',
   // [end]
 }
 

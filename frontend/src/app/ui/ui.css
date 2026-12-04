@@ -401,6 +401,12 @@ a.chip:hover {
   max-width: 64ch;
 }
 
-.lang-switch { display: inline-flex; align-items: center; font-size: 0.85rem; color: var(--muted); }
+.lang-switch { display: inline-flex; flex: none; align-items: center; font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+/* Each language (with its "|") stays on the same line as the others, even in a narrow header. */
+.lang-switch > span { display: inline-flex; align-items: center; }
 .lang-switch__option { background: none; border: 0; padding: 0.25rem; cursor: pointer; color: inherit; font: inherit; }
 .lang-switch__option--active { font-weight: 700; color: var(--ink); }
+@media (max-width: 560px) {
+  .lang-switch { font-size: 0.8rem; }
+  .lang-switch__option { padding: 0.25rem 0.15rem; }
+}
