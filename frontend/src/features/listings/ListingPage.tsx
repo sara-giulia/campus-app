@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth/AuthContext'
 import { errorMessage, isAbort } from '../../app/errorMessage'
@@ -21,7 +21,14 @@ import {
   type SimilarListingItem,
 } from './publicTypes'
 import { useCategories } from './categories'
-import { CONDITION_LABELS, LISTING_STATUS_LABELS, type ListingDetail, type ListingTranslation } from './types'
+import {
+  CONDITION_LABELS,
+  LISTING_STATUS_LABELS,
+  type GetMyReservationsResponse,
+  type ListingDetail,
+  type ListingTranslation,
+  type MyReservationItem,
+} from './types'
 import { recordListingView } from './views'
 import { PickupPointSection } from '../pickup-points/PickupPointSection'
 import { OfferAmountForm } from '../offers/OfferAmountForm'
@@ -29,6 +36,7 @@ import { offerErrorMessage } from '../offers/errors'
 import { categoryIllustration } from '../../shared/illustrations'
 import { PhotoWithFallback } from '../../shared/PhotoWithFallback'
 import { ConfirmSaleButton } from './ConfirmSaleButton'
+import { ReviewForm } from '../reviews/ReviewForm'
 import './browse.css'
 import { useLanguage, useT } from '../../i18n/LanguageContext'
 
@@ -54,6 +62,7 @@ function ListingView({ id }: { id: string }) {
   const { labelOf } = useCategories()
   const { user } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
   const [listing, setListing] = useState<ListingDetail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -77,6 +86,11 @@ function ListingView({ id }: { id: string }) {
   const [reason, setReason] = useState('')
   const [offering, setOffering] = useState(false)
   const [offerError, setOfferError] = useState<string | null>(null)
+  // On a sold listing, the current member's completed purchase of it (null: not the buyer). It gives the
+  // agreed price ("Vândut la X") and whether the buyer may still review the seller. ?review=1 (the link of
+  // the ListingSold notification) opens the review form at once.
+  const [purchase, setPurchase] = useState<MyReservationItem | null>(null)
+  const [reviewing, setReviewing] = useState(searchParams.get('review') === '1')
 
   const isSeller = user !== null && listing !== null && user.id === listing.sellerId
 
@@ -156,6 +170,17 @@ function ListingView({ id }: { id: string }) {
   useEffect(() => {
     recordListingView(id)
   }, [id])
+
+  const sold = listing?.status === 'Sold'
+  useEffect(() => {
+    if (!user || !sold || isSeller) return
+    const controller = new AbortController()
+    api
+      .get<GetMyReservationsResponse>('/members/me/reservations', { signal: controller.signal })
+      .then((data) => setPurchase(data.items.find((r) => r.listingId === id && r.status === 'Completed') ?? null))
+      .catch(() => setPurchase(null))
+    return () => controller.abort()
+  }, [id, user, sold, isSeller])
 
   // Is it in my favorites? There is no single-listing check, so look in the first 100 favorites.
   useEffect(() => {
@@ -381,7 +406,32 @@ function ListingView({ id }: { id: string }) {
             </Card>
           )}
 
-          {user && !isSeller && (
+          {/* A sold listing: nothing to save, reserve or offer. Its buyer sees the price paid and can review the seller. */}
+          {user && !isSeller && listing.status === 'Sold' && purchase && (
+            <Card className="listing-page__actions">
+              <p className="listing-page__sold-for">{t('listingPage.soldFor', { price: formatPrice(purchase.agreedPrice ?? purchase.price) })}</p>
+              {!purchase.reviewed && !reviewing && (
+                <div className="listing-page__buttons">
+                  <Button onClick={() => setReviewing(true)}>{t('listingPage.leaveReview')}</Button>
+                </div>
+              )}
+              {!purchase.reviewed && reviewing && (
+                <ReviewForm
+                  listingId={listing.id}
+                  listingTitle={listing.title}
+                  onCancel={() => setReviewing(false)}
+                  onReviewed={() => {
+                    setReviewing(false)
+                    setPurchase({ ...purchase, reviewed: true })
+                    setNotice(t('listingPage.reviewSent'))
+                  }}
+                />
+              )}
+              {purchase.reviewed && <Badge tone="neutral">{t('myReservations.reviewSent')}</Badge>}
+            </Card>
+          )}
+
+          {user && !isSeller && listing.status !== 'Sold' && (
             <Card className="listing-page__actions">
               <div className="listing-page__buttons">
                 {canBuy && (

@@ -129,6 +129,37 @@ public sealed class GetMyConversationsTests : IntegrationTestBase
         await AssertDatabaseUnchangedAsync();
     }
 
+    [Fact]
+    public async Task Given_ConversationOpenedByOffer_When_GettingMyConversations_Then_Returns200WithoutLastMessage()
+    {
+        // Arrange
+        // An offer opens the conversation without a message: nobody has written in it yet.
+        var opened = Conversation.Open(_otherMember.Id, _listing, CreatedAt.AddMinutes(20)).Value;
+        await SeedAllAsync();
+        await SeedAsync(opened);
+        AuthenticateAs(_otherMember.Id);
+
+        // Act
+        var response = await Client.GetAsync("/api/v1/members/me/conversations");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<GetMyConversationsResponse>(Json);
+        body!.Count.Should().Be(1);
+        body.Items.Should().BeEquivalentTo(new[]
+        {
+            new MyConversationItem(
+                opened.Id, _listing.Id, "Manual POO", _seller.Id, "Ion Ionescu",
+                null, null, false, CreatedAt.AddMinutes(20), 0, 0)
+        });
+
+        var saved = await QueryDbAsync(db => db.Set<Conversation>().AsNoTracking().Include(c => c.Messages).SingleAsync(c => c.Id == opened.Id));
+        saved.Messages.Should().BeEmpty();
+        var messageCount = await QueryDbAsync(db => db.Set<Message>().CountAsync());
+        messageCount.Should().Be(3);
+    }
+
     private Task SeedAllAsync() => SeedAsync(
         _seller, _firstBuyer, _secondBuyer, _otherMember, _listing, _firstConversation, _secondConversation);
 

@@ -67,7 +67,7 @@ function rowTarget(listing: MyListingItem): string {
 }
 
 // A click on a button, a link or the open statistics does its own thing; anywhere else the row opens the listing.
-const OWN_CLICK = 'a, button, input, textarea, select, label, .listing-row__stats, .listing-row__inline-error, .confirm-sale'
+const OWN_CLICK = 'a, button, input, textarea, select, label, .listing-row__stats, .listing-row__inline-error, dialog'
 
 // "Expiră în X zile" for an active listing; the last day reads "Expiră azi".
 function expiryText(expiresAt: string): string {

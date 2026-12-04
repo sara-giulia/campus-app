@@ -1,4 +1,3 @@
-using System.Globalization;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Domain.Blocks;
 using CampusMarket.Api.Domain.Common;
@@ -11,7 +10,7 @@ using CampusMarket.Api.Domain.Offers;
 namespace CampusMarket.Api.Features.Offers.MakeOffer;
 
 // The buyer proposes a price for an Active listing. The offer lives in the buyer's conversation about
-// the listing; when there is none yet, the offer starts it with a short message, so the seller sees it.
+// the listing; when there is none yet, the offer opens it (without a message: the offer is shown in it).
 public sealed class MakeOfferHandler(
     IListingRepository listings,
     IMemberRepository members,
@@ -51,10 +50,9 @@ public sealed class MakeOfferHandler(
         var conversation = await conversations.GetByListingAndBuyerAsync(listing.Id, command.BuyerId, ct);
         if (conversation is null)
         {
-            var amount = command.Amount.ToString("0.##", CultureInfo.InvariantCulture);
             // Cannot fail here: Offer.Make already checked the buyer (not empty, not the seller) and the
-            // listing (Active), and the message is fixed text.
-            conversation = Conversation.Start(command.BuyerId, listing, $"Am făcut o ofertă de {amount} lei.", now).Value;
+            // listing (Active). No message: the offer is shown in the conversation by itself.
+            conversation = Conversation.Open(command.BuyerId, listing, now).Value;
             await conversations.AddAsync(conversation, ct);
         }
 

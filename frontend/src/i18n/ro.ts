@@ -209,13 +209,13 @@ export const ro = {
   'profile.twoFactor.disable': 'Dezactivează verificarea în doi pași',
   'profile.twoFactor.enabled': 'Verificarea în doi pași este acum activă.',
   'profile.twoFactor.disabled': 'Verificarea în doi pași a fost dezactivată.',
-  'blocks.confirm': 'Blochezi {name}? Nu îți va mai putea scrie, face oferte sau rezerva anunțurile tale, iar anunțurile lui nu îți vor mai apărea în căutare. Ofertele în așteptare dintre voi se refuză.',
+  'blocks.confirm': 'Blochezi {name}? Nu îți va mai putea scrie, face oferte sau rezerva anunțurile tale, iar anunțurile sale nu îți vor mai apărea în căutare. Ofertele în așteptare dintre voi se refuză.',
   'blocks.unblock': 'Deblochează',
   'blocks.block': 'Blochează',
   'blocks.title': 'Utilizatori blocați',
   'blocks.loading': 'Se încarcă lista…',
   'blocks.emptyTitle': 'Nu ai blocat pe nimeni.',
-  'blocks.emptyText': 'Poți bloca un utilizator din profilul lui public sau dintr-o conversație.',
+  'blocks.emptyText': 'Poți bloca un utilizator din profilul său public sau dintr-o conversație.',
   // --- listings: labels, cards, browse, errors, photos ---
   'listings.category.Textbook': 'Manuale',
   'listings.category.Notes': 'Notițe',
@@ -533,7 +533,7 @@ export const ro = {
   'reviews.seller.noActive': 'Nu are anunțuri active acum.',
   'reviews.seller.reviews': 'Review-uri',
   'reviews.seller.noneTitle': 'Niciun review încă.',
-  'reviews.seller.noneText': 'Review-urile apar după ce un cumpărător confirmă o vânzare.',
+  'reviews.seller.noneText': 'Recenziile apar după ce vânzătorul confirmă o vânzare și cumpărătorul lasă o recenzie.',
   'reviews.seller.ratingOf5': '{rating} din 5',
   // --- moderation ---
   'moderation.confirmHide': 'Ascunzi anunțul „{title}”? Nu va mai apărea în căutare.',
@@ -1062,7 +1062,7 @@ export const ro = {
   'common.reload': 'Reîncarcă',
   'metrics.error.unexpected': 'Serverul a trimis un răspuns neașteptat pentru metrici. Încearcă din nou mai târziu.',
   'offers.bubble.askingPrice': 'Prețul din anunț: {price}',
-  'offers.chat.pendingReason': 'Ai deja o ofertă în așteptare.',
+  'offers.chat.pendingReason': 'Există deja o ofertă în așteptare.',
   'offers.chat.notActiveReason': 'Anunțul nu mai este activ.',
   'listingPage.offerAskingPrice': 'Prețul cerut: {price}',
   'confirmSale.button': 'Confirmă vânzarea',
@@ -1075,6 +1075,13 @@ export const ro = {
   'confirmSale.error.NotOwner': 'Doar vânzătorul poate confirma vânzarea.',
   'stats.viewsHelp': 'persoane diferite care au deschis anunțul, cel mult o dată pe zi, fără tine.',
   'metrics.sortBy': 'Sortează după',
+  'listingPage.soldFor': 'Vândut la {price}',
+  'listingPage.leaveReview': 'Lasă o recenzie',
+  'listingPage.reviewSent': 'Recenzie trimisă. Mulțumim!',
+  'notifications.leaveReview': 'Lasă o recenzie',
+  'messages.offerPreview': 'Ofertă de preț',
+  'confirmDialog.cancel': 'Renunță',
+  'blocks.confirmYes': 'Da, blochează',
   // [end]
 }
 

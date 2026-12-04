@@ -534,7 +534,7 @@ export const en: Record<TKey, string> = {
   'reviews.seller.noActive': 'They have no active listings right now.',
   'reviews.seller.reviews': 'Reviews',
   'reviews.seller.noneTitle': 'No reviews yet.',
-  'reviews.seller.noneText': 'Reviews show up after a buyer confirms a sale.',
+  'reviews.seller.noneText': 'Reviews show up after the seller confirms a sale and the buyer leaves a review.',
   'reviews.seller.ratingOf5': '{rating} out of 5',
   // --- moderation ---
   'moderation.confirmHide': 'Hide the listing "{title}"? It will no longer show up in search.',
@@ -1063,7 +1063,7 @@ export const en: Record<TKey, string> = {
   'common.reload': 'Reload',
   'metrics.error.unexpected': 'The server sent an unexpected answer for the metrics. Try again later.',
   'offers.bubble.askingPrice': 'Listing price: {price}',
-  'offers.chat.pendingReason': 'You already have a pending offer.',
+  'offers.chat.pendingReason': 'There is already a pending offer.',
   'offers.chat.notActiveReason': 'The listing is no longer active.',
   'listingPage.offerAskingPrice': 'Asking price: {price}',
   'confirmSale.button': 'Confirm the sale',
@@ -1076,5 +1076,12 @@ export const en: Record<TKey, string> = {
   'confirmSale.error.NotOwner': 'Only the seller can confirm the sale.',
   'stats.viewsHelp': 'different people who opened the listing, at most once a day, not counting you.',
   'metrics.sortBy': 'Sort by',
+  'listingPage.soldFor': 'Sold for {price}',
+  'listingPage.leaveReview': 'Leave a review',
+  'listingPage.reviewSent': 'Review sent. Thank you!',
+  'notifications.leaveReview': 'Leave a review',
+  'messages.offerPreview': 'Price offer',
+  'confirmDialog.cancel': 'Cancel',
+  'blocks.confirmYes': 'Yes, block',
   // [end]
 }

@@ -9,8 +9,9 @@ export interface MyConversationItem {
   listingTitle: string
   otherMemberId: string
   otherMemberName: string
-  lastMessage: string
-  lastMessageSenderId: string
+  // Null when an offer opened the conversation and nobody has written yet.
+  lastMessage: string | null
+  lastMessageSenderId: string | null
   // The spam check flagged the last message (see ConversationMessage.isSuspicious).
   lastMessageIsSuspicious: boolean
   lastMessageAt: string

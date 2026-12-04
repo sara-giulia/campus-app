@@ -167,29 +167,6 @@
   text-decoration: underline;
 }
 
-/* "Confirmă vânzarea" asks first: the question and its two buttons. */
-.confirm-sale {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  cursor: default;
-}
-
-.confirm-sale__question {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.confirm-sale__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .listing-row__title {
   margin: 0;
   font-size: 1.05rem;

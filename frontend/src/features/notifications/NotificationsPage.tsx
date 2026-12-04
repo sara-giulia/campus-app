@@ -114,6 +114,14 @@ export function NotificationsPage() {
                     n.listingId && (
                       <p className="notif-item__link">
                         <Link to={`/listings/${n.listingId}`}>{t('notifications.seeListing')}</Link>
+                        {/* ListingSold goes to the buyer: the listing page opens the review form (it shows
+                            "Recenzie trimisă" instead when the seller was already reviewed). */}
+                        {n.type === 'ListingSold' && (
+                          <>
+                            {' · '}
+                            <Link to={`/listings/${n.listingId}?review=1`}>{t('notifications.leaveReview')}</Link>
+                          </>
+                        )}
                       </p>
                     )
                   )}

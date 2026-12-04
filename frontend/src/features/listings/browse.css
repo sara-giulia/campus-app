@@ -459,3 +459,6 @@
   font-size: 0.9rem;
   cursor: pointer;
 }
+
+/* On a sold listing, for its buyer: the price paid. */
+.listing-page__sold-for { font-weight: 700; color: var(--ink); }
