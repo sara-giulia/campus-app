@@ -293,7 +293,7 @@ public class GetListingShareHandlerTests
     }
 
     [Fact]
-    public async Task Given_OnlyAGeneratedSvg_When_Handling_Then_ReturnsDefaultImageUrl()
+    public async Task Given_OnlyAGeneratedSvg_When_Handling_Then_PointsAtTheOgImageEndpointForTheBrandedFallback()
     {
         var listing = BuildListing();
         var listings = new FakeListingRepository();
@@ -305,7 +305,7 @@ public class GetListingShareHandlerTests
 
         var result = await handler.HandleAsync(new GetListingShareQuery(listing.Id), CancellationToken.None);
 
-        result.Value.ImageUrl.Should().Be($"{BaseUrl}/og-default.png");
+        result.Value.ImageUrl.Should().Be($"{BaseUrl}/api/v1/listings/{listing.Id}/og-image");
     }
 
     [Fact]

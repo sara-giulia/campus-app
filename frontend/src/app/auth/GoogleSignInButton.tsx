@@ -49,13 +49,20 @@ export function GoogleSignInButton({ mode, disabled, onCredential }: GoogleSignI
       .then((loaded) => {
         if (cancelled || !hostRef.current) return
         api = loaded
-        api.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: ({ credential }) =>
-            onCredential({ idToken: credential, email: readEmailFromIdToken(credential) }),
-          cancel_on_tap_outside: true,
-        })
-        api.renderButton(hostRef.current, buttonOptions(mode))
+        // initialize or renderButton can throw synchronously (bad client id, origin not allowed
+        // for this Client ID in Google Cloud Console, etc.); without this the host <div> stays
+        // empty and nothing hints at why the button never appeared.
+        try {
+          api.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: ({ credential }) =>
+              onCredential({ idToken: credential, email: readEmailFromIdToken(credential) }),
+            cancel_on_tap_outside: true,
+          })
+          api.renderButton(hostRef.current, buttonOptions(mode))
+        } catch {
+          setFailed(true)
+        }
       })
       .catch(() => {
         if (!cancelled) setFailed(true)

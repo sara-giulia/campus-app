@@ -46,7 +46,11 @@ interface PickupPointMapProps {
   className?: string
 }
 
-export function PickupPointMap({ markers, center, zoom = 14, onPick, focus, className }: PickupPointMapProps) {
+// Street-level zoom: at 17 you see individual buildings and street names (like Google Maps when you
+// drop a pin on an address). 14 was city-level and made a precise address useless.
+const STREET_ZOOM = 17
+
+export function PickupPointMap({ markers, center, zoom = STREET_ZOOM, onPick, focus, className }: PickupPointMapProps) {
   const effectiveCenter = useMemo<[number, number]>(() => {
     if (center) return [center.latitude, center.longitude]
     if (markers.length > 0) return [markers[0].latitude, markers[0].longitude]
@@ -89,7 +93,10 @@ function ClickHandler({ onPick }: { onPick: (coords: { latitude: number; longitu
 function Recenter({ latitude, longitude }: { latitude: number; longitude: number }) {
   const map = useMap()
   useEffect(() => {
-    map.setView([latitude, longitude], map.getZoom(), { animate: true })
+    // If the user has zoomed in further themselves, keep their zoom; otherwise go to street level
+    // so a search result or a pin drop lands close enough to read the address.
+    const nextZoom = Math.max(map.getZoom(), STREET_ZOOM)
+    map.setView([latitude, longitude], nextZoom, { animate: true })
   }, [map, latitude, longitude])
   return null
 }

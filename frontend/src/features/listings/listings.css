@@ -154,6 +154,18 @@
   grid-column: 1 / -1;
 }
 
+.listing-row__banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.listing-row__banner > :first-child {
+  flex: 1;
+  min-width: 240px;
+}
+
 .listings-page__footer {
   display: flex;
   justify-content: center;
