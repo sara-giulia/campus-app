@@ -46,7 +46,7 @@ public sealed class GetListingOgImageHandler(
 
         // No photo WhatsApp can render, but the listing has at least one SVG illustration: draw a branded card
         // in the category colours so the share preview still shows what the listing is about.
-        if (allPhotos.Any())
+        if (allPhotos.Count > 0)
         {
             var category = await categories.GetByKeyAsync(listing.Category, ct);
             return renderer.RenderBranded(listing.Title, category?.DisplayName ?? listing.Category.ToString(), listing.Category);
