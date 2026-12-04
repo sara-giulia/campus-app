@@ -13,9 +13,6 @@ public sealed class SkiaShareImageRenderer : IShareImageRenderer
 {
     public const int Quality = 85;
 
-    // Same wrap limits as the SVG illustration (SvgImageGenerator), so a title fits the same way on both.
-    private const int MaxLineLength = 24;
-    private const int MaxLines = 3;
     private const float TitleFontSize = 72;
     private const float CategoryFontSize = 36;
     private const float TitleLineHeight = 86;
@@ -49,7 +46,7 @@ public sealed class SkiaShareImageRenderer : IShareImageRenderer
     public byte[] RenderBranded(string title, string categoryName, Category category)
     {
         var (background, accent) = CategoryPalette.ColorsFor(category);
-        var lines = WrapTitle(title);
+        var lines = TitleWrap.Lines(title);
 
         using var surface = SKSurface.Create(new SKImageInfo(
             IShareImageRenderer.Width, IShareImageRenderer.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
@@ -82,38 +79,5 @@ public sealed class SkiaShareImageRenderer : IShareImageRenderer
     {
         var scale = Math.Max((double)IShareImageRenderer.Width / size.Width, (double)IShareImageRenderer.Height / size.Height);
         return (int)Math.Ceiling(Math.Max(size.Width, size.Height) * scale);
-    }
-
-    // Same wrapping as SvgImageGenerator.WrapTitle so the share preview looks like the on-site illustration.
-    private static List<string> WrapTitle(string title)
-    {
-        var lines = new List<string>();
-        var current = new System.Text.StringBuilder();
-        foreach (var word in title.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var piece = word.Length > MaxLineLength ? word[..(MaxLineLength - 1)] + "…" : word;
-            if (current.Length > 0 && current.Length + 1 + piece.Length > MaxLineLength)
-            {
-                lines.Add(current.ToString());
-                current.Clear();
-            }
-
-            current.Append(current.Length > 0 ? " " : string.Empty).Append(piece);
-        }
-
-        if (current.Length > 0)
-            lines.Add(current.ToString());
-        if (lines.Count == 0)
-            lines.Add(string.Empty);
-
-        if (lines.Count <= MaxLines)
-            return lines;
-
-        var kept = lines.Take(MaxLines).ToList();
-        var last = kept[^1].TrimEnd('…');
-        while (last.Length + 1 > MaxLineLength && last.Contains(' '))
-            last = last[..last.LastIndexOf(' ')];
-        kept[^1] = last[..Math.Min(last.Length, MaxLineLength - 1)] + "…";
-        return kept;
     }
 }
