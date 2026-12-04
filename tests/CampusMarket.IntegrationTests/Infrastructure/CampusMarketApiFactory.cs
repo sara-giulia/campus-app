@@ -52,6 +52,9 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Stripe:Currency", "ron");
         builder.UseSetting("Stripe:SuccessUrl", "http://localhost:5173/my/listings?promoted=1");
         builder.UseSetting("Stripe:CancelUrl", "http://localhost:5173/my/listings?promoted=0");
+        // Pin the OG/share base URL for tests. The production appsettings.json now points this at the
+        // deployed origin so WhatsApp can fetch it; integration tests still assert against localhost.
+        builder.UseSetting("Frontend:BaseUrl", "http://localhost:5173");
         builder.ConfigureTestServices(services =>
         {
             // Remove the app's PostgreSQL registration, then point the DbContext at this factory's own database.

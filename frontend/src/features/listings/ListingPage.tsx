@@ -44,6 +44,8 @@ interface MessageSent {
   conversationId: string
 }
 
+type PromoteListingResponse = { sessionId: string; url: string }
+
 // POST /listings/{id}/offers: the offer lives in the buyer's conversation (started by the offer when there was none).
 interface OfferMade {
   conversationId: string
@@ -234,6 +236,14 @@ function ListingView({ id }: { id: string }) {
       setNotice(t('listingPage.reserved', { date: formatDateTime(r.expiresAt) }))
     })
 
+  // Starts the same Stripe Checkout flow as the "Promovează" button on /my/listings, so the seller
+  // can pay from the listing page itself without first going back to their list.
+  const promote = () =>
+    run('promote', async () => {
+      const response = await api.post<PromoteListingResponse>(`/listings/${id}/promote`)
+      window.location.href = response.url
+    })
+
   // Makes the offer and opens the conversation, where it appears among the messages.
   async function makeOffer(amount: number) {
     setOfferError(null)
@@ -389,6 +399,11 @@ function ListingView({ id }: { id: string }) {
             <Card className="listing-page__actions">
               <p>{t('listingPage.yours')}</p>
               <div className="listing-page__buttons">
+                {listing.status === 'Active' && (
+                  <Button onClick={promote} loading={busy === 'promote'}>
+                    {busy === 'promote' ? t('myListings.promoting') : t('myListings.promote')}
+                  </Button>
+                )}
                 {listing.status === 'Reserved' && (
                   <ConfirmSaleButton
                     listingId={listing.id}

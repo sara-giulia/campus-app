@@ -194,12 +194,7 @@ export function LoginPage() {
         )}
       </div>
 
-      <div className="login__picture" aria-hidden="true">
-        <p className="login__quote">
-          {t('home.title')}
-          <small>{t('layout.footer')}</small>
-        </p>
-      </div>
+      <div className="login__picture" aria-hidden="true" />
     </div>
   )
 }

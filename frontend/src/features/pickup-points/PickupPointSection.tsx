@@ -3,7 +3,7 @@ import { translate } from '../../i18n/store'
 import { useT } from '../../i18n/LanguageContext'
 import { formatDistance, haversineKm, useGeolocation } from './distance'
 import { kindLabel } from './labels'
-import { PickupPointMap } from './PickupPointMap'
+import { PickupPointMap, type MapMarker } from './PickupPointMap'
 import { usePickupPoints } from './pickupPoints'
 import type { PickupPoint } from './types'
 import type { CustomPickup } from '../listings/types'
@@ -32,6 +32,27 @@ export function PickupPointSection({ pickupPointId, customPickup }: PickupPointS
       ? haversineKm(geo.coords, { latitude: target.latitude, longitude: target.longitude })
       : null
 
+  // Once the user has granted location access, also drop a "you are here" dot on the map, so the
+  // distance number is anchored to a visible point and they can tell which way to head.
+  const markers: MapMarker[] = [
+    {
+      id: target.id,
+      latitude: target.latitude,
+      longitude: target.longitude,
+      label: target.name,
+      description: target.description ?? undefined,
+    },
+  ]
+  if (geo.status === 'ready' && geo.coords) {
+    markers.push({
+      id: 'me',
+      latitude: geo.coords.latitude,
+      longitude: geo.coords.longitude,
+      label: t('pickupPoints.distance.youAreHere'),
+      variant: 'me',
+    })
+  }
+
   return (
     <section className="listing-page__section">
       <h2 className="listing-page__section-title">{t('pickupPoints.listing.title')}</h2>
@@ -41,16 +62,9 @@ export function PickupPointSection({ pickupPointId, customPickup }: PickupPointS
       </p>
       <PickupPointMap
         className="pickup-map--small"
-        markers={[
-          {
-            id: target.id,
-            latitude: target.latitude,
-            longitude: target.longitude,
-            label: target.name,
-            description: target.description ?? undefined,
-          },
-        ]}
+        markers={markers}
         center={{ latitude: target.latitude, longitude: target.longitude }}
+        fitAllMarkers
       />
       <div className="pickup-distance">
         {geo.status === 'idle' && (

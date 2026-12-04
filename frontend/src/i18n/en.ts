@@ -750,6 +750,7 @@ export const en: Record<TKey, string> = {
   'pickupPoints.distance.denied': 'You did not allow location access, so we cannot show how far it is.',
   'pickupPoints.distance.show': 'Show me how far it is',
   'pickupPoints.distance.value': '{distance} from your current location.',
+  'pickupPoints.distance.youAreHere': 'You are here',
   'pickupPoints.browse.filterLabel': 'Pickup point',
   'pickupPoints.browse.filterAll': 'Anywhere',
   'pickupPoints.browse.sortClosest': 'Closest to me',
