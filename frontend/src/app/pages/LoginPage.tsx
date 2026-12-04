@@ -86,8 +86,6 @@ export function LoginPage() {
   const t = useT()
   const navigate = useNavigate()
   const location = useLocation()
-  // RequireAuth sends the page the user wanted to open; go back there after login.
-  const from = (location.state as { from?: string } | null)?.from ?? '/'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -95,6 +93,12 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   // Why the user was sent here (e.g. after a password change); gone after a successful login.
   const [notice] = useState(getLoginNotice)
+
+  // RequireAuth sends the page the user wanted to open; go back there after login.
+  // But when the user was logged out on purpose (any LoginNotice), that "from" is the page
+  // they were on when they triggered it (e.g. /profile for a password change) — not a page
+  // they were trying to reach. In that case go home instead of bouncing them back.
+  const from = notice ? '/' : ((location.state as { from?: string } | null)?.from ?? '/')
   // Set when the client logged the user out because the account was suspended (see api/suspension.ts).
   const suspended = useSyncExternalStore(onAccountSuspendedChange, isAccountSuspended)
 
