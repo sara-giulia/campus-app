@@ -1,4 +1,5 @@
 using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Domain.Listings;
 
 namespace CampusMarket.Api.Common.Images;
 
@@ -12,4 +13,9 @@ public interface IShareImageRenderer
 
     // Photo.InvalidFormat when the bytes cannot be read, Photo.TooManyPixels for a too large image.
     Result<byte[]> Render(byte[] photo);
+
+    // The share preview of a listing whose only picture is an AI-generated SVG (which WhatsApp and
+    // Facebook do not render): a 1200x630 JPEG in the category's colours, with the title and the
+    // category name. Keeps the look consistent with the on-site SVG illustration.
+    byte[] RenderBranded(string title, string categoryName, Category category);
 }

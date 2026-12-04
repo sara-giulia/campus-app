@@ -25,7 +25,10 @@ public sealed record MyListingItem(
     Guid? ReservationId,
     // The cover (first photo by Position, a generated image included): its thumbnail URL when it has one,
     // otherwise the photo URL. Null when the listing has no photo; the page then shows the category illustration.
-    string? CoverPhotoUrl)
+    string? CoverPhotoUrl,
+    // When the paid 7-day promotion ends; null if the listing was never promoted or the previous
+    // window already closed. Lets the UI show a "Promovat până la" badge instead of the promote button.
+    DateTimeOffset? PromotedUntil)
 {
     public static MyListingItem From(Listing listing, Photo? cover) => new(
         listing.Id,
@@ -39,5 +42,6 @@ public sealed record MyListingItem(
         listing.ExpiresAt,
         listing.Reservations.FirstOrDefault(r => r.Status == ReservationStatus.Active)?.PriceFor(listing),
         listing.Reservations.FirstOrDefault(r => r.Status == ReservationStatus.Active)?.Id,
-        cover is null ? null : PhotoResponse.From(cover).ThumbnailUrl);
+        cover is null ? null : PhotoResponse.From(cover).ThumbnailUrl,
+        listing.PromotedUntil);
 }

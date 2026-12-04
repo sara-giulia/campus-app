@@ -17,17 +17,25 @@ public class GetListingOgImageHandlerTests
 
     private static readonly byte[] PhotoBytes = [1, 2, 3, 4];
     private static readonly byte[] JpegBytes = [0xFF, 0xD8, 0xFF, 0xD9];
+    private static readonly byte[] BrandedJpegBytes = [0xFF, 0xD8, 0xBB, 0xD9];
 
-    // Records what it was given and answers with JpegBytes, or with Error when it is set.
+    // Records what it was given and answers with JpegBytes (or BrandedJpegBytes), or with Error when it is set.
     private sealed class FakeRenderer : IShareImageRenderer
     {
         public List<byte[]> Rendered { get; } = new();
+        public List<(string Title, string CategoryName, Category Category)> Branded { get; } = new();
         public Error? Error { get; init; }
 
         public Result<byte[]> Render(byte[] photo)
         {
             Rendered.Add(photo);
             return Error is null ? JpegBytes : Result<byte[]>.Failure(Error);
+        }
+
+        public byte[] RenderBranded(string title, string categoryName, Category category)
+        {
+            Branded.Add((title, categoryName, category));
+            return BrandedJpegBytes;
         }
     }
 
@@ -40,7 +48,8 @@ public class GetListingOgImageHandlerTests
     }
 
     private sealed record Setup(
-        GetListingOgImageHandler Handler, Listing Listing, FakePhotoRepository Photos, FakePhotoStorage Storage, FakeRenderer Renderer);
+        GetListingOgImageHandler Handler, Listing Listing, FakePhotoRepository Photos, FakePhotoStorage Storage,
+        FakeRenderer Renderer, FakeCategoryRepository Categories);
 
     private static Setup Build(bool publish = true, FakeRenderer? renderer = null, Member? seller = null)
     {
@@ -52,9 +61,10 @@ public class GetListingOgImageHandlerTests
         listings.Items[listing.Id] = listing;
         var photos = new FakePhotoRepository();
         var storage = new FakePhotoStorage();
+        var categories = new FakeCategoryRepository();
         renderer ??= new FakeRenderer();
-        var handler = new GetListingOgImageHandler(listings, photos, members, storage, renderer, new FixedTimeProvider(Now));
-        return new Setup(handler, listing, photos, storage, renderer);
+        var handler = new GetListingOgImageHandler(listings, photos, members, categories, storage, renderer, new FixedTimeProvider(Now));
+        return new Setup(handler, listing, photos, storage, renderer, categories);
     }
 
     private static Photo AddPhoto(Setup setup, int position = 0, bool withFile = true)
@@ -101,18 +111,32 @@ public class GetListingOgImageHandlerTests
     }
 
     [Fact]
-    public async Task Given_OnlyASvg_When_Handling_Then_ReturnsNotFoundWithoutRendering()
+    public async Task Given_OnlyASvg_When_Handling_Then_ReturnsTheBrandedJpegWithCategoryDisplayName()
     {
         var setup = Build();
         AddSvg(setup);
 
         var result = await setup.Handler.HandleAsync(new GetListingOgImageQuery(setup.Listing.Id), CancellationToken.None);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Type.Should().Be(ErrorType.NotFound);
-        result.Error.Code.Should().Be("Listing.NotFound");
-        result.Error.Message.Should().Be($"Listing '{setup.Listing.Id}' has no image to share.");
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Equal(BrandedJpegBytes);
         setup.Renderer.Rendered.Should().BeEmpty();
+        setup.Renderer.Branded.Should().ContainSingle()
+            .Which.Should().Be(("Algebra book", "Manuale", Category.Textbook));
+    }
+
+    [Fact]
+    public async Task Given_OnlyASvg_And_CategoryRowMissing_When_Handling_Then_UsesCategoryKeyAsName()
+    {
+        var setup = Build();
+        setup.Categories.Items.Remove(Category.Textbook);
+        AddSvg(setup);
+
+        var result = await setup.Handler.HandleAsync(new GetListingOgImageQuery(setup.Listing.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        setup.Renderer.Branded.Should().ContainSingle()
+            .Which.CategoryName.Should().Be("Textbook");
     }
 
     [Fact]

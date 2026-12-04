@@ -1,6 +1,7 @@
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Images;
 using CampusMarket.Api.Common.Storage;
+using CampusMarket.Api.Domain.Categories;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
@@ -8,13 +9,16 @@ using CampusMarket.Api.Domain.Photos;
 
 namespace CampusMarket.Api.Features.Listings.GetListingOgImage;
 
-// Same visibility as GET /listings/{id}/og. The first photo that is not an SVG (a generated SVG cannot be
-// shown by WhatsApp) is turned into a 1200x630 JPEG. NotFound when the listing has no such photo or its
-// file is gone; the og page then points to the default picture instead (GetListingShareHandler).
+// Same visibility as GET /listings/{id}/og. When the listing has a real photo (not an SVG, which WhatsApp
+// cannot render), the first such photo is turned into a 1200x630 JPEG. When the only picture is an
+// AI-generated SVG, a branded 1200x630 JPEG is drawn from the title and the category colours instead. The
+// share preview falls through to the default site picture (GetListingShareHandler) only when the listing
+// has no picture at all.
 public sealed class GetListingOgImageHandler(
     IListingRepository listings,
     IPhotoRepository photos,
     IMemberRepository members,
+    ICategoryRepository categories,
     IPhotoStorage storage,
     IShareImageRenderer renderer,
     TimeProvider timeProvider)
@@ -27,20 +31,31 @@ public sealed class GetListingOgImageHandler(
             || (!query.IsAdmin && await members.IsSuspendedAsync(listing.SellerId, timeProvider.GetUtcNow(), ct)))
             return NotFound(query.Id);
 
-        var cover = ShareCover(await photos.GetByListingAsync(listing.Id, ct));
-        if (cover is null)
-            return NotFound(query.Id);
+        var allPhotos = await photos.GetByListingAsync(listing.Id, ct);
+        var cover = ShareCover(allPhotos);
+        if (cover is not null)
+        {
+            await using var stream = await storage.OpenReadAsync(listing.Id, cover.FileName, ct);
+            if (stream is null)
+                return NotFound(query.Id);
 
-        await using var stream = await storage.OpenReadAsync(listing.Id, cover.FileName, ct);
-        if (stream is null)
-            return NotFound(query.Id);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer, ct);
+            return renderer.Render(buffer.ToArray());
+        }
 
-        using var buffer = new MemoryStream();
-        await stream.CopyToAsync(buffer, ct);
-        return renderer.Render(buffer.ToArray());
+        // No photo WhatsApp can render, but the listing has at least one SVG illustration: draw a branded card
+        // in the category colours so the share preview still shows what the listing is about.
+        if (allPhotos.Any() && listing.Category is { } cat)
+        {
+            var category = await categories.GetByKeyAsync(cat, ct);
+            return renderer.RenderBranded(listing.Title, category?.DisplayName ?? cat.ToString(), cat);
+        }
+
+        return NotFound(query.Id);
     }
 
-    // The photo a share preview can show: the first by position that is a real image, not an SVG.
+    // The photo a share preview can show from storage: the first by position that is a real image, not an SVG.
     public static Photo? ShareCover(IEnumerable<Photo> photos) =>
         photos
             .Where(p => p.ContentType != PhotoFormat.Svg.ContentType)

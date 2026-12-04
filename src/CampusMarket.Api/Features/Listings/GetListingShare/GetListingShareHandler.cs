@@ -4,7 +4,6 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Photos;
-using CampusMarket.Api.Features.Listings.GetListingOgImage;
 using Microsoft.Extensions.Options;
 
 namespace CampusMarket.Api.Features.Listings.GetListingShare;
@@ -37,12 +36,13 @@ public sealed class GetListingShareHandler(
         var ogUrl = $"{baseUrl}/api/v1/listings/{listing.Id}/og";
 
         // WhatsApp and Facebook show neither the SVG of a generated image nor, reliably, the WebP of a
-        // stored photo: a real photo is sent as a 1200x630 JPEG (og-image), anything else gets the default
-        // picture of the site (frontend/public/og-default.png, the same size).
-        var cover = GetListingOgImageHandler.ShareCover(await photos.GetByListingAsync(listing.Id, ct));
-        var imageUrl = cover is null
-            ? $"{baseUrl}/{DefaultImageFileName}"
-            : $"{baseUrl}/api/v1/listings/{listing.Id}/og-image";
+        // stored photo. /og-image returns a 1200x630 JPEG for both cases: the first real photo re-encoded,
+        // or a branded card from the listing's title and category when the only picture is an SVG. Only a
+        // listing with no picture at all falls back to the site's default (frontend/public/og-default.png).
+        var listingPhotos = await photos.GetByListingAsync(listing.Id, ct);
+        var imageUrl = listingPhotos.Any()
+            ? $"{baseUrl}/api/v1/listings/{listing.Id}/og-image"
+            : $"{baseUrl}/{DefaultImageFileName}";
 
         return new GetListingShareResponse(
             listing.Id,
