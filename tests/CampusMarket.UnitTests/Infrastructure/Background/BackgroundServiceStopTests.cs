@@ -1,10 +1,17 @@
+using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Images;
 using CampusMarket.Api.Common.Search;
+using CampusMarket.Api.Common.Translation;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Reports;
+using CampusMarket.Api.Features.Listings.GetListingTranslation;
+using CampusMarket.Api.Features.Photos;
+using CampusMarket.Api.Features.Photos.GenerateListingImage;
 using CampusMarket.Api.Infrastructure.Background;
 using CampusMarket.Api.Infrastructure.Images;
 using CampusMarket.Api.Infrastructure.Search;
+using CampusMarket.Api.Infrastructure.Translation;
 using CampusMarket.UnitTests.Fakes;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,6 +58,87 @@ public sealed class BackgroundServiceStopTests
         await service.StopAsync(CancellationToken.None);
 
         service.ExecuteTask!.IsCompletedSuccessfully.Should().BeTrue();
+    }
+
+    // An OperationCanceledException that does not come from the stopping token (an HTTP timeout in a handler,
+    // say) is not a stop: the catch filter lets it through and the service ends as a cancelled task.
+
+    [Fact]
+    public async Task Given_ImageHandlerThrowsOperationCanceled_When_AppIsNotStopping_Then_TheExceptionEndsTheService()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IListingRepository>(new FakeListingRepository());
+        services.AddSingleton<IReportRepository>(new FakeReportRepository());
+        services.AddScoped<ICommandHandler<GenerateListingImageCommand, PhotoResponse>, CancelledImageHandler>();
+        await using var provider = services.BuildServiceProvider();
+        var queue = new ImageGenerationQueue(Options.Create(new ImageGenerationOptions { Enabled = true }));
+        queue.Enqueue(Guid.NewGuid());
+        using var service = new ImageGenerationService(
+            provider.GetRequiredService<IServiceScopeFactory>(), queue, new ConcurrentFakeLogger<ImageGenerationService>());
+
+        await service.StartAsync(CancellationToken.None);
+
+        await AssertEndsCancelledWithoutStopAsync(service);
+    }
+
+    [Fact]
+    public async Task Given_IndexerThrowsOperationCanceledInTheLoop_When_AppIsNotStopping_Then_TheExceptionEndsTheService()
+    {
+        // The first pass (at start) fails with an ordinary error and is only logged; the pass after the signal
+        // gets the OperationCanceledException inside the loop.
+        var passes = 0;
+        var services = new ServiceCollection();
+        services.AddSingleton<ITextEmbedder>(new StubEmbedder());
+        services.AddScoped<ListingIndexer>(_ => ++passes == 1
+            ? throw new InvalidOperationException("first pass")
+            : throw new OperationCanceledException("timeout"));
+        await using var provider = services.BuildServiceProvider();
+        var signal = new ListingIndexSignal();
+        signal.Notify();
+        using var service = new ListingIndexService(
+            provider, provider.GetRequiredService<IServiceScopeFactory>(), signal, new NoOutputCache(),
+            Options.Create(new SemanticSearchOptions()), new ConcurrentFakeLogger<ListingIndexService>());
+
+        await service.StartAsync(CancellationToken.None);
+
+        await AssertEndsCancelledWithoutStopAsync(service);
+        passes.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_TranslationHandlerThrowsOperationCanceled_When_AppIsNotStopping_Then_TheExceptionEndsTheService()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IQueryHandler<GetListingTranslationQuery, GetListingTranslationResponse>, CancelledTranslationHandler>();
+        await using var provider = services.BuildServiceProvider();
+        var queue = new TranslationQueue(Options.Create(new TranslationOptions()));
+        queue.Enqueue(Guid.NewGuid());
+        using var service = new TranslationService(
+            provider.GetRequiredService<IServiceScopeFactory>(), queue, new ConcurrentFakeLogger<TranslationService>());
+
+        await service.StartAsync(CancellationToken.None);
+
+        await AssertEndsCancelledWithoutStopAsync(service);
+    }
+
+    // StopAsync is never called, so the stopping token is not cancelled.
+    private static async Task AssertEndsCancelledWithoutStopAsync(Microsoft.Extensions.Hosting.BackgroundService service)
+    {
+        (await TranslationTestHost.WaitUntilAsync(() => service.ExecuteTask!.IsCompleted)).Should().BeTrue();
+        service.ExecuteTask!.IsCanceled.Should().BeTrue();
+        await FluentActions.Awaiting(() => service.ExecuteTask!).Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    private sealed class CancelledImageHandler : ICommandHandler<GenerateListingImageCommand, PhotoResponse>
+    {
+        public Task<Result<PhotoResponse>> HandleAsync(GenerateListingImageCommand command, CancellationToken ct) =>
+            throw new OperationCanceledException("timeout");
+    }
+
+    private sealed class CancelledTranslationHandler : IQueryHandler<GetListingTranslationQuery, GetListingTranslationResponse>
+    {
+        public Task<Result<GetListingTranslationResponse>> HandleAsync(GetListingTranslationQuery query, CancellationToken ct) =>
+            throw new OperationCanceledException("timeout");
     }
 
     private sealed class StubEmbedder : ITextEmbedder
