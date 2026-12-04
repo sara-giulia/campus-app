@@ -9,21 +9,23 @@ namespace CampusMarket.Api.Infrastructure.Images;
 // A picture from a local image model through Ollama's OpenAI-compatible endpoint
 // (POST /v1/images/generations, the image comes back as base64). Image generation in Ollama is
 // experimental, so when Ollama is not running, is too slow, or answers with something that is not a
-// PNG/JPEG/WebP, the SVG is used instead and the listing still gets its picture.
+// PNG/JPEG/WebP, the SVG is used instead and the listing still gets its picture. The prompt is the
+// English one of the word list (SimplePromptWriter), like the other image models.
 public sealed partial class OllamaImageGenerator(
     HttpClient httpClient,
     IOptions<ImageGenerationOptions> options,
-    SvgImageGenerator fallback,
+    IIllustrationPromptWriter promptWriter,
+    IFallbackImageGenerator fallback,
     ILogger<OllamaImageGenerator> logger) : IImageGenerator
 {
     private const string GenerationsEndpoint = "v1/images/generations";
-    private const int MaxDescriptionLength = 200;
 
     public async Task<GeneratedImage> GenerateAsync(ImagePrompt prompt, CancellationToken ct = default)
     {
         try
         {
-            var request = new OllamaImageRequest(options.Value.Ollama.Model, BuildPrompt(prompt), "512x512", "b64_json");
+            var text = await promptWriter.WriteAsync(prompt, ct);
+            var request = new OllamaImageRequest(options.Value.Ollama.Model, text, "512x512", "b64_json");
             using var response = await httpClient.PostAsJsonAsync(GenerationsEndpoint, request, ct);
             response.EnsureSuccessStatusCode();
 
@@ -43,18 +45,6 @@ public sealed partial class OllamaImageGenerator(
         }
 
         return await fallback.GenerateAsync(prompt, ct);
-    }
-
-    // Only what the seller wrote, and no text in the picture, so the model does not invent a brand, a price
-    // or words that are not in the listing.
-    private static string BuildPrompt(ImagePrompt prompt)
-    {
-        var description = prompt.Description ?? string.Empty;
-        if (description.Length > MaxDescriptionLength)
-            description = description[..MaxDescriptionLength];
-
-        return $"A realistic photo of a second-hand item for students: {prompt.Title}. {description} "
-               + "Plain light background, natural light. No text, no letters, no logos, no watermark.";
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Ollama did not return a PNG, JPEG or WebP image; using the SVG")]

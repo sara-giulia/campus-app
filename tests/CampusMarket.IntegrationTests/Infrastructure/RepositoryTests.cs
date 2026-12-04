@@ -2,6 +2,7 @@ using CampusMarket.Api.Domain.Favorites;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Payments;
+using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Domain.Reviews;
@@ -336,5 +337,31 @@ public sealed class RepositoryTests : IntegrationTestBase
         saved.ListingId.Should().Be(listing.Id);
         saved.ReviewerId.Should().Be(buyer.Id);
         saved.Rating.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task Given_GeneratedAndRealPhotos_When_CountingModelImagesSinceToday_Then_CountsOnlyTodaysModelImages()
+    {
+        // Arrange
+        var today = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
+        var svgListing = PublishedListing(SellerId);
+        var todayListing = PublishedListing(SellerId);
+        var yesterdayListing = PublishedListing(SellerId);
+        var uploadListing = PublishedListing(SellerId);
+        var svg = Photo.CreateGenerated(svgListing, 0, [1], PhotoFormat.Svg, CreatedAt).Value;
+        var modelToday = Photo.CreateGenerated(todayListing, 0, new ProcessedPhoto([1], [1]), CreatedAt).Value;
+        var modelYesterday = Photo.CreateGenerated(yesterdayListing, 0, new ProcessedPhoto([1], [1]), CreatedAt.AddDays(-1)).Value;
+        var upload = Photo.Create(uploadListing, new ProcessedPhoto([1], [1]), CreatedAt);
+        await SeedAsync(svgListing, todayListing, yesterdayListing, uploadListing, svg, modelToday, modelYesterday, upload);
+        await using var scope = NewScope(out var db);
+        var repository = new EfPhotoRepository(db);
+
+        // Act
+        var count = await repository.CountModelImagesSinceAsync(today);
+
+        // Assert
+        count.Should().Be(1);
+        var saved = await QueryDbAsync(d => d.Set<Photo>().CountAsync());
+        saved.Should().Be(4);
     }
 }

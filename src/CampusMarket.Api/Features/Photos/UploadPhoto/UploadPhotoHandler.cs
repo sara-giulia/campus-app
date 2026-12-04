@@ -60,7 +60,12 @@ public sealed class UploadPhotoHandler(
         // The generated files only after the save, so a failed save never leaves a row without its file. Not
         // cancelled any more: the photo is already saved.
         foreach (var old in generated)
+        {
             await storage.DeleteAsync(listing.Id, old.FileName, CancellationToken.None);
+            // An AI illustration has a thumbnail too; the SVG has none.
+            if (old.ThumbnailFileName is not null)
+                await storage.DeleteAsync(listing.Id, old.ThumbnailFileName, CancellationToken.None);
+        }
 
         return PhotoResponse.From(photo);
     }

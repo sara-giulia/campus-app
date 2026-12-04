@@ -9,8 +9,9 @@ namespace CampusMarket.Api.Infrastructure.Images;
 
 // A simple picture drawn by the app: the colour and icon of the category, the title in the middle and the
 // category name under it. Only text the seller wrote, nothing invented, and every text is XML-escaped, so
-// a title cannot add markup to the SVG. Works everywhere (no model, no GPU), so it is the default.
-public sealed class SvgImageGenerator : IImageGenerator
+// a title cannot add markup to the SVG. Works everywhere (no model, no GPU), so it is the default, and the
+// fallback of the image models (IFallbackImageGenerator).
+public sealed class SvgImageGenerator : IFallbackImageGenerator
 {
     private const int Width = 800;
     private const int Height = 600;

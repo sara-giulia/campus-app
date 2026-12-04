@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Common.Images;
 using CampusMarket.Api.Common.Translation;
 using CampusMarket.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -23,7 +22,6 @@ public static class PublishListingEndpoint
         ClaimsPrincipal user,
         ICommandHandler<PublishListingCommand, Guid> handler,
         IOutputCacheStore cache,
-        IImageGenerationQueue imageQueue,
         ITranslationQueue translationQueue,
         CancellationToken ct)
     {
@@ -39,9 +37,6 @@ public static class PublishListingEndpoint
             };
 
         await ListingsCache.ClearAsync(cache, ct);
-
-        // A listing without photos gets a generated image in the background; publishing does not wait.
-        imageQueue.Enqueue(id);
 
         // The English translation is made in the background too, so the English lists are ready.
         translationQueue.Enqueue(id);

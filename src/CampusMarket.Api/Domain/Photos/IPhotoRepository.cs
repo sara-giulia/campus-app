@@ -23,6 +23,12 @@ public interface IPhotoRepository
     Task<int> CountForListingAsync(Guid listingId, CancellationToken ct = default);
 
     /// <summary>
+    /// How many images an image model made (generated photos that are not SVG) since this time; the
+    /// daily limit (DailyImageLimit) starts from it after a restart.
+    /// </summary>
+    Task<int> CountModelImagesSinceAsync(DateTimeOffset since, CancellationToken ct = default);
+
+    /// <summary>
     /// Saves the changes of a photo (its Position). Saved by IUnitOfWork.CommitAsync.
     /// </summary>
     void Update(Photo photo);

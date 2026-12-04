@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../api/client'
 import { Badge } from '../../app/ui'
-import { formatPrice, photoSrc, type GetListingPhotosResponse, type PhotoItem } from './publicTypes'
+import { formatPrice, generatedLabelKeys, photoSrc, type GetListingPhotosResponse, type PhotoItem } from './publicTypes'
 import { useCategories } from './categories'
 import { categoryIllustration } from '../../shared/illustrations'
 import { CONDITION_LABELS, type Category, type Condition, type SearchMatch } from './types'
@@ -44,7 +44,7 @@ export function ListingCard({ listing }: { listing: CardListing }) {
             <span>{labelOf(listing.category)}</span>
           </>
         )}
-        {cover?.isGenerated && <span className="generated-badge">{t('listings.card.generated')}</span>}
+        {cover?.isGenerated && <span className="generated-badge">{t(generatedLabelKeys(cover).label)}</span>}
       </div>
       <div className="lcard__body">
         <h3 className="lcard__title">{listing.title}</h3>

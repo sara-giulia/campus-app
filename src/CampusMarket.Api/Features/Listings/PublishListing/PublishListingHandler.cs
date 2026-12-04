@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Images;
 using CampusMarket.Api.Common.Listings;
 using CampusMarket.Api.Common.Moderation;
 using CampusMarket.Api.Domain.Categories;
@@ -16,7 +17,8 @@ public sealed class PublishListingHandler(
     IReportRepository reports,
     TimeProvider timeProvider,
     ICategoryRepository categories,
-    IOptions<ListingOptions> listingOptions)
+    IOptions<ListingOptions> listingOptions,
+    IImageGenerationQueue imageQueue)
     : ICommandHandler<PublishListingCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(
@@ -55,6 +57,11 @@ public sealed class PublishListingHandler(
 
         repository.Update(listing);
         await unitOfWork.CommitAsync(ct);
+
+        // A listing without photos gets a generated image in the background; publishing does not wait. Not
+        // one the spam model flagged (GenerateListingImageHandler checks it again when the image is made).
+        if (!spam.IsSpam)
+            imageQueue.Enqueue(listing.Id);
 
         return listing.Id;
     }
