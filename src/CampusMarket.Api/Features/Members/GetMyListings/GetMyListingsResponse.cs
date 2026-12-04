@@ -16,7 +16,10 @@ public sealed record MyListingItem(
     DateTimeOffset? ExpiresAt,
     // What the active reservation's buyer pays (the price agreed through an offer, or the listing's price);
     // null when the listing has no active reservation.
-    decimal? ReservedPrice)
+    decimal? ReservedPrice,
+    // When the paid 7-day promotion ends; null if the listing was never promoted or the previous
+    // window already closed. Lets the UI show a "Promovat până la" badge instead of the promote button.
+    DateTimeOffset? PromotedUntil)
 {
     public static MyListingItem From(Listing listing) => new(
         listing.Id,
@@ -28,5 +31,6 @@ public sealed record MyListingItem(
         listing.Status,
         listing.CreatedAt,
         listing.ExpiresAt,
-        listing.Reservations.FirstOrDefault(r => r.Status == ReservationStatus.Active)?.PriceFor(listing));
+        listing.Reservations.FirstOrDefault(r => r.Status == ReservationStatus.Active)?.PriceFor(listing),
+        listing.PromotedUntil);
 }
