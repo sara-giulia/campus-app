@@ -25,9 +25,10 @@ import { translate } from '../../i18n/store'
 export interface ListingFormValues {
   title: string
   description: string | null
-  category: Category
-  condition: Condition
-  price: number
+  // Null when left empty: allowed only while the listing is a draft ("Salvează ca ciornă").
+  category: Category | null
+  condition: Condition | null
+  price: number | null
   // The pickup point id the seller picked; null when none is chosen or when a custom address is set.
   pickupPointId: string | null
   // The seller-chosen handoff address, used when no pickup point fits; null otherwise.
@@ -39,10 +40,15 @@ export interface ListingFormValues {
 // What a submit button asks for: "save" keeps (or makes) the listing as it is, "publish" also publishes it.
 export type ListingFormIntent = 'save' | 'publish'
 
+// What a button checks before it sends the form: 'title' only needs the title (saving a draft),
+// 'all' also needs category, condition and price (publishing, or saving a listing that is already published).
+export type ListingFormRequires = 'title' | 'all'
+
 export interface ListingFormAction {
   intent: ListingFormIntent
   label: TKey
   submittingLabel: TKey
+  requires: ListingFormRequires
 }
 
 export type ListingFormSubmitResult =
@@ -79,10 +85,11 @@ const PRICE_MAE_LEI = 269
 
 const PRICE_SUGGESTION_DEBOUNCE_MS = 300
 
+// null: the field is empty; NaN: something was typed that is not a number.
 function parsePrice(input: string): number | null {
   if (input.trim() === '') return null
   const value = Number(input.replace(',', '.'))
-  return Number.isFinite(value) ? value : null
+  return Number.isFinite(value) ? value : Number.NaN
 }
 
 function priceRange(suggestion: number): { low: number; high: number } {
@@ -244,17 +251,26 @@ export function ListingForm({
     }
   }
 
-  async function submit(intent: ListingFormIntent) {
+  async function submit({ intent, requires }: ListingFormAction) {
     setFieldErrors({})
     setFormError(null)
 
+    // A draft needs only the title; publishing (or a listing that is already published) needs everything.
+    // A price that was typed must be a valid number either way.
     const errors: FieldErrors = {}
-    if (category === null) errors.category = t('listings.error.CategoryRequired')
-    if (condition === null) errors.condition = t('listings.error.ConditionRequired')
+    if (title.trim() === '') errors.title = t('listings.error.TitleEmpty')
     const priceValue = parsePrice(price)
-    if (priceValue === null) errors.price = t('listings.error.Money')
-    if (category === null || condition === null || priceValue === null) {
+    if (priceValue !== null && Number.isNaN(priceValue)) errors.price = t('listings.error.Money')
+    if (requires === 'all') {
+      if (category === null) errors.category = t('listings.error.CategoryRequired')
+      if (condition === null) errors.condition = t('listings.error.ConditionRequired')
+      if (priceValue === null) errors.price = t('listings.error.PriceRequired')
+    }
+    if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
+      // Also next to the buttons: the fields can be far above them (photos, map), and a click that
+      // seems to do nothing made sellers think their draft was saved.
+      setFormError(t('listingForm.fixFields'))
       return
     }
 
@@ -482,7 +498,7 @@ export function ListingForm({
             loading={submitting === action.intent}
             disabled={submitting !== null}
             onClick={() => {
-              void submit(action.intent)
+              void submit(action)
             }}
           >
             {submitting === action.intent ? t(action.submittingLabel) : t(action.label)}

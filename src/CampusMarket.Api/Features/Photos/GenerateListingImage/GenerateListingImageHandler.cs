@@ -46,10 +46,12 @@ public sealed class GenerateListingImageHandler(
         if (listingError is not null)
             return Result<PhotoResponse>.Failure(listingError);
 
-        // The name an Admin gave the category; the key itself if the row is missing.
-        var category = await categories.GetByKeyAsync(listing.Category, ct);
+        // The name an Admin gave the category; the key itself if the row is missing. CheckCanGenerate let
+        // only an Active listing through, so it has a category.
+        var categoryKey = listing.Category!.Value;
+        var category = await categories.GetByKeyAsync(categoryKey, ct);
         var prompt = new ImagePrompt(
-            listing.Title, listing.Description, listing.Category, category?.DisplayName ?? listing.Category.ToString());
+            listing.Title, listing.Description, categoryKey, category?.DisplayName ?? categoryKey.ToString());
 
         var now = timeProvider.GetUtcNow();
         var image = await CanUseModelAsync(now, ct)

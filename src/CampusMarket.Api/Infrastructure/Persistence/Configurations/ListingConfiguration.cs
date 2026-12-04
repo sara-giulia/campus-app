@@ -16,12 +16,16 @@ public sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.Property(l => l.Title).IsRequired().HasMaxLength(Listing.MaxTitleLength);
         builder.Property(l => l.Description).HasMaxLength(Listing.MaxDescriptionLength);
         
-        builder.Property(l => l.Category).HasConversion<string>();
-        builder.Property(l => l.Condition).HasConversion<string>();
+        // Category, Condition and Price are null only on a draft that was saved without them (a draft needs
+        // just a title; Listing.Publish refuses it until all three are set).
+        builder.Property(l => l.Category).HasConversion<string>().IsRequired(false);
+        builder.Property(l => l.Condition).HasConversion<string>().IsRequired(false);
         builder.Property(l => l.Status).HasConversion<string>();
 
+        // EF Core never passes null to a value converter, so the lambdas only see a real price.
         builder.Property(l => l.Price)
-            .HasConversion(money => money.Amount, amount => Money.Create(amount).Value);
+            .HasConversion(money => money!.Amount, amount => Money.Create(amount).Value)
+            .IsRequired(false);
 
         // No foreign key on purpose: deactivating or deleting a pickup point does not touch
         // old listings that still reference it. The frontend resolves the name/coords via GetPickupPoints.

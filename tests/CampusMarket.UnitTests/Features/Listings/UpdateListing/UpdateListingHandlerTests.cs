@@ -303,8 +303,9 @@ public class UpdateListingHandlerTests
     }
 
     [Fact]
-    public async Task Given_NullCategory_When_Handling_Then_ReturnsCategoryRequiredAndDoesNotSave()
+    public async Task Given_NullCategoryOnDraft_When_Handling_Then_SavesDraftWithoutCategory()
     {
+        // A draft may leave its category empty; it is required only when publishing.
         var listing = BuildListing();
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
@@ -314,20 +315,18 @@ public class UpdateListingHandlerTests
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Type.Should().Be(ErrorType.Validation);
-        result.Error.Code.Should().Be("Listing.CategoryRequired");
-        result.Error.Message.Should().Be("Category is required.");
-        listing.Title.Should().Be("Algebra book");
-        listing.Version.Should().Be(1);
-        repository.AddCount.Should().Be(0);
-        repository.UpdateCount.Should().Be(0);
-        unitOfWork.SaveCount.Should().Be(0);
+        result.IsSuccess.Should().BeTrue();
+        listing.Status.Should().Be(ListingStatus.Draft);
+        listing.Category.Should().BeNull();
+        listing.Title.Should().Be("Linear algebra");
+        repository.UpdateCount.Should().Be(1);
+        unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
-    public async Task Given_NullCondition_When_Handling_Then_ReturnsConditionRequiredAndDoesNotSave()
+    public async Task Given_NullConditionOnDraft_When_Handling_Then_SavesDraftWithoutCondition()
     {
+        // A draft may leave its condition empty; it is required only when publishing.
         var listing = BuildListing();
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
@@ -337,15 +336,12 @@ public class UpdateListingHandlerTests
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Type.Should().Be(ErrorType.Validation);
-        result.Error.Code.Should().Be("Listing.ConditionRequired");
-        result.Error.Message.Should().Be("Condition is required.");
-        listing.Title.Should().Be("Algebra book");
-        listing.Version.Should().Be(1);
-        repository.AddCount.Should().Be(0);
-        repository.UpdateCount.Should().Be(0);
-        unitOfWork.SaveCount.Should().Be(0);
+        result.IsSuccess.Should().BeTrue();
+        listing.Status.Should().Be(ListingStatus.Draft);
+        listing.Condition.Should().BeNull();
+        listing.Title.Should().Be("Linear algebra");
+        repository.UpdateCount.Should().Be(1);
+        unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]

@@ -3,16 +3,18 @@ import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
 import { useAuth } from '../../app/auth/AuthContext'
 import { Alert, Badge, Button, EmptyState, ButtonLink, Loading, PageHeader, Pagination } from '../../app/ui'
-import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
+import { EMPTY_ILLUSTRATION, categoryIllustration } from '../../shared/illustrations'
 import { formatRon } from '../../i18n/format'
 import { placeListingError } from './errors'
+import { photoSrc } from './photoSrc'
 import { useCategories } from './categories'
 import { ListingStats } from './ListingStats'
 import {
   CONDITION_LABELS,
   LISTING_STATUS_LABELS,
+  type Category,
+  type Condition,
   type ListingStatus,
-  type ListingSummary,
 } from './types'
 import { useDuplicateCheck } from './useDuplicateCheck'
 import './listings.css'
@@ -21,11 +23,34 @@ import { translate } from '../../i18n/store'
 
 const PAGE_SIZE = 10
 
-// GET /members/me/listings also sends expiresAt (null for a draft that was never published) and
-// reservedPrice: what the buyer of the active reservation pays (an accepted offer's price, or the
-// listing's price), null without an active reservation.
-type MyListingItem = ListingSummary & { expiresAt: string | null; reservedPrice: number | null }
+// GET /members/me/listings. category, condition and price are null only on a draft saved without them
+// (a draft needs just a title). expiresAt: null for a draft that was never published. reservedPrice: what the
+// buyer of the active reservation pays (an accepted offer's price, or the listing's price), null without an
+// active reservation. coverPhotoUrl: the thumbnail of the first photo (a generated image included), null
+// without photos: the row then shows the category illustration.
+type MyListingItem = {
+  id: string
+  sellerId: string
+  title: string
+  category: Category | null
+  condition: Condition | null
+  price: number | null
+  status: ListingStatus
+  createdAt: string
+  expiresAt: string | null
+  reservedPrice: number | null
+  coverPhotoUrl: string | null
+}
 type MyListingsResponse = { items: MyListingItem[]; count: number }
+
+// What a draft still needs before it can be published, in the order of the form, as translated words.
+function missingForPublish(listing: MyListingItem): string[] {
+  const missing: string[] = []
+  if (listing.category === null) missing.push(translate('myListings.missing.category'))
+  if (listing.condition === null) missing.push(translate('myListings.missing.condition'))
+  if (listing.price === null) missing.push(translate('myListings.missing.price'))
+  return missing
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -101,7 +126,7 @@ export function MyListingsPage() {
     }
   }
 
-  async function handleDelete(listing: ListingSummary) {
+  async function handleDelete(listing: MyListingItem) {
     if (!window.confirm(t('myListings.confirmDelete', { title: listing.title }))) return
     setDeletingId(listing.id)
     setRowError((prev) => ({ ...prev, [listing.id]: null }))
@@ -121,10 +146,17 @@ export function MyListingsPage() {
     }
   }
 
-  async function handlePublish(listing: ListingSummary) {
-    setPublishingId(listing.id)
+  async function handlePublish(listing: MyListingItem) {
     setRowError((prev) => ({ ...prev, [listing.id]: null }))
     setFormError(null)
+    // The API refuses it too (Listing.CategoryRequired / ConditionRequired / PriceRequired); checked here
+    // first so the seller sees at once everything that is missing.
+    const missing = missingForPublish(listing)
+    if (missing.length > 0) {
+      setRowError((prev) => ({ ...prev, [listing.id]: t('myListings.completeBeforePublish', { fields: missing.join(', ') }) }))
+      return
+    }
+    setPublishingId(listing.id)
     try {
       // "Renunță": the draft stays as it is. The old listing renewed: the list shows it Active again.
       const decision = await confirmPublish(listing.id)
@@ -133,10 +165,11 @@ export function MyListingsPage() {
       await reloadMine()
     } catch (err) {
       if (err instanceof ApiError) {
+        const placed = placeListingError(err)
         const message =
           err.code === 'Listing.CategoryInactive'
             ? t('myListings.categoryInactivePublish')
-            : (placeListingError(err).form ?? err.message)
+            : (placed.form ?? Object.values(placed.fields).find(Boolean) ?? err.message)
         setRowError((prev) => ({ ...prev, [listing.id]: message }))
       } else {
         setFormError(translate('common.unexpectedError'))
@@ -146,7 +179,7 @@ export function MyListingsPage() {
     }
   }
 
-  async function handleRenew(listing: ListingSummary) {
+  async function handleRenew(listing: MyListingItem) {
     setRenewingId(listing.id)
     setRowError((prev) => ({ ...prev, [listing.id]: null }))
     setFormError(null)
@@ -180,9 +213,110 @@ export function MyListingsPage() {
   }
 
   const all = items ?? []
-  const totalPages = Math.max(1, Math.ceil(all.length / PAGE_SIZE))
+  // Drafts first, all of them; then everything that was published (active, reserved, sold, expired, and
+  // hidden by an Admin), with its status badge and pages.
+  const drafts = all.filter((l) => l.status === 'Draft')
+  const published = all.filter((l) => l.status !== 'Draft')
+  const totalPages = Math.max(1, Math.ceil(published.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
-  const visible = all.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+  const visible = published.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  function renderRow(listing: MyListingItem) {
+    const isDraft = listing.status === 'Draft'
+    const missing = isDraft ? missingForPublish(listing) : []
+    const details: string[] = []
+    if (listing.category !== null) details.push(labelOf(listing.category))
+    if (listing.condition !== null) details.push(CONDITION_LABELS[listing.condition])
+    return (
+      <article key={listing.id} className="listing-row">
+        {listing.coverPhotoUrl ? (
+          <img className="listing-row__thumb" src={photoSrc(listing.coverPhotoUrl)} alt="" loading="lazy" />
+        ) : (
+          <img
+            className="listing-row__thumb listing-row__thumb--art"
+            src={categoryIllustration(listing.category ?? '')}
+            alt=""
+            loading="lazy"
+          />
+        )}
+        <div>
+          <h2 className="listing-row__title">{listing.title}</h2>
+          <div className="listing-row__meta">
+            <Badge tone={statusTone(listing.status)}>{LISTING_STATUS_LABELS[listing.status]}</Badge>
+            {details.map((text) => (
+              <span key={text}>{text}</span>
+            ))}
+            {listing.price !== null && <span className="listing-row__price">{formatRon(listing.price)}</span>}
+            {missing.length > 0 && <span>{t('myListings.missingFields', { fields: missing.join(', ') })}</span>}
+            {listing.status === 'Reserved' && listing.reservedPrice !== null && listing.reservedPrice !== listing.price && (
+              <span>{t('myListings.reservedAt', { price: formatRon(listing.reservedPrice) })}</span>
+            )}
+            {listing.status === 'Active' && listing.expiresAt && <span>{expiryText(listing.expiresAt)}</span>}
+          </div>
+        </div>
+        <div className="listing-row__actions">
+          {isDraft && (
+            <Button
+              size="sm"
+              disabled={publishingId === listing.id || deletingId === listing.id}
+              loading={publishingId === listing.id}
+              onClick={() => {
+                void handlePublish(listing)
+              }}
+            >
+              {publishingId === listing.id ? t('myListings.publishing') : t('myListings.publish')}
+            </Button>
+          )}
+          {listing.status === 'Expired' && (
+            <Button
+              size="sm"
+              disabled={renewingId === listing.id || deletingId === listing.id}
+              loading={renewingId === listing.id}
+              onClick={() => {
+                void handleRenew(listing)
+              }}
+            >
+              {renewingId === listing.id ? t('myListings.renewing') : t('myListings.renew')}
+            </Button>
+          )}
+          {!isDraft && (
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={statsId === listing.id}
+              onClick={() => setStatsId(statsId === listing.id ? null : listing.id)}
+            >
+              {t('myListings.stats')}
+            </Button>
+          )}
+          <ButtonLink to={`/my/listings/${listing.id}/edit`} variant="secondary" size="sm">
+            {t('myListings.edit')}
+          </ButtonLink>
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={deletingId === listing.id}
+            loading={deletingId === listing.id}
+            onClick={() => {
+              void handleDelete(listing)
+            }}
+          >
+            {deletingId === listing.id ? t('myListings.deleting') : t('myListings.delete')}
+          </Button>
+        </div>
+        {statsId === listing.id && (
+          <div className="listing-row__stats">
+            <ListingStats listingId={listing.id} />
+          </div>
+        )}
+        {rowError[listing.id] && (
+          <div className="listing-row__inline-error">
+            <Alert tone="error">{rowError[listing.id]}</Alert>
+          </div>
+        )}
+      </article>
+    )
+  }
 
   return (
     <div className="listings-page">
@@ -204,97 +338,31 @@ export function MyListingsPage() {
           {t('myListings.emptyText')}
         </EmptyState>
       ) : (
-        <div className="listings-list">
-          {visible.map((listing) => (
-            <article key={listing.id} className="listing-row">
-              <div>
-                <h2 className="listing-row__title">{listing.title}</h2>
-                <div className="listing-row__meta">
-                  <Badge tone={statusTone(listing.status)}>{LISTING_STATUS_LABELS[listing.status]}</Badge>
-                  <span>{labelOf(listing.category)}</span>
-                  <span>·</span>
-                  <span>{CONDITION_LABELS[listing.condition]}</span>
-                  <span>·</span>
-                  <span className="listing-row__price">{formatRon(listing.price)}</span>
-                  {listing.status === 'Reserved' && listing.reservedPrice !== null && listing.reservedPrice !== listing.price && (
-                    <>
-                      <span>·</span>
-                      <span>{t('myListings.reservedAt', { price: formatRon(listing.reservedPrice) })}</span>
-                    </>
-                  )}
-                  {listing.status === 'Active' && listing.expiresAt && (
-                    <>
-                      <span>·</span>
-                      <span>{expiryText(listing.expiresAt)}</span>
-                    </>
-                  )}
+        <>
+          {drafts.length > 0 && (
+            <section className="listings-section" aria-labelledby="my-listings-drafts">
+              <h2 id="my-listings-drafts" className="listings-section__title">
+                {t('myListings.draftsTitle', { count: drafts.length })}
+              </h2>
+              <div className="listings-list">{drafts.map(renderRow)}</div>
+            </section>
+          )}
+          <section className="listings-section" aria-labelledby="my-listings-published">
+            <h2 id="my-listings-published" className="listings-section__title">
+              {t('myListings.publishedTitle', { count: published.length })}
+            </h2>
+            {published.length === 0 ? (
+              <p className="field__hint">{t('myListings.publishedEmpty')}</p>
+            ) : (
+              <div className="listings-list">
+                {visible.map(renderRow)}
+                <div className="listings-page__footer">
+                  <Pagination page={safePage} totalPages={totalPages} onChange={setPage} />
                 </div>
               </div>
-              <div className="listing-row__actions">
-                {listing.status === 'Draft' && (
-                  <Button
-                    size="sm"
-                    disabled={publishingId === listing.id || deletingId === listing.id}
-                    loading={publishingId === listing.id}
-                    onClick={() => {
-                      void handlePublish(listing)
-                    }}
-                  >
-                    {publishingId === listing.id ? t('myListings.publishing') : t('myListings.publish')}
-                  </Button>
-                )}
-                {listing.status === 'Expired' && (
-                  <Button
-                    size="sm"
-                    disabled={renewingId === listing.id || deletingId === listing.id}
-                    loading={renewingId === listing.id}
-                    onClick={() => {
-                      void handleRenew(listing)
-                    }}
-                  >
-                    {renewingId === listing.id ? t('myListings.renewing') : t('myListings.renew')}
-                  </Button>
-                )}
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  aria-expanded={statsId === listing.id}
-                  onClick={() => setStatsId(statsId === listing.id ? null : listing.id)}
-                >
-                  {t('myListings.stats')}
-                </Button>
-                <ButtonLink to={`/my/listings/${listing.id}/edit`} variant="secondary" size="sm">
-                  {t('myListings.edit')}
-                </ButtonLink>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  disabled={deletingId === listing.id}
-                  loading={deletingId === listing.id}
-                  onClick={() => {
-                    void handleDelete(listing)
-                  }}
-                >
-                  {deletingId === listing.id ? t('myListings.deleting') : t('myListings.delete')}
-                </Button>
-              </div>
-              {statsId === listing.id && (
-                <div className="listing-row__stats">
-                  <ListingStats listingId={listing.id} />
-                </div>
-              )}
-              {rowError[listing.id] && (
-                <div className="listing-row__inline-error">
-                  <Alert tone="error">{rowError[listing.id]}</Alert>
-                </div>
-              )}
-            </article>
-          ))}
-
-          <div className="listings-page__footer">
-            <Pagination page={safePage} totalPages={totalPages} onChange={setPage} />
-          </div>
-        </div>
+            )}
+          </section>
+        </>
       )}
       {dialog}
     </div>

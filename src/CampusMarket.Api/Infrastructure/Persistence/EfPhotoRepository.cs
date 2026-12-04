@@ -17,6 +17,25 @@ public sealed class EfPhotoRepository(CampusMarketDbContext db) : IPhotoReposito
     public async Task<IReadOnlyList<Photo>> GetByListingAsync(Guid listingId, CancellationToken ct = default) =>
         await db.Photos.AsNoTracking().Where(p => p.ListingId == listingId).ToListAsync(ct);
 
+    // One query for all the listings (at most a few photos each); the first by Position is picked in memory.
+    // CreatedAt and Id only break a tie, so the answer never depends on the row order.
+    public async Task<IReadOnlyDictionary<Guid, Photo>> GetCoversAsync(
+        IReadOnlyCollection<Guid> listingIds, CancellationToken ct = default)
+    {
+        if (listingIds.Count == 0)
+            return new Dictionary<Guid, Photo>();
+
+        var photos = await db.Photos.AsNoTracking()
+            .Where(p => listingIds.Contains(p.ListingId))
+            .ToListAsync(ct);
+
+        return photos
+            .GroupBy(p => p.ListingId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderBy(p => p.Position).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id).First());
+    }
+
     public Task<int> CountForListingAsync(Guid listingId, CancellationToken ct = default) =>
         db.Photos.CountAsync(p => p.ListingId == listingId, ct);
 

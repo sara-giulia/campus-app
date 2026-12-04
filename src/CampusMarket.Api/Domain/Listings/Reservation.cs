@@ -33,8 +33,9 @@ public sealed class Reservation
         };
     }
 
-    // What the buyer pays: the agreed price, or the listing's price when there was no offer.
-    public decimal PriceFor(Listing listing) => AgreedPrice ?? listing.Price.Amount;
+    // What the buyer pays: the agreed price, or the listing's price when there was no offer. Only a published
+    // listing is reserved, so it always has a price.
+    public decimal PriceFor(Listing listing) => AgreedPrice ?? listing.Price!.Amount;
 
     // Internal: only Listing.CancelReservation may cancel, so the listing's Status and Version stay in sync.
     internal Result<Reservation> Cancel()

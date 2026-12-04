@@ -18,6 +18,12 @@ public interface IPhotoRepository
     Task<IReadOnlyList<Photo>> GetByListingAsync(Guid listingId, CancellationToken ct = default);
 
     /// <summary>
+    /// The cover of each of these listings (its first photo by Position, generated images included), in one
+    /// query. A listing without photos is not in the result.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, Photo>> GetCoversAsync(IReadOnlyCollection<Guid> listingIds, CancellationToken ct = default);
+
+    /// <summary>
     /// How many photos the listing has.
     /// </summary>
     Task<int> CountForListingAsync(Guid listingId, CancellationToken ct = default);

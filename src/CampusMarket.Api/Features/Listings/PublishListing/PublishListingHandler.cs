@@ -35,15 +35,18 @@ public sealed class PublishListingHandler(
                 Error.Forbidden("Listing.NotOwner", "Only the seller or an Admin can publish this listing."));
 
         // A draft in a deactivated category cannot go public. Only a draft is checked, so a listing
-        // that is not a draft still gets Listing.NotDraft from Publish, as before.
-        if (listing.Status == ListingStatus.Draft)
+        // that is not a draft still gets Listing.NotDraft from Publish, as before. A draft without a
+        // category gets Listing.CategoryRequired from Publish.
+        if (listing.Status == ListingStatus.Draft && listing.Category is { } categoryKey)
         {
-            var category = await categories.GetByKeyAsync(listing.Category, ct);
+            var category = await categories.GetByKeyAsync(categoryKey, ct);
             var categoryError = category?.CheckAcceptsListings();
             if (categoryError is not null)
                 return Result<Guid>.Failure(categoryError);
         }
 
+        // Publish also refuses a draft that still lacks its category, condition or price
+        // (Listing.CategoryRequired / ConditionRequired / PriceRequired).
         var published = listing.Publish(timeProvider.GetUtcNow().AddDays(listingOptions.Value.ExpiryDays));
 
         if (published.IsFailure)
@@ -51,7 +54,7 @@ public sealed class PublishListingHandler(
 
         // The listing is public from now on, so the spam model checks it once. A suspicious listing
         // stays published but gets an automatic report, so Admins see it in the moderation list.
-        var spam = spamDetector.Check(listing.Title, listing.Description, listing.Price.Amount);
+        var spam = spamDetector.Check(listing.Title, listing.Description, listing.Price!.Amount);
         if (spam.IsSpam)
             await reports.AddAsync(Report.CreateAutomatic(listing.Id, spam.Probability, timeProvider.GetUtcNow()), ct);
 

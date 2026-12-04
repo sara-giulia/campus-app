@@ -43,7 +43,8 @@ public static class GetListingOgEndpoint
         var title = WebUtility.HtmlEncode(share.Title);
         var canonical = WebUtility.HtmlEncode(share.CanonicalUrl);
         var description = WebUtility.HtmlEncode(share.Description ?? share.Title);
-        var price = share.Price.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        // Null for a draft saved without a price (only its seller or an Admin gets here): no price tags then.
+        var price = share.Price?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         var image = share.ImageUrl is null ? null : WebUtility.HtmlEncode(share.ImageUrl);
 
         var sb = new StringBuilder(1024);
@@ -62,8 +63,11 @@ public static class GetListingOgEndpoint
             sb.Append("<meta property=\"og:image:width\" content=\"").Append(IShareImageRenderer.Width).Append("\" />");
             sb.Append("<meta property=\"og:image:height\" content=\"").Append(IShareImageRenderer.Height).Append("\" />");
         }
-        sb.Append("<meta property=\"og:price:amount\" content=\"").Append(price).Append("\" />");
-        sb.Append("<meta property=\"og:price:currency\" content=\"RON\" />");
+        if (price is not null)
+        {
+            sb.Append("<meta property=\"og:price:amount\" content=\"").Append(price).Append("\" />");
+            sb.Append("<meta property=\"og:price:currency\" content=\"RON\" />");
+        }
         sb.Append("<meta name=\"twitter:card\" content=\"summary_large_image\" />");
         sb.Append("<meta name=\"twitter:title\" content=\"").Append(title).Append("\" />");
         sb.Append("<meta name=\"twitter:description\" content=\"").Append(description).Append("\" />");

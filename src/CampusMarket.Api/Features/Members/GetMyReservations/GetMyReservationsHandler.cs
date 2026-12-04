@@ -26,7 +26,8 @@ public sealed class GetMyReservationsHandler(
                     r.Id,
                     listing.Id,
                     listing.Title,
-                    listing.Price.Amount,
+                    // A reserved listing was published, so it has a price.
+                    listing.Price!.Amount,
                     r.AgreedPrice,
                     // README: "expired reservations shown as expired". Nothing changes in the database.
                     r.IsExpired(now) ? ReservationStatus.Expired : r.Status,

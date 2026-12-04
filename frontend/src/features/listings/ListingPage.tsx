@@ -244,8 +244,8 @@ function ListingView({ id }: { id: string }) {
 
       <div className="listing-page__top">
         <div className="gallery">
-          <div className={`gallery__main lcard__image--${listing.category.toLowerCase()}`}>
-            {photo ? <img src={photoSrc(photo.url)} alt={title} /> : <span>{labelOf(listing.category)}</span>}
+          <div className={`gallery__main lcard__image--${(listing.category ?? 'Other').toLowerCase()}`}>
+            {photo ? <img src={photoSrc(photo.url)} alt={title} /> : listing.category && <span>{labelOf(listing.category)}</span>}
             {photo?.isGenerated && (
               <span className="generated-badge" title={t(generatedLabelKeys(photo).hint)}>
                 {t(generatedLabelKeys(photo).label)}
@@ -265,12 +265,13 @@ function ListingView({ id }: { id: string }) {
 
         <div className="listing-page__info">
           <div className="listing-page__badges">
-            <Badge tone="accent">{labelOf(listing.category)}</Badge>
-            <Badge>{CONDITION_LABELS[listing.condition]}</Badge>
+            {/* A draft (seen only by its seller) may still lack its category, condition or price. */}
+            {listing.category && <Badge tone="accent">{labelOf(listing.category)}</Badge>}
+            {listing.condition && <Badge>{CONDITION_LABELS[listing.condition]}</Badge>}
             {listing.status !== 'Active' && <Badge tone="warning">{LISTING_STATUS_LABELS[listing.status]}</Badge>}
           </div>
           <h1 className="listing-page__title">{title}</h1>
-          <p className="listing-page__price">{formatPrice(listing.price)}</p>
+          {listing.price !== null && <p className="listing-page__price">{formatPrice(listing.price)}</p>}
           {!translation?.isOriginal && (
             <div className="listing-page__translate">
               {translated ? (

@@ -15,9 +15,12 @@ public sealed class Listing
     // Stryker disable once String : the factory always sets Title, so the default value is never observable
     public string Title { get; private set; } = string.Empty;
     public string? Description { get; private set; }
-    public Category Category { get; private set; }
-    public Condition Condition { get; private set; }
-    public Money Price { get; private set; } = null!;
+    // Category, Condition and Price may be missing only while the listing is a draft: a draft needs just a
+    // title. Publish refuses a draft without them and UpdateDetails refuses to clear them on a listing that is
+    // not a draft, so every listing that is not a Draft has all three (IsComplete is true).
+    public Category? Category { get; private set; }
+    public Condition? Condition { get; private set; }
+    public Money? Price { get; private set; }
     public ListingStatus Status { get; private set; }
     public int Version { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -39,9 +42,9 @@ public sealed class Listing
     public static Result<Listing> Create(
         Guid sellerId,
         string title,
-        Category category,
-        Condition condition,
-        decimal price,
+        Category? category,
+        Condition? condition,
+        decimal? price,
         DateTimeOffset createdAt,
         string? description = null,
         Guid? pickupPointId = null,
@@ -78,9 +81,9 @@ public sealed class Listing
 
     public Result<Listing> UpdateDetails(
         string title,
-        Category category,
-        Condition condition,
-        decimal price,
+        Category? category,
+        Condition? condition,
+        decimal? price,
         string? description = null,
         Guid? pickupPointId = null,
         CustomPickup? customPickup = null)
@@ -96,6 +99,14 @@ public sealed class Listing
         var details = ValidateDetails(title, description, category, condition, price);
         if (details.IsFailure)
             return Result<Listing>.Failure(details.Error);
+
+        // A published (or reserved, sold, expired, hidden) listing keeps all its details: only a draft may lack them.
+        if (Status != ListingStatus.Draft)
+        {
+            var missing = RequireComplete(category, condition, details.Value);
+            if (missing is not null)
+                return Result<Listing>.Failure(missing);
+        }
 
         Title = title.Trim();
         Description = NormalizeDescription(description);
@@ -115,6 +126,10 @@ public sealed class Listing
         if (Status != ListingStatus.Draft)
             return Result<Listing>.Failure(
                 Error.Validation("Listing.NotDraft", "Only a draft listing can be published."));
+
+        var missing = RequireComplete(Category, Condition, Price);
+        if (missing is not null)
+            return Result<Listing>.Failure(missing);
 
         Status = ListingStatus.Active;
         ExpiresAt = expiresAt;
@@ -271,22 +286,44 @@ public sealed class Listing
         return this;
     }
 
-    // Checks the details shared by Create and UpdateDetails.
-    // On success it returns the validated price, so the caller does not create Money twice.
-    private static Result<Money> ValidateDetails(string? title, string? description, Category category, Condition condition, decimal price)    {
-        if (!Enum.IsDefined(category))
-            return Result<Money>.Failure(
+    // Checks the details shared by Create and UpdateDetails. Category, condition and price are optional here
+    // (a draft may lack them), but when one is sent it must be valid.
+    // On success it returns the validated price (null when none was sent), so the caller does not create Money twice.
+    private static Result<Money?> ValidateDetails(string? title, string? description, Category? category, Condition? condition, decimal? price)
+    {
+        if (category is { } c && !Enum.IsDefined(c))
+            return Result<Money?>.Failure(
                 Error.Validation("Listing.CategoryInvalid", "Unknown category."));
-        if (!Enum.IsDefined(condition))
-            return Result<Money>.Failure(
+        if (condition is { } k && !Enum.IsDefined(k))
+            return Result<Money?>.Failure(
                 Error.Validation("Listing.ConditionInvalid", "Unknown condition."));
 
         var textError = ValidateText(title, description);
         if (textError is not null)
-            return Result<Money>.Failure(textError);
+            return Result<Money?>.Failure(textError);
 
-        return Money.Create(price);
+        if (price is not { } amount)
+            return Result<Money?>.Success(null);
+
+        var money = Money.Create(amount);
+        return money.IsFailure ? Result<Money?>.Failure(money.Error) : Result<Money?>.Success(money.Value);
     }
+
+    // What publishing needs besides the title: category, condition and price. Returns the error of the first
+    // missing one (category, then condition, then price), or null when the listing is complete.
+    private static Error? RequireComplete(Category? category, Condition? condition, Money? price)
+    {
+        if (category is null)
+            return Error.Validation("Listing.CategoryRequired", "Category is required to publish the listing.");
+        if (condition is null)
+            return Error.Validation("Listing.ConditionRequired", "Condition is required to publish the listing.");
+        if (price is null)
+            return Error.Validation("Listing.PriceRequired", "Price is required to publish the listing.");
+        return null;
+    }
+
+    // True when the listing has everything publishing needs. Always true for a listing that is not a Draft.
+    public bool IsComplete => Category is not null && Condition is not null && Price is not null;
 
     // Category and condition must be sent (the request fields are nullable so that a missing one is an
     // error, not the first enum value). Used by create, update and the price suggestion.

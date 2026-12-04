@@ -183,6 +183,7 @@ Architecture diagrams (Mermaid, in Romanian): [docs/architecture.md](docs/archit
 ### Business rules
 
 - A listing has a title, category, condition (`New`, `Good`, `Worn`), asking price, an optional description (at most 1000 characters), status (`Draft`, `Active`, `Reserved`, `Sold`, `Hidden`, `Expired`) and a `Version` for optimistic concurrency.
+- A draft needs only a title: category, condition, price and photos are optional while it is a draft. Publishing requires category, condition and price (photos stay optional: a listing published without photos gets a generated illustration). Every listing that is not a draft has all three, so the search, similar listings, the price suggestion and the other readers of category/condition/price only ever see complete listings and skip drafts. Migration `MakeDraftListingFieldsOptional` makes the three columns nullable. In the frontend, "Salvează ca ciornă" checks only the title and goes to "Anunțurile mele"; "Publică" checks everything. "Anunțurile mele" has two sections, "Ciorne" first (each with Editează and Publică) and "Publicate" (active, reserved, sold, expired and hidden, with their badges), and every row shows a small cover thumbnail, or the category illustration when the listing has no photo.
 - A reservation **expires after 48h** (computed with `TimeProvider`).
 - A published listing **expires after 30 days** (`Listings:ExpiryDays`) if it is still `Active`; the seller renews it with one click.
 - A buyer can hold **at most 3 active reservations**.
@@ -247,8 +248,8 @@ flowchart LR
 | Use case | Slice | Endpoint (planned) | Rules checked |
 |---|---|---|---|
 | Register as member | `CreateMember` | `POST /api/v1/members` | unique email |
-| Create listing draft | `CreateListing` | `POST /api/v1/listings` | title, category and condition are required (a draft needs the same fields as a published listing); price > 0 |
-| Publish listing | `PublishListing` | `POST /api/v1/listings/{id}/publish` | only the owner or an Admin; only from `Draft` |
+| Create listing draft | `CreateListing` | `POST /api/v1/listings` | only the title is required; `category`, `condition` and `price` may be null on a draft (when sent they must be valid, price > 0) |
+| Publish listing | `PublishListing` | `POST /api/v1/listings/{id}/publish` | only the owner or an Admin; only from `Draft`; the draft must have category, condition and price (`Listing.CategoryRequired` / `ConditionRequired` / `PriceRequired`) |
 | Renew expired listing | `RenewListing` | `POST /api/v1/listings/{id}/renew` | only the owner; only from `Expired`; the category must be active |
 | Browse and filter listings | `GetListings` | `GET /api/v1/listings?category=&minPrice=&maxPrice=&page=&pageSize=` | only `Active` listings; paging |
 | View listing details | `GetListingById` | `GET /api/v1/listings/{id}` | 404 if missing; a `Draft` is seen only by its seller or an Admin (404 for everyone else) |
@@ -256,7 +257,7 @@ flowchart LR
 | Cancel reservation | `CancelReservation` | `DELETE /api/v1/listings/{id}/reservations/{reservationId}` | the buyer, the seller or an Admin; only if active |
 | Confirm sale | `ConfirmSale` | `POST /api/v1/listings/{id}/confirm-sale` | only the seller; only if `Reserved` |
 | View my reservations | `GetMyReservations` | `GET /api/v1/members/me/reservations` | only your own (the member comes from the token); expired reservations shown as expired |
-| View my listings | `GetMyListings` | `GET /api/v1/members/me/listings` | only your own (the member comes from the token); every status, newest first |
+| View my listings | `GetMyListings` | `GET /api/v1/members/me/listings` | only your own (the member comes from the token); every status, newest first, each with its cover photo |
 | Live events | `StreamMyEvents` | `GET /api/v1/members/me/events` | only your own events (the member comes from the token); Server-Sent Events, the connection stays open |
 | Member | `GetMyProfile` | `GET /api/v1/members/me` | anyone logged in; only their own profile | 200, 401, 404 |
 | Member | `UpdateMyProfile` | `PUT /api/v1/members/me` | anyone logged in; only their own name (the email does not change) | 204, 400 `Member.InvalidName`, 401, 404 |
@@ -300,7 +301,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Member | `GetMembers` | `GET /api/v1/members` | everyone | 200 |
 | Member | `UpdateMember` | `PUT /api/v1/members/{id}` | the member or an Admin | 204, 400, 401, 403 `Member.NotOwner`, 404, 409 |
 | Member | `DeleteMember` | `DELETE /api/v1/members/{id}` | the member or an Admin | 204, 401, 403 `Member.NotOwner`, 404 |
-| Listing | `PublishListing` | `POST /api/v1/listings/{id}/publish` | the seller or an Admin | 204, 400 `Listing.NotDraft`, 401, 403 `Listing.NotOwner`, 404 |
+| Listing | `PublishListing` | `POST /api/v1/listings/{id}/publish` | the seller or an Admin | 204, 400 `Listing.NotDraft`, 400 `Listing.CategoryRequired` / `Listing.ConditionRequired` / `Listing.PriceRequired` (the first one the draft is missing), 401, 403 `Listing.NotOwner`, 404 |
 | Listing | `RenewListing` | `POST /api/v1/listings/{id}/renew` | the seller only (not an Admin) | 204 (back to `Active`, new `expiresAt`), 400 `Listing.NotExpired` / `Listing.CategoryInactive`, 401, 403 `Listing.NotOwner`, 404 `Listing.NotFound` |
 | Listing | `SuggestPrice` | `POST /api/v1/listings/price-suggestion` | anyone logged in | 200 `{ suggestedPrice }` (whole lei, ≥ 1), 400 (also `Listing.CategoryRequired`, `Listing.ConditionRequired`), 401 |
 | Listing | `SuggestCategory` | `POST /api/v1/listings/category-suggestion` | anyone logged in | 200 `{ category, confidence }` (confidence 0–1; `category` is null when the confidence is below `Ml:Category:MinConfidence`, 0.6, chosen on validation data), 400, 401 |
@@ -347,7 +348,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Reservation | `CancelReservation` | `DELETE /api/v1/listings/{id}/reservations/{reservationId}` | the buyer, the seller or an Admin | 204, 400 `Reservation.NotActive`, 401, 403 `Reservation.NotAllowed`, 404 |
 | Reservation | `ConfirmSale` | `POST /api/v1/listings/{id}/reservations/{reservationId}/confirm` | the seller or an Admin | 204, 400 `Reservation.NotActive` / `Reservation.Expired` / `Listing.Sold`, 401, 403 `Listing.NotOwner`, 404 |
 | Reservation | `GetMyReservations` | `GET /api/v1/members/me/reservations` | anyone logged in; only their own reservations | 200 `{ items, count }` (each item has `reviewed` and `agreedPrice`, null without an accepted offer), 401 |
-| Listing | `GetMyListings` | `GET /api/v1/members/me/listings` | anyone logged in; only their own listings, in every status, newest first | 200 `{ items, count }` (each item has `expiresAt`, null for a draft never published, and `reservedPrice`, what the buyer of the active reservation pays, null without one), 401 |
+| Listing | `GetMyListings` | `GET /api/v1/members/me/listings` | anyone logged in; only their own listings, in every status, newest first | 200 `{ items, count }` (each item has `expiresAt`, null for a draft never published; `reservedPrice`, what the buyer of the active reservation pays, null without one; `coverPhotoUrl`, the thumbnail URL of the first photo by position (generated images included, the photo URL when there is no thumbnail), null without photos; `category`, `condition` and `price` are null on a draft saved without them). The covers of all the listings come from one query, not one per listing. 401 |
 | Member | `StreamMyEvents` | `GET /api/v1/members/me/events` | anyone logged in; only their own events | 200 `text/event-stream` (stays open: `ping`, `notification`, `message`, `read`), 401 |
 | Auth | `Register` | `POST /api/v1/auth/register` | everyone, at most 5 registrations per minute per IP | 201 + `Location`, 400, 409, 429 |
 | Auth | `Login` | `POST /api/v1/auth/login` | everyone, at most 5 attempts per minute per IP | 200, 401, 429 |
@@ -574,7 +575,7 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `Category.DisplayNameTooLong` | 400 | the display name of a category is longer than 100 characters |
 | `Category.DescriptionTooLong` | 400 | the description of a category is longer than 500 characters |
 | `Category.LastActive` | 409 | an Admin deactivates the last active category (at least one must stay active) |
-| `Listing.CategoryRequired`, `Listing.ConditionRequired` | 400 | `category` or `condition` is missing (null) on create, update or price suggestion; a draft needs them like a published listing |
+| `Listing.CategoryRequired`, `Listing.ConditionRequired`, `Listing.PriceRequired` | 400 | you publish a draft that is missing its category, condition or price; or you clear one of them on a listing that is not a draft; `category`/`condition` missing on a price suggestion. A draft may be created and updated without them |
 | `Photo.TooManyPixels` | 400 | the image has more than 40 megapixels (read from its header, before it is decoded) |
 | `PhotoCategory.Unavailable` | 503 | the photo model is not loaded (`Ml:PhotoCategory:Enabled` false or its file missing); the form shows no suggestion from the photo |
 | `Photo.StorageFailed` | 503 | the photo file could not be written to the storage; nothing was saved, try again |

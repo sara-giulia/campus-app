@@ -26,6 +26,18 @@ public sealed class FakePhotoRepository : IPhotoRepository
         return Task.FromResult(snapshot);
     }
 
+    public Task<IReadOnlyDictionary<Guid, Photo>> GetCoversAsync(
+        IReadOnlyCollection<Guid> listingIds, CancellationToken ct = default)
+    {
+        IReadOnlyDictionary<Guid, Photo> covers = Items
+            .Where(p => listingIds.Contains(p.ListingId))
+            .GroupBy(p => p.ListingId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderBy(p => p.Position).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id).First());
+        return Task.FromResult(covers);
+    }
+
     public Task<int> CountForListingAsync(Guid listingId, CancellationToken ct = default)
     {
         return Task.FromResult(Items.Count(p => p.ListingId == listingId));

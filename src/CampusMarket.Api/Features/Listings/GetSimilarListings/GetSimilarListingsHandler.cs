@@ -57,9 +57,10 @@ public sealed class GetSimilarListingsHandler(
             .Select(x => new SimilarListingItem(
                 x.Listing.Id,
                 titles.GetValueOrDefault(x.Listing.Id, x.Listing.Title),
-                x.Listing.Category,
-                x.Listing.Condition,
-                x.Listing.Price.Amount,
+                // Only Active candidates, so all three are set.
+                x.Listing.Category!.Value,
+                x.Listing.Condition!.Value,
+                x.Listing.Price!.Amount,
                 Math.Round(x.Similarity, 2, MidpointRounding.AwayFromZero)))
             .ToList();
 

@@ -35,6 +35,8 @@ export function placeListingError(error: ApiError): PlacedError {
       return { fields: { category: translate('listings.error.CategoryRequired') }, form: null }
     case 'Listing.ConditionRequired':
       return { fields: { condition: translate('listings.error.ConditionRequired') }, form: null }
+    case 'Listing.PriceRequired':
+      return { fields: { price: translate('listings.error.PriceRequired') }, form: null }
     case 'Listing.ConditionInvalid':
       return { fields: { condition: translate('listings.error.ConditionInvalid') }, form: null }
     case 'Money.Negative':

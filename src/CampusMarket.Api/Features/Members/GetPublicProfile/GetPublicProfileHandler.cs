@@ -26,7 +26,7 @@ public sealed class GetPublicProfileHandler(
             .Where(l => l.SellerId == member.Id && l.Status == ListingStatus.Active)
             .OrderByDescending(l => l.CreatedAt)
             .ThenBy(l => l.Id)
-            .Select(l => new PublicListingItem(l.Id, l.Title, l.Price.Amount))
+            .Select(l => new PublicListingItem(l.Id, l.Title, l.Price!.Amount))
             .ToList();
 
         var memberReviews = await reviews.GetBySellerAsync(member.Id, ct);
