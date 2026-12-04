@@ -129,6 +129,84 @@ public sealed class BackgroundServiceStopTests
         await FluentActions.Awaiting(() => service.ExecuteTask!).Should().ThrowAsync<OperationCanceledException>();
     }
 
+    // The queue (or signal) is closed while the app is not stopping: the item already in it is handled, then
+    // the wait ends with no next item, the loop ends and the service completes normally.
+
+    [Fact]
+    public async Task Given_ImageGenerationQueueClosed_When_AppIsNotStopping_Then_TheLoopEndsNormally()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IListingRepository>(new FakeListingRepository());
+        services.AddSingleton<IReportRepository>(new FakeReportRepository());
+        var handler = new SkippingImageHandler();
+        services.AddSingleton<ICommandHandler<GenerateListingImageCommand, PhotoResponse>>(handler);
+        await using var provider = services.BuildServiceProvider();
+        var queue = new ImageGenerationQueue(Options.Create(new ImageGenerationOptions { Enabled = true }));
+        queue.Enqueue(Guid.NewGuid());
+        queue.Complete();
+        using var service = new ImageGenerationService(
+            provider.GetRequiredService<IServiceScopeFactory>(), queue, new ConcurrentFakeLogger<ImageGenerationService>());
+
+        await service.StartAsync(CancellationToken.None);
+
+        await AssertEndsNormallyWithoutStopAsync(service);
+        handler.Calls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_ListingIndexSignalClosed_When_AppIsNotStopping_Then_TheLoopEndsNormally()
+    {
+        // No ListingIndexer is registered: every pass fails and is only logged (at start, then after the signal).
+        var services = new ServiceCollection();
+        services.AddSingleton<ITextEmbedder>(new StubEmbedder());
+        await using var provider = services.BuildServiceProvider();
+        var signal = new ListingIndexSignal();
+        signal.Notify();
+        signal.Complete();
+        var logger = new ConcurrentFakeLogger<ListingIndexService>();
+        using var service = new ListingIndexService(
+            provider, provider.GetRequiredService<IServiceScopeFactory>(), signal, new NoOutputCache(),
+            Options.Create(new SemanticSearchOptions()), logger);
+
+        await service.StartAsync(CancellationToken.None);
+
+        await AssertEndsNormallyWithoutStopAsync(service);
+        logger.Entries.Count(e => e.Level == LogLevel.Error).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_TranslationQueueClosed_When_AppIsNotStopping_Then_TheLoopEndsNormally()
+    {
+        await using var provider = new ServiceCollection().BuildServiceProvider();
+        var queue = new TranslationQueue(Options.Create(new TranslationOptions()));
+        queue.Complete();
+        using var service = new TranslationService(
+            provider.GetRequiredService<IServiceScopeFactory>(), queue, new ConcurrentFakeLogger<TranslationService>());
+
+        await service.StartAsync(CancellationToken.None);
+
+        await AssertEndsNormallyWithoutStopAsync(service);
+    }
+
+    // StopAsync is never called, so the stopping token is not cancelled.
+    private static async Task AssertEndsNormallyWithoutStopAsync(Microsoft.Extensions.Hosting.BackgroundService service)
+    {
+        (await TranslationTestHost.WaitUntilAsync(() => service.ExecuteTask!.IsCompleted)).Should().BeTrue();
+        service.ExecuteTask!.IsCompletedSuccessfully.Should().BeTrue();
+    }
+
+    // Answers every listing with "nothing to do", as when the listing already has a photo.
+    private sealed class SkippingImageHandler : ICommandHandler<GenerateListingImageCommand, PhotoResponse>
+    {
+        public int Calls { get; private set; }
+
+        public Task<Result<PhotoResponse>> HandleAsync(GenerateListingImageCommand command, CancellationToken ct)
+        {
+            Calls++;
+            return Task.FromResult(Result<PhotoResponse>.Failure(Error.Conflict("Photo.ListingHasPhotos", "The listing already has a photo.")));
+        }
+    }
+
     private sealed class CancelledImageHandler : ICommandHandler<GenerateListingImageCommand, PhotoResponse>
     {
         public Task<Result<PhotoResponse>> HandleAsync(GenerateListingImageCommand command, CancellationToken ct) =>

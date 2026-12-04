@@ -37,10 +37,18 @@ public sealed partial class ListingIndexService(
         await using var stopping = stoppingToken.Register(signal.Complete);
         try
         {
-            await foreach (var _ in signal.ReadAllAsync().WithCancellation(stoppingToken))
+            var enumerator = signal.ReadAllAsync().WithCancellation(stoppingToken).GetAsyncEnumerator();
+            try
             {
-                await Task.Delay(Debounce, stoppingToken);
-                await IndexAsync(stoppingToken);
+                while (await enumerator.MoveNextAsync())
+                {
+                    await Task.Delay(Debounce, stoppingToken);
+                    await IndexAsync(stoppingToken);
+                }
+            }
+            finally
+            {
+                await enumerator.DisposeAsync();
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

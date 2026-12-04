@@ -23,17 +23,27 @@ public sealed partial class TranslationService(
         await using var stopping = stoppingToken.Register(queue.Complete);
         try
         {
-            await foreach (var listingId in queue.ReadAllAsync().WithCancellation(stoppingToken))
+            var enumerator = queue.ReadAllAsync().WithCancellation(stoppingToken).GetAsyncEnumerator();
+            try
             {
-                // The quota is used up: the listings that wait are not tried (they are translated when someone asks,
-                // or by the backfill at the next start).
-                if (DateTimeOffset.UtcNow < _quotaPausedUntil)
+                while (await enumerator.MoveNextAsync())
                 {
-                    LogPaused(logger, listingId);
-                    continue;
-                }
+                    var listingId = enumerator.Current;
 
-                await TranslateAsync(listingId, stoppingToken);
+                    // The quota is used up: the listings that wait are not tried (they are translated when someone asks,
+                    // or by the backfill at the next start).
+                    if (DateTimeOffset.UtcNow < _quotaPausedUntil)
+                    {
+                        LogPaused(logger, listingId);
+                        continue;
+                    }
+
+                    await TranslateAsync(listingId, stoppingToken);
+                }
+            }
+            finally
+            {
+                await enumerator.DisposeAsync();
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

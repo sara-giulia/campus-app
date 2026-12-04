@@ -27,8 +27,19 @@ public sealed partial class ImageGenerationService(
         await using var stopping = stoppingToken.Register(queue.Complete);
         try
         {
-            await foreach (var listingId in queue.ReadAllAsync().WithCancellation(stoppingToken))
-                await GenerateAsync(listingId, stoppingToken);
+            var enumerator = queue.ReadAllAsync().WithCancellation(stoppingToken).GetAsyncEnumerator();
+            try
+            {
+                while (await enumerator.MoveNextAsync())
+                {
+                    var listingId = enumerator.Current;
+                    await GenerateAsync(listingId, stoppingToken);
+                }
+            }
+            finally
+            {
+                await enumerator.DisposeAsync();
+            }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
