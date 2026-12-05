@@ -80,22 +80,25 @@ public sealed class MlModelCatalog(
         if (!File.Exists(path))
             return NoMetadata;
 
+        // One return after the try: a return inside the await using block leaves a line no input reaches.
+        Metadata metadata;
         try
         {
             await using var stream = File.OpenRead(path);
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
             var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-                return NoMetadata;
-
-            return new Metadata(ReadString(root, "algorithm"), ReadMoment(root, "trainedAt"), ReadMetrics(root, metricNames));
+            metadata = root.ValueKind == JsonValueKind.Object
+                ? new Metadata(ReadString(root, "algorithm"), ReadMoment(root, "trainedAt"), ReadMetrics(root, metricNames))
+                : NoMetadata;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             logger.LogWarning(ex, "The ML metadata file {File} could not be read; its model is shown without metadata.",
                 Path.GetFileName(path));
-            return NoMetadata;
+            metadata = NoMetadata;
         }
+
+        return metadata;
     }
 
     private static string? ReadString(JsonElement root, string name) =>
