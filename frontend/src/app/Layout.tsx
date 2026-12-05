@@ -82,8 +82,11 @@ function LayoutShell() {
   }, [accountOpen])
 
   async function handleLogout() {
+    // Leave the current page first: if it is a RequireAuth page, clearing the user inside logout()
+    // makes RequireAuth redirect to /login with state.from set to that page, and the next sign-in
+    // would bounce the user back there instead of going home.
+    navigate('/', { replace: true })
     await logout()
-    navigate('/')
   }
 
   const links = menuItems.filter((item) => visible(item, user))

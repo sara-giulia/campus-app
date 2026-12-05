@@ -432,6 +432,7 @@ export const en: Record<TKey, string> = {
   'myListings.draftsTitle': 'Drafts ({count})',
   'myListings.publishedTitle': 'Published ({count})',
   'myListings.publishedEmpty': 'You have no published listings yet.',
+  'myListings.soldTitle': 'Sold ({count})',
   'myListings.missing.category': 'category',
   'myListings.missing.condition': 'condition',
   'myListings.missing.price': 'price',
