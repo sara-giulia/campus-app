@@ -85,6 +85,9 @@ public static class MlServiceCollectionExtensions
 
         AddPhotoCategory(services, configuration);
 
+        // The list of every model and its state, for the admin (read-only, no database).
+        services.AddSingleton<IMlModelCatalog, MlModelCatalog>();
+
         return services;
     }
 
@@ -128,6 +131,10 @@ public static class MlServiceCollectionExtensions
             services.TryAddSingleton<IPhotoCategorySuggester, ClipPhotoCategorySuggester>();
         else
             services.TryAddSingleton<IPhotoCategorySuggester, NoPhotoCategorySuggester>();
+
+        // TryAdd keeps a suggester registered earlier (a test fake): CLIP counts as loaded only when it is the one used.
+        if (services.Any(d => d.ServiceType == typeof(IPhotoCategorySuggester) && d.ImplementationType == typeof(ClipPhotoCategorySuggester)))
+            services.AddSingleton(new RegisteredOnnxModel(MlModelKeys.PhotoCategory));
     }
 
     // One check for every threshold, so the tests of the settings (one too high, one negative)
