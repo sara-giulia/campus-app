@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
 import { Alert, Badge, Button, ConfirmDialog, EmptyState, ButtonLink, Loading, PageHeader } from '../../app/ui'
@@ -135,7 +136,11 @@ export function MyReservationsPage() {
           {all.map((reservation) => (
             <article key={reservation.reservationId} className="listing-row">
               <div>
-                <h2 className="listing-row__title">{reservation.listingTitle}</h2>
+                <h2 className="listing-row__title">
+                  <Link to={`/listings/${reservation.listingId}`} className="listing-row__title-link">
+                    {reservation.listingTitle}
+                  </Link>
+                </h2>
                 <div className="listing-row__meta">
                   <Badge tone={reservationTone(reservation.status)}>{RESERVATION_STATUS_LABELS[reservation.status]}</Badge>
                   {reservation.agreedPrice !== null && reservation.agreedPrice !== reservation.price ? (

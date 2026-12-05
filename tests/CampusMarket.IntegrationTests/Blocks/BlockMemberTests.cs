@@ -105,4 +105,30 @@ public sealed class BlockMemberTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await QueryDbAsync(db => db.Set<MemberBlock>().CountAsync())).Should().Be(0);
     }
+
+    private static Member NewAdmin() =>
+        Member.Register("Admin Campus", "admin@campus.ro", "hash", CreatedAt, MemberRole.Admin).Value;
+
+    // An administrator is never part of a block: not as the blocked member, not as the blocker.
+    [Theory]
+    [InlineData(false, "Block.Admin")]
+    [InlineData(true, "Block.ByAdmin")]
+    public async Task Given_AdminOnOneSide_When_Blocking_Then_Returns403AndSavesNothing(bool adminBlocks, string code)
+    {
+        // Arrange
+        var admin = NewAdmin();
+        await SeedAsync(_buyer, admin);
+        var (blocker, blocked) = adminBlocks ? (admin, _buyer) : (_buyer, admin);
+        AuthenticateAs(blocker.Id, blocker.IsAdmin ? "Admin" : "Student");
+
+        // Act
+        var response = await Client.PostAsync(BlockUrl(blocked.Id), content: null);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be(code);
+        error.Type.Should().Be(ErrorType.Forbidden);
+        (await QueryDbAsync(db => db.Set<MemberBlock>().CountAsync())).Should().Be(0);
+    }
 }

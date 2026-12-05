@@ -17,7 +17,7 @@ public static class BlockMemberEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>>> Handle(
+    private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<BlockMemberCommand, Guid> handler,
@@ -27,9 +27,13 @@ public static class BlockMemberEndpoint
         var result = await handler.HandleAsync(new BlockMemberCommand(user.GetMemberId(), id), ct);
 
         if (result.IsFailure)
-            return result.Error.Type == ErrorType.NotFound
-                ? TypedResults.NotFound(result.Error)
-                : TypedResults.BadRequest(result.Error);
+            return result.Error.Type switch
+            {
+                ErrorType.NotFound => TypedResults.NotFound(result.Error),
+                // An administrator on either side (Block.Admin, Block.ByAdmin).
+                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
+                _ => TypedResults.BadRequest(result.Error)
+            };
 
         // The search hides the blocked member's listings from now on.
         await ListingsCache.ClearAsync(cache, ct);

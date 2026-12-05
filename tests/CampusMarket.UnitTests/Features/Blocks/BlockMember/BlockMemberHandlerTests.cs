@@ -119,4 +119,28 @@ public class BlockMemberHandlerTests
         withThird.Status.Should().Be(OfferStatus.Pending);
         _unitOfWork.SaveCount.Should().Be(1);
     }
+
+    private Member AddAdmin()
+    {
+        var admin = Member.Register("Admin Campus", "admin@campus.ro", "hash", Now, MemberRole.Admin).Value;
+        _members.Items[admin.Id] = admin;
+        return admin;
+    }
+
+    [Theory]
+    [InlineData(false, "Block.Admin")]
+    [InlineData(true, "Block.ByAdmin")]
+    public async Task Given_AdminOnOneSide_When_Blocking_Then_FailsForbiddenAndSavesNothing(bool adminBlocks, string code)
+    {
+        var admin = AddAdmin();
+        var command = adminBlocks ? new BlockMemberCommand(admin.Id, _blocked.Id) : new BlockMemberCommand(_blocker.Id, admin.Id);
+
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be(code);
+        result.Error.Type.Should().Be(ErrorType.Forbidden);
+        _blocks.Items.Should().BeEmpty();
+        _unitOfWork.SaveCount.Should().Be(0);
+    }
 }

@@ -41,4 +41,32 @@ public class MemberBlockTests
         error.Type.Should().Be(ErrorType.Forbidden);
         error.Message.Should().Be("This member has blocked you.");
     }
+
+    [Fact]
+    public void Given_TwoStudents_When_CheckingRoles_Then_ReturnsNull()
+    {
+        MemberBlock.CheckRoles(blockerIsAdmin: false, blockedIsAdmin: false).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Given_BlockedIsAdmin_When_CheckingRoles_Then_ReturnsBlockAdmin(bool blockerIsAdmin)
+    {
+        var error = MemberBlock.CheckRoles(blockerIsAdmin, blockedIsAdmin: true);
+
+        error!.Code.Should().Be("Block.Admin");
+        error.Message.Should().Be("An administrator cannot be blocked.");
+        error.Type.Should().Be(ErrorType.Forbidden);
+    }
+
+    [Fact]
+    public void Given_BlockerIsAdmin_When_CheckingRoles_Then_ReturnsBlockByAdmin()
+    {
+        var error = MemberBlock.CheckRoles(blockerIsAdmin: true, blockedIsAdmin: false);
+
+        error!.Code.Should().Be("Block.ByAdmin");
+        error.Message.Should().Be("An administrator cannot block members; suspend the account instead.");
+        error.Type.Should().Be(ErrorType.Forbidden);
+    }
 }

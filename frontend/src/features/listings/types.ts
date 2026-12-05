@@ -60,6 +60,8 @@ export interface ListingSummary {
   customPickup: CustomPickup | null
   // Only with a search (GET /listings?search=…).
   match?: SearchMatch | null
+  // The seller paid for a 7-day promotion that has not ended yet.
+  isPromoted: boolean
 }
 
 export interface GetListingsResponse {

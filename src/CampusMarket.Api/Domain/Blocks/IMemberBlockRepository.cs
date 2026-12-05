@@ -13,7 +13,8 @@ public interface IMemberBlockRepository
     Task<MemberBlock?> GetAsync(Guid blockerId, Guid blockedId, CancellationToken ct = default);
 
     /// <summary>
-    /// True when the blocker has blocked the member.
+    /// True when the blocker has blocked the member; a block in which one of the two is an administrator
+    /// does not count.
     /// </summary>
     Task<bool> IsBlockedAsync(Guid blockerId, Guid blockedId, CancellationToken ct = default);
 
