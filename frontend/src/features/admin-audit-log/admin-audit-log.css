@@ -22,10 +22,50 @@
   font-size: 0.85rem;
 }
 
-.audit-log__actor {
+/* The table fits its card at laptop widths (1280, 1440 px) without scrolling sideways: fixed column widths,
+   every cell wraps (the time on two lines, the details anywhere). Details take what is left. */
+.audit-log .admin-ml__table {
+  table-layout: fixed;
+}
+
+.audit-log .admin-ml__table th,
+.audit-log .admin-ml__table td {
+  white-space: normal;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.audit-log__col-time {
+  width: 15%;
+}
+
+.audit-log__col-actor {
+  width: 19%;
+}
+
+.audit-log__col-action {
+  width: 17%;
+}
+
+.audit-log__col-target {
+  width: 17%;
+}
+
+.audit-log__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-log__time span {
+  white-space: nowrap;
+}
+
+.audit-log__actor,
+.audit-log__target {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
+  min-width: 0;
 }
 
 .audit-log__muted {
@@ -33,30 +73,91 @@
   font-style: italic;
 }
 
-.audit-log__target {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
 .audit-log__id {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8rem;
 }
 
-/* Details can be long (up to 1000 characters): they wrap instead of widening the table. */
-.admin-ml__table td.audit-log__details {
-  min-width: 220px;
-  max-width: 360px;
-  white-space: normal;
+/* Details can be long (up to 1000 characters): they wrap anywhere instead of widening the table. */
+.audit-log .admin-ml__table td.audit-log__details,
+.audit-log__details {
   overflow-wrap: anywhere;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8rem;
   color: var(--ink-soft);
 }
 
+/* --- On a phone: one stacked card per entry instead of the table --- */
+.audit-log__cards-view {
+  display: none;
+}
+
+.audit-log__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-log__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.audit-log__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+.audit-log__card-action {
+  font-weight: 650;
+}
+
+.audit-log__card-head .audit-log__time {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.audit-log__card-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.audit-log__card-facts dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.audit-log__card-facts dd {
+  margin: 2px 0 0;
+  min-width: 0;
+}
+
 @media (max-width: 720px) {
   .audit-log__filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .audit-log__table-view {
+    display: none;
+  }
+
+  .audit-log__cards-view {
+    display: flex;
+    padding: 16px;
   }
 }

@@ -10,6 +10,7 @@ import { formatUntil } from './formatUntil'
 import { SuspendForm } from './SuspendForm'
 import type { GetReportedMembersResponse, ReportedMemberItem } from './types'
 import '../listings/listings.css'
+import '../moderation/moderation.css'
 import './admin-members.css'
 
 const PAGE_SIZE = 20
@@ -104,13 +105,12 @@ export function AdminMembersPage() {
         <>
           <div className="listings-list">
             {data.items.map((member) => (
-              <article key={member.memberId} className="listing-row admin-members__row">
-                <div className="admin-members__body">
-                  <h2 className="listing-row__title">
-                    <Link to={`/members/${member.memberId}`}>{member.name}</Link>
-                  </h2>
-                  <p className="admin-members__email">{member.email}</p>
-                  <div className="listing-row__meta">
+              <article key={member.memberId} className="listing-row moderation-row">
+                <div className="moderation-row__body">
+                  <div className="moderation-row__head">
+                    <h2 className="listing-row__title">
+                      <Link to={`/members/${member.memberId}`}>{member.name}</Link>
+                    </h2>
                     {member.isSuspended ? (
                       <Badge tone="danger">
                         {member.suspendedUntil
@@ -120,8 +120,6 @@ export function AdminMembersPage() {
                     ) : (
                       <Badge tone="success">{t('adminMembers.active')}</Badge>
                     )}
-                    <span>{reportCountText(member.reportCount)}</span>
-                    {member.lastReportedAt && <span>{t('adminMembers.last', { date: formatDateTime(member.lastReportedAt) })}</span>}
                     {member.hiddenListingsCount > 0 && (
                       <Badge tone="warning">
                         {member.hiddenListingsCount === 1
@@ -130,15 +128,20 @@ export function AdminMembersPage() {
                       </Badge>
                     )}
                   </div>
+                  <p className="admin-members__email">{member.email}</p>
+                  <div className="listing-row__meta">
+                    <span>{reportCountText(member.reportCount)}</span>
+                    {member.lastReportedAt && <span>{t('adminMembers.last', { date: formatDateTime(member.lastReportedAt) })}</span>}
+                  </div>
                   {member.reports.length > 0 && (
-                    <ul className="admin-members__reports">
+                    <ul className="moderation-row__reports">
                       {member.reports.map((report) => (
                         <li key={report.id}>
                           <span className="admin-members__report-meta">
                             {formatDateTime(report.createdAt)}
                             {report.conversationId && ` · ${t('adminMembers.fromConversation')}`}
                           </span>
-                          <span className="admin-members__reason">{report.reason}</span>
+                          {report.reason}
                         </li>
                       ))}
                     </ul>

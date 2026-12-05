@@ -2,21 +2,71 @@
   max-width: 900px;
 }
 
-.moderation__body {
+/* A row of an admin queue (reported listings here, reported members in admin-members): the details take the
+   whole width, the buttons sit at the top right. listing-row is built for a thumbnail in its first column;
+   these rows have none, so the grid has only two columns. */
+.listing-row.moderation-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px 24px;
+}
+
+.moderation-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   min-width: 0;
 }
 
-.moderation__reasons {
-  margin: 10px 0 0;
-  padding-left: 18px;
-  color: var(--ink-soft);
-  font-size: 0.9rem;
+/* Name/title and its status badges on one line; the badges go under the name only when there is no room. */
+.moderation-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
 }
 
-.moderation__reasons li + li {
-  margin-top: 2px;
+/* Each item of the meta line stays whole ("ultima: 5 dec., 22:44"); the line wraps between items. */
+.moderation-row .listing-row__meta > * {
+  white-space: nowrap;
+}
+
+.moderation-row .listing-row__actions {
+  align-self: start;
+  flex-wrap: nowrap;
+}
+
+/* The reports (reasons) under the details: one block per report, a thin line on the left, no bullets. */
+.moderation-row__reports {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.moderation-row__reports li {
+  padding-left: 12px;
+  border-left: 2px solid var(--line-strong);
+  white-space: pre-line;
+  overflow-wrap: break-word;
 }
 
 .moderation__times {
   color: var(--muted);
+}
+
+/* On a phone the buttons go under the details and share the width (listings.css stretches them). */
+@media (max-width: 640px) {
+  .listing-row.moderation-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .moderation-row .listing-row__actions {
+    flex-wrap: wrap;
+  }
 }

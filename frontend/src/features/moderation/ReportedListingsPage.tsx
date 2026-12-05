@@ -102,22 +102,24 @@ export function ReportedListingsPage() {
         <>
           <div className="listings-list">
             {data.items.map((item) => (
-              <article key={item.listingId} className="listing-row">
-                <div className="moderation__body">
-                  <h2 className="listing-row__title">
-                    <Link to={`/listings/${item.listingId}`}>{item.title}</Link>
-                  </h2>
-                  <div className="listing-row__meta">
+              <article key={item.listingId} className="listing-row moderation-row">
+                <div className="moderation-row__body">
+                  <div className="moderation-row__head">
+                    <h2 className="listing-row__title">
+                      <Link to={`/listings/${item.listingId}`}>{item.title}</Link>
+                    </h2>
                     <Badge>{LISTING_STATUS_LABELS[item.status]}</Badge>
-                    <span>{item.reportCount === 1 ? t('moderation.reportOne') : t('moderation.reportMany', { count: item.reportCount })}</span>
                     {item.flaggedAsSpam && (
                       <Badge tone="danger">
                         {t('moderation.spam', { percent: item.spamProbability === null ? '' : `${Math.round(item.spamProbability * 100)}%` })}
                       </Badge>
                     )}
+                  </div>
+                  <div className="listing-row__meta">
+                    <span>{item.reportCount === 1 ? t('moderation.reportOne') : t('moderation.reportMany', { count: item.reportCount })}</span>
                     <span>{t('moderation.last', { date: formatDateTime(item.lastReportedAt) })}</span>
                   </div>
-                  <ul className="moderation__reasons">
+                  <ul className="moderation-row__reports">
                     {groupReasons(item.reasons).map(([reason, times]) => (
                       <li key={reason}>
                         {reason}
