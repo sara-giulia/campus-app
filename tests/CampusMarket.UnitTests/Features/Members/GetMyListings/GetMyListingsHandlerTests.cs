@@ -1,3 +1,5 @@
+using CampusMarket.Api.Domain.Conversations;
+using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Features.Members.GetMyListings;
@@ -181,6 +183,49 @@ public class GetMyListingsHandlerTests
         item.Status.Should().Be(ListingStatus.Draft);
         item.CreatedAt.Should().Be(Now);
         repository.Items.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task Given_ReservedListingWithKnownBuyerAndConversation_When_Handling_Then_ItemCarriesBuyerNameAndConversationId()
+    {
+        var reserved = BuildReserved(MemberId, "Reserved book", Now);
+        var repository = BuildRepository(reserved);
+
+        var buyer = Member.Register("Alice Buyer", "alice@ubb.ro", "hashed:secret12", Now).Value;
+        var memberRepository = new FakeMemberRepository();
+        memberRepository.Items[BuyerId] = buyer;
+
+        var conversation = Conversation.Open(BuyerId, reserved, Now).Value;
+        var conversationRepository = new FakeConversationRepository();
+        conversationRepository.Items.Add(conversation);
+
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), memberRepository, conversationRepository);
+
+        var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        var item = result.Value.Items.Should().ContainSingle().Subject;
+        item.Id.Should().Be(reserved.Id);
+        item.Status.Should().Be(ListingStatus.Reserved);
+        item.ReservedByMemberId.Should().Be(BuyerId);
+        item.ReservedByName.Should().Be("Alice Buyer");
+        item.ReservationConversationId.Should().Be(conversation.Id);
+    }
+
+    [Fact]
+    public async Task Given_ReservedListingWithUnknownBuyerAndNoConversation_When_Handling_Then_NameAndConversationIdAreNull()
+    {
+        var reserved = BuildReserved(MemberId, "Reserved book", Now);
+        var repository = BuildRepository(reserved);
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), new FakeMemberRepository(), new FakeConversationRepository());
+
+        var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        var item = result.Value.Items.Should().ContainSingle().Subject;
+        item.ReservedByMemberId.Should().Be(BuyerId);
+        item.ReservedByName.Should().BeNull();
+        item.ReservationConversationId.Should().BeNull();
     }
 
     [Fact]
