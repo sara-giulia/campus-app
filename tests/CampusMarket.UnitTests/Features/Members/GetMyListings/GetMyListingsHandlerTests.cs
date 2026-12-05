@@ -61,7 +61,7 @@ public class GetMyListingsHandlerTests
         var second = BuildActive(MemberId, "Calculus", Now.AddHours(1));
         var other = BuildActive(OtherMemberId, "Physics", Now.AddHours(2));
         var repository = BuildRepository(first, second, other);
-        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository());
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), new FakeMemberRepository(), new FakeConversationRepository());
 
         var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
 
@@ -82,7 +82,7 @@ public class GetMyListingsHandlerTests
         var sold = BuildSold(MemberId, "Sold book", Now.AddHours(3));
         var hidden = BuildHidden(MemberId, "Hidden book", Now.AddHours(4));
         var repository = BuildRepository(draft, active, reserved, sold, hidden);
-        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository());
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), new FakeMemberRepository(), new FakeConversationRepository());
 
         var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
 
@@ -107,7 +107,7 @@ public class GetMyListingsHandlerTests
         var middle = BuildDraft(MemberId, "Middle", Now.AddHours(1));
         var newest = BuildDraft(MemberId, "Newest", Now.AddHours(2));
         var repository = BuildRepository(oldest, middle, newest);
-        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository());
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), new FakeMemberRepository(), new FakeConversationRepository());
 
         var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
 
@@ -123,7 +123,7 @@ public class GetMyListingsHandlerTests
         var second = BuildDraft(MemberId, "Second", Now);
         var third = BuildDraft(MemberId, "Third", Now);
         var repository = BuildRepository(first, second, third);
-        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository());
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), new FakeMemberRepository(), new FakeConversationRepository());
 
         var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
 
@@ -137,7 +137,7 @@ public class GetMyListingsHandlerTests
     public async Task Given_MemberWithNoListings_When_Handling_Then_ReturnsEmptyList()
     {
         var repository = BuildRepository(BuildActive(OtherMemberId, "Physics", Now));
-        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository());
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), new FakeMemberRepository(), new FakeConversationRepository());
 
         var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
 
@@ -151,7 +151,7 @@ public class GetMyListingsHandlerTests
     public async Task Given_EmptyRepository_When_Handling_Then_ReturnsEmptyList()
     {
         var repository = new FakeListingRepository();
-        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository());
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), new FakeMemberRepository(), new FakeConversationRepository());
 
         var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
 
@@ -166,7 +166,7 @@ public class GetMyListingsHandlerTests
     {
         var listing = BuildDraft(MemberId, "Linear algebra", Now, 30m);
         var repository = BuildRepository(listing);
-        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository());
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), new FakeMemberRepository(), new FakeConversationRepository());
 
         var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
 
