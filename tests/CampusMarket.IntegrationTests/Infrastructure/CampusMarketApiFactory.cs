@@ -36,6 +36,9 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ImageGeneration:Enabled", "false");
         // The background English translation must not run during tests either.
         builder.UseSetting("Translation:BackgroundEnabled", "false");
+        // The retraining watchdog and the in-process executor must not run during tests either; the retraining
+        // tests turn them on through UseRetraining (base appsettings.json has Enabled: true).
+        builder.UseSetting("Ml:Retraining:Enabled", "false");
         // The real embedding model is never loaded in tests; SearchByMeaningTests registers a fake embedder.
         builder.UseSetting("SemanticSearch:Enabled", "false");
         // The real photo model is never loaded unless a test asks for it; SuggestPhotoCategoryTests uses a fake.
