@@ -9,7 +9,7 @@ import {
   formatDate,
   formatDateTime,
   formatPrice,
-  generatedLabelKeys,
+  shownPhotos,
   photoSrc,
   type GetListingPhotosResponse,
   type GetListingShareResponse,
@@ -100,7 +100,7 @@ function ListingView({ id }: { id: string }) {
     const controller = new AbortController()
     api
       .get<GetListingPhotosResponse>(`/listings/${id}/photos`, { signal: controller.signal, auth: false })
-      .then((data) => setPhotos(data.items))
+      .then((data) => setPhotos(shownPhotos(data.items)))
       .catch(() => setPhotos([]))
     return () => controller.abort()
   }, [id])
@@ -317,8 +317,8 @@ function ListingView({ id }: { id: string }) {
               galleryArt
             )}
             {photo?.isGenerated && (
-              <span className="generated-badge" title={t(generatedLabelKeys(photo).hint)}>
-                {t(generatedLabelKeys(photo).label)}
+              <span className="generated-badge" title={t('listingPage.aiGeneratedHint')}>
+                {t('listings.card.aiGenerated')}
               </span>
             )}
           </div>

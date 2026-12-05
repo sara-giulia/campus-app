@@ -26,6 +26,9 @@ public sealed class Photo
     public long SizeBytes { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public bool IsGenerated { get; private set; }
+    // The app's own SVG picture: only a stand-in. The frontend shows the category illustration instead,
+    // it is not a cover, and an image model's picture takes its place when there is one.
+    public bool IsPlaceholder => IsGenerated && ContentType == PhotoFormat.Svg.ContentType;
     // Order in the listing (0 = first = the cover). New photos go at the end; PUT .../photos/order changes it.
     public int Position { get; private set; }
 

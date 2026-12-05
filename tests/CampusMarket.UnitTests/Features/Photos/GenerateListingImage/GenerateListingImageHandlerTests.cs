@@ -552,4 +552,112 @@ public class GenerateListingImageHandlerTests
         storage.Files.Should().BeEmpty();
         unitOfWork.SaveCount.Should().Be(0);
     }
+
+    private static Photo BuildPlaceholder(Listing listing, FakePhotoRepository photos, FakePhotoStorage storage)
+    {
+        var placeholder = Photo.CreateGenerated(listing, 0, FakeFallbackImageGenerator.DefaultSvg, PhotoFormat.Svg, Now).Value;
+        photos.Items.Add(placeholder);
+        storage.Files[(listing.Id, placeholder.FileName)] = FakeFallbackImageGenerator.DefaultSvg;
+        return placeholder;
+    }
+
+    [Fact]
+    public async Task Given_SvgProviderAndListingWithItsSvg_When_Handling_Then_ReturnsListingHasPhotosAndAddsNothing()
+    {
+        var listing = BuildActiveListing();
+        var photos = new FakePhotoRepository();
+        var storage = new FakePhotoStorage();
+        var placeholder = BuildPlaceholder(listing, photos, storage);
+        var generator = new FakeImageGenerator();
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = BuildHandler(BuildListings(listing), photos, new FakeCategoryRepository(), generator, storage, unitOfWork);
+
+        var result = await handler.HandleAsync(new GenerateListingImageCommand(listing.Id), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Code.Should().Be("Photo.ListingHasPhotos");
+        result.Error.Message.Should().Be("The listing already has its generated SVG and no model image was made.");
+        generator.Prompts.Should().BeEmpty();
+        photos.Items.Should().Equal(placeholder);
+        storage.Files.Should().ContainSingle();
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_ModelAndListingWithItsSvg_When_Handling_Then_ModelImageReplacesTheSvg()
+    {
+        var listing = BuildActiveListing();
+        var photos = new FakePhotoRepository();
+        var storage = new FakePhotoStorage();
+        var placeholder = BuildPlaceholder(listing, photos, storage);
+        var processor = new FakePhotoProcessor { Result = new ProcessedPhoto(ProcessedImage, ProcessedThumbnail) };
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = BuildModelHandler(
+            listing, photos, BuildJpegGenerator(), new FakeFallbackImageGenerator(), processor, storage, unitOfWork);
+
+        var result = await handler.HandleAsync(new GenerateListingImageCommand(listing.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        photos.Items.Should().ContainSingle();
+        var photo = photos.Items[0];
+        photo.Id.Should().NotBe(placeholder.Id);
+        photo.ContentType.Should().Be("image/webp");
+        photo.Position.Should().Be(0);
+        storage.Files.Keys.Should().BeEquivalentTo(new[]
+        {
+            (listing.Id, $"{photo.Id}.webp"),
+            (listing.Id, $"{photo.Id}.thumb.webp")
+        });
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_LimitReachedAndListingWithItsSvg_When_Handling_Then_KeepsTheSvgAndCallsNoGenerator()
+    {
+        var listing = BuildActiveListing();
+        var photos = new FakePhotoRepository();
+        var storage = new FakePhotoStorage();
+        var placeholder = BuildPlaceholder(listing, photos, storage);
+        var generator = new FakeImageGenerator();
+        var fallback = new FakeFallbackImageGenerator();
+        var unitOfWork = new FakeUnitOfWork();
+        var options = CloudflareOptions(0);
+        var handler = BuildHandler(
+            BuildListings(listing), photos, new FakeReportRepository(), generator, fallback, new FakePhotoProcessor(), storage,
+            unitOfWork, options, new DailyImageLimit(options), new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new GenerateListingImageCommand(listing.Id), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Photo.ListingHasPhotos");
+        generator.Prompts.Should().BeEmpty();
+        fallback.Prompts.Should().BeEmpty();
+        photos.Items.Should().Equal(placeholder);
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_ModelImageThatCannotBeProcessedAndListingWithItsSvg_When_Handling_Then_KeepsTheSvg()
+    {
+        var listing = BuildActiveListing();
+        var photos = new FakePhotoRepository();
+        var storage = new FakePhotoStorage();
+        var placeholder = BuildPlaceholder(listing, photos, storage);
+        var processor = new FakePhotoProcessor
+        {
+            Result = Result<ProcessedPhoto>.Failure(Error.Validation("Photo.InvalidFormat", "The image cannot be read."))
+        };
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = BuildModelHandler(
+            listing, photos, BuildJpegGenerator(), new FakeFallbackImageGenerator(), processor, storage, unitOfWork);
+
+        var result = await handler.HandleAsync(new GenerateListingImageCommand(listing.Id), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Photo.ListingHasPhotos");
+        photos.Items.Should().Equal(placeholder);
+        storage.Files.Should().ContainSingle();
+        unitOfWork.SaveCount.Should().Be(0);
+    }
 }

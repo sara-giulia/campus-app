@@ -552,6 +552,33 @@ public sealed class AiIllustrationTests : IntegrationTestBase
         fake.Calls(Flux).Should().Be(1);
     }
 
+    // The demo seed and the listings from before the model have only the SVG; once a model is set they get its image.
+    [Fact]
+    public async Task Given_ActiveListingWithOnlyItsSvg_When_AppStartsWithCloudflare_Then_WebPReplacesTheSvg()
+    {
+        // Arrange
+        var seller = NewSeller();
+        var listing = NewListing(seller, published: true);
+        var svg = Photo.CreateGenerated(listing, 0, "<svg/>"u8.ToArray(), PhotoFormat.Svg, CreatedAt).Value;
+        await SeedAsync(seller, listing, svg);
+        Directory.CreateDirectory(Path.GetDirectoryName(PhotoPath(listing.Id, svg.FileName))!);
+        await File.WriteAllTextAsync(PhotoPath(listing.Id, svg.FileName), "<svg/>");
+        var fake = new FakeCloudflareHandler();
+        await using var app = WithCloudflare(fake);
+
+        // Act
+        await StartAndWaitAsync(app, listing);
+
+        // Assert
+        var photo = (await PhotosOfAsync(listing.Id)).Single();
+        photo.Id.Should().NotBe(svg.Id);
+        photo.ContentType.Should().Be(WebPContentType);
+        photo.Position.Should().Be(0);
+        File.Exists(PhotoPath(listing.Id, photo.FileName)).Should().BeTrue();
+        File.Exists(PhotoPath(listing.Id, svg.FileName)).Should().BeFalse();
+        fake.Calls(Flux).Should().Be(1);
+    }
+
     // Real time: the three listings are made within seconds, so the day changes only if the test runs over midnight UTC.
     [Fact]
     public async Task Given_DailyLimitTwo_When_PublishingThreeDrafts_Then_ThirdGetsSvgWithoutCall()

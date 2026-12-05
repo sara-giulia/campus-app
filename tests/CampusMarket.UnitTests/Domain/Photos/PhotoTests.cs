@@ -523,4 +523,28 @@ public class PhotoTests
         result.Error.Type.Should().Be(ErrorType.Validation);
         result.Error.Code.Should().Be("Photo.TooLarge");
     }
+
+    [Fact]
+    public void Given_GeneratedSvg_When_ReadingIsPlaceholder_Then_True()
+    {
+        var photo = Photo.CreateGenerated(BuildActiveListing(), 0, SvgBytes, PhotoFormat.Svg, Now).Value;
+
+        photo.IsPlaceholder.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_ModelImage_When_ReadingIsPlaceholder_Then_False()
+    {
+        var photo = Photo.CreateGenerated(BuildActiveListing(), 0, new ProcessedPhoto([1, 2], [9, 9]), Now).Value;
+
+        photo.IsPlaceholder.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_UploadedPhoto_When_ReadingIsPlaceholder_Then_False()
+    {
+        var photo = Photo.Create(BuildListing(), new ProcessedPhoto([1, 2], [9, 9]), Now);
+
+        photo.IsPlaceholder.Should().BeFalse();
+    }
 }

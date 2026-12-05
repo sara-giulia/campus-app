@@ -2,7 +2,6 @@
 // the API answers in src/CampusMarket.Api/Features/Listings and Features/Photos.
 import { formatDate as formatLocalDate, formatNumber } from '../../i18n/format'
 import { translate } from '../../i18n/store'
-import type { TKey } from '../../i18n/ro'
 import type { Category, Condition } from './types'
 
 
@@ -21,11 +20,10 @@ export interface PhotoItem {
   isGenerated: boolean
 }
 
-// The label and the hint of a generated image: an AI illustration or the app's own SVG picture.
-export function generatedLabelKeys(photo: PhotoItem): { label: TKey; hint: TKey } {
-  return photo.contentType === 'image/svg+xml'
-    ? { label: 'listings.card.generated', hint: 'listingPage.generatedHint' }
-    : { label: 'listings.card.aiGenerated', hint: 'listingPage.aiGeneratedHint' }
+// The photos worth showing: the app's own SVG is only a stand-in, the category illustration looks
+// better, so it is left out (an AI illustration stays).
+export function shownPhotos(items: PhotoItem[]): PhotoItem[] {
+  return items.filter((p) => !(p.isGenerated && p.contentType === 'image/svg+xml'))
 }
 
 export interface GetListingPhotosResponse {

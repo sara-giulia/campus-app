@@ -17,6 +17,9 @@ namespace CampusMarket.Api.Features.Photos.GenerateListingImage;
 // times per UTC day (DailyImageLimit); past it, and when the model's image cannot be processed, the SVG is
 // saved instead. The listing does not wait for the next day: its page is never left empty.
 // A model image goes through IPhotoProcessor like an upload: a WebP image and a WebP thumbnail.
+// The SVG is only a stand-in (Photo.IsPlaceholder): a listing that has one gets a model image in its place
+// (the SVG is deleted), which is how the listings from before the model, and the demo seed, get a real
+// picture once a model is set. Without a model image the listing keeps its SVG and nothing is added.
 public sealed class GenerateListingImageHandler(
     IListingRepository listings,
     IPhotoRepository photos,
@@ -32,6 +35,9 @@ public sealed class GenerateListingImageHandler(
     TimeProvider timeProvider)
     : ICommandHandler<GenerateListingImageCommand, PhotoResponse>
 {
+    private static readonly Error HasPlaceholder =
+        Error.Conflict("Photo.ListingHasPhotos", "The listing already has its generated SVG and no model image was made.");
+
     public async Task<Result<PhotoResponse>> HandleAsync(GenerateListingImageCommand command, CancellationToken ct)
     {
         var listing = await listings.GetByIdAsync(command.ListingId, ct);
@@ -40,7 +46,8 @@ public sealed class GenerateListingImageHandler(
                 Error.NotFound("Listing.NotFound", $"Listing '{command.ListingId}' was not found."));
 
         // Checked before drawing, so no image is made (and no API is called) for nothing.
-        var existing = await photos.CountForListingAsync(listing.Id, ct);
+        var placeholders = (await photos.GetByListingAsync(listing.Id, ct)).Where(p => p.IsPlaceholder).ToList();
+        var existing = await photos.CountForListingAsync(listing.Id, ct) - placeholders.Count;
         var flaggedAsSpam = (await reports.GetPendingByListingAsync(listing.Id, ct)).Any(r => r.FlagsSpam);
         var listingError = Photo.CheckCanGenerate(listing, existing, flaggedAsSpam);
         if (listingError is not null)
@@ -54,7 +61,15 @@ public sealed class GenerateListingImageHandler(
             listing.Title, listing.Description, categoryKey, category?.DisplayName ?? categoryKey.ToString());
 
         var now = timeProvider.GetUtcNow();
-        var image = await CanUseModelAsync(now, ct)
+        var hasModel = options.Value.Provider != ImageGenerationOptions.SvgProvider;
+        if (placeholders.Count > 0 && !hasModel)
+            return Result<PhotoResponse>.Failure(HasPlaceholder);
+
+        var useModel = await CanUseModelAsync(now, ct);
+        if (placeholders.Count > 0 && !useModel)
+            return Result<PhotoResponse>.Failure(HasPlaceholder);
+
+        var image = useModel
             ? await generator.GenerateAsync(prompt, ct)
             : await fallback.GenerateAsync(prompt, ct);
 
@@ -62,10 +77,14 @@ public sealed class GenerateListingImageHandler(
         {
             var processed = processor.Process(image.Content);
             if (processed.IsSuccess)
-                return await SaveModelImageAsync(listing, existing, processed.Value, now, ct);
+                return await SaveModelImageAsync(listing, existing, processed.Value, placeholders, now, ct);
 
             image = await fallback.GenerateAsync(prompt, ct);
         }
+
+        // The model gave no image: the listing keeps the SVG it already has.
+        if (placeholders.Count > 0)
+            return Result<PhotoResponse>.Failure(HasPlaceholder);
 
         // Fails only when the generator gave an empty or too large file.
         var created = Photo.CreateGenerated(listing, existing, image.Content, image.Format, now);
@@ -94,7 +113,8 @@ public sealed class GenerateListingImageHandler(
     }
 
     private async Task<Result<PhotoResponse>> SaveModelImageAsync(
-        Listing listing, int existing, ProcessedPhoto processed, DateTimeOffset now, CancellationToken ct)
+        Listing listing, int existing, ProcessedPhoto processed, IReadOnlyList<Photo> placeholders,
+        DateTimeOffset now, CancellationToken ct)
     {
         // Fails only when the processed image is empty or too large.
         var created = Photo.CreateGenerated(listing, existing, processed, now);
@@ -104,7 +124,16 @@ public sealed class GenerateListingImageHandler(
         var photo = created.Value;
         await storage.SaveAsync(listing.Id, photo.FileName, processed.Image, photo.ContentType, ct);
         await storage.SaveAsync(listing.Id, photo.ThumbnailFileName!, processed.Thumbnail, photo.ContentType, ct);
-        return await AddAsync(photo, ct);
+
+        // The SVG rows go with the same commit, their files after it (as for a deleted photo).
+        foreach (var placeholder in placeholders)
+            photos.Delete(placeholder);
+
+        var result = await AddAsync(photo, ct);
+        foreach (var placeholder in placeholders)
+            await storage.DeleteAsync(listing.Id, placeholder.FileName, ct);
+
+        return result;
     }
 
     private async Task<Result<PhotoResponse>> AddAsync(Photo photo, CancellationToken ct)

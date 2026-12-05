@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../api/client'
 import { Badge } from '../../app/ui'
-import { formatPrice, generatedLabelKeys, photoSrc, type GetListingPhotosResponse, type PhotoItem } from './publicTypes'
+import { formatPrice, photoSrc, shownPhotos, type GetListingPhotosResponse, type PhotoItem } from './publicTypes'
 import { useCategories } from './categories'
 import { categoryIllustration } from '../../shared/illustrations'
 import { PhotoWithFallback } from '../../shared/PhotoWithFallback'
@@ -37,7 +37,7 @@ export function ListingCard({ listing }: { listing: CardListing }) {
     const controller = new AbortController()
     api
       .get<GetListingPhotosResponse>(`/listings/${listing.id}/photos`, { signal: controller.signal, auth: false })
-      .then((data) => setCover(data.items[0] ?? null))
+      .then((data) => setCover(shownPhotos(data.items)[0] ?? null))
       .catch(() => setCover(null))
     return () => controller.abort()
   }, [listing.id, known])
@@ -53,7 +53,7 @@ export function ListingCard({ listing }: { listing: CardListing }) {
     <Link to={`/listings/${listing.id}`} className="lcard">
       <div className={`lcard__image lcard__image--${listing.category.toLowerCase()}`}>
         {coverUrl ? <PhotoWithFallback src={photoSrc(coverUrl)} loading="lazy" fallback={illustration} /> : illustration}
-        {cover?.isGenerated && <span className="generated-badge">{t(generatedLabelKeys(cover).label)}</span>}
+        {cover?.isGenerated && <span className="generated-badge">{t('listings.card.aiGenerated')}</span>}
       </div>
       <div className="lcard__body">
         <h3 className="lcard__title">{listing.title}</h3>

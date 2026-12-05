@@ -30,6 +30,7 @@ public sealed class EfPhotoRepository(CampusMarketDbContext db) : IPhotoReposito
             .ToListAsync(ct);
 
         return photos
+            .Where(p => !p.IsPlaceholder)
             .GroupBy(p => p.ListingId)
             .ToDictionary(
                 g => g.Key,
