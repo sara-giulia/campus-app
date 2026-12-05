@@ -51,7 +51,7 @@
    headphones) with the quote card baked in, filling the panel on a matching dark surface */
 .login__picture {
   border-radius: var(--radius-lg);
-  background: #1d2127 url('/illustrations/auth-hero.jpg') no-repeat center center / cover;
+  background: #1d2127 url('/illustrations/auth-hero.jpg') no-repeat center center / contain;
   overflow: hidden;
 }
 

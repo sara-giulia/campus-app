@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using CampusMarket.Api.Common.Payments;
 using CampusMarket.Api.Domain.Common;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Stripe;
 using Stripe.Checkout;
@@ -12,7 +13,7 @@ namespace CampusMarket.Api.Infrastructure.Payments;
 // Excluded from coverage because it only drives the Stripe SDK; the handler that uses it is
 // tested through IStripeWebhookVerifier with a fake.
 [ExcludeFromCodeCoverage(Justification = "Thin Stripe SDK wrapper; the webhook handler is tested with a fake IStripeWebhookVerifier.")]
-public sealed class StripeWebhookVerifier(IOptions<StripeOptions> options) : IStripeWebhookVerifier
+public sealed class StripeWebhookVerifier(IOptions<StripeOptions> options, ILogger<StripeWebhookVerifier> logger) : IStripeWebhookVerifier
 {
     public Result<StripeWebhookEvent> Verify(string payload, string? signatureHeader)
     {
@@ -20,13 +21,22 @@ public sealed class StripeWebhookVerifier(IOptions<StripeOptions> options) : ISt
             return Result<StripeWebhookEvent>.Failure(
                 Error.Validation("Stripe.SignatureMissing", "Stripe-Signature header is required."));
 
+        var secret = options.Value.WebhookSecret ?? string.Empty;
+        var fingerprint = secret.Length >= 8
+            ? $"{secret[..4]}...{secret[^4..]}"
+            : "<too-short>";
+        logger.LogWarning(
+            "Stripe webhook secret fingerprint: Length={Len}, Preview={Preview}",
+            secret.Length, fingerprint);
+
         Event stripeEvent;
         try
         {
-            stripeEvent = EventUtility.ConstructEvent(payload, signatureHeader, options.Value.WebhookSecret);
+            stripeEvent = EventUtility.ConstructEvent(payload, signatureHeader, secret);
         }
-        catch (StripeException)
+        catch (StripeException ex)
         {
+            logger.LogWarning(ex, "Stripe signature verification failed");
             return Result<StripeWebhookEvent>.Failure(
                 Error.Validation("Stripe.SignatureInvalid", "Stripe-Signature header is not valid."));
         }

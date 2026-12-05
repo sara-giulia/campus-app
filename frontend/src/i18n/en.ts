@@ -413,6 +413,7 @@ export const en: Record<TKey, string> = {
   'myListings.emptyAction': 'Post your first listing',
   'myListings.emptyText': 'Your listings will show up here.',
   'myListings.reservedAt': 'Reserved at {price}',
+  'myListings.reservedByPrefix': 'Reserved by',
   'myListings.publish': 'Publish',
   'myListings.publishing': 'Publishing…',
   'myListings.renew': 'Renew',

@@ -190,6 +190,17 @@
   white-space: nowrap;
 }
 
+.listing-row__reserved-by {
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.listing-row__reserved-by:hover,
+.listing-row__reserved-by:focus-visible {
+  text-decoration: none;
+}
+
 .listing-row__actions {
   display: flex;
   align-items: center;
