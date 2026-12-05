@@ -32,7 +32,10 @@ public sealed class StripeWebhookVerifier(IOptions<StripeOptions> options, ILogg
         Event stripeEvent;
         try
         {
-            stripeEvent = EventUtility.ConstructEvent(payload, signatureHeader, secret);
+            // throwOnApiVersionMismatch: false — Stripe account may use a newer API version than
+            // the Stripe.net SDK was compiled against; we only read stable fields (session.Id,
+            // session.PaymentStatus), so refusing the event over the version header is wrong.
+            stripeEvent = EventUtility.ConstructEvent(payload, signatureHeader, secret, throwOnApiVersionMismatch: false);
         }
         catch (StripeException ex)
         {
