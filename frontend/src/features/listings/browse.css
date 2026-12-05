@@ -433,7 +433,8 @@
   }
 }
 
-/* "Imagine generată" on a picture the app made for a listing without photos. */
+/* "Ilustrație generată AI" on a picture an image model made for a listing without photos. At the top, so
+   it never covers the category name of the illustration shown when the picture fails to load. */
 .lcard__image,
 .gallery__main {
   position: relative;
@@ -443,7 +444,7 @@
 .gallery__main .generated-badge {
   position: absolute;
   left: 10px;
-  bottom: 10px;
+  top: 10px;
   padding: 3px 10px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.6);

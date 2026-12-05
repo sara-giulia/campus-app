@@ -30,7 +30,7 @@ public sealed class FakePhotoRepository : IPhotoRepository
         IReadOnlyCollection<Guid> listingIds, CancellationToken ct = default)
     {
         IReadOnlyDictionary<Guid, Photo> covers = Items
-            .Where(p => listingIds.Contains(p.ListingId))
+            .Where(p => listingIds.Contains(p.ListingId) && !p.IsPlaceholder)
             .GroupBy(p => p.ListingId)
             .ToDictionary(
                 g => g.Key,

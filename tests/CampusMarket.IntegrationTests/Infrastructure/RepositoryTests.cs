@@ -399,4 +399,24 @@ public sealed class RepositoryTests : IntegrationTestBase
         covers[withPhotos.Id].Id.Should().Be(first.Id);
         covers.Should().NotContainKey(withoutPhotos.Id);
     }
+
+    [Fact]
+    public async Task Given_ListingWhoseOnlyPhotoIsTheGeneratedSvg_When_GettingCovers_Then_ItHasNoCover()
+    {
+        // Arrange
+        var withSvg = PublishedListing(SellerId);
+        var withModelImage = PublishedListing(SellerId);
+        var svg = Photo.CreateGenerated(withSvg, 0, "<svg/>"u8.ToArray(), PhotoFormat.Svg, CreatedAt).Value;
+        var modelImage = Photo.CreateGenerated(withModelImage, 0, new ProcessedPhoto([1], [1]), CreatedAt).Value;
+        await SeedAsync(withSvg, withModelImage, svg, modelImage);
+        await using var scope = NewScope(out var db);
+        var repository = new EfPhotoRepository(db);
+
+        // Act
+        var covers = await repository.GetCoversAsync([withSvg.Id, withModelImage.Id]);
+
+        // Assert
+        covers.Should().ContainSingle();
+        covers[withModelImage.Id].Id.Should().Be(modelImage.Id);
+    }
 }

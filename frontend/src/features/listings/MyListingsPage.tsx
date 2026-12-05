@@ -32,7 +32,7 @@ const PAGE_SIZE = 10
 // active reservation. reservationId: that reservation, which the seller confirms as sold. reservedByMemberId
 // and reservedByName: the buyer of the active reservation, null without one. reservationConversationId: the
 // seller's chat with that buyer about this listing; null when the buyer never messaged the seller (the name
-// then shows as plain text). coverPhotoUrl: the thumbnail of the first photo (a generated image included),
+// then shows as plain text). coverPhotoUrl: the thumbnail of the first photo (an AI illustration included, not the app's SVG),
 // null without photos: the row then shows the category illustration. promotedUntil: end of the paid 7-day
 // promotion, null when the listing is not currently promoted.
 type MyListingItem = {

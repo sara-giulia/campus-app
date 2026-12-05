@@ -10,7 +10,8 @@ namespace CampusMarket.Api.Infrastructure.Background;
 // Makes the generated images one by one, off the request: publishing a listing only puts its id in the
 // queue. At start it also queues every Active listing that the spam model has not flagged (the handler
 // skips the ones that have a photo and checks the flag again), so listings published before a restart,
-// and the demo seed on Render, get their picture too.
+// and the demo seed on Render, get their picture too; with a model, one that has only the SVG gets the
+// model's image in its place.
 // Registered only when ImageGeneration:Enabled is true.
 public sealed partial class ImageGenerationService(
     IServiceScopeFactory scopeFactory,
