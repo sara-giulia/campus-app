@@ -412,6 +412,7 @@ export const ro = {
   'myListings.emptyAction': 'Publică primul anunț',
   'myListings.emptyText': 'Anunțurile tale vor apărea aici.',
   'myListings.reservedAt': 'Rezervat la {price}',
+  'myListings.reservedByPrefix': 'Rezervat de',
   'myListings.publish': 'Publică',
   'myListings.publishing': 'Se publică…',
   'myListings.renew': 'Reînnoiește',

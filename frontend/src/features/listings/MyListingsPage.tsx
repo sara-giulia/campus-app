@@ -29,9 +29,12 @@ const PAGE_SIZE = 10
 // GET /members/me/listings. category, condition and price are null only on a draft saved without them
 // (a draft needs just a title). expiresAt: null for a draft that was never published. reservedPrice: what the
 // buyer of the active reservation pays (an accepted offer's price, or the listing's price), null without an
-// active reservation. reservationId: that reservation, which the seller confirms as sold. coverPhotoUrl: the thumbnail of the first photo (a generated image included), null
-// without photos: the row then shows the category illustration. promotedUntil: end of the paid 7-day promotion,
-// null when the listing is not currently promoted.
+// active reservation. reservationId: that reservation, which the seller confirms as sold. reservedByMemberId
+// and reservedByName: the buyer of the active reservation, null without one. reservationConversationId: the
+// seller's chat with that buyer about this listing; null when the buyer never messaged the seller (the name
+// then shows as plain text). coverPhotoUrl: the thumbnail of the first photo (a generated image included),
+// null without photos: the row then shows the category illustration. promotedUntil: end of the paid 7-day
+// promotion, null when the listing is not currently promoted.
 type MyListingItem = {
   id: string
   sellerId: string
@@ -44,6 +47,9 @@ type MyListingItem = {
   expiresAt: string | null
   reservedPrice: number | null
   reservationId: string | null
+  reservedByMemberId: string | null
+  reservedByName: string | null
+  reservationConversationId: string | null
   coverPhotoUrl: string | null
   promotedUntil: string | null
 }
@@ -319,6 +325,18 @@ export function MyListingsPage() {
             {missing.length > 0 && <span>{t('myListings.missingFields', { fields: missing.join(', ') })}</span>}
             {listing.status === 'Reserved' && listing.reservedPrice !== null && listing.reservedPrice !== listing.price && (
               <span>{t('myListings.reservedAt', { price: formatRon(listing.reservedPrice) })}</span>
+            )}
+            {listing.status === 'Reserved' && listing.reservedByName && (
+              <span>
+                {t('myListings.reservedByPrefix')}{' '}
+                {listing.reservationConversationId ? (
+                  <Link to={`/messages/${listing.reservationConversationId}`} className="listing-row__reserved-by">
+                    {listing.reservedByName}
+                  </Link>
+                ) : (
+                  <strong>{listing.reservedByName}</strong>
+                )}
+              </span>
             )}
             {listing.status === 'Active' && listing.expiresAt && <span>{expiryText(listing.expiresAt)}</span>}
             {isPromoted(listing.promotedUntil) && (
