@@ -1683,6 +1683,29 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** none.
 - **Commits:** 0280443
 
+### Run 70, skill v72 (Feature: ML model catalog)
+
+- **Why a new version:** Carina's task "ML model catalog", branch `fix/admin-pages-layout` (endpoint 34181b2, page c5c6344). A new query handler `GetMlModelsHandler` (`Features/Admin/ModelCatalog/GetMlModels/`) maps the seven models of `IMlModelCatalog` (Category, Spam, MessageSpam, PriceRegression, SimilarListings, PhotoCategory, SemanticSearch) with their loaded state and training metadata; `AddCampusMarketMl` and `AddCampusMarketSearch` add a `RegisteredOnnxModel` marker only when the real CLIP / Gemma service is the one registered. The skill had nothing on the handler, a fake catalog or the marker registrations, and did not say that `MlModelCatalog` (`Infrastructure/`, real files) is left to the integration tests.
+
+#### Change to SKILL.md (v71 → v72) and why
+
+| # | v71 (before) | v72 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the ML model catalog. | New section *"Feature: ML model catalog (Carina)"*: the handler (catalog called once, the catalog's order kept, no failure branch), the new fake `FakeMlModelCatalog`, the `PhotoCategory` and `SemanticSearch` markers (added with the real service, none without it or when another service was registered before) and the `IMlModelCatalog` singleton; the tests to add; rules: `MlModelCatalog` is in `Infrastructure/`, outside the unit target, and is covered by the integration-testing skill; no invented error test; no real time. | Without it a run would test `MlModelCatalog` with real files or reflection, or miss the marker registrations. |
+
+- **Prompt:** the "ML model catalog" unit-testing task (`VERY IMPORTANT: do NOT run git commit…`, `Use the unit-testing skill (.claude/skills/unit-testing/SKILL.md) for the feature "ML model catalog"…`). (no git commands that change state, no Co-Authored-By)
+- **Skill version:** v72 (the last unit-testing version was v71, Run 69)
+- **Result:** 3087 unit tests, all pass (16 new).
+    - New files: `Features/Admin/ModelCatalog/GetMlModels/GetMlModelsHandlerTests.cs` (9) and the fake `Fakes/FakeMlModelCatalog.cs`.
+    - Added: `Infrastructure/Search/SearchServiceCollectionExtensionsTests.cs` (3 tests for the semantic-search marker; the `AddSearch` helper now takes an optional collection) and `Infrastructure/ML/PhotoCategoryRegistrationTests.cs` (4 tests for the photo-category marker and the catalog registration). No existing test removed.
+    - Coverage: `GetMlModelsHandler.cs` 100% lines and branches. The whole report 99.9% lines and 99.8% branches (1950 of 1952); the gap is one line and 2 branches of `GetListingOgImageHandler`, from before this branch. Outside the report, `SearchServiceCollectionExtensions.cs` and `RegisteredOnnxModel.cs` at 100%; in `MlServiceCollectionExtensions.cs` the new lines are covered (what is missing there is older option-validation code).
+    - Stryker: **100%** on the new handler (1 mutant, killed). The full run on `Domain/` and the handlers is at **99.41%** (2711 killed, 16 survived, 1 timeout, 2728 tested) because of 16 surviving mutants in code from other features (`IllustrationPrompt.cs` 13, `GetMyListingsHandler.cs` 2, `TrainingExample.cs` 1), reported to the team.
+- **Problems seen:**
+    - a. The 16 surviving mutants above are not in the model catalog code. The two in `GetMyListingsHandler` look equivalent (a group is never empty; the `Count == 0` check only avoids one fetch) and would need `// Stryker disable once` comments in `src/`; the others probably need new tests in those features' test files. Nothing in `src/` was changed; reported to the team.
+    - b. `MlModelCatalog` was not unit-tested: it is in `Infrastructure/`, which the skill excludes, and it reads real files; it is covered by integration-testing Run 80.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** d2e96eb (skill), 0301093 (tests)
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3256,6 +3279,35 @@ saved.Should().BeEquivalentTo(listing);
 - **Problems seen:** none known yet. They are confirmed only once CI has run.
 - **Change to SKILL.md after the run:** none.
 - **Commits:** e4912e5
+
+### Run 80, skill v79 (Feature: ML model catalog)
+
+- **Why a new version:** Carina's task "ML model catalog", branch `fix/admin-pages-layout` (endpoint 34181b2, page c5c6344, unit tests 0301093). `GET /api/v1/admin/ml/models` lists the seven ML models with their loaded state and training metadata, read by `MlModelCatalog` from the `.json` files the csproj now copies to `ml-models/`, from the registry of active versions and from the `RegisteredOnnxModel` markers. The unit tests cannot show the real files, a missing or unreadable `.json`, the registry after a real startup, or the markers of the real CLIP and Gemma registration.
+
+#### Change to SKILL.md (v78 → v79) and why
+
+| # | v78 (before) | v79 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the ML model catalog. | New section *"Feature: ML model catalog (Carina)"*: the endpoint with its codes; the facts (the seven models, their order and files, `retrainable`, what `loaded` means for each kind of model, which metrics are read and in which order, what a missing, unreadable or wrong `.json` gives and when a warning is logged); the test host (a copy whose `Ml:ModelsPath` is a temp folder of the test, a locked file for the `IOException`, the real ONNX registration with empty placeholder files and without `ListingIndexService`); the files and the tests per class; rules (read the real `.json` in the test, never touch `ml/models/`); the coverage check. | Without it a run would hard-code the metrics of the shipped models, write into the real `ml-models` folder, or load a real ONNX model in a test. |
+| 2 | — | `TestHelpers.LoggedInClient` takes an optional role. | The copies need an Admin client; copying the private `AdminClient` of `ModelVersionStartupTests` would be duplicated code. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do NOT change anything under src/ or frontend/. If you find a bug, or a line can only be covered with a change in src/, STOP and tell me first. Do NOT edit README.md, PROMPTS.md or tests/CampusMarket.UnitTests. Use the integration-testing skill (.claude/skills/integration-testing/SKILL.md) for the feature "ML model catalog" and follow it exactly. The feature is in the commit "feat: admin endpoint listing every ML model with loaded state and metadata" on this branch (git log, git show). Cover: - GET /api/v1/admin/ml/models: 401, 403 for a Student, 200 for the Admin with all 7 models in order, retrainable only for Category and Spam, the metadata from the real .json files copied to ml-models. - MlModelCatalog: a missing .json and an unreadable .json give empty fields and no error; a missing .zip gives loaded=false; Category/Spam loaded follows the active version in the registry; the ONNX models are loaded only when the real implementation is registered (marker) and not with the do-nothing one. Reach 100% line and branch coverage on MlModelCatalog.cs, RegisteredOnnxModel.cs and the endpoint (measured as CI does); list anything unreachable with the reason. Add the feature section to the skill file the same way earlier features did. Do NOT run the whole suite; run the new test classes three times in a row with a filter. At the end: the files in two groups (skill, tests), the coverage, and the data for the PROMPTS.md entry (next Run number and skill version in the integration-testing section on this branch, the prompt, tests, the 3 runs with their times).` After the report (line 92 of `MlModelCatalog.cs` unreachable): `VERY IMPORTANT: … OK for this change only in src/: rewrite the method in MlModelCatalog.cs around line 92 so nothing comes after the returns (the same behaviour, the same warnings and results), so line 92 disappears. Nothing else in src/. Update the skill section (line 92 is no longer unreachable). Then dotnet build (0 warnings), all unit tests, and the two catalog test classes three times in a row with coverage; MlModelCatalog.cs must be at 100% lines and branches. Give me the diff and the updated PROMPTS.md data (Run 80, skill v79).`
+- **Skill version:** v79 (section written with Claude Code in the same run; the last integration-testing version was v78, Run 79)
+- **Result:** 9 new integration tests in 2 classes (3 + 6, no `[Theory]`), no existing test changed.
+    - `Admin/GetMlModelsTests.cs` (3): 401 and 403 for a Student (ProblemDetails, `instance` = the URL); 200 for the Admin with the seven keys and files in order, `retrainable` only for Category and Spam, `loaded` true for the five `.zip` models and false for the two ONNX models (switched off in the test host, no marker), and the metadata of the five `.zip` models equal to the real `.json` files next to the test binaries (read in the test, so a retraining does not break it). The database is unchanged and there is no audit entry.
+    - `Admin/MlModelCatalogTests.cs` (6), each on a copy whose `Ml:ModelsPath` is a temp folder of the test (deleted afterwards): no `.json` and only the two versioned `.zip` → empty metadata, the three other models not loaded, no warning; a file that is not JSON, a JSON array and a file held open with `FileShare.None` → empty metadata and exactly two warnings (`JsonException`, `IOException`); missing fields and fields of the wrong type → only the valid fields, in the fixed order; an active Category v1 loaded from its artifact without the `.zip`, and an active Spam v1 without artifact with the `.zip` there → Category loaded and Spam not, as in the registry; the fake ONNX services → not loaded, no marker; the real CLIP and Gemma registered on empty placeholder files → loaded, both markers, the request still 200 (the services were never built).
+    - `Infrastructure/TestHelpers.cs`: `LoggedInClient` got an optional `role` (default `Student`).
+    - `src/` (with the user's OK, commit 08778ac): `MlModelCatalog.ReadMetadataAsync` now assigns the result inside the `try`/`catch` and returns once after it; the same results and the same warnings. Before, line 92 (the closing `}` of the `try` with `await using`) could not be reached (see Problems).
+    - Coverage (XPlat Code Coverage, `coverlet.runsettings`, the two classes): `MlModelCatalog.cs` 94/94 lines, 40/40 branches; `RegisteredOnnxModel.cs` 1/1; `GetMlModelsEndpoint.cs` 9/9; `GetMlModelsHandler.cs` 15/15; `GetMlModelsResponse.cs` 10/10; `IMlModelCatalog.cs` 9/9. Nothing unreachable.
+    - `dotnet build`: 0 warnings; the SARIF log shows no CA/IDE diagnostic in the new files. After the `src/` change: 3087/3087 unit tests pass.
+    - Targeted runs (`dotnet test --filter "FullyQualifiedName~CampusMarket.IntegrationTests.Admin.GetMlModelsTests|FullyQualifiedName~CampusMarket.IntegrationTests.Admin.MlModelCatalogTests"`, 9 tests). Before the `src/` change: one coverage run (9/9 in 59 s), then 3 in a row: 9/9 in 32 s, 31 s and 31 s (37 s, 35 s and 34 s wall clock). After it, 3 in a row with coverage: 9/9 in 30 s, 29 s and 30 s (47 s, 46 s and 47 s wall clock), 100% each time. The full suite was not run locally; it is run by CI on the pull request.
+- **Problems seen:**
+    - Line 92 of `MlModelCatalog.cs` was not covered: the compiled code runs the closing `}` of the `try` with `await using` only when the body ends without a `return`, and both paths of the body returned (checked in the IL). It could only be covered by changing `src/`; the run stopped and reported it, and the method was rewritten with the user's OK.
+    - None in the API otherwise; every test passed on its first run.
+    - The skill's general rules say never to edit `.claude/skills/`; the section was added because the prompt asked for it, like the earlier feature sections.
+    - The two new test files were switched to CRLF line endings to match the `Admin/` folder.
+- **Change to SKILL.md after the run:** the "Check" line of the section: line 92 is no longer listed as unreachable, every file is at 100% (same commit as the section).
+- **Commits:** 08778ac (`src/` rewrite of line 92), 7eeb3a6 (skill), 05819dd (tests)
 
 ## code-review
 
