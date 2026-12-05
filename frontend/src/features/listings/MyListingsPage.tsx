@@ -277,16 +277,19 @@ export function MyListingsPage() {
   }
 
   const all = items ?? []
-  // Drafts first, all of them; then everything that was published (active, reserved, sold, expired, and
-  // hidden by an Admin), with its status badge and pages.
+  // Drafts first, all of them; then everything still live (active, reserved, expired, and hidden by an
+  // Admin), with its status badge and pages; sold listings go in their own section at the bottom, dimmed,
+  // with only Delete available — nothing to edit, promote or watch on them anymore.
   const drafts = all.filter((l) => l.status === 'Draft')
-  const published = all.filter((l) => l.status !== 'Draft')
+  const sold = all.filter((l) => l.status === 'Sold')
+  const published = all.filter((l) => l.status !== 'Draft' && l.status !== 'Sold')
   const totalPages = Math.max(1, Math.ceil(published.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
   const visible = published.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   function renderRow(listing: MyListingItem) {
     const isDraft = listing.status === 'Draft'
+    const isSold = listing.status === 'Sold'
     const missing = isDraft ? missingForPublish(listing) : []
     const details: string[] = []
     if (listing.category !== null) details.push(labelOf(listing.category))
@@ -304,7 +307,7 @@ export function MyListingsPage() {
       navigate(rowTarget(listing))
     }
     return (
-      <article key={listing.id} className="listing-row listing-row--link" onClick={open}>
+      <article key={listing.id} className={`listing-row listing-row--link${isSold ? ' listing-row--sold' : ''}`} onClick={open}>
         {listing.coverPhotoUrl ? (
           <PhotoWithFallback className="listing-row__thumb" src={photoSrc(listing.coverPhotoUrl)} loading="lazy" fallback={art} />
         ) : (
@@ -395,7 +398,7 @@ export function MyListingsPage() {
               {renewingId === listing.id ? t('myListings.renewing') : t('myListings.renew')}
             </Button>
           )}
-          {!isDraft && (
+          {!isDraft && !isSold && (
             <Button
               variant="secondary"
               size="sm"
@@ -405,9 +408,11 @@ export function MyListingsPage() {
               {t('myListings.stats')}
             </Button>
           )}
-          <ButtonLink to={`/my/listings/${listing.id}/edit`} variant="secondary" size="sm">
-            {t('myListings.edit')}
-          </ButtonLink>
+          {!isSold && (
+            <ButtonLink to={`/my/listings/${listing.id}/edit`} variant="secondary" size="sm">
+              {t('myListings.edit')}
+            </ButtonLink>
+          )}
           <Button
             variant="danger"
             size="sm"
@@ -493,6 +498,14 @@ export function MyListingsPage() {
               </div>
             )}
           </section>
+          {sold.length > 0 && (
+            <section className="listings-section" aria-labelledby="my-listings-sold">
+              <h2 id="my-listings-sold" className="listings-section__title">
+                {t('myListings.soldTitle', { count: sold.length })}
+              </h2>
+              <div className="listings-list">{sold.map(renderRow)}</div>
+            </section>
+          )}
         </>
       )}
       {dialog}

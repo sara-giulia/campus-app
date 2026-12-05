@@ -431,6 +431,7 @@ export const ro = {
   'myListings.draftsTitle': 'Ciorne ({count})',
   'myListings.publishedTitle': 'Publicate ({count})',
   'myListings.publishedEmpty': 'Nu ai încă niciun anunț publicat.',
+  'myListings.soldTitle': 'Vândute ({count})',
   'myListings.missing.category': 'categoria',
   'myListings.missing.condition': 'starea',
   'myListings.missing.price': 'prețul',

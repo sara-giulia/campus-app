@@ -21,17 +21,11 @@ public static class StripeWebhookEndpoint
     private static async Task<Results<Ok, NotFound<Error>, BadRequest<Error>>> Handle(
         HttpRequest request,
         ICommandHandler<StripeWebhookCommand, int> handler,
-        ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
         using var reader = new StreamReader(request.Body);
         var payload = await reader.ReadToEndAsync(ct);
         var signature = request.Headers[StripeSignatureHeader].ToString();
-
-        var logger = loggerFactory.CreateLogger("StripeWebhook");
-        logger.LogWarning(
-            "Stripe webhook debug: ContentLength={CL}, PayloadLen={PL}, SigHeaderPresent={Has}, SigHeaderLen={SL}",
-            request.ContentLength, payload.Length, !string.IsNullOrEmpty(signature), signature.Length);
 
         var result = await handler.HandleAsync(new StripeWebhookCommand(payload, signature), ct);
 
