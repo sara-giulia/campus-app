@@ -1961,3 +1961,33 @@ Tests (keep the existing ones):
 
 Background services stop normally (SonarCloud fix): `ImageGenerationService`, `ListingIndexService` and `TranslationService` read their queue with `.WithCancellation(stoppingToken)` and catch the `OperationCanceledException` of the stop (`when (stoppingToken.IsCancellationRequested)`), so stopping still ends the task normally.
 - `Infrastructure/Background/BackgroundServiceStopTests.cs`: for `ImageGenerationService` (a `ServiceCollection` with `FakeListingRepository` and `FakeReportRepository`, a real `ImageGenerationQueue` with `Enabled = true`) and for `ListingIndexService` (an `ITextEmbedder` stub in the provider, a real `ListingIndexSignal`, a no-op `IOutputCacheStore`, no `ListingIndexer`: wait for the error log of the first pass, so the loop is waiting): `StartAsync`, then `StopAsync` → `ExecuteTask!.IsCompletedSuccessfully` is true. The existing `TranslationService` stop test checks the same.
+
+## Feature: ML model catalog (Carina)
+
+Production code (written by hand, read it before generating; commit 34181b2):
+- `Common/ML/IMlModelCatalog.cs`: `GetModelsAsync(ct)` returns `MlModelStatus(Key, File, Loaded, Retrainable, Algorithm, TrainedAt, Metrics)`, one per model, always in the same order: `Category`, `Spam`, `MessageSpam`, `PriceRegression`, `SimilarListings`, `PhotoCategory`, `SemanticSearch` (`MlModelKeys`). `Retrainable` is true only for `Category` and `Spam`. A missing or unreadable metadata file gives `Algorithm` null, `TrainedAt` null and `Metrics` empty, never an exception.
+- `Features/Admin/ModelCatalog/GetMlModels/GetMlModelsHandler.cs`: query handler with only `IMlModelCatalog` (no `IUnitOfWork`). It calls the catalog once and maps every model to `MlModelItem` (the same seven fields) and every metric to `MlModelMetricItem(Name, Value)`, **keeping the catalog's order** (it never sorts or filters). It never fails.
+- `Infrastructure/ML/RegisteredOnnxModel.cs`: a marker `RegisteredOnnxModel(Key)`, added as a singleton instance only when the real ONNX service is the one registered: `AddCampusMarketMl` adds `PhotoCategory` when `IPhotoCategorySuggester` is `ClipPhotoCategorySuggester`; `AddCampusMarketSearch` adds `SemanticSearch` when `ITextEmbedder` is `GemmaTextEmbedder`. A service registered earlier (`TryAdd` keeps it) gets no marker. `AddCampusMarketMl` also registers `IMlModelCatalog` → `MlModelCatalog`, singleton.
+
+New fake `Fakes/FakeMlModelCatalog.cs` (hand-written): `Models` (`List<MlModelStatus>`, returned in that order as a snapshot), `CallCount`, `LastToken`.
+
+Files: `Features/Admin/ModelCatalog/GetMlModels/GetMlModelsHandlerTests.cs` (new); `Infrastructure/Search/SearchServiceCollectionExtensionsTests.cs` and `Infrastructure/ML/PhotoCategoryRegistrationTests.cs` (add; keep every existing test).
+
+Tests to add:
+- `GetMlModelsHandler`:
+  - the seven models as the catalog lists them → seven items with the keys in that exact order (`Equal`, a `private static readonly string[]`);
+  - models seeded in another order → the same order back (the handler does not sort);
+  - only `Category` and `Spam` have `Retrainable` true;
+  - a model with metadata → every field of the item, the metrics in their order with name and value;
+  - a loaded model → `Loaded` true; a model that is not loaded → still listed, `Loaded` false;
+  - a model without metadata (an ONNX model) → `Algorithm` null, `TrainedAt` null, `Metrics` empty;
+  - no models → empty `Items`;
+  - the catalog is asked once, with the token of the call, and its models are unchanged.
+- Registration: the `SemanticSearch` marker (singleton, `ImplementationInstance` = `new RegisteredOnnxModel(MlModelKeys.SemanticSearch)`) with Gemma; none without an embedder; none when an `ITextEmbedder` was registered before (a private `KeptEmbedder` in the test file), even with the three files. The same three cases for `PhotoCategory` with CLIP, and `IMlModelCatalog` registered as a `MlModelCatalog` singleton.
+
+Rules for this feature:
+- `MlModelCatalog` reads files under `AppContext.BaseDirectory` and the real registries: it is in `Infrastructure/`, outside the unit target (the list of exclusions does not change), and is covered by the integration-testing skill. Do not test it here with real files or reflection.
+- The handler has no failure branch: never invent an error test for it.
+- Never use real time: `TrainedAt` is a fixed `DateTimeOffset`.
+- Then run the tests with coverage as this skill says: `GetMlModelsHandler.cs` at 100% lines and branches (also `SearchServiceCollectionExtensions.cs` and `RegisteredOnnxModel.cs`, outside the report), and `dotnet stryker` at 100%.
+- If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
