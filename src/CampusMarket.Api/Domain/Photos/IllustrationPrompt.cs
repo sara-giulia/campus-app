@@ -331,14 +331,15 @@ public static partial class IllustrationPrompt
 
     // "an ergonomic chair", "an English textbook", "an umbrella", "an HDMI cable" (said "aitch"), but "a USB
     // hub" and "a RAM memory stick". Every first word comes from the lists above and has 2 letters or more.
+    // Stryker disable Linq,String : every first word is either all-upper (acronyms) or all-lower so All and Any agree on IsUpper; "RAM" is a defensive guard, but R is not in "AEFHILMNOSX" so the literal is never observable
     private static bool StartsWithVowelSound(string phrase)
     {
         var first = phrase.Split(' ')[0];
-        // Stryker disable once Linq,String : every first word is either all-upper (acronyms) or all-lower so All and Any agree on IsUpper; "RAM" is a defensive guard, but R is not in "AEFHILMNOSX" so the literal is never observable
         return first.All(char.IsUpper)
             ? "AEFHILMNOSX".Contains(first[0]) && first != "RAM"
             : "aeiou".Contains(char.ToLowerInvariant(first[0]));
     }
+    // Stryker restore Linq,String
 
     // Lower case, without diacritics (ș → s, ă → a), split on anything that is not a letter or a digit;
     // "de" is left out, so "lampa de birou" is the same as "lampa birou".
