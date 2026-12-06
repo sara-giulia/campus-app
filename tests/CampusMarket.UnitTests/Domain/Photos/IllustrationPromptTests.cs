@@ -50,6 +50,7 @@ public class IllustrationPromptTests
     [InlineData("Memorie RAM DDR4 16GB laptop", "a RAM memory stick")]
     [InlineData("Suport telefon pentru birou", "a phone stand")]
     [InlineData("Incarcator laptop universal 90W", "a laptop charger")]
+    [InlineData("Incarcator de telefon", "a phone charger")]
     [InlineData("Hub USB-C multiport HDMI SD", "a USB hub")]
     [InlineData("Cablu HDMI 2 metri", "an HDMI cable")]
     [InlineData("Calculator stiintific Casio FX-991", "a scientific calculator")]
@@ -82,6 +83,8 @@ public class IllustrationPromptTests
     [InlineData("Si laptop", "a laptop")]
     [InlineData("Laptop si incarcator telefon", "a laptop and a phone charger")]
     [InlineData("Laptop si mouse negru", "a black laptop and a computer mouse")]
+    [InlineData("Laptop plus mouse", "a laptop and a computer mouse")]
+    [InlineData("Laptop cu mouse", "a laptop and a computer mouse")]
     public void Given_TitleWithTwoNouns_When_GettingSimpleSubject_Then_KeepsSecondOnlyAfterAJoin(string title, string expected)
     {
         var subject = IllustrationPrompt.SimpleSubject(title, null, Category.Other);
@@ -226,6 +229,11 @@ public class IllustrationPromptTests
     [InlineData("Sorry, I cannot help")]
     [InlineData("I can't do that")]
     [InlineData("unable to answer")]
+    [InlineData("sorry buddy")]
+    [InlineData("cannot continue")]
+    [InlineData("can't stop now")]
+    [InlineData("i agree with that")]
+    [InlineData("i'm here right now")]
     public void Given_UnusableAnswer_When_CleaningSubject_Then_ReturnsNull(string? answer)
     {
         var subject = IllustrationPrompt.CleanSubject(answer);

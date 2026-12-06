@@ -549,6 +549,21 @@ public class TrainingExampleTests
     }
 
     [Fact]
+    public void Given_CategoryExampleOfDraftWhoseCategoryWasClearedAndEmptySeller_When_RelabellingCategory_Then_ReturnsCreatedByEmptyBeforeNoCategory()
+    {
+        var listing = BuildListing(Category.Textbook);
+        var example = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now).Value;
+        listing.UpdateDetails("Algebra book", null, Condition.Good, 25m, "Second edition").IsSuccess.Should().BeTrue();
+
+        var result = example.RelabelCategory(listing, "Notes", Guid.Empty, Now.AddHours(1));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("TrainingExample.CreatedByEmpty");
+        example.Label.Should().Be("Textbook");
+        example.UpdatedAt.Should().BeNull();
+    }
+
+    [Fact]
     public void Given_DraftWithoutPrice_When_CreatingForSpamDecision_Then_PriceIsNull()
     {
         var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, null, Now).Value;

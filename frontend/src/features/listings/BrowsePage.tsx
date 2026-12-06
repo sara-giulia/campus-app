@@ -299,6 +299,7 @@ function parsePrice(value: string, fallback: number): number {
 // themselves are interactive (pointer-events: auto in CSS); the invisible tracks are not, so
 // neither input steals clicks from the other. When the min handle is dragged past the max
 // handle (or vice versa) we pin them together instead of swapping, which keeps the drag stable.
+// The +/- buttons under each value step the corresponding handle by `step`, pinned to the other.
 function PriceRangeSlider({
   min,
   max,
@@ -322,11 +323,27 @@ function PriceRangeSlider({
   const fromPct = range > 0 ? ((from - min) / range) * 100 : 0
   const toPct = range > 0 ? ((to - min) / range) * 100 : 100
   const trackStyle = { ['--from' as string]: `${fromPct}%`, ['--to' as string]: `${toPct}%` } as CSSProperties
+  const stepFrom = (delta: number) => {
+    const next = Math.max(min, Math.min(to, from + delta))
+    if (next !== from) onChange(next, to)
+  }
+  const stepTo = (delta: number) => {
+    const next = Math.max(from, Math.min(max, to + delta))
+    if (next !== to) onChange(from, next)
+  }
   return (
     <div className="pricerange">
-      <div className="pricerange__values" aria-hidden="true">
-        <span>{from} lei</span>
-        <span>{to >= max ? `${max}+ lei` : `${to} lei`}</span>
+      <div className="pricerange__values">
+        <div className="pricerange__stepper">
+          <button type="button" className="pricerange__step" onClick={() => stepFrom(-step)} aria-label={`${labelMin} -`} disabled={from <= min}>−</button>
+          <span className="pricerange__value">{from} lei</span>
+          <button type="button" className="pricerange__step" onClick={() => stepFrom(step)} aria-label={`${labelMin} +`} disabled={from + step > to}>+</button>
+        </div>
+        <div className="pricerange__stepper">
+          <button type="button" className="pricerange__step" onClick={() => stepTo(-step)} aria-label={`${labelMax} -`} disabled={to - step < from}>−</button>
+          <span className="pricerange__value">{to >= max ? `${max}+ lei` : `${to} lei`}</span>
+          <button type="button" className="pricerange__step" onClick={() => stepTo(step)} aria-label={`${labelMax} +`} disabled={to >= max}>+</button>
+        </div>
       </div>
       <div className="pricerange__track" style={trackStyle}>
         <input

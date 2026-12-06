@@ -167,9 +167,49 @@
 .pricerange__values {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--ink);
+}
+
+.pricerange__stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pricerange__value {
+  min-width: 56px;
+  text-align: center;
+}
+
+.pricerange__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pricerange__step:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.pricerange__step:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .pricerange__track {
