@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { errorMessage, isAbort } from '../../app/errorMessage'
-import { Alert, Button, EmptyState, Loading, Pagination, TextField } from '../../app/ui'
+import { Alert, Button, EmptyState, Loading, Pagination } from '../../app/ui'
 import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
 import { ListingGrid } from './ListingCard'
 import { SORT_LABELS, type SortOption } from './publicTypes'
@@ -18,6 +18,10 @@ const PAGE_SIZE = 12
 // With a search the default order is "relevance" (the words first, then the meaning); without one, "newest".
 const PRICE_SORTS: SortOption[] = ['price_asc', 'price_desc']
 const FILTER_KEYS = ['search', 'category', 'condition', 'minPrice', 'maxPrice', 'sort', 'pickupPointId'] as const
+// The price slider spans 0 – PRICE_MAX lei in steps of PRICE_STEP. At the top end we treat the
+// upper handle as "no limit" and leave maxPrice empty in the URL, so expensive items are not hidden.
+const PRICE_MAX = 2000
+const PRICE_STEP = 10
 
 // Search and filters live in the address (?search=…&category=…&page=2), so a search can be
 // shared, the back button works and a refresh keeps it. GET /api/v1/listings returns only Active listings.
@@ -146,10 +150,22 @@ export function BrowsePage() {
 
             <fieldset className="browse__group">
               <legend className="browse__group-title">{t('listings.browse.price')}</legend>
-              <div className="browse__price-row">
-                <TextField label={t('listings.browse.minPrice')} type="number" min={0} value={form.minPrice} onChange={(e) => setForm({ ...form, minPrice: e.target.value })} />
-                <TextField label={t('listings.browse.maxPrice')} type="number" min={0} value={form.maxPrice} onChange={(e) => setForm({ ...form, maxPrice: e.target.value })} />
-              </div>
+              <PriceRangeSlider
+                min={0}
+                max={PRICE_MAX}
+                step={PRICE_STEP}
+                from={parsePrice(form.minPrice, 0)}
+                to={parsePrice(form.maxPrice, PRICE_MAX)}
+                onChange={(from, to) =>
+                  setForm({
+                    ...form,
+                    minPrice: from <= 0 ? '' : String(from),
+                    maxPrice: to >= PRICE_MAX ? '' : String(to),
+                  })
+                }
+                labelMin={t('listings.browse.minPrice')}
+                labelMax={t('listings.browse.maxPrice')}
+              />
             </fieldset>
 
             <fieldset className="browse__group">
@@ -269,5 +285,75 @@ function SelectField({ label, value, onChange, children }: { label: string; valu
         {children}
       </select>
     </label>
+  )
+}
+
+function parsePrice(value: string, fallback: number): number {
+  if (value === '') return fallback
+  const n = Number(value)
+  if (!Number.isFinite(n)) return fallback
+  return Math.max(0, Math.min(PRICE_MAX, Math.round(n)))
+}
+
+// Two overlapping range inputs with a shared coloured segment between the thumbs. The thumbs
+// themselves are interactive (pointer-events: auto in CSS); the invisible tracks are not, so
+// neither input steals clicks from the other. When the min handle is dragged past the max
+// handle (or vice versa) we pin them together instead of swapping, which keeps the drag stable.
+function PriceRangeSlider({
+  min,
+  max,
+  step,
+  from,
+  to,
+  onChange,
+  labelMin,
+  labelMax,
+}: {
+  min: number
+  max: number
+  step: number
+  from: number
+  to: number
+  onChange: (from: number, to: number) => void
+  labelMin: string
+  labelMax: string
+}) {
+  const range = max - min
+  const fromPct = range > 0 ? ((from - min) / range) * 100 : 0
+  const toPct = range > 0 ? ((to - min) / range) * 100 : 100
+  const trackStyle = { ['--from' as string]: `${fromPct}%`, ['--to' as string]: `${toPct}%` } as CSSProperties
+  return (
+    <div className="pricerange">
+      <div className="pricerange__values" aria-hidden="true">
+        <span>{from} lei</span>
+        <span>{to >= max ? `${max}+ lei` : `${to} lei`}</span>
+      </div>
+      <div className="pricerange__track" style={trackStyle}>
+        <input
+          type="range"
+          aria-label={labelMin}
+          min={min}
+          max={max}
+          step={step}
+          value={from}
+          onChange={(e) => {
+            const next = Math.min(Number(e.target.value), to)
+            onChange(next, to)
+          }}
+        />
+        <input
+          type="range"
+          aria-label={labelMax}
+          min={min}
+          max={max}
+          step={step}
+          value={to}
+          onChange={(e) => {
+            const next = Math.max(Number(e.target.value), from)
+            onChange(from, next)
+          }}
+        />
+      </div>
+    </div>
   )
 }
