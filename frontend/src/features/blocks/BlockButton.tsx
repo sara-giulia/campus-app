@@ -8,7 +8,8 @@ import { useT } from '../../i18n/LanguageContext'
 
 // "Blochează" / "Deblochează" for another member, on their public profile and in a conversation with them.
 // It asks the blocked list once to know the state, then POST / DELETE /members/{id}/block (both idempotent).
-// Nothing is shown to a visitor who is not logged in, or on the member's own page.
+// Nothing is shown to a visitor who is not logged in, on the member's own page, or to an administrator
+// (an administrator suspends accounts instead; the API also refuses to block an administrator: Block.Admin).
 export function BlockButton({ memberId, name }: { memberId: string; name: string }) {
   const { user } = useAuth()
   const t = useT()
@@ -18,7 +19,7 @@ export function BlockButton({ memberId, name }: { memberId: string; name: string
   // Blocking asks first (in-app dialog); unblocking does not.
   const [asking, setAsking] = useState(false)
 
-  const userId = user?.id
+  const userId = user?.role === 'Admin' ? undefined : user?.id
   useEffect(() => {
     if (!userId || userId === memberId) return
     const controller = new AbortController()

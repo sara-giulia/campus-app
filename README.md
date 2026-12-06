@@ -278,7 +278,7 @@ flowchart LR
 | Offer a price | `MakeOffer` | `POST /api/v1/listings/{id}/offers` | not own listing; only `Active`; amount > 0; at most one `Pending` offer per buyer and listing |
 | Answer an offer | `AcceptOffer`, `RejectOffer`, `CounterOffer` | `POST /api/v1/offers/{id}/accept` / `reject` / `counter` | only the side that did not propose it; only `Pending`; accepting reserves the listing at that price |
 | Withdraw an offer | `WithdrawOffer` | `POST /api/v1/offers/{id}/withdraw` | only the buyer, only their own `Pending` offer |
-| Block a member | `BlockMember`, `UnblockMember` | `POST` / `DELETE /api/v1/members/{id}/block` | not yourself; idempotent (204); the blocked member can no longer write to you, make offers or reserve your listings |
+| Block a member | `BlockMember`, `UnblockMember` | `POST` / `DELETE /api/v1/members/{id}/block` | not yourself, not an Admin, and an Admin blocks nobody (it suspends instead); idempotent (204); the blocked member can no longer write to you, make offers or reserve your listings. An older block that involves an Admin is ignored |
 | See blocked members | `GetMyBlocked` | `GET /api/v1/members/me/blocked` | only your own blocks |
 | Add a photo | `UploadPhoto` | `POST /api/v1/listings/{id}/photos` | only the seller; JPEG, PNG or WebP; at most 10 MB and 40 megapixels; at most 5 per listing; saved as WebP without EXIF, with a thumbnail |
 | Remove a photo | `DeletePhoto` | `DELETE /api/v1/listings/{id}/photos/{photoId}` | only the seller |
@@ -333,7 +333,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Offer | `RejectOffer` | `POST /api/v1/offers/{id}/reject` | the side that did not propose the offer | 200 (the offer), 400 `Offer.NotPending`, 401, 403 `Offer.NotRecipient` / `Offer.NotParticipant`, 404 `Offer.NotFound` |
 | Offer | `CounterOffer` | `POST /api/v1/offers/{id}/counter` (body `{ "amount": 90 }`) | the side that did not propose the offer | 200 (the new `Pending` offer), 400 `Offer.NotPending` / `Offer.ListingNotActive` / `Offer.AmountInvalid` / `Offer.AmountTooHigh`, 401, 403 `Offer.NotRecipient` / `Offer.NotParticipant`, 404 `Offer.NotFound` |
 | Offer | `WithdrawOffer` | `POST /api/v1/offers/{id}/withdraw` | the buyer, on their own offer | 200 (the offer), 400 `Offer.NotPending` / `Offer.NotOwnOffer`, 401, 403 `Offer.NotBuyer` / `Offer.NotParticipant`, 404 `Offer.NotFound` |
-| Block | `BlockMember` | `POST /api/v1/members/{id}/block` | anyone logged in | 204 (also when already blocked), 400 `Block.Self`, 401, 404 `Member.NotFound` |
+| Block | `BlockMember` | `POST /api/v1/members/{id}/block` | anyone logged in | 204 (also when already blocked), 400 `Block.Self`, 401, 403 `Block.Admin` / `Block.ByAdmin`, 404 `Member.NotFound` |
 | Block | `UnblockMember` | `DELETE /api/v1/members/{id}/block` | anyone logged in | 204 (also when not blocked), 401 |
 | Block | `GetMyBlocked` | `GET /api/v1/members/me/blocked` | anyone logged in; only their own blocks | 200 `{ items: [{ memberId, name, blockedAt }] }`, the newest first, 401 |
 | Stats | `RecordView` | `POST /api/v1/listings/{id}/views` | public; the member from the token, otherwise the header `X-Visitor-Id` (a random GUID) | 204 (also when not counted), 400 `View.ViewerMissing`, 404 `Listing.NotFound` |
@@ -594,6 +594,8 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `Offer.NotOwnOffer` | 400 | the buyer withdraws the seller's counter-offer (reject it instead) |
 | `Offer.BuyerReservationLimit` | 400 | accepting would give the buyer more than 3 active reservations |
 | `Block.Self` | 400 | you block yourself |
+| `Block.Admin` | 403 | you block an Admin |
+| `Block.ByAdmin` | 403 | an Admin blocks a member (Admins suspend accounts instead) |
 | `View.ViewerMissing` | 400 | a view is sent without a token and without a valid `X-Visitor-Id` |
 | `Stats.InvalidDays` | 400 | `days` is not between 1 and 365 |
 | `Member.Blocked` | 403 | you make an offer or a counter-offer, start or continue a conversation, or reserve a listing, and the other member has blocked you |

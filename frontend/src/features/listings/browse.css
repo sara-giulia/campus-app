@@ -440,17 +440,29 @@
   position: relative;
 }
 
-.lcard__image .generated-badge,
-.gallery__main .generated-badge {
+/* .lcard in front, so these win over ".lcard__image:has(.lcard__art) span" (the category name at the bottom)
+   when the picture fails to load and the illustration is shown under the label. */
+.lcard .lcard__image .generated-badge,
+.gallery__main .generated-badge,
+.lcard .lcard__image .promoted-badge {
   position: absolute;
   left: 10px;
   top: 10px;
+  bottom: auto;
   padding: 3px 10px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
   font-size: 0.72rem;
   font-weight: 600;
+}
+
+/* "Promovat" on a listing whose seller paid for a promotion: top right, opposite the AI label. */
+.lcard .lcard__image .promoted-badge {
+  left: auto;
+  right: 10px;
+  background: var(--accent);
+  font-weight: 700;
 }
 
 .browse__closest {

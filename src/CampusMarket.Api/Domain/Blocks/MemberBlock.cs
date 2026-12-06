@@ -5,6 +5,8 @@ namespace CampusMarket.Api.Domain.Blocks;
 // A member (the blocker) does not want to hear from, or see the listings of, another member (the blocked).
 // One block per ordered pair (unique index in the database). The block works one way: the blocked member
 // cannot write to, make offers to or reserve from the blocker; the blocker is not restricted.
+// An administrator is never part of a block (CheckRoles): members must always be able to reach the
+// moderation, and an administrator uses a suspension, not a block.
 public sealed class MemberBlock
 {
     public Guid Id { get; private set; }
@@ -27,6 +29,18 @@ public sealed class MemberBlock
             BlockedId = blockedId,
             CreatedAt = createdAt
         };
+    }
+
+    // Null when neither side is an administrator.
+    public static Error? CheckRoles(bool blockerIsAdmin, bool blockedIsAdmin)
+    {
+        if (blockedIsAdmin)
+            return Error.Forbidden("Block.Admin", "An administrator cannot be blocked.");
+
+        if (blockerIsAdmin)
+            return Error.Forbidden("Block.ByAdmin", "An administrator cannot block members; suspend the account instead.");
+
+        return null;
     }
 
     // The error every slice answers (403) when the recipient of an action blocked the member who acts.

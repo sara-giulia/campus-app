@@ -16,6 +16,8 @@ interface CardListing {
   condition: Condition
   price: number
   match?: SearchMatch | null
+  // Only the browse lists know it (GET /listings); the other grids leave it out.
+  isPromoted?: boolean
   // The cover's thumbnail URL when the API already sent it (the public profile): null means no photo, and
   // the card does not ask for the photos. Left out, the card loads the listing's photos itself.
   coverPhotoUrl?: string | null
@@ -54,6 +56,7 @@ export function ListingCard({ listing }: { listing: CardListing }) {
       <div className={`lcard__image lcard__image--${listing.category.toLowerCase()}`}>
         {coverUrl ? <PhotoWithFallback src={photoSrc(coverUrl)} loading="lazy" fallback={illustration} /> : illustration}
         {cover?.isGenerated && <span className="generated-badge">{t('listings.card.aiGenerated')}</span>}
+        {listing.isPromoted && <span className="promoted-badge">{t('listings.card.promoted')}</span>}
       </div>
       <div className="lcard__body">
         <h3 className="lcard__title">{listing.title}</h3>

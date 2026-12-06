@@ -248,4 +248,23 @@ public sealed class BlockedActionsTests : IntegrationTestBase
         var read = await Client.GetFromJsonAsync<GetConversationResponse>($"/api/v1/conversations/{conversation.Id}", Json);
         read!.Offers.Should().ContainSingle().Which.Status.Should().Be(OfferStatus.Rejected);
     }
+
+    // A block saved before administrators were left out of blocks does not stop anyone.
+    [Fact]
+    public async Task Given_OldBlockByAnAdminSeller_When_BuyerStartsConversation_Then_Returns201()
+    {
+        // Arrange
+        var admin = Member.Register("Admin Campus", "admin@campus.ro", "hash", CreatedAt, MemberRole.Admin).Value;
+        var listing = ActiveListing(admin.Id);
+        var oldBlock = MemberBlock.Create(admin.Id, _buyer.Id, CreatedAt).Value;
+        await SeedAsync(admin, _buyer, listing, oldBlock);
+        AuthenticateAs(_buyer.Id);
+
+        // Act
+        var response = await Client.PostAsJsonAsync($"/api/v1/listings/{listing.Id}/conversations", new SendMessageRequest("Mai e disponibil?"), Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        (await QueryDbAsync(db => db.Set<Conversation>().CountAsync())).Should().Be(1);
+    }
 }
