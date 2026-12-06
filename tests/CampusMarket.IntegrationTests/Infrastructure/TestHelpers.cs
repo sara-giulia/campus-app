@@ -7,11 +7,11 @@ namespace CampusMarket.IntegrationTests.Infrastructure;
 // tests and others), so each class does not keep its own copy of them.
 public static class TestHelpers
 {
-    // A client of that copy of the API, logged in as this member.
-    public static HttpClient LoggedInClient(WebApplicationFactory<Program> app, Guid memberId)
+    // A client of that copy of the API, logged in as this member (a Student unless another role is given).
+    public static HttpClient LoggedInClient(WebApplicationFactory<Program> app, Guid memberId, string role = "Student")
     {
         var client = app.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create(memberId));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create(memberId, role));
         return client;
     }
 

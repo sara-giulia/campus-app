@@ -1,5 +1,7 @@
+using CampusMarket.Api.Common.ML;
 using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Infrastructure.Background;
+using CampusMarket.Api.Infrastructure.ML;
 using CampusMarket.Api.Infrastructure.Search;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +26,7 @@ public sealed class SearchServiceCollectionExtensionsTests : IDisposable
             File.WriteAllBytes(Path.Combine(_modelFolder, name), []);
     }
 
-    private ServiceCollection AddSearch(bool enabled)
+    private ServiceCollection AddSearch(bool enabled, ServiceCollection? services = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -33,7 +35,7 @@ public sealed class SearchServiceCollectionExtensionsTests : IDisposable
                 ["SemanticSearch:ModelPath"] = _modelFolder
             })
             .Build();
-        var services = new ServiceCollection();
+        services ??= new ServiceCollection();
         services.AddCampusMarketSearch(configuration);
         return services;
     }
@@ -153,5 +155,50 @@ public sealed class SearchServiceCollectionExtensionsTests : IDisposable
 
         services.Should().ContainSingle(d => d.ServiceType == typeof(IHostedService))
             .Which.ImplementationType.Should().Be<ListingIndexService>();
+    }
+
+    [Fact]
+    public void Given_GemmaTextEmbedderRegistered_When_Adding_Then_RegistersTheSemanticSearchMarker()
+    {
+        CreateEmptyFiles(GemmaTextEmbedder.ModelFile, GemmaTextEmbedder.WeightsFile, GemmaTextEmbedder.TokenizerFile);
+
+        var services = AddSearch(enabled: true);
+
+        var marker = services.Should().ContainSingle(d => d.ServiceType == typeof(RegisteredOnnxModel)).Subject;
+        marker.Lifetime.Should().Be(ServiceLifetime.Singleton);
+        marker.ImplementationInstance.Should().Be(new RegisteredOnnxModel(MlModelKeys.SemanticSearch));
+    }
+
+    [Fact]
+    public void Given_NoEmbedder_When_Adding_Then_RegistersNoMarker()
+    {
+        CreateEmptyFiles(GemmaTextEmbedder.ModelFile, GemmaTextEmbedder.WeightsFile, GemmaTextEmbedder.TokenizerFile);
+
+        var services = AddSearch(enabled: false);
+
+        services.Should().NotContain(d => d.ServiceType == typeof(RegisteredOnnxModel));
+    }
+
+    [Fact]
+    public void Given_EmbedderRegisteredBeforeAndAllModelFiles_When_Adding_Then_KeepsItAndRegistersNoMarker()
+    {
+        CreateEmptyFiles(GemmaTextEmbedder.ModelFile, GemmaTextEmbedder.WeightsFile, GemmaTextEmbedder.TokenizerFile);
+        var services = new ServiceCollection();
+        services.AddSingleton<ITextEmbedder, KeptEmbedder>();
+
+        AddSearch(enabled: true, services);
+
+        services.Should().ContainSingle(d => d.ServiceType == typeof(ITextEmbedder))
+            .Which.ImplementationType.Should().Be<KeptEmbedder>();
+        services.Should().NotContain(d => d.ServiceType == typeof(RegisteredOnnxModel));
+    }
+
+    private sealed class KeptEmbedder : ITextEmbedder
+    {
+        public string ModelName => "kept";
+
+        public float[] EmbedQuery(string query) => [];
+
+        public float[] EmbedListing(string title, string? description) => [];
     }
 }

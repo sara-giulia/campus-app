@@ -1,5 +1,7 @@
+using CampusMarket.Api.Common.ML;
 using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Infrastructure.Background;
+using CampusMarket.Api.Infrastructure.ML;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CampusMarket.Api.Infrastructure.Search;
@@ -24,6 +26,10 @@ public static class SearchServiceCollectionExtensions
         section.Bind(options);
         if (options.Enabled && GemmaTextEmbedder.FilesExist(options.FullModelPath))
             services.TryAddSingleton<ITextEmbedder, GemmaTextEmbedder>();
+        // For the admin's list of models (MlModelCatalog): Gemma counts as loaded only when it is the embedder used,
+        // not a fake one registered earlier (TryAdd keeps that one).
+        if (services.Any(d => d.ServiceType == typeof(ITextEmbedder) && d.ImplementationType == typeof(GemmaTextEmbedder)))
+            services.AddSingleton(new RegisteredOnnxModel(MlModelKeys.SemanticSearch));
 
         services.AddSingleton<ListingIndexSignal>();
         services.AddSingleton<QueryEmbeddingCache>();

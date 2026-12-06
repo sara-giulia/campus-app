@@ -46,10 +46,11 @@
   <!--
     Copy every trained model from ml/models/ into the output folder under ml-models/,
     so the API finds them next to the compiled binaries. No error if the folder is
-    empty before the first training run.
+    empty before the first training run. *.json: the training metadata next to each .zip
+    (read by MlModelCatalog for the admin's list of models) and photo-category-prompts.json.
   -->
   <ItemGroup>
-    <_MlModels Include="..\..\ml\models\*.zip;..\..\ml\models\photo-category-prompts.json" />
+    <_MlModels Include="..\..\ml\models\*.zip;..\..\ml\models\*.json" />
     <None Include="@(_MlModels)" Link="ml-models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -14644,6 +14644,71 @@
           ]
         },
         {
+          "name": "ML models (Admin, 200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ml/models",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ml",
+                "models"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The seven models in a fixed order\", () => {",
+                  "  const keys = pm.response.json().items.map(m => m.key);",
+                  "  pm.expect(keys).to.eql([\"Category\", \"Spam\", \"MessageSpam\", \"PriceRegression\", \"SimilarListings\", \"PhotoCategory\", \"SemanticSearch\"]);",
+                  "});",
+                  "pm.test(\"Only Category and Spam are retrainable, both loaded\", () => {",
+                  "  const items = pm.response.json().items;",
+                  "  pm.expect(items.filter(m => m.retrainable).map(m => m.key)).to.eql([\"Category\", \"Spam\"]);",
+                  "  pm.expect(items[0].loaded).to.eql(true);",
+                  "  pm.expect(items[1].loaded).to.eql(true);",
+                  "});",
+                  "pm.test(\"Every model has a file, a loaded flag and a metrics list\", () => {",
+                  "  pm.response.json().items.forEach(m => {",
+                  "    pm.expect(m.file).to.be.a(\"string\").that.is.not.empty;",
+                  "    pm.expect(m.loaded).to.be.a(\"boolean\");",
+                  "    pm.expect(m.metrics).to.be.an(\"array\");",
+                  "  });",
+                  "});",
+                  "pm.test(\"The ONNX models have no training metadata\", () => {",
+                  "  pm.response.json().items.slice(5).forEach(m => {",
+                  "    pm.expect(m.algorithm).to.eql(null);",
+                  "    pm.expect(m.trainedAt).to.eql(null);",
+                  "    pm.expect(m.metrics).to.be.empty;",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Start retraining - no token (401)",
           "request": {
             "auth": {

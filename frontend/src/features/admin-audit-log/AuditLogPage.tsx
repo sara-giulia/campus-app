@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../api/client'
 import { isAbort } from '../../app/errorMessage'
-import { Alert, Badge, Button, EmptyState, Loading, PageHeader, Pagination, TextField } from '../../app/ui'
+import { Alert, Badge, Button, Card, EmptyState, Loading, PageHeader, Pagination, TextField } from '../../app/ui'
 import { formatDate, formatNumber } from '../../i18n/format'
 import { useT } from '../../i18n/LanguageContext'
 import { TableCard } from '../admin-ml/TableCard'
@@ -172,34 +172,45 @@ export function AuditLogPage() {
 
       {!error && !rangeInvalid && data !== null && data.items.length > 0 && (
         <>
-          <TableCard title={t('auditLog.entries')}>
-            <thead>
-              <tr>
-                <th scope="col">{t('auditLog.col.time')}</th>
-                <th scope="col">{t('auditLog.col.actor')}</th>
-                <th scope="col">{t('auditLog.col.action')}</th>
-                <th scope="col">{t('auditLog.col.target')}</th>
-                <th scope="col">{t('auditLog.col.details')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <time dateTime={item.occurredAt}>{formatTime(item.occurredAt)}</time>
-                  </td>
-                  <td>
-                    <Actor item={item} />
-                  </td>
-                  <td>{t(ACTION_LABELS[item.action])}</td>
-                  <td>
-                    <Target item={item} />
-                  </td>
-                  <td className="audit-log__details">{item.details ?? '–'}</td>
+          {/* The table on a wide screen, one stacked card per entry on a phone (only one of them is shown). */}
+          <div className="audit-log__table-view">
+            <TableCard title={t('auditLog.entries')}>
+              <thead>
+                <tr>
+                  <th scope="col" className="audit-log__col-time">{t('auditLog.col.time')}</th>
+                  <th scope="col" className="audit-log__col-actor">{t('auditLog.col.actor')}</th>
+                  <th scope="col" className="audit-log__col-action">{t('auditLog.col.action')}</th>
+                  <th scope="col" className="audit-log__col-target">{t('auditLog.col.target')}</th>
+                  <th scope="col">{t('auditLog.col.details')}</th>
                 </tr>
+              </thead>
+              <tbody>
+                {data.items.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <When iso={item.occurredAt} />
+                    </td>
+                    <td>
+                      <Actor item={item} />
+                    </td>
+                    <td>{t(ACTION_LABELS[item.action])}</td>
+                    <td>
+                      <Target item={item} />
+                    </td>
+                    <td className="audit-log__details">{item.details ?? '–'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableCard>
+          </div>
+          <Card className="listings-card audit-log__cards-view">
+            <h2 className="admin-ml__section-title">{t('auditLog.entries')}</h2>
+            <ul className="audit-log__cards">
+              {data.items.map((item) => (
+                <EntryCard key={item.id} item={item} />
               ))}
-            </tbody>
-          </TableCard>
+            </ul>
+          </Card>
           <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />
         </>
       )}
@@ -279,14 +290,46 @@ function Target({ item }: { item: AuditLogItem }) {
   )
 }
 
-// Local date and time, with seconds (several entries can share a minute).
-function formatTime(iso: string): string {
-  return formatDate(iso, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
+// One entry on a phone: the action and the time on top, then the actor, the target and the details.
+function EntryCard({ item }: Readonly<{ item: AuditLogItem }>) {
+  const t = useT()
+  return (
+    <li className="audit-log__card">
+      <div className="audit-log__card-head">
+        <span className="audit-log__card-action">{t(ACTION_LABELS[item.action])}</span>
+        <When iso={item.occurredAt} />
+      </div>
+      <dl className="audit-log__card-facts">
+        <div>
+          <dt>{t('auditLog.col.actor')}</dt>
+          <dd>
+            <Actor item={item} />
+          </dd>
+        </div>
+        <div>
+          <dt>{t('auditLog.col.target')}</dt>
+          <dd>
+            <Target item={item} />
+          </dd>
+        </div>
+        {item.details && (
+          <div>
+            <dt>{t('auditLog.col.details')}</dt>
+            <dd className="audit-log__details">{item.details}</dd>
+          </div>
+        )}
+      </dl>
+    </li>
+  )
+}
+
+// Local date and time, with seconds (several entries can share a minute). The date and the time are two
+// unbreakable parts, so a narrow column puts the time on a second line instead of breaking inside the date.
+function When({ iso }: Readonly<{ iso: string }>) {
+  return (
+    <time className="audit-log__time" dateTime={iso}>
+      <span>{formatDate(iso, { year: 'numeric', month: 'short', day: 'numeric' })}</span>{' '}
+      <span>{formatDate(iso, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+    </time>
+  )
 }

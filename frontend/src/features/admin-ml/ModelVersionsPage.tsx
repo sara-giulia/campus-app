@@ -7,6 +7,7 @@ import { useT } from '../../i18n/LanguageContext'
 import { modelsError, retrainingStartError, type RetrainingStartError } from './errors'
 import { ModelVersionsTable } from './ModelVersionsTable'
 import { isOpenRun, ML_MODELS, type GetRetrainingRunsResponse, type StartRetrainingResponse } from './modelTypes'
+import { OtherModels } from './OtherModels'
 import { RecentRuns } from './RecentRuns'
 import { RetrainingRunCard } from './RetrainingRunCard'
 import { useRetrainingRun, type WatchedRun } from './useRetrainingRun'
@@ -15,7 +16,7 @@ import './admin-ml.css'
 
 // Admin: retrain the Category and Spam models from the moderators' decisions (POST /admin/ml/retraining), follow the
 // run (polled while Queued or Running), see each model's versions with their metrics and the quality gate's reasons,
-// and activate a version (or roll back to an older one).
+// and activate a version (or roll back to an older one). Below, the app's other ML models, read-only (OtherModels).
 export function ModelVersionsPage() {
   const t = useT()
   const [watched, setWatched] = useState<WatchedRun | null>(null)
@@ -110,6 +111,8 @@ export function ModelVersionsPage() {
       ))}
 
       <RecentRuns reloadKey={runsReload} selectedId={watched?.id ?? null} liveRun={run} onSelect={select} />
+
+      <OtherModels />
     </div>
   )
 }

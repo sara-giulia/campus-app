@@ -177,3 +177,35 @@ export const VERSION_STATUS_TONES: Record<ModelVersionStatus, 'neutral' | 'succe
   Accepted: 'success',
   Rejected: 'danger',
 }
+
+// GET /api/v1/admin/ml/models (src/CampusMarket.Api/Features/Admin/ModelCatalog/GetMlModels/GetMlModelsResponse.cs):
+// every ML model of the API, read-only. Algorithm, trainedAt and metrics come from the model's metadata .json and
+// are null/empty when there is none (the two ONNX models).
+export type MlModelKey =
+  | 'Category'
+  | 'Spam'
+  | 'MessageSpam'
+  | 'PriceRegression'
+  | 'SimilarListings'
+  | 'PhotoCategory'
+  | 'SemanticSearch'
+
+export interface MlModelMetricItem {
+  // The name in the metadata .json: f1AtThreshold, auc, precision, mae, mape, r2, precisionAt5, ...
+  name: string
+  value: number
+}
+
+export interface MlModelItem {
+  key: MlModelKey
+  file: string
+  loaded: boolean
+  retrainable: boolean
+  algorithm: string | null
+  trainedAt: string | null
+  metrics: MlModelMetricItem[]
+}
+
+export interface GetMlModelsResponse {
+  items: MlModelItem[]
+}

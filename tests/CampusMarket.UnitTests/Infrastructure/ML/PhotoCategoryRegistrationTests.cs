@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.Categories;
+using CampusMarket.Api.Common.ML;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Infrastructure.ML;
 using Microsoft.Extensions.Configuration;
@@ -152,6 +153,51 @@ public sealed class PhotoCategoryRegistrationTests : IDisposable
         var options = ResolveOptions(settings);
 
         options.Threads.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Given_ClipSuggesterRegistered_When_Registering_Then_RegistersThePhotoCategoryMarker()
+    {
+        CreateModelFiles();
+
+        var services = AddMl(ModelSettings("true"));
+
+        var marker = services.Should().ContainSingle(d => d.ServiceType == typeof(RegisteredOnnxModel)).Subject;
+        marker.Lifetime.Should().Be(ServiceLifetime.Singleton);
+        marker.ImplementationInstance.Should().Be(new RegisteredOnnxModel(MlModelKeys.PhotoCategory));
+    }
+
+    [Fact]
+    public void Given_PhotoCategoryDisabled_When_Registering_Then_RegistersNoMarker()
+    {
+        CreateModelFiles();
+
+        var services = AddMl(ModelSettings("false"));
+
+        services.Should().NotContain(d => d.ServiceType == typeof(RegisteredOnnxModel));
+    }
+
+    [Fact]
+    public void Given_SuggesterRegisteredBeforeAndBothFiles_When_Registering_Then_RegistersNoMarker()
+    {
+        CreateModelFiles();
+        var services = new ServiceCollection();
+        services.AddSingleton<IPhotoCategorySuggester, KeptSuggester>();
+
+        AddMl(ModelSettings("true"), services);
+
+        SuggesterDescriptor(services).ImplementationType.Should().Be<KeptSuggester>();
+        services.Should().NotContain(d => d.ServiceType == typeof(RegisteredOnnxModel));
+    }
+
+    [Fact]
+    public void Given_Configuration_When_Registering_Then_RegistersTheModelCatalogAsSingleton()
+    {
+        var services = AddMl(ModelSettings("false"));
+
+        var catalog = services.Should().ContainSingle(d => d.ServiceType == typeof(IMlModelCatalog)).Subject;
+        catalog.ImplementationType.Should().Be<MlModelCatalog>();
+        catalog.Lifetime.Should().Be(ServiceLifetime.Singleton);
     }
 
     private sealed class KeptSuggester : IPhotoCategorySuggester
