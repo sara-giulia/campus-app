@@ -261,6 +261,8 @@ export const ro = {
   'listings.browse.any': 'Oricare',
   'listings.browse.minPrice': 'Preț minim',
   'listings.browse.maxPrice': 'Preț maxim',
+  'listings.browse.priceMinShort': 'Minim',
+  'listings.browse.priceMaxShort': 'Maxim',
   'listings.browse.order': 'Ordine',
   'listings.browse.reset': 'Resetează',
   'listings.browse.loading': 'Se încarcă anunțurile…',

@@ -262,6 +262,8 @@ export const en: Record<TKey, string> = {
   'listings.browse.any': 'Any',
   'listings.browse.minPrice': 'Minimum price',
   'listings.browse.maxPrice': 'Maximum price',
+  'listings.browse.priceMinShort': 'Min',
+  'listings.browse.priceMaxShort': 'Max',
   'listings.browse.order': 'Order',
   'listings.browse.reset': 'Reset',
   'listings.browse.loading': 'Loading the listings…',
