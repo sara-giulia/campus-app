@@ -164,24 +164,49 @@
   gap: 6px;
 }
 
+/* Min and max on two rows: a short caption on the left, the stepper on the right. Side by side the
+   two steppers need ~240px and the sidebar card has ~200px inside, so the max "+" overflowed. */
 .pricerange__values {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--ink);
 }
 
+.pricerange__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pricerange__caption {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
 .pricerange__stepper {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
 }
 
+/* Fixed width + tabular digits: "0 lei" … "2000+ lei" all take the same box, so the +/- buttons do
+   not jump while stepping, and the value never wraps. */
 .pricerange__value {
-  min-width: 56px;
+  width: 76px;
   text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .pricerange__step {
