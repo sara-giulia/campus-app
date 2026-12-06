@@ -52,6 +52,7 @@ public sealed class GetMyListingsHandler(
             ? Array.Empty<Conversation>()
             : (await conversations.GetForMemberAsync(query.MemberId, ct)).ToArray();
 
+        // Stryker disable once Linq : GroupBy only emits keys for non-empty groups, so First and FirstOrDefault return the same conversation
         var conversationByListingAndBuyer = sellerConversations
             .GroupBy(c => (c.ListingId, c.BuyerId))
             .ToDictionary(g => g.Key, g => g.First().Id);

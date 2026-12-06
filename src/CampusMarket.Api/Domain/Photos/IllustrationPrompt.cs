@@ -264,6 +264,7 @@ public static partial class IllustrationPrompt
         var words = Words(RemovePersonalData(text));
         var nouns = new List<Noun>();
         string? colour = null, kind = null, topic = null;
+        // Stryker disable once Boolean : AddNoun short-circuits on nouns.Count == 0 and returns false, so the initial value of joined is never observable
         var joined = false;
 
         for (var i = 0; i < words.Count; i++)
@@ -272,7 +273,9 @@ public static partial class IllustrationPrompt
             if (i + 1 < words.Count && TwoWordNouns.TryGetValue((word, words[i + 1]), out var pair))
             {
                 joined = AddNoun(nouns, pair, joined);
+                // Stryker disable once Statement : no second word of a two-word noun is also a single noun, join, colour, kind or topic, so skipping i++ changes nothing
                 i++;
+                // Stryker disable once Statement : the first word of a two-word noun either is not a single noun or maps to the same noun, and AddNoun just returned false, so falling through adds nothing
                 continue;
             }
 
@@ -328,6 +331,7 @@ public static partial class IllustrationPrompt
 
     // "an ergonomic chair", "an English textbook", "an umbrella", "an HDMI cable" (said "aitch"), but "a USB
     // hub" and "a RAM memory stick". Every first word comes from the lists above and has 2 letters or more.
+    // Stryker disable Linq,String : every first word is either all-upper (acronyms) or all-lower so All and Any agree on IsUpper; "RAM" is a defensive guard, but R is not in "AEFHILMNOSX" so the literal is never observable
     private static bool StartsWithVowelSound(string phrase)
     {
         var first = phrase.Split(' ')[0];
@@ -335,6 +339,7 @@ public static partial class IllustrationPrompt
             ? "AEFHILMNOSX".Contains(first[0]) && first != "RAM"
             : "aeiou".Contains(char.ToLowerInvariant(first[0]));
     }
+    // Stryker restore Linq,String
 
     // Lower case, without diacritics (ș → s, ă → a), split on anything that is not a letter or a digit;
     // "de" is left out, so "lampa de birou" is the same as "lampa birou".
@@ -380,6 +385,7 @@ public static partial class IllustrationPrompt
             f[3].Split(' ', StringSplitOptions.RemoveEmptyEntries)));
 
     // The lines of a list, without the empty ones and the "#" comments, split on "|".
+    // Stryker disable once Bitwise : raw-string literals strip the indent and have no blank lines or trailing whitespace, so RemoveEmptyEntries & TrimEntries (= None) yields the same rows
     private static IEnumerable<string[]> Rows(string list) =>
         list.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(line => !line.StartsWith('#'))

@@ -229,6 +229,36 @@ public class GetMyListingsHandlerTests
     }
 
     [Fact]
+    public async Task Given_NoActiveReservations_When_Handling_Then_DoesNotFetchSellerConversations()
+    {
+        var draft = BuildDraft(MemberId, "Draft book", Now);
+        var active = BuildActive(MemberId, "Active book", Now.AddHours(1));
+        var sold = BuildSold(MemberId, "Sold book", Now.AddHours(2));
+        var repository = BuildRepository(draft, active, sold);
+        var conversationRepository = new FakeConversationRepository();
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), new FakeMemberRepository(), conversationRepository);
+
+        var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        conversationRepository.GetForMemberCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_AtLeastOneActiveReservation_When_Handling_Then_FetchesSellerConversationsOnce()
+    {
+        var reserved = BuildReserved(MemberId, "Reserved book", Now);
+        var repository = BuildRepository(reserved);
+        var conversationRepository = new FakeConversationRepository();
+        var handler = new GetMyListingsHandler(repository, new FakePhotoRepository(), new FakeMemberRepository(), conversationRepository);
+
+        var result = await handler.HandleAsync(new GetMyListingsQuery(MemberId), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        conversationRepository.GetForMemberCount.Should().Be(1);
+    }
+
+    [Fact]
     public void Given_DraftWithOnlyATitleAndNoCover_When_MappingItem_Then_DetailsAndCoverAreNull()
     {
         var draft = Listing.Create(MemberId, "Algebra book", null, null, null, Now).Value;

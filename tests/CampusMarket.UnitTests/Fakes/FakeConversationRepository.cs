@@ -6,6 +6,8 @@ public sealed class FakeConversationRepository : IConversationRepository
 {
     public List<Conversation> Items { get; } = new();
 
+    public int GetForMemberCount { get; private set; }
+
     public Task AddAsync(Conversation conversation, CancellationToken ct = default)
     {
         Items.Add(conversation);
@@ -26,6 +28,7 @@ public sealed class FakeConversationRepository : IConversationRepository
 
     public Task<IReadOnlyList<Conversation>> GetForMemberAsync(Guid memberId, CancellationToken ct = default)
     {
+        GetForMemberCount++;
         IReadOnlyList<Conversation> snapshot = Items
             .Where(c => c.BuyerId == memberId || c.SellerId == memberId)
             .ToList();

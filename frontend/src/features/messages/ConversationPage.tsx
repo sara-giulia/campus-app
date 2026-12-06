@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link } from 'react-router'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth/AuthContext'
 import { errorMessage, isAbort } from '../../app/errorMessage'
@@ -35,9 +35,10 @@ function timeline(conversation: ConversationDetail): TimelineItem[] {
   return items.sort((a, b) => a.at - b.at || (a.kind === b.kind ? 0 : a.kind === 'message' ? -1 : 1))
 }
 
-export function ConversationPage() {
+// Right pane of the two-pane messages layout: one conversation. All functionality (offers, block/report,
+// suspicious warnings, live reloads) stays the same — only the header no longer repeats a page title.
+export function ConversationPane({ id }: { id: string }) {
   const t = useT()
-  const { id = '' } = useParams()
   const { user } = useAuth()
   const { refresh: refreshUnread } = useUnreadMessages()
   const { setOpenConversationListing } = useNotifications()
@@ -172,22 +173,27 @@ export function ConversationPage() {
   const listingActive = conversation.listingStatus === 'Active'
   // Why the buyer cannot make an offer right now, or null when they can.
   const offerBlocked = hasPending ? t('offers.chat.pendingReason') : !listingActive ? t('offers.chat.notActiveReason') : null
+  const priceLabel = conversation.listingPrice !== null ? `${conversation.listingPrice} lei` : null
+  const headerLine = priceLabel ? `${conversation.listingTitle} - ${priceLabel}` : conversation.listingTitle
 
   return (
     <div className="chat">
       <div className="chat__head">
-        <Link to="/messages" className="chat__back">
-          {t('messages.back')}
-        </Link>
-        <div>
-          <h1 className="chat__title">{other}</h1>
-          <Link to={`/listings/${conversation.listingId}`} className="chat__listing">
-            {conversation.listingTitle}
-          </Link>
+        <div className="chat__peer">
+          <span className="chat__avatar">{other.slice(0, 1).toUpperCase()}</span>
+          <div className="chat__peer-text">
+            <h1 className="chat__title">{other}</h1>
+            <span className="chat__listing">{headerLine}</span>
+          </div>
         </div>
-        <div className="chat__actions">
-          <BlockButton memberId={otherId} name={other} />
-          <ReportMemberButton memberId={otherId} name={other} conversationId={conversation.id} />
+        <div className="chat__header-actions">
+          <Link to={`/listings/${conversation.listingId}`} className="chat__view-listing">
+            {t('messages.viewListing')}
+          </Link>
+          <div className="chat__actions">
+            <BlockButton memberId={otherId} name={other} />
+            <ReportMemberButton memberId={otherId} name={other} conversationId={conversation.id} />
+          </div>
         </div>
       </div>
 
@@ -195,13 +201,18 @@ export function ConversationPage() {
         {timeline(conversation).map((item) =>
           item.kind === 'message' ? (
             <div key={item.message.id} className={item.message.senderId === user?.id ? 'bubble bubble--mine' : 'bubble'}>
-              {item.message.isSuspicious && (
-                <p className="bubble__warning" role="note">
-                  {item.message.senderId === user?.id ? t('messages.suspiciousMine') : t('messages.suspicious')}
-                </p>
+              {item.message.senderId !== user?.id && (
+                <span className="bubble__avatar" aria-hidden="true">{other.slice(0, 1).toUpperCase()}</span>
               )}
-              <p>{item.message.text}</p>
-              <time>{formatDateTime(item.message.sentAt)}</time>
+              <div className="bubble__content">
+                {item.message.isSuspicious && (
+                  <p className="bubble__warning" role="note">
+                    {item.message.senderId === user?.id ? t('messages.suspiciousMine') : t('messages.suspicious')}
+                  </p>
+                )}
+                <p>{item.message.text}</p>
+                <time>{formatDateTime(item.message.sentAt)}</time>
+              </div>
             </div>
           ) : (
             <OfferBubble

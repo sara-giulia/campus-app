@@ -1,39 +1,144 @@
-/* Messages: the list of conversations and one conversation (chat bubbles). */
+/* Messages: the list of conversations and one conversation (chat bubbles).
+   Split layout — the list on the left, the active conversation on the right — so a conversation can
+   be picked without losing sight of the others, like the mock-up in the brief. */
 
 .messages,
 .chat {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 760px;
-  margin: 0 auto;
   width: 100%;
 }
 
+.messages {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* On the split view the header is dropped so both panes can share the height. */
+.messages--split {
+  gap: 0;
+  max-width: 1200px;
+}
+
+.messages__layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) 1fr;
+  gap: 24px;
+  align-items: stretch;
+  min-height: 70vh;
+}
+
+.messages__sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.messages__sidebar-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.messages__sidebar-title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.messages__search {
+  position: relative;
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 4px 12px;
+}
+
+.messages__search-icon {
+  display: inline-flex;
+  color: var(--muted);
+  margin-right: 6px;
+}
+
+.messages__search input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  padding: 6px 0;
+  min-width: 0;
+}
+
+.messages__no-matches {
+  margin: 0;
+  padding: 18px;
+  color: var(--muted);
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.messages__pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: 18px;
+}
+
+.messages__placeholder {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  text-align: center;
+  padding: 40px 20px;
+}
+
+/* Conversations list: a stack of cards (not one bordered box), so an active one can lift out. */
 .conv-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  overflow: hidden;
-}
-
-.conv-list li + li {
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 70vh;
 }
 
 .conv-item {
   display: flex;
-  gap: 14px;
-  padding: 14px 18px;
+  gap: 12px;
+  padding: 12px 14px;
   color: inherit;
   text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .conv-item:hover {
-  background: var(--surface-muted, rgba(0, 0, 0, 0.03));
+  border-color: var(--accent);
+}
+
+.conv-item--active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(214, 58, 58, 0.12);
 }
 
 .conv-item__avatar,
@@ -41,9 +146,9 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   background: var(--tile-peach);
   color: var(--ink);
   font-weight: 700;
@@ -60,7 +165,14 @@
 .conv-item__top {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 12px;
+}
+
+.conv-item__top strong {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.9rem;
 }
 
 .conv-item__top time {
@@ -70,8 +182,12 @@
 }
 
 .conv-item__listing {
-  font-size: 0.85rem;
-  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .conv-item__last {
@@ -79,74 +195,11 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.chat__head {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.chat__back,
-.chat__listing {
-  color: var(--muted);
   font-size: 0.9rem;
 }
 
-.chat__title {
-  margin: 0;
-  font-size: 1.6rem;
-}
-
-.chat__messages {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 320px;
-  max-height: 60vh;
-  overflow-y: auto;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
-.bubble {
-  align-self: flex-start;
-  max-width: 75%;
-  padding: 10px 14px;
-  border-radius: 16px 16px 16px 4px;
-  background: var(--tile-blue);
-  color: var(--ink);
-}
-
-.bubble--mine {
-  align-self: flex-end;
-  border-radius: 16px 16px 4px 16px;
-  background: var(--accent);
-  color: #fff;
-}
-
-.bubble p {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-/* A message flagged by the spam check: the warning above its text. */
-.bubble__warning {
-  margin: 0 0 6px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--warning);
-  background: var(--surface);
-  color: var(--warning);
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-/* A conversation with messages I have not read: bold, with the count in red. */
-.conv-item--unread .conv-item__top strong,
+/* A conversation with messages I have not read: bold title and preview, red badge. */
+.conv-item--unread .conv-item__listing,
 .conv-item--unread .conv-item__last {
   font-weight: 700;
   color: var(--ink);
@@ -167,17 +220,178 @@
   font-weight: 600;
 }
 
-.bubble time {
+/* Active conversation (right pane) header: avatar, name, "listing - price", a "View listing" chip and action icons. */
+.chat {
+  flex: 1;
+  min-height: 0;
+}
+
+.chat__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chat__peer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.chat__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--tile-peach);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.chat__peer-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chat__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.chat__listing {
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat__back {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.chat__header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.chat__view-listing {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.chat__view-listing:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.chat__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chat__messages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 320px;
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 4px;
+}
+
+/* A bubble sits next to a small avatar on the other-member side (image mock-up). */
+.bubble {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  align-self: flex-start;
+  max-width: 80%;
+}
+
+.bubble__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--tile-peach);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.bubble__content {
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--tile-blue);
+  color: var(--ink);
+}
+
+.bubble--mine {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.bubble--mine .bubble__content {
+  border-radius: 16px 16px 4px 16px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.bubble__content p {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.bubble__content time {
   display: block;
   margin-top: 4px;
   font-size: 0.72rem;
   opacity: 0.75;
 }
 
+/* A message flagged by the spam check: the warning above its text. */
+.bubble__warning {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--warning);
+  background: var(--surface);
+  color: var(--warning);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
 .chat__form {
   display: flex;
   gap: 10px;
   align-items: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .chat__input {
@@ -193,23 +407,26 @@
   font: inherit;
 }
 
-.chat__actions {
-  margin-left: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
-
 /* The buyer's "Fă o ofertă", right next to the message box; when it is off, the reason under the form. */
 .chat__offer {
   flex: none;
 }
 
 .chat__offer-reason {
-  margin: -12px 0 0;
+  margin: -4px 0 0;
   color: var(--muted);
   font-size: 0.82rem;
+}
+
+@media (max-width: 900px) {
+  .messages__layout {
+    grid-template-columns: 1fr;
+  }
+
+  /* On a narrow screen one pane at a time: when a conversation is open, the list is hidden. */
+  .messages--split .messages__sidebar {
+    display: none;
+  }
 }
 
 @media (max-width: 560px) {
@@ -220,5 +437,14 @@
   .chat__input {
     flex-basis: 100%;
     order: -1;
+  }
+
+  .chat__head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chat__header-actions {
+    align-items: flex-start;
   }
 }
