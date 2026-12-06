@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
 import { Alert, Badge, Button, ConfirmDialog, EmptyState, ButtonLink, Loading, PageHeader } from '../../app/ui'
-import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
+import { EMPTY_ILLUSTRATION, categoryIllustration } from '../../shared/illustrations'
+import { PhotoWithFallback } from '../../shared/PhotoWithFallback'
 import { formatDate as formatLocalDate, formatRon } from '../../i18n/format'
 import { ReviewForm } from '../reviews/ReviewForm'
 import { placeReservationError } from './errors'
+import { photoSrc, type GetListingPhotosResponse, type PhotoItem } from './publicTypes'
 import {
   RESERVATION_STATUS_LABELS,
   type GetMyReservationsResponse,
@@ -42,6 +45,26 @@ function formatDate(iso: string): string {
   return Number.isNaN(date.getTime())
     ? iso
     : formatLocalDate(date, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+// Cover photo for a reservation row: client-side fetch of the listing's photos (same endpoint the
+// ListingCard uses). There is no coverPhotoUrl on the reservations response, so it is loaded here
+// rather than extending the API (which would touch many integration tests).
+function ReservationThumb({ listingId }: { listingId: string }) {
+  const [cover, setCover] = useState<PhotoItem | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .get<GetListingPhotosResponse>(`/listings/${listingId}/photos`, { signal: controller.signal, auth: false })
+      .then((data) => setCover(data.items[0] ?? null))
+      .catch(() => setCover(null))
+    return () => controller.abort()
+  }, [listingId])
+  const art = (
+    <img className="listing-row__thumb listing-row__thumb--art" src={categoryIllustration('other')} alt="" loading="lazy" />
+  )
+  if (!cover) return art
+  return <PhotoWithFallback className="listing-row__thumb" src={photoSrc(cover.thumbnailUrl)} loading="lazy" fallback={art} />
 }
 
 export function MyReservationsPage() {
@@ -134,8 +157,13 @@ export function MyReservationsPage() {
         <div className="listings-list">
           {all.map((reservation) => (
             <article key={reservation.reservationId} className="listing-row">
+              <ReservationThumb listingId={reservation.listingId} />
               <div>
-                <h2 className="listing-row__title">{reservation.listingTitle}</h2>
+                <h2 className="listing-row__title">
+                  <Link to={`/listings/${reservation.listingId}`} className="listing-row__title-link">
+                    {reservation.listingTitle}
+                  </Link>
+                </h2>
                 <div className="listing-row__meta">
                   <Badge tone={reservationTone(reservation.status)}>{RESERVATION_STATUS_LABELS[reservation.status]}</Badge>
                   {reservation.agreedPrice !== null && reservation.agreedPrice !== reservation.price ? (
