@@ -50,9 +50,21 @@
 /* the big picture of the sketch: the composed 3D hero (laptop, books, coffee, plant,
    headphones) with the quote card baked in, filling the panel on a matching dark surface */
 .login__picture {
+  position: relative;
   border-radius: var(--radius-lg);
-  background: #1d2127 url('/illustrations/auth-hero.jpg') no-repeat center center / contain;
+  background: #1a191b;
   overflow: hidden;
+}
+
+/* the whole picture, centered, its top and bottom edges faded into the panel (no hard bands) */
+.login__picture::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto 0;
+  aspect-ratio: 1515 / 688;
+  background: url('/illustrations/auth-hero.jpg') center / cover;
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
 }
 
 @media (max-width: 900px) {

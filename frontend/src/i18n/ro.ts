@@ -771,6 +771,7 @@ export const ro = {
   'pickupPoints.listing.noLocation': 'Vânzătorul nu a ales un loc de predare.',
   'listings.error.PickupPointInactive': 'Locul de predare ales nu mai este activ. Alege altul.',
   'listings.error.PickupPointNotFound': 'Locul de predare ales nu există. Reîncarcă pagina.',
+  'listings.error.CustomPickupLabelEmpty': 'Completează denumirea adresei de predare.',
   // --- admin pickup points ---
   'adminPickupPoints.eyebrow': 'Administrare',
   'adminPickupPoints.title': 'Locuri de predare',
