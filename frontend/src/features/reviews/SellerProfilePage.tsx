@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { api } from '../../api/client'
 import { errorMessage, isAbort } from '../../app/errorMessage'
-import { Alert, Card, EmptyState, Loading, Pagination } from '../../app/ui'
+import { Alert, Avatar, Card, EmptyState, Loading, Pagination } from '../../app/ui'
 import { BlockButton } from '../blocks/BlockButton'
 import { ReportMemberButton } from '../member-reports/ReportMemberButton'
 import { ListingGrid } from '../listings/ListingCard'
@@ -18,6 +18,8 @@ interface MemberReview {
   rating: number
   comment: string | null
   createdAt: string
+  reviewerName: string | null
+  reviewerAvatarUrl: string | null
 }
 
 interface GetMemberReviewsResponse {
@@ -73,7 +75,7 @@ function SellerProfile({ id }: { id: string }) {
   return (
     <div className="seller">
       <header className="seller__head">
-        <span className="seller__avatar">{profile.name.slice(0, 1).toUpperCase()}</span>
+        <Avatar url={profile.avatarUrl} initials={profile.name.slice(0, 1).toUpperCase()} className="seller__avatar" />
         <div>
           <h1 className="seller__name">{profile.name}</h1>
           <p className="seller__meta">
@@ -106,6 +108,12 @@ function SellerProfile({ id }: { id: string }) {
             <ul className="seller__reviews">
               {reviews.items.map((r) => (
                 <li key={r.id}>
+                  {r.reviewerName && (
+                    <div className="seller__reviewer">
+                      <Avatar url={r.reviewerAvatarUrl} initials={r.reviewerName.slice(0, 1).toUpperCase()} className="seller__reviewer-avatar" />
+                      <strong>{r.reviewerName}</strong>
+                    </div>
+                  )}
                   <div className="seller__review-top">
                     <Stars value={r.rating} label={t('reviews.seller.ratingOf5', { rating: r.rating })} />
                     <time>{formatDate(r.createdAt)}</time>

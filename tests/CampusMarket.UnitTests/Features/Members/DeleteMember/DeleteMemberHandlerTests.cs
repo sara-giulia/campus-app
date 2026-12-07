@@ -20,7 +20,7 @@ public class DeleteMemberHandlerTests
         var repository = new FakeMemberRepository();
         repository.Items[member.Id] = member;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new DeleteMemberHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new DeleteMemberHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now), new FakePhotoStorage());
         var command = new DeleteMemberCommand(member.Id, member.Id, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -36,7 +36,7 @@ public class DeleteMemberHandlerTests
     {
         var repository = new FakeMemberRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new DeleteMemberHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new DeleteMemberHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now), new FakePhotoStorage());
         var unknownId = Guid.NewGuid();
         var command = new DeleteMemberCommand(unknownId, Guid.NewGuid(), false);
 
@@ -56,7 +56,7 @@ public class DeleteMemberHandlerTests
         var repository = new FakeMemberRepository();
         repository.Items[member.Id] = member;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new DeleteMemberHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new DeleteMemberHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now), new FakePhotoStorage());
         var command = new DeleteMemberCommand(member.Id, OtherMemberId, false);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -78,7 +78,7 @@ public class DeleteMemberHandlerTests
         var repository = new FakeMemberRepository();
         repository.Items[member.Id] = member;
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new DeleteMemberHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new DeleteMemberHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now), new FakePhotoStorage());
         var command = new DeleteMemberCommand(member.Id, AdminId, true);
 
         var result = await handler.HandleAsync(command, CancellationToken.None);
@@ -94,7 +94,7 @@ public class DeleteMemberHandlerTests
     {
         var repository = new FakeMemberRepository();
         var unitOfWork = new FakeUnitOfWork();
-        var handler = new DeleteMemberHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now));
+        var handler = new DeleteMemberHandler(repository, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now), new FakePhotoStorage());
         var unknownId = Guid.NewGuid();
         var command = new DeleteMemberCommand(unknownId, OtherMemberId, false);
 

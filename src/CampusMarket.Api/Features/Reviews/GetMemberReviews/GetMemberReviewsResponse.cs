@@ -1,4 +1,6 @@
+using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Reviews;
+using CampusMarket.Api.Features.Members;
 
 namespace CampusMarket.Api.Features.Reviews.GetMemberReviews;
 
@@ -19,13 +21,18 @@ public sealed record MemberReviewItem(
     Guid ReviewerId,
     int Rating,
     string? Comment,
-    DateTimeOffset CreatedAt)
+    DateTimeOffset CreatedAt,
+    // The reviewer as shown next to the review; null only when the reviewer no longer exists.
+    string? ReviewerName,
+    string? ReviewerAvatarUrl)
 {
-    public static MemberReviewItem From(Review review) => new(
+    public static MemberReviewItem From(Review review, Member? reviewer) => new(
         review.Id,
         review.ListingId,
         review.ReviewerId,
         review.Rating,
         review.Comment,
-        review.CreatedAt);
+        review.CreatedAt,
+        reviewer?.Name,
+        AvatarUrls.For(reviewer));
 }

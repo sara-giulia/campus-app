@@ -1,6 +1,7 @@
 // The shared UI kit. Pages import from here: import { Button, Card, TextField } from '../../app/ui'
 import './ui.css'
 
+export { Avatar } from './Avatar'
 export { Button, ButtonLink } from './Button'
 export { Spinner, Loading } from './Spinner'
 export { TextField } from './TextField'

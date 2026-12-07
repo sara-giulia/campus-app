@@ -51,6 +51,7 @@ export interface PublicProfile {
   averageRating: number | null
   reviewCount: number
   activeListings: PublicListingItem[]
+  avatarUrl: string | null
 }
 
 // An Active listing on the public profile, with what its card shows. coverPhotoUrl: the cover's thumbnail,

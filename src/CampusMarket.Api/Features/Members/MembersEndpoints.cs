@@ -11,6 +11,10 @@ using CampusMarket.Api.Features.Members.UpdateMyTwoFactor;
 using CampusMarket.Api.Features.Members.GetPublicProfile;
 using CampusMarket.Api.Features.Members.StreamMyEvents;
 
+using CampusMarket.Api.Features.Members.UploadMyAvatar;
+using CampusMarket.Api.Features.Members.DeleteMyAvatar;
+using CampusMarket.Api.Features.Members.GetAvatarFile;
+
 namespace CampusMarket.Api.Features.Members;
 
 public static class MembersEndpoints
@@ -31,6 +35,9 @@ public static class MembersEndpoints
         UpdateMyTwoFactorEndpoint.Map(group);
         GetPublicProfileEndpoint.Map(group);
         StreamMyEventsEndpoint.Map(group);
+        UploadMyAvatarEndpoint.Map(group);
+        DeleteMyAvatarEndpoint.Map(group);
+        GetAvatarFileEndpoint.Map(group);
 
         return app;
     }

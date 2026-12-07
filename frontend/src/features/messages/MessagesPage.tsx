@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth/AuthContext'
 import { errorMessage, isAbort } from '../../app/errorMessage'
-import { Alert, ButtonLink, EmptyState, Loading, PageHeader } from '../../app/ui'
+import { Alert, Avatar, ButtonLink, EmptyState, Loading, PageHeader } from '../../app/ui'
 import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
 import { useLiveEvents } from '../live/LiveEventsContext'
 import { formatDateTime } from '../listings/publicTypes'
@@ -98,7 +98,7 @@ export function MessagesPage() {
                   return (
                     <li key={c.id}>
                       <Link to={`/messages/${c.id}`} className={classes.join(' ')}>
-                        <span className="conv-item__avatar">{initial(c.otherMemberName)}</span>
+                        <Avatar url={c.otherMemberAvatarUrl} initials={initial(c.otherMemberName)} className="conv-item__avatar" />
                         <span className="conv-item__body">
                           <span className="conv-item__top">
                             <strong>{c.otherMemberName} - </strong>

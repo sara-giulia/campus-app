@@ -4,6 +4,7 @@ using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Offers;
+using CampusMarket.Api.Features.Members;
 using CampusMarket.Api.Features.Offers;
 
 namespace CampusMarket.Api.Features.Conversations.GetConversation;
@@ -55,6 +56,8 @@ public sealed class GetConversationHandler(
             conversation.CreatedAt,
             messages,
             conversationOffers,
-            conversation.UnreadCountFor(query.MemberId));
+            conversation.UnreadCountFor(query.MemberId),
+            AvatarUrls.For(seller),
+            AvatarUrls.For(buyer));
     }
 }

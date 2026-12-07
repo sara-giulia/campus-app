@@ -39,6 +39,18 @@ public sealed class Member
     public bool IsSuspended(DateTimeOffset now) =>
         SuspendedAt is not null && (SuspendedUntil is null || now < SuspendedUntil.Value);
 
+    // The profile picture: null without one. Every upload gets a new id, so the file names and the URL
+    // change with the picture and a browser can cache it. The files are in IPhotoStorage under the member's id.
+    public Guid? AvatarId { get; private set; }
+
+    public static string AvatarFileName(Guid avatarId) => $"avatar-{avatarId}.webp";
+
+    public static string AvatarThumbnailFileName(Guid avatarId) => $"avatar-{avatarId}.thumb.webp";
+
+    public void SetAvatar(Guid avatarId) => AvatarId = avatarId;
+
+    public void RemoveAvatar() => AvatarId = null;
+
     private Member() { }
 
     

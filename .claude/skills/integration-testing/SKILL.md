@@ -2318,3 +2318,12 @@ Rules for this feature:
 - A 404 for a private listing is checked like an unknown id: our `Error` with `Code` `Listing.NotFound` and `Type` `NotFound`, never a 401 or a 403.
 - "The email is not returned" is checked on the raw JSON (the property is absent and the address appears nowhere), not only on the deserialized `null`.
 - If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
+
+## Feature: Profile picture (Diana)
+
+Production code: `PUT` / `DELETE /api/v1/members/me/avatar` (signed in; multipart field `file`) and the public `GET /api/v1/members/{id}/avatar/{avatarId}` and `/thumbnail`. New column `Members.AvatarId` (migration `AddMemberAvatar`). The files are under `<PhotosPath>/<memberId>/`.
+
+Tests (`Members/AvatarTests.cs`, real images from `TestImages`):
+- Upload of a JPEG with EXIF → 200, `AvatarId` saved, both URLs public WebP without EXIF, the public profile has the `avatarUrl`.
+- Replace then remove: each old URL → 404, remove → 204, column null, no file left.
+- GIF → 400 `Photo.InvalidFormat`, nothing saved; no token → 401 on upload and remove.

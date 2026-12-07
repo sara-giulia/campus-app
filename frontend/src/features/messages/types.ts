@@ -18,6 +18,7 @@ export interface MyConversationItem {
   messageCount: number
   // The messages of the other member I have not read yet (0 = read).
   unreadCount: number
+  otherMemberAvatarUrl: string | null
 }
 
 export interface GetMyConversationsResponse {
@@ -47,6 +48,8 @@ export interface ConversationDetail {
   sellerName: string
   buyerId: string
   buyerName: string
+  sellerAvatarUrl: string | null
+  buyerAvatarUrl: string | null
   createdAt: string
   messages: ConversationMessage[]
   // The price offers between the two members on this listing, the oldest first.

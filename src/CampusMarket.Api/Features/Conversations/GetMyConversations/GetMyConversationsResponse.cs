@@ -17,4 +17,5 @@ public sealed record MyConversationItem(
     bool LastMessageIsSuspicious,
     DateTimeOffset LastMessageAt,
     int MessageCount,
-    int UnreadCount);
+    int UnreadCount,
+    string? OtherMemberAvatarUrl);

@@ -2014,3 +2014,13 @@ Rules for this feature:
 - Never assert on a status code or on the JSON in a unit test: the left-out `email` property and the Admin-only member list belong to the integration-testing skill.
 - Then run the tests with coverage as this skill says: `Listing.cs`, `GetSimilarListingsHandler.cs` and `GetMemberByIdHandler.cs` at 100% lines and branches, and `dotnet stryker` (on these three files) at 100%.
 - If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
+
+## Feature: Profile picture (Diana)
+
+Production code: `Domain/Members/Member.cs` (`AvatarId`, `SetAvatar`, `RemoveAvatar`, `AvatarFileName`, `AvatarThumbnailFileName`), `Features/Members/UploadMyAvatar/`, `DeleteMyAvatar/`, `GetAvatarFile/`, `AvatarUrls.cs`, `DeleteMember` (removes the picture files; it now takes `IPhotoStorage`). Responses with new avatar fields: member, profile, conversation and review responses.
+
+Tests (`Features/Members/AvatarHandlerTests.cs`, fakes `FakeMemberRepository`, `FakePhotoStorage`, `FakePhotoProcessor`, `FakeUnitOfWork`):
+- Upload: success with and without an old picture (new files, old files gone, one save); unknown member; empty, GIF and too large file (processor not called); processor failure and storage failure keep the old picture.
+- Remove: success, no picture (no save), unknown member.
+- File: image and thumbnail streams, redirect for public storage, 404 for unknown member, old avatar id and missing file.
+- Deleting a member removes the picture files; a review item has the reviewer's name and avatar URL (null when the reviewer is not found).

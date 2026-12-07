@@ -8,11 +8,13 @@ public sealed record GetMemberByIdResponse(
     Guid Id,
     string Name,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Email,
-    DateTimeOffset CreatedAt)
+    DateTimeOffset CreatedAt,
+    string? AvatarUrl)
 {
     public static GetMemberByIdResponse From(Member member, bool includeEmail) => new(
         member.Id,
         member.Name,
         includeEmail ? member.Email.Value : null,
-        member.CreatedAt);
+        member.CreatedAt,
+        AvatarUrls.For(member));
 }

@@ -12,7 +12,8 @@ public sealed record GetMyProfileResponse(
     string Role,
     DateTimeOffset CreatedAt,
     bool TwoFactorEnabled,
-    bool TwoFactorRequired)
+    bool TwoFactorRequired,
+    string? AvatarUrl)
 {
     public static GetMyProfileResponse From(Member member) => new(
         member.Id,
@@ -21,5 +22,6 @@ public sealed record GetMyProfileResponse(
         member.Role.ToString(),
         member.CreatedAt,
         member.TwoFactorEnabled,
-        member.TwoFactorRequired);
+        member.TwoFactorRequired,
+        AvatarUrls.For(member));
 }

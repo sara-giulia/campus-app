@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth/AuthContext'
 import { errorMessage, isAbort } from '../../app/errorMessage'
-import { Alert, Button, Loading } from '../../app/ui'
+import { Alert, Avatar, Button, Loading } from '../../app/ui'
 import { BlockButton } from '../blocks/BlockButton'
 import { ReportMemberButton } from '../member-reports/ReportMemberButton'
 import { useLiveEvents } from '../live/LiveEventsContext'
@@ -168,6 +168,7 @@ export function ConversationPane({ id }: { id: string }) {
 
   const other = user?.id === conversation.sellerId ? conversation.buyerName : conversation.sellerName
   const otherId = user?.id === conversation.sellerId ? conversation.buyerId : conversation.sellerId
+  const otherAvatar = user?.id === conversation.sellerId ? conversation.buyerAvatarUrl : conversation.sellerAvatarUrl
   const isBuyer = user?.id === conversation.buyerId
   const hasPending = conversation.offers.some((o) => o.status === 'Pending')
   const listingActive = conversation.listingStatus === 'Active'
@@ -180,7 +181,7 @@ export function ConversationPane({ id }: { id: string }) {
     <div className="chat">
       <div className="chat__head">
         <div className="chat__peer">
-          <span className="chat__avatar">{other.slice(0, 1).toUpperCase()}</span>
+          <Avatar url={otherAvatar} initials={other.slice(0, 1).toUpperCase()} className="chat__avatar" />
           <div className="chat__peer-text">
             <h1 className="chat__title">{other}</h1>
             <span className="chat__listing">{headerLine}</span>
@@ -202,7 +203,7 @@ export function ConversationPane({ id }: { id: string }) {
           item.kind === 'message' ? (
             <div key={item.message.id} className={item.message.senderId === user?.id ? 'bubble bubble--mine' : 'bubble'}>
               {item.message.senderId !== user?.id && (
-                <span className="bubble__avatar" aria-hidden="true">{other.slice(0, 1).toUpperCase()}</span>
+                <Avatar url={otherAvatar} initials={other.slice(0, 1).toUpperCase()} className="bubble__avatar" />
               )}
               <div className="bubble__content">
                 {item.message.isSuspicious && (

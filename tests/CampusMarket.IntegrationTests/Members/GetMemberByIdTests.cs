@@ -33,7 +33,7 @@ public sealed class GetMemberByIdTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content.ReadFromJsonAsync<GetMemberByIdResponse>(Json);
-        body.Should().Be(new GetMemberByIdResponse(member.Id, "Ana Popescu", "ana@student.ro", CreatedAt));
+        body.Should().Be(new GetMemberByIdResponse(member.Id, "Ana Popescu", "ana@student.ro", CreatedAt, null));
 
         var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync());
         saved.Should().BeEquivalentTo(member);
@@ -54,7 +54,7 @@ public sealed class GetMemberByIdTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content.ReadFromJsonAsync<GetMemberByIdResponse>(Json);
-        body.Should().Be(new GetMemberByIdResponse(member.Id, "Ana Popescu", "ana@student.ro", CreatedAt));
+        body.Should().Be(new GetMemberByIdResponse(member.Id, "Ana Popescu", "ana@student.ro", CreatedAt, null));
 
         var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync());
         saved.Should().BeEquivalentTo(member);
@@ -128,6 +128,6 @@ public sealed class GetMemberByIdTests : IntegrationTestBase
         document.RootElement.TryGetProperty("email", out _).Should().BeFalse();
 
         var body = JsonSerializer.Deserialize<GetMemberByIdResponse>(raw, Json);
-        body.Should().Be(new GetMemberByIdResponse(member.Id, "Ana Popescu", null, CreatedAt));
+        body.Should().Be(new GetMemberByIdResponse(member.Id, "Ana Popescu", null, CreatedAt, null));
     }
 }
