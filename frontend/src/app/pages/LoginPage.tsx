@@ -10,6 +10,7 @@ import { useAuth } from '../auth/AuthContext'
 import { GoogleAlternative, type GoogleSignInResult } from '../auth/GoogleSignInButton'
 import { clearLoginNotice, getLoginNotice, loginNoticeText } from '../auth/loginNotice'
 import { Alert, Button, TextField } from '../ui'
+import '../../features/auth/auth-picture.css'
 import './login.css'
 
 // Messages for the error codes POST /auth/login and POST /auth/google can return.

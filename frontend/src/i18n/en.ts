@@ -787,6 +787,7 @@ export const en: Record<TKey, string> = {
   'pickupPoints.listing.noLocation': 'The seller did not pick a location.',
   'listings.error.PickupPointInactive': 'The chosen pickup point is no longer active. Pick another one.',
   'listings.error.PickupPointNotFound': 'The chosen pickup point does not exist. Reload the page.',
+  'listings.error.CustomPickupLabelEmpty': 'Enter a name for the pickup address.',
   // --- admin pickup points ---
   'adminPickupPoints.eyebrow': 'Admin',
   'adminPickupPoints.title': 'Pickup points',
