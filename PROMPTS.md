@@ -1732,7 +1732,7 @@ The skill was improved three times before its run, by comparing it with the real
 
 - **Prompt:** the "Feature: Profile picture (Diana)" section of the unit-testing skill.
 - **Result:** `Features/Members/AvatarHandlerTests.cs`; the existing `DeleteMember`, `GetMemberById` and `GetMemberReviews` tests updated for the new constructor and response parameters.
-- **Commits:** (pending)
+- **Commits:** e9b08e4
 
 ## integration-testing
 
@@ -3367,7 +3367,7 @@ saved.Should().BeEquivalentTo(listing);
 
 - **Prompt:** the "Feature: Profile picture (Diana)" section of the integration-testing skill.
 - **Result:** `Members/AvatarTests.cs`. Compiled locally; run on CI.
-- **Commits:** (pending)
+- **Commits:** e9b08e4
 
 ## code-review
 
@@ -4849,4 +4849,4 @@ Profile picture, on branch `feat/profile-avatar`, by Diana Preutu-Grigore with C
 
 - **Prompt:** "profile picture (avatar)": upload (JPEG/PNG/WebP, size limit, EXIF removed, thumbnail and full size) with replace and delete, reusing the photo processing; the avatar URL in the member, profile, seller card, conversation and review responses; square crop on the profile page; avatar with initials fallback in the app.
 - **Result:** the migration `AddMemberAvatar`; slices `UploadMyAvatar`, `DeleteMyAvatar`, `GetAvatarFile`; `Avatar` and `AvatarCard` components; Postman requests in the Members folder. Reviews now also show the reviewer's name. The listing grid cards show no seller, so they have no avatar.
-- **Commits:** (pending)
+- **Commits:** e9b08e4
