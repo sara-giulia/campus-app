@@ -1,5 +1,6 @@
 import { ApiError } from '../../api/errors'
 import { errorMessage } from '../../app/errorMessage'
+import type { TKey } from '../../i18n/ro'
 import { translate } from '../../i18n/store'
 
 // Maps API error codes to field-level and form-level messages for the listing
@@ -19,6 +20,19 @@ export interface PlacedError {
   fields: FieldErrors
   form: string | null
 }
+
+// Codes that only produce a top-of-form alert.
+const FORM_ERROR_KEYS = new Map<string, TKey>([
+  ['Listing.NotExpired', 'listings.error.NotExpired'],
+  ['Listing.Sold', 'listings.error.Sold'],
+  ['Listing.NotFound', 'listings.error.NotFound'],
+  ['Listing.NotDraft', 'listings.error.NotDraft'],
+  ['Listing.NotOwner', 'listings.error.NotOwner'],
+  ['PickupPoint.Inactive', 'listings.error.PickupPointInactive'],
+  ['PickupPoint.NotFound', 'listings.error.PickupPointNotFound'],
+  ['CustomPickup.LabelEmpty', 'listings.error.CustomPickupLabelEmpty'],
+  ['Network.Unreachable', 'common.networkUnreachable'],
+])
 
 export function placeListingError(error: ApiError): PlacedError {
   switch (error.code) {
@@ -45,26 +59,10 @@ export function placeListingError(error: ApiError): PlacedError {
     case 'Money.OutOfRange':
     case 'Money.Invalid':
       return { fields: { price: translate('listings.error.Money') }, form: null }
-    case 'Listing.NotExpired':
-      return { fields: {}, form: translate('listings.error.NotExpired') }
-    case 'Listing.Sold':
-      return { fields: {}, form: translate('listings.error.Sold') }
-    case 'Listing.NotFound':
-      return { fields: {}, form: translate('listings.error.NotFound') }
-    case 'Listing.NotDraft':
-      return { fields: {}, form: translate('listings.error.NotDraft') }
-    case 'Listing.NotOwner':
-      return { fields: {}, form: translate('listings.error.NotOwner') }
-    case 'PickupPoint.Inactive':
-      return { fields: {}, form: translate('listings.error.PickupPointInactive') }
-    case 'PickupPoint.NotFound':
-      return { fields: {}, form: translate('listings.error.PickupPointNotFound') }
-    case 'CustomPickup.LabelEmpty':
-      return { fields: {}, form: translate('listings.error.CustomPickupLabelEmpty') }
-    case 'Network.Unreachable':
-      return { fields: {}, form: translate('common.networkUnreachable') }
-    default:
-      return { fields: {}, form: error.message }
+    default: {
+      const key = FORM_ERROR_KEYS.get(error.code)
+      return { fields: {}, form: key ? translate(key) : error.message }
+    }
   }
 }
 

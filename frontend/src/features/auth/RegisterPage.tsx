@@ -7,6 +7,7 @@ import { GoogleAlternative, type GoogleSignInResult } from '../../app/auth/Googl
 import { Alert, Button, ButtonLink, TextField } from '../../app/ui'
 import { NewPasswordFields } from './NewPasswordFields'
 import { placePasswordError, type PasswordFieldErrors } from './passwordErrors'
+import './auth-picture.css'
 import './register.css'
 import { useT } from '../../i18n/LanguageContext'
 import { translate } from '../../i18n/store'
