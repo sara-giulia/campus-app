@@ -1991,3 +1991,26 @@ Rules for this feature:
 - Never use real time: `TrainedAt` is a fixed `DateTimeOffset`.
 - Then run the tests with coverage as this skill says: `GetMlModelsHandler.cs` at 100% lines and branches (also `SearchServiceCollectionExtensions.cs` and `RegisteredOnnxModel.cs`, outside the report), and `dotnet stryker` at 100%.
 - If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
+
+## Feature: OWASP data exposure fixes (Carina)
+
+Production code (written by hand, read it before generating; commit 8300322):
+- `Domain/Listings/Listing.cs`: `IsVisibleTo(requesterId, isAdmin)` is now false for a `Draft` **and** for a `Hidden` listing, unless the requester is the seller or `isAdmin` is true (a `null` requester never sees them). `Active`, `Reserved`, `Sold` and `Expired` stay visible to everyone.
+- `Features/Members/GetMemberById/GetMemberByIdHandler.cs`: `GetMemberByIdQuery(Id, RequesterId = null, IsAdmin = false)`. Unknown id → NotFound `Member.NotFound` (`Member '<id>' was not found.`), for everyone. Otherwise `GetMemberByIdResponse(Id, Name, Email, CreatedAt)`, where `Email` is the member's email only when `IsAdmin` is true or `RequesterId == member.Id`; for another member and for an anonymous caller it is `null` (the JSON leaves it out, tested by the integration tests).
+- `Features/Listings/GetSimilarListings/GetSimilarListingsHandler.cs`: `GetSimilarListingsQuery(Id, ViewerId = null, Lang = null, IsAdmin = false)`. A target that is not `IsVisibleTo(ViewerId, IsAdmin)` gives the same `Listing.NotFound` as an unknown id, and the finder is not called. The candidates do not change (only `Active` listings).
+- `GetMembersEndpoint` is Admin only (`RequireAuthorization("Admin")`): an endpoint rule, tested by the integration tests, not here.
+
+Update the existing tests (keep every test, name and assertion):
+- `GetMemberByIdHandlerTests.Given_ExistingMember_When_Handling_Then_ReturnsResponseMatchingEntity`: the query sends the member's own id as `RequesterId`, so it still expects the email.
+- `GetSimilarListingsHandlerTests.Given_DraftTargetAndThreeActiveListings_When_Handling_Then_FinderGetsTargetTextAndOnlyActiveCandidates`: the query sends `SellerId` as `ViewerId` (the seller may look at their own draft), so it still checks the finder's input.
+
+Tests to add:
+- `Domain/Listings/ListingTests.cs`, next to the draft visibility tests: a `Hidden` listing (`Publish`, then `Hide`) is visible to the seller and to an Admin, not visible to another member and to an anonymous caller; `[Theory]` over `Active`, `Reserved`, `Sold`, `Expired` → visible to an anonymous caller and to another member.
+- `GetMemberByIdHandlerTests`: the member themself → the email; an Admin (another id, `IsAdmin` true) → the email; another member → the whole response compared with `Be(new GetMemberByIdResponse(id, name, null, createdAt))`, and the stored member still has its email; anonymous (no `RequesterId`) → `Email` null; an unknown id asked by an Admin → still `Member.NotFound`.
+- `GetSimilarListingsHandlerTests`: one private helper builds a `Draft` or a `Hidden` target, and one shared arrange seeds it with one `Active` candidate. `[Theory]` over `Draft` and `Hidden`: the seller → success with the candidate, finder called once; an Admin (`IsAdmin: true`, another id) → success; another member → `Listing.NotFound` (whole `Error` record), finder `CallCount` 0; anonymous → the same. An `Active` target asked anonymously → success. The repository is unchanged after every call.
+
+Rules for this feature:
+- Fixed ids (`SellerId`, `OtherMemberId`, `AdminId`) and a fixed `Now`; never real time. Build hidden listings through the domain (`Publish`, `Hide`), never by reflection.
+- Never assert on a status code or on the JSON in a unit test: the left-out `email` property and the Admin-only member list belong to the integration-testing skill.
+- Then run the tests with coverage as this skill says: `Listing.cs`, `GetSimilarListingsHandler.cs` and `GetMemberByIdHandler.cs` at 100% lines and branches, and `dotnet stryker` (on these three files) at 100%.
+- If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
