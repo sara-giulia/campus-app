@@ -80,9 +80,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // A new notification arrived on the live stream: load the count now, without the throttle.
+  // A new notification arrived on the live stream, or the stream opened again and may have missed
+  // some: load the count now, without the throttle.
   useLiveEvents((event) => {
-    if (event.type !== 'notification') return
+    if (event.type !== 'notification' && event.type !== 'reconnected') return
     const listingId = openListingRef.current
     if (listingId === null) refresh()
     else void markOpenConversationRead(listingId).then(refresh)

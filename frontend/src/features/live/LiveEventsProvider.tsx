@@ -4,7 +4,7 @@ import { ACCOUNT_SUSPENDED } from '../../api/suspension'
 import { useAuth } from '../../app/auth/AuthContext'
 import { isAbort } from '../../app/errorMessage'
 import { LiveEventsContext, type LiveEventListener, type LiveEventsState } from './LiveEventsContext'
-import { readLiveEvents } from './liveEvents'
+import { readLiveEvents, type LiveEvent } from './liveEvents'
 
 // Wait before connecting again after the stream closed: 2 s, doubled each time up to 30 s, and
 // back to 2 s once a connection worked.
@@ -46,6 +46,11 @@ export function LiveEventsProvider({ children }: { children: ReactNode }) {
   return <LiveEventsContext.Provider value={value}>{children}</LiveEventsContext.Provider>
 }
 
+// Sent to the listeners when the stream opens again after it was closed (network drop, laptop asleep,
+// API restarted): the server keeps no events for a closed connection, so the pages
+// load their numbers and lists again. Not sent on the first connection, the pages load them anyway then.
+const RECONNECTED: LiveEvent = { type: 'reconnected', conversationId: null }
+
 // Connects, reads until the stream closes, waits, connects again, until the signal aborts
 // (logout or the app closes), or the account is suspended (the client already logged the user out).
 async function keepOpen(
@@ -54,11 +59,14 @@ async function keepOpen(
   onEvent: LiveEventListener,
 ): Promise<void> {
   let retryMs = FIRST_RETRY_MS
+  let openedBefore = false
   while (!signal.aborted) {
     try {
       await readLiveEvents(() => {
         setConnected(true)
         retryMs = FIRST_RETRY_MS
+        if (openedBefore) onEvent(RECONNECTED)
+        openedBefore = true
       }, onEvent, signal)
     } catch (err) {
       if (isAbort(err)) return

@@ -25,11 +25,12 @@ export function NotificationsPage() {
   const [error, setError] = useState<string | null>(null)
   const [markingId, setMarkingId] = useState<string | null>(null)
   const [markingAll, setMarkingAll] = useState(false)
-  // Bumped after a change, and when a new notification arrives on the live stream, to re-load the current page.
+  // Bumped after a change, when a new notification arrives on the live stream and when the stream
+  // opens again after a break, to re-load the current page.
   const [version, setVersion] = useState(0)
 
   useLiveEvents((event) => {
-    if (event.type === 'notification') setVersion((v) => v + 1)
+    if (event.type === 'notification' || event.type === 'reconnected') setVersion((v) => v + 1)
   })
 
   useEffect(() => {

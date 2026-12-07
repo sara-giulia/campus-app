@@ -4,7 +4,9 @@ import { openStream } from '../../api/client'
 // new is there; the page loads it again through the normal endpoints.
 export interface LiveEvent {
   // 'read': I read a conversation, maybe in another tab (the unread count went down).
-  type: 'notification' | 'message' | 'read' | 'ping'
+  // 'reconnected' never comes from the API: LiveEventsProvider sends it when the stream opens again
+  // after it was closed, because the events sent while it was closed are lost.
+  type: 'notification' | 'message' | 'read' | 'ping' | 'reconnected'
   conversationId: string | null
 }
 
