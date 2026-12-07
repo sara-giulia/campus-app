@@ -1,13 +1,17 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using CampusMarket.Api.Common.Storage;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Members.GetPublicProfile;
 using CampusMarket.Api.Features.Members.UploadMyAvatar;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CampusMarket.IntegrationTests.Members;
 
@@ -105,6 +109,96 @@ public sealed class AvatarTests : IntegrationTestBase
         (await GetSavedAsync()).AvatarId.Should().BeNull();
     }
 
+    [Fact]
+    public async Task Given_UnknownMember_When_Uploading_Then_Returns404()
+    {
+        // Arrange: a valid token of a member who is not in the database.
+        AuthenticateAs(Guid.NewGuid());
+        using var form = Form(TestImages.Png(20, 20), "me.png", "image/png");
+
+        // Act
+        var response = await Client.PutAsync("/api/v1/members/me/avatar", form);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("Member.NotFound");
+    }
+
+    [Fact]
+    public async Task Given_PhotoStorageFails_When_Uploading_Then_Returns503AndSavesNothing()
+    {
+        // Arrange
+        var member = await SeedMemberAsync();
+        await using var app = Factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPhotoStorage>();
+                services.AddSingleton<IPhotoStorage, ThrowingPhotoStorage>();
+            }));
+        var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", TestTokens.Create(member.Id));
+        using var form = Form(TestImages.Png(20, 20), "me.png", "image/png");
+
+        // Act
+        var response = await client.PutAsync("/api/v1/members/me/avatar", form);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("Photo.StorageFailed");
+        (await response.Content.ReadAsStringAsync()).Should().NotContain("secret");
+        (await GetSavedAsync()).AvatarId.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_StorageWithPublicUrl_When_GettingAvatarFile_Then_Returns302ToTheBucket(bool thumbnail)
+    {
+        // Arrange
+        const string publicBaseUrl = "https://bucket.example.com/photos";
+        var avatarId = Guid.NewGuid();
+        var member = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
+        member.SetAvatar(avatarId);
+        await SeedAsync(member);
+        await using var app = Factory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPhotoStorage>();
+                services.AddSingleton<IPhotoStorage>(new PublicUrlPhotoStorage(publicBaseUrl));
+            }));
+        app.ClientOptions.AllowAutoRedirect = false;
+        var client = app.CreateClient();
+        var url = $"/api/v1/members/{member.Id}/avatar/{avatarId}" + (thumbnail ? "/thumbnail" : "");
+        var fileName = thumbnail ? Member.AvatarThumbnailFileName(avatarId) : Member.AvatarFileName(avatarId);
+
+        // Act
+        var response = await client.GetAsync(url);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Found);
+        response.Headers.Location!.ToString().Should().Be($"{publicBaseUrl}/{member.Id}/{fileName}");
+        response.Headers.CacheControl!.Public.Should().BeTrue();
+        response.Headers.CacheControl.MaxAge.Should().Be(TimeSpan.FromSeconds(86400));
+    }
+
+    [Fact]
+    public async Task Given_UnknownMember_When_Removing_Then_Returns404()
+    {
+        // Arrange
+        AuthenticateAs(Guid.NewGuid());
+
+        // Act
+        var response = await Client.DeleteAsync("/api/v1/members/me/avatar");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("Member.NotFound");
+    }
+
     private async Task<Member> SeedMemberAsync()
     {
         var member = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
@@ -127,5 +221,14 @@ public sealed class AvatarTests : IntegrationTestBase
         var file = new ByteArrayContent(content);
         file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
         return new MultipartFormDataContent { { file, "file", fileName } };
+    }
+
+    private sealed class PublicUrlPhotoStorage(string publicBaseUrl) : IPhotoStorage
+    {
+        public Task SaveAsync(Guid listingId, string fileName, byte[] content, string contentType, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<Stream?> OpenReadAsync(Guid listingId, string fileName, CancellationToken ct = default) => Task.FromResult<Stream?>(null);
+        public Task DeleteAsync(Guid listingId, string fileName, CancellationToken ct = default) => Task.CompletedTask;
+        public Task DeleteListingAsync(Guid listingId, CancellationToken ct = default) => Task.CompletedTask;
+        public string TryGetPublicUrl(Guid listingId, string fileName) => $"{publicBaseUrl}/{listingId}/{fileName}";
     }
 }

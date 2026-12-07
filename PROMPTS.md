@@ -4850,3 +4850,4 @@ Profile picture, on branch `feat/profile-avatar`, by Diana Preutu-Grigore with C
 - **Prompt:** "profile picture (avatar)": upload (JPEG/PNG/WebP, size limit, EXIF removed, thumbnail and full size) with replace and delete, reusing the photo processing; the avatar URL in the member, profile, seller card, conversation and review responses; square crop on the profile page; avatar with initials fallback in the app.
 - **Result:** the migration `AddMemberAvatar`; slices `UploadMyAvatar`, `DeleteMyAvatar`, `GetAvatarFile`; `Avatar` and `AvatarCard` components; Postman requests in the Members folder. Reviews now also show the reviewer's name. The listing grid cards show no seller, so they have no avatar.
 - **Commits:** e9b08e4
+- Follow-up: endpoint error-branch tests
