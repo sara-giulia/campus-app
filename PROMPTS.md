@@ -4828,3 +4828,14 @@ Fixes found during the live review of the app, on branch `fix/live-review`, by D
 - **Problems seen:** the first version (only `.WithCancellation`) changed the stop behavior; the `TranslationService` unit test caught it.
 - **Commits:** 0280443
 - Follow-up: Sonar issues (logging guard, nullable warnings) + coverage tests for new code
+
+## web-push
+
+- **Prompt:** "Add Web Push notifications to the app": the `Features/Push/` slices, an `IPushSender` with one new NuGet package, a push on a new chat message, the service worker handlers, a toggle in the profile, and tests.
+- **Skill version:** the conventions of the cqrs, efcore-sqlite-repositories, unit-testing and integration-testing skills were followed; no SKILL.md changed.
+- **Result:**
+    - Backend: `Lib.Net.Http.WebPush` 3.3.1, entity `PushSubscription` with migration `AddPushSubscriptions`, four slices, `PushNotifier` used by `SendTestPush`, `SendMessage` and `StartConversation`.
+    - Frontend: `src/push/`, the `NotificationsCard` of the profile (RO and EN), `push` and `notificationclick` in `sw.js` (`CACHE_VERSION` v2), unsubscribe on logout.
+    - Postman: folder `Push` (not run against a live API).
+    - Checked: `dotnet build` (0 warnings), the Push, Conversations and architecture tests (100% lines and branches on the new code), `npm test`, `npm run lint`, `npm run build`.
+- **Problems seen:** the disk filled up during a build and left three new files empty; they were written again after the build folders were removed.

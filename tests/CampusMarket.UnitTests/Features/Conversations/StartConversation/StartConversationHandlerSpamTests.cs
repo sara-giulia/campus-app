@@ -36,7 +36,7 @@ public class StartConversationHandlerSpamTests
         _listings.Items[_draft.Id] = _draft;
         _members.Items[_seller.Id] = _seller;
         _members.Items[_buyer.Id] = _buyer;
-        _handler = new StartConversationHandler(_listings, _members, _conversations, _blocks, _detector, _unitOfWork, new FixedTimeProvider(Now));
+        _handler = new StartConversationHandler(_listings, _members, _conversations, _blocks, _detector, _unitOfWork, new FixedTimeProvider(Now), new PushContext().Notifier);
     }
 
     private Conversation SeedExistingConversation()

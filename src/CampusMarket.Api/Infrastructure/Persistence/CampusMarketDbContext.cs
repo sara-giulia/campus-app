@@ -11,6 +11,7 @@ using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.Notifications;
 using CampusMarket.Api.Domain.Offers;
 using CampusMarket.Api.Domain.Payments;
+using CampusMarket.Api.Domain.Push;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Domain.Reviews;
 using CampusMarket.Api.Domain.TrainingExamples;
@@ -53,6 +54,7 @@ public sealed class CampusMarketDbContext : DbContext
     public DbSet<ModelVersion> ModelVersions => Set<ModelVersion>();
     public DbSet<ModelArtifact> ModelArtifacts => Set<ModelArtifact>();
     public DbSet<RetrainingRun> RetrainingRuns => Set<RetrainingRun>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

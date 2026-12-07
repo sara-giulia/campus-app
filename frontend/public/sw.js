@@ -3,7 +3,7 @@
 // activate then deletes the old caches.
 
 const CACHE_PREFIX = 'campusmarket-'
-const CACHE_VERSION = 'v1'
+const CACHE_VERSION = 'v2'
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION
 const OFFLINE_URL = '/offline.html'
 const STATIC_FILE = /\.(?:js|css|png|jpe?g|svg|webp|avif|gif|ico|woff2?|ttf)$/i
@@ -71,4 +71,39 @@ self.addEventListener('fetch', (event) => {
 })
 
 // ---- Push notifications ----
-// Not implemented yet: add the 'push' and 'notificationclick' listeners here.
+// The server sends { title, body, url } (Common/Push/IPushSender.cs).
+
+function readPayload(data) {
+  try {
+    return data?.json() ?? {}
+  } catch {
+    return {}
+  }
+}
+
+// Every push must show a notification, so a payload that cannot be read still shows the app's name.
+async function showPush(data) {
+  const { title, body, url } = readPayload(data)
+  await self.registration.showNotification(title || 'CampusMarket', {
+    body,
+    icon: '/icons/icon-192.png',
+    data: { url },
+  })
+}
+
+// Focuses the tab that already shows the page, otherwise opens it. Only pages of this site are opened.
+async function openPage(path) {
+  let url = new URL(path || '/', self.location.origin)
+  if (url.origin !== self.location.origin) url = new URL('/', self.location.origin)
+
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  const open = windows.find((client) => client.url === url.href)
+  if (open) return open.focus()
+  return self.clients.openWindow(url.href)
+}
+
+self.addEventListener('push', (event) => event.waitUntil(showPush(event.data)))
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(openPage(event.notification.data?.url))
+})

@@ -211,6 +211,18 @@ export const ro = {
   'profile.twoFactor.disable': 'Dezactivează verificarea în doi pași',
   'profile.twoFactor.enabled': 'Verificarea în doi pași este acum activă.',
   'profile.twoFactor.disabled': 'Verificarea în doi pași a fost dezactivată.',
+
+  // --- push notifications ---
+  'push.title': 'Notificări',
+  'push.hint': 'Primești o notificare în acest browser când îți scrie cineva.',
+  'push.loading': 'Se verifică notificările…',
+  'push.on': 'Notificările sunt active în acest browser.',
+  'push.off': 'Notificările sunt dezactivate în acest browser.',
+  'push.enable': 'Activează notificările',
+  'push.disable': 'Dezactivează notificările',
+  'push.unsupported': 'Acest browser nu acceptă notificări.',
+  'push.unavailable': 'Notificările nu sunt disponibile momentan.',
+  'push.denied': 'Notificările sunt blocate. Permite-le din setările browserului pentru acest site.',
   'blocks.confirm': 'Blochezi {name}? Nu îți va mai putea scrie, face oferte sau rezerva anunțurile tale, iar anunțurile sale nu îți vor mai apărea în căutare. Ofertele în așteptare dintre voi se refuză.',
   'blocks.unblock': 'Deblochează',
   'blocks.block': 'Blochează',

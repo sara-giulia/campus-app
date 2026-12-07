@@ -212,6 +212,18 @@ export const en: Record<TKey, string> = {
   'profile.twoFactor.disable': 'Turn two-step verification off',
   'profile.twoFactor.enabled': 'Two-step verification is now on.',
   'profile.twoFactor.disabled': 'Two-step verification was turned off.',
+
+  // --- push notifications ---
+  'push.title': 'Notifications',
+  'push.hint': 'You get a notification in this browser when someone writes to you.',
+  'push.loading': 'Checking the notifications…',
+  'push.on': 'Notifications are on in this browser.',
+  'push.off': 'Notifications are off in this browser.',
+  'push.enable': 'Enable notifications',
+  'push.disable': 'Disable notifications',
+  'push.unsupported': 'This browser does not support notifications.',
+  'push.unavailable': 'Notifications are not available at the moment.',
+  'push.denied': 'Notifications are blocked. Allow them for this site in the browser settings.',
   'blocks.confirm': 'Block {name}? They will no longer be able to message you, make offers or reserve your listings, and their listings will no longer show up in your search. Pending offers between you are rejected.',
   'blocks.unblock': 'Unblock',
   'blocks.block': 'Block',

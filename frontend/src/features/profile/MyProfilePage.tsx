@@ -7,6 +7,7 @@ import { setLoginNotice } from '../../app/auth/loginNotice'
 import { Alert, Badge, Button, Card, Loading, PageHeader, TextField } from '../../app/ui'
 import { formatDate } from '../../i18n/format'
 import { BlockedMembersCard } from '../blocks/BlockedMembersCard'
+import { NotificationsCard } from './NotificationsCard'
 import './profile.css'
 import { useT } from '../../i18n/LanguageContext'
 import { translate } from '../../i18n/store'
@@ -352,6 +353,8 @@ export function MyProfilePage() {
           </form>
         )}
       </Card>
+
+      <NotificationsCard />
 
       <BlockedMembersCard />
     </div>

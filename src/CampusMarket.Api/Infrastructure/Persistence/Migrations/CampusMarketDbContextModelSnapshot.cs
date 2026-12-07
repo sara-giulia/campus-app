@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204151535_MakeDraftListingFieldsOptional";
+    public override string LastMigrationId => "20261207201527_AddPushSubscriptions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -862,6 +862,42 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("PickupPoints");
             });
 
+        modelBuilder.Entity("CampusMarket.Api.Domain.Push.PushSubscription", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Auth")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Endpoint")
+                    .IsRequired()
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<Guid>("MemberId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("P256dh")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Endpoint")
+                    .IsUnique();
+
+                b.HasIndex("MemberId");
+
+                b.ToTable("PushSubscriptions");
+            });
+
         modelBuilder.Entity("CampusMarket.Api.Domain.Reports.MemberReport", b =>
             {
                 b.Property<Guid>("Id")
@@ -1279,6 +1315,15 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("CampusMarket.Api.Domain.Listings.Listing", null)
                     .WithMany()
                     .HasForeignKey("ListingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.Push.PushSubscription", b =>
+            {
+                b.HasOne("CampusMarket.Api.Domain.Members.Member", null)
+                    .WithMany()
+                    .HasForeignKey("MemberId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

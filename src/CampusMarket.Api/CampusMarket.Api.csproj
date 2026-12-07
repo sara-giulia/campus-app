@@ -9,6 +9,7 @@
   <ItemGroup>
     <!-- Supabase Storage (S3-compatible): pinned so a new major does not change the client silently. -->
     <PackageReference Include="AWSSDK.S3" Version="4.1.2.1" />
+    <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.*" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.*" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
