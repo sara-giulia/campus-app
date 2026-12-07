@@ -8,8 +8,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.IntegrationTests.Members;
 
+// The member list has every member's email, so it is Admin only (OWASP data exposure fix).
 public sealed class GetMembersTests : IntegrationTestBase
 {
+    private const string Url = "/api/v1/members";
+    private static readonly Guid OtherStudentId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private static readonly Guid AdminId = Guid.Parse("33333333-3333-3333-3333-333333333333");
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
@@ -19,9 +23,10 @@ public sealed class GetMembersTests : IntegrationTestBase
         var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
         var ion = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
         await SeedAsync(ana, ion);
+        AuthenticateAs(AdminId, "Admin");
 
         // Act
-        var response = await Client.GetAsync("/api/v1/members");
+        var response = await Client.GetAsync(Url);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -38,9 +43,10 @@ public sealed class GetMembersTests : IntegrationTestBase
     public async Task Given_EmptyDatabase_When_GettingMembers_Then_Returns200WithNoMembers()
     {
         // Arrange: the database starts empty
+        AuthenticateAs(AdminId, "Admin");
 
         // Act
-        var response = await Client.GetAsync("/api/v1/members");
+        var response = await Client.GetAsync(Url);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -51,5 +57,57 @@ public sealed class GetMembersTests : IntegrationTestBase
 
         var count = await QueryDbAsync(db => db.Set<Member>().CountAsync());
         count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_NoToken_When_GettingMembers_Then_Returns401()
+    {
+        // Arrange
+        var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
+        await SeedAsync(ana);
+
+        // Act
+        var response = await Client.GetAsync(Url);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        await AssertProblemAsync(response, HttpStatusCode.Unauthorized, "Auth.Unauthorized");
+
+        var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync());
+        saved.Should().BeEquivalentTo(ana);
+    }
+
+    [Fact]
+    public async Task Given_Student_When_GettingMembers_Then_Returns403()
+    {
+        // Arrange
+        var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
+        await SeedAsync(ana);
+        AuthenticateAs(OtherStudentId);
+
+        // Act
+        var response = await Client.GetAsync(Url);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "Auth.Forbidden");
+
+        var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync());
+        saved.Should().BeEquivalentTo(ana);
+    }
+
+    // The body never contains a member's email: only the ProblemDetails of the authorization middleware.
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
+    {
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+
+        var raw = await response.Content.ReadAsStringAsync();
+        raw.Should().NotContain("ana@student.ro");
+
+        var problem = System.Text.Json.JsonSerializer.Deserialize<ProblemResponse>(raw, Json);
+        problem!.Status.Should().Be((int)status);
+        problem.Code.Should().Be(code);
+        problem.Instance.Should().Be(Url);
+        problem.TraceId.Should().NotBeEmpty();
     }
 }
