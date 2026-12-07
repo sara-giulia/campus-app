@@ -55,12 +55,6 @@ export function placeListingError(error: ApiError): PlacedError {
       return { fields: {}, form: translate('listings.error.NotDraft') }
     case 'Listing.NotOwner':
       return { fields: {}, form: translate('listings.error.NotOwner') }
-    case 'PickupPoint.Inactive':
-      return { fields: {}, form: translate('listings.error.PickupPointInactive') }
-    case 'PickupPoint.NotFound':
-      return { fields: {}, form: translate('listings.error.PickupPointNotFound') }
-    case 'CustomPickup.LabelEmpty':
-      return { fields: {}, form: translate('listings.error.CustomPickupLabelEmpty') }
     case 'Network.Unreachable':
       return { fields: {}, form: translate('common.networkUnreachable') }
     default:
