@@ -188,6 +188,14 @@
   }
 }
 
+/* A phone: only the mark of the logo, so the login button and the menu button stay on screen. */
+@media (max-width: 480px) {
+  .topbar__brand .logo {
+    gap: 0;
+    font-size: 0;
+  }
+}
+
 @media (max-width: 820px) {
   .page {
     padding: 28px 16px 48px;
