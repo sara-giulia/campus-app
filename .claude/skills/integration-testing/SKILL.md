@@ -2292,3 +2292,29 @@ Rules for this feature:
 - If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
 
 Check: `dotnet test tests/CampusMarket.IntegrationTests --collect:"XPlat Code Coverage" --settings coverlet.runsettings --filter "FullyQualifiedName~CampusMarket.IntegrationTests.Admin.GetMlModelsTests|FullyQualifiedName~CampusMarket.IntegrationTests.Admin.MlModelCatalogTests"` → `MlModelCatalog.cs`, `RegisteredOnnxModel.cs`, `GetMlModelsEndpoint.cs`, `GetMlModelsHandler.cs`, `GetMlModelsResponse.cs` and `IMlModelCatalog.cs` at 100% for lines and branches; nothing in them is unreachable. (`ReadMetadataAsync` returns once, after its `try`/`catch`: a `return` inside the `await using` block left the closing `}` of the `try` as a line no input reaches.)
+
+## Feature: OWASP data exposure fixes (Carina)
+
+Production code (written by hand, read it before generating; commit 8300322): `Domain/Listings/Listing.cs` (`IsVisibleTo`), `Features/Members/GetMemberById/` (endpoint, handler, query, response), `Features/Members/GetMembers/GetMembersEndpoint.cs`, `Features/Listings/GetSimilarListings/` (endpoint, handler, query). The other single-listing reads (`GetListingById`, `GetListingPhotos`, `GetListingOgImage`, `GetListingShare` and the `/og` page) already called `IsVisibleTo`, so they follow the new rule without a change. No migration.
+
+This feature changes facts of earlier sections:
+- `GET /api/v1/members/{id}`: the `email` is returned only to the member themself (the token's member id) and to an Admin. For another member and for an anonymous caller the property is **absent** from the JSON (`JsonIgnore` `WhenWritingNull`; `GetMemberByIdResponse.Email` is `string?`), not an empty string. Still public: no token → 200 without the email.
+- `GET /api/v1/members`: `RequireAuthorization("Admin")`. No token → 401 ProblemDetails `Auth.Unauthorized`; a member → 403 ProblemDetails `Auth.Forbidden`; an Admin → 200 as before. The "`GetMembers` has no failure path" note of section 5 no longer applies.
+- `Listing.IsVisibleTo`: a `Hidden` listing is private like a `Draft`: its seller and an Admin get 200, another member and an anonymous caller get 404 `Listing.NotFound` (our `Error`, the same as an unknown id, never 401/403) on `GET /api/v1/listings/{id}`, `/photos`, `/og-image`, `/share`, `/og` and `/similar`.
+- `GET /api/v1/listings/{id}/similar` now checks the visibility of the **target**: a `Draft` (or `Hidden`) target gives 404 to others and 200 to its seller and an Admin. "The target can have any status" of "Feature: Similar listings (Anca)" holds only for its seller and an Admin.
+
+Changes to existing tests (keep their names and their database checks):
+- `Members/GetMemberByIdTests.cs`: the 200 test logs in as the member themself (`AuthenticateAs(member.Id)`), so the body still equals the seeded member with the email.
+- `Members/GetMembersTests.cs`: the two 200 tests log in as `AdminId` with `"Admin"`.
+- `Listings/GetSimilarListingsTests.cs`: the draft-target test logs in as `SellerId`.
+
+Tests to add (status, body, then the database):
+- `Members/GetMemberByIdTests.cs`: an Admin → 200 with the email; another member (`OtherStudentId`) and an anonymous caller → 200, the raw body (`ReadAsStringAsync`) does not contain the email, `JsonDocument` has no `email` property, and the body read into `GetMemberByIdResponse` has `Email` null and the other fields of the member. The member is unchanged in the database.
+- `Members/GetMembersTests.cs`: no token → 401 and a student → 403, ProblemDetails (media type `application/problem+json`, `Status`, `Code`, `Instance` `/api/v1/members`, `TraceId`); the raw body has no member email; the seeded member is unchanged.
+- `Listings/GetSimilarListingsTests.cs`: the draft target asked anonymously and by `OtherStudentId` → 404 `Listing.NotFound`; the draft still `Draft` with the same `Version`, still 7 listings.
+- `Listings/HiddenListingVisibilityTests.cs` (new, class `HiddenListingVisibilityTests : IntegrationTestBase`): a seeded seller (`Member.Create`), a listing of `seller.Id` published (`Publish(...)`) with one generated SVG photo (`Photo.CreateGenerated(listing, 0, "<svg/>"u8.ToArray(), PhotoFormat.Svg, CreatedAt)`, so `/og-image` answers a branded JPEG without a file on disk), then `Hide()`, all in one `SeedAsync`. One `[Theory]` per caller with `[MemberData]` over the six routes (`""`, `/photos`, `/og-image`, `/share`, `/og`, `/similar`): another member and anonymous → 404 `Listing.NotFound`; the seller and an Admin → 200 with a non-empty body. Plus one `[Fact]`: the seller's `GET /api/v1/listings/{id}` reads into `GetListingByIdResponse` with status `Hidden`. Every test checks that the listing is still `Hidden` with the same `Version` and still has its one photo.
+
+Rules for this feature:
+- A 404 for a private listing is checked like an unknown id: our `Error` with `Code` `Listing.NotFound` and `Type` `NotFound`, never a 401 or a 403.
+- "The email is not returned" is checked on the raw JSON (the property is absent and the address appears nowhere), not only on the deserialized `null`.
+- If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.

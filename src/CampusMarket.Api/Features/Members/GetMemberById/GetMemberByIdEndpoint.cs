@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -14,10 +16,12 @@ public static class GetMemberByIdEndpoint
 
     private static async Task<Results<Ok<GetMemberByIdResponse>, NotFound<Error>>> Handle(
         [AsParameters] GetMemberByIdRequest request,
+        ClaimsPrincipal user,
         IQueryHandler<GetMemberByIdQuery, GetMemberByIdResponse> handler,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(new GetMemberByIdQuery(request.Id), ct);
+        var result = await handler.HandleAsync(
+            new GetMemberByIdQuery(request.Id, user.GetMemberIdOrNull(), user.IsAdmin()), ct);
 
         if (result.IsFailure)
             return TypedResults.NotFound(result.Error);

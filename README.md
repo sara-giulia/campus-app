@@ -252,7 +252,7 @@ flowchart LR
 | Publish listing | `PublishListing` | `POST /api/v1/listings/{id}/publish` | only the owner or an Admin; only from `Draft`; the draft must have category, condition and price (`Listing.CategoryRequired` / `ConditionRequired` / `PriceRequired`) |
 | Renew expired listing | `RenewListing` | `POST /api/v1/listings/{id}/renew` | only the owner; only from `Expired`; the category must be active |
 | Browse and filter listings | `GetListings` | `GET /api/v1/listings?category=&minPrice=&maxPrice=&page=&pageSize=` | only `Active` listings; paging |
-| View listing details | `GetListingById` | `GET /api/v1/listings/{id}` | 404 if missing; a `Draft` is seen only by its seller or an Admin (404 for everyone else) |
+| View listing details | `GetListingById` | `GET /api/v1/listings/{id}` | 404 if missing; a `Draft` or `Hidden` listing is seen only by its seller or an Admin (404 for everyone else) |
 | Reserve listing | `ReserveListing` | `POST /api/v1/listings/{id}/reservations` | not own listing; only `Active` (so not sold); max 3 active; **409 on concurrent reservation** (`Concurrency.Conflict`, see [Error format](#error-format)) |
 | Cancel reservation | `CancelReservation` | `DELETE /api/v1/listings/{id}/reservations/{reservationId}` | the buyer, the seller or an Admin; only if active |
 | Confirm sale | `ConfirmSale` | `POST /api/v1/listings/{id}/confirm-sale` | only the seller; only if `Reserved` |
@@ -283,7 +283,7 @@ flowchart LR
 | Add a photo | `UploadPhoto` | `POST /api/v1/listings/{id}/photos` | only the seller; JPEG, PNG or WebP; at most 10 MB and 40 megapixels; at most 5 per listing; saved as WebP without EXIF, with a thumbnail |
 | Remove a photo | `DeletePhoto` | `DELETE /api/v1/listings/{id}/photos/{photoId}` | only the seller |
 | Reorder the photos | `ReorderPhotos` | `PUT /api/v1/listings/{id}/photos/order` | only the seller; the ids must be exactly the photos of the listing |
-| See the photos | `GetListingPhotos`, `GetPhotoFile` | `GET /api/v1/listings/{id}/photos`, `GET /api/v1/photos/{id}`, `GET /api/v1/photos/{id}/thumbnail` | the photo list follows the listing's visibility (a draft: seller or Admin only); the image itself is public |
+| See the photos | `GetListingPhotos`, `GetPhotoFile` | `GET /api/v1/listings/{id}/photos`, `GET /api/v1/photos/{id}`, `GET /api/v1/photos/{id}/thumbnail` | the photo list follows the listing's visibility (a draft or a hidden listing: seller or Admin only); the image itself is public |
 
 All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-decisions)).
 
@@ -292,13 +292,13 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Resource | Slice | Endpoint | Who may call it | Responses |
 |---|---|---|---|---|
 | Listing | `CreateListing` | `POST /api/v1/listings` | anyone logged in; the seller is the user in the token | 201 + `Location`, 400, 401, 409 |
-| Listing | `GetListingById` | `GET /api/v1/listings/{id}` | everyone; a `Draft` only for its seller or an Admin | 200, 404 (also a draft that is not yours) |
+| Listing | `GetListingById` | `GET /api/v1/listings/{id}` | everyone; a `Draft` or `Hidden` listing only for its seller or an Admin | 200, 404 (also a draft or hidden listing that is not yours) |
 | Listing | `GetListings` | `GET /api/v1/listings` | everyone | 200, 400 (see [Searching listings](#searching-listings)) |
 | Listing | `UpdateListing` | `PUT /api/v1/listings/{id}` | the seller or an Admin | 204, 400 (also `Listing.CategoryRequired`, `Listing.ConditionRequired`), 401, 403 `Listing.NotOwner`, 404 |
 | Listing | `DeleteListing` | `DELETE /api/v1/listings/{id}` | the seller or an Admin | 204, 401, 403 `Listing.NotOwner`, 404 |
 | Member | `CreateMember` | `POST /api/v1/members` | Admins only (students use `Register`) | 201 + `Location`, 400, 401, 403, 409 |
-| Member | `GetMemberById` | `GET /api/v1/members/{id}` | everyone | 200, 404 |
-| Member | `GetMembers` | `GET /api/v1/members` | everyone | 200 |
+| Member | `GetMemberById` | `GET /api/v1/members/{id}` | everyone; the `email` only for the member themself or an Admin (left out of the JSON for anyone else) | 200, 404 |
+| Member | `GetMembers` | `GET /api/v1/members` | Admins only (the list has every member's email) | 200, 401, 403 |
 | Member | `UpdateMember` | `PUT /api/v1/members/{id}` | the member or an Admin | 204, 400, 401, 403 `Member.NotOwner`, 404, 409 |
 | Member | `DeleteMember` | `DELETE /api/v1/members/{id}` | the member or an Admin | 204, 401, 403 `Member.NotOwner`, 404 |
 | Listing | `PublishListing` | `POST /api/v1/listings/{id}/publish` | the seller or an Admin | 204, 400 `Listing.NotDraft`, 400 `Listing.CategoryRequired` / `Listing.ConditionRequired` / `Listing.PriceRequired` (the first one the draft is missing), 401, 403 `Listing.NotOwner`, 404 |
@@ -306,7 +306,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Listing | `SuggestPrice` | `POST /api/v1/listings/price-suggestion` | anyone logged in | 200 `{ suggestedPrice }` (whole lei, ≥ 1), 400 (also `Listing.CategoryRequired`, `Listing.ConditionRequired`), 401 |
 | Listing | `SuggestCategory` | `POST /api/v1/listings/category-suggestion` | anyone logged in | 200 `{ category, confidence }` (confidence 0–1; `category` is null when the confidence is below `Ml:Category:MinConfidence`, 0.6, chosen on validation data), 400, 401 |
 | Listing | `SuggestPhotoCategory` | `POST /api/v1/listings/category-suggestion/photo` (`multipart/form-data`, field `file`) | anyone logged in | 200 `{ category, confidence }` (from the photo, nothing saved; `category` is null below `Ml:PhotoCategory:MinConfidence`, 0.6), 400 `Photo.Empty`, `Photo.TooLarge`, `Photo.InvalidFormat`, `Photo.TooManyPixels`, 401, 415 (not a form), 503 `PhotoCategory.Unavailable` |
-| Listing | `GetSimilarListings` | `GET /api/v1/listings/{id}/similar` | everyone | 200 `{ items: [{ id, title, category, condition, price, similarity }] }` (at most 5 Active listings, never the listing itself, most similar first, similarity 0–1), 404 `Listing.NotFound` |
+| Listing | `GetSimilarListings` | `GET /api/v1/listings/{id}/similar` | everyone; for a `Draft` or `Hidden` listing only its seller or an Admin | 200 `{ items: [{ id, title, category, condition, price, similarity }] }` (at most 5 Active listings, never the listing itself, most similar first, similarity 0–1), 404 `Listing.NotFound` |
 | Listing | `GetListingDuplicates` | `GET /api/v1/listings/{id}/duplicates` | the seller only (not an Admin) | 200 `{ checked, items: [{ id, title, status, price, createdAt, expiresAt, similarity }] }` (at most 3 of the seller's `Active` / `Reserved` / `Expired` listings with similarity ≥ `Ml:Duplicates:Threshold`, most similar first, similarity 0–1 with 2 decimals; `checked: false` and no items when the search model is off), 400 `Listing.NotDraft`, 401, 403 `Listing.NotOwner`, 404 `Listing.NotFound`; see [Duplicate listings](#duplicate-listings) |
 | Listing | `GetListingShare` | `GET /api/v1/listings/{id}/share` | anyone (same visibility as the listing) | 200 `{ id, title, price, canonicalUrl, ogUrl, imageUrl, description }`; the Share button copies `ogUrl`; 404 `Listing.NotFound` |
 | Listing | `GetListingOg` | `GET` / `HEAD /api/v1/listings/{id}/og` | anyone | 200 HTML with the Open Graph tags read by WhatsApp and Facebook, then a redirect to the listing page. `og:image` is `og-image` when the listing has a real photo, otherwise `/og-default.png` (both 1200×630): WhatsApp shows neither the SVG of a generated image nor, reliably, a WebP; 404 `Listing.NotFound` |
@@ -339,7 +339,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Stats | `RecordView` | `POST /api/v1/listings/{id}/views` | public; the member from the token, otherwise the header `X-Visitor-Id` (a random GUID) | 204 (also when not counted), 400 `View.ViewerMissing`, 404 `Listing.NotFound` |
 | Stats | `GetListingStats` | `GET /api/v1/listings/{id}/stats?days=30` | the seller or an Admin | 200 `{ listingId, days, from, to, totals, daily }`, 400 `Stats.InvalidDays` (1-365), 401, 403 `Listing.NotOwner`, 404 `Listing.NotFound` |
 | Photo | `UploadPhoto` | `POST /api/v1/listings/{listingId}/photos` (`multipart/form-data`, field `file`) | the seller | 201 + `Location`, 400 `Photo.LimitReached`, `Photo.Empty`, `Photo.TooLarge`, `Photo.InvalidFormat`, `Photo.TooManyPixels`, 401, 403 `Photo.NotSeller`, 404, 415 (not a form), 503 `Photo.StorageFailed` |
-| Photo | `GetListingPhotos` | `GET /api/v1/listings/{listingId}/photos` | everyone; the photos of a `Draft` only for its seller or an Admin | 200 (sorted by `position`), 404 (also a draft that is not yours) |
+| Photo | `GetListingPhotos` | `GET /api/v1/listings/{listingId}/photos` | everyone; the photos of a `Draft` or `Hidden` listing only for its seller or an Admin | 200 (sorted by `position`), 404 (also a draft or hidden listing that is not yours) |
 | Photo | `GetPhotoFile` | `GET /api/v1/photos/{id}` | everyone | 200 (the image), 404 `Photo.NotFound` |
 | Photo | `GetPhotoFile` | `GET /api/v1/photos/{id}/thumbnail` | everyone | 200 (the thumbnail, or the image when the photo has none), 404 `Photo.NotFound` |
 | Photo | `DeletePhoto` | `DELETE /api/v1/listings/{listingId}/photos/{photoId}` | the seller | 204, 401, 403 `Photo.NotSeller`, 404 |
@@ -383,7 +383,9 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 
 `POST /api/v1/listings` and `PUT /api/v1/listings/{id}` also take an optional `suggestedCategory` (text): the category that `POST /api/v1/listings/category-suggestion` showed to the seller, not the one they chose. The frontend sends it only when a suggestion was shown. A missing or unknown value never fails the request; it only feeds the [training labels](#training-labels).
 
-GET endpoints are public (including `GET /api/v1/members/{id}/reviews`), except `GET /api/v1/members/me`, `GET /api/v1/members/me/reservations`, `GET /api/v1/members/me/listings`, `GET /api/v1/members/me/events`, `GET /api/v1/members/me/favorites`, `GET /api/v1/members/me/blocked`, `GET /api/v1/moderation/listings`, `GET /api/v1/admin/ml/price-accuracy` and `GET /api/v1/admin/audit-log` (the last three Admins only). POST, PUT and DELETE need the token from `POST /api/v1/auth/login` in the `Authorization: Bearer <token>` header: without it the API answers 401. A logged-in user who is not the owner gets 403; an Admin passes every ownership check except `POST /api/v1/listings/{id}/renew`, which only the seller can call.
+GET endpoints are public (including `GET /api/v1/members/{id}/reviews`), except `GET /api/v1/members/me`, `GET /api/v1/members/me/reservations`, `GET /api/v1/members/me/listings`, `GET /api/v1/members/me/events`, `GET /api/v1/members/me/favorites`, `GET /api/v1/members/me/blocked`, `GET /api/v1/members`, `GET /api/v1/moderation/listings`, `GET /api/v1/admin/ml/price-accuracy` and `GET /api/v1/admin/audit-log` (the last four Admins only).
+
+Data exposure (OWASP): `GET /api/v1/members` is Admin only, because the list has every member's email. `GET /api/v1/members/{id}` stays public but returns the `email` only to the member themself or an Admin; for anyone else the property is left out of the JSON. A `Hidden` listing, like a `Draft`, is visible only to its seller and an Admin: everyone else, logged in or not, gets 404 `Listing.NotFound` (the same answer as for a listing that does not exist) on `GET /api/v1/listings/{id}`, its photos, its share page (`/share`, `/og`, `/og-image`) and its similar listings (`/similar`). POST, PUT and DELETE need the token from `POST /api/v1/auth/login` in the `Authorization: Bearer <token>` header: without it the API answers 401. A logged-in user who is not the owner gets 403; an Admin passes every ownership check except `POST /api/v1/listings/{id}/renew`, which only the seller can call.
 
 ### Searching listings
 
@@ -751,7 +753,7 @@ Members report listings, the spam model reports suspicious ones on its own, and 
 }
 ```
 
-- `POST /api/v1/moderation/listings/{id}/hide` (Admins only): 204. The listing becomes `Hidden`: it leaves the search, the moderation list and the favorites lists, and it cannot be reserved, reported or saved. A reserved listing loses its active reservation. Only `Active` and `Reserved` listings can be hidden.
+- `POST /api/v1/moderation/listings/{id}/hide` (Admins only): 204. The listing becomes `Hidden`: it leaves the search, the moderation list and the favorites lists, and it cannot be reserved, reported or saved. Its own page, photos, share page and similar listings answer 404 to everyone except its seller and an Admin. A reserved listing loses its active reservation. Only `Active` and `Reserved` listings can be hidden.
 - `POST /api/v1/moderation/listings/{id}/dismiss-reports` (Admins only): 204. The pending reports of the listing are dismissed and it leaves the moderation list; the listing itself does not change. 400 `Report.NoPendingReports` when it has none, 404 for an unknown listing.
 
 Reports are stored in their own table (`Reports`, migration `InitialPostgres`), with a unique index on listing + reporter and foreign keys to `Listings` and `Members` (cascade delete).

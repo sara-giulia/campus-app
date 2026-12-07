@@ -9,10 +9,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.IntegrationTests.Listings;
 
-// Uses the real similar-listings model (ml-models/similar-listings.zip). All calls are public: no token.
+// Uses the real similar-listings model (ml-models/similar-listings.zip). The calls are public (no token),
+// except for a Draft target: only its seller (or an Admin) sees it, everyone else gets 404.
 public sealed class GetSimilarListingsTests : IntegrationTestBase
 {
     private static readonly Guid SellerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid OtherStudentId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
@@ -68,8 +70,9 @@ public sealed class GetSimilarListingsTests : IntegrationTestBase
     [Fact]
     public async Task Given_DraftTextbook_When_GettingSimilarListings_Then_Returns200WithMathTextbookFirst()
     {
-        // Arrange
+        // Arrange: a draft is visible only to its seller
         var listings = await SeedRankingListingsAsync();
+        AuthenticateAs(SellerId);
 
         // Act
         var response = await Client.GetAsync($"/api/v1/listings/{listings.DraftTextbook.Id}/similar");
@@ -85,6 +88,33 @@ public sealed class GetSimilarListingsTests : IntegrationTestBase
             .SingleAsync(l => l.Id == listings.DraftTextbook.Id));
         draft.Status.Should().Be(ListingStatus.Draft);
         await AssertListingCountAsync(7);
+    }
+
+    [Fact]
+    public async Task Given_DraftTextbook_When_AnonymousGetsSimilarListings_Then_Returns404()
+    {
+        // Arrange: no token
+        var listings = await SeedRankingListingsAsync();
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings/{listings.DraftTextbook.Id}/similar");
+
+        // Assert
+        await AssertDraftNotFoundAsync(response, listings.DraftTextbook);
+    }
+
+    [Fact]
+    public async Task Given_DraftTextbook_When_OtherMemberGetsSimilarListings_Then_Returns404()
+    {
+        // Arrange
+        var listings = await SeedRankingListingsAsync();
+        AuthenticateAs(OtherStudentId);
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings/{listings.DraftTextbook.Id}/similar");
+
+        // Assert
+        await AssertDraftNotFoundAsync(response, listings.DraftTextbook);
     }
 
     [Fact]
@@ -165,6 +195,21 @@ public sealed class GetSimilarListingsTests : IntegrationTestBase
         var listing = Listing.Create(SellerId, title, category, Condition.Good, price, createdAt, description).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
+    }
+
+    // A draft that the caller may not see answers like an unknown id; nothing is changed.
+    private async Task AssertDraftNotFoundAsync(HttpResponseMessage response, Listing draft)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("Listing.NotFound");
+        error.Type.Should().Be(ErrorType.NotFound);
+
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync(l => l.Id == draft.Id));
+        saved.Status.Should().Be(ListingStatus.Draft);
+        saved.Version.Should().Be(draft.Version);
+        await AssertListingCountAsync(7);
     }
 
     private async Task AssertListingCountAsync(int expected)

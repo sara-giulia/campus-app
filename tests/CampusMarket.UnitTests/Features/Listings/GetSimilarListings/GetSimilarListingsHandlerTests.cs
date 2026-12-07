@@ -11,6 +11,8 @@ public class GetSimilarListingsHandlerTests
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
     private static readonly Guid SellerId = new("11111111-1111-1111-1111-111111111111");
     private static readonly Guid BuyerId = new("22222222-2222-2222-2222-222222222222");
+    private static readonly Guid AdminId = new("33333333-3333-3333-3333-333333333333");
+    private static readonly Guid OtherMemberId = new("44444444-4444-4444-4444-444444444444");
 
     private static Listing BuildDraftListing(
         string title,
@@ -123,7 +125,7 @@ public class GetSimilarListingsHandlerTests
         var finder = new FakeSimilarListingsFinder();
         var handler = new GetSimilarListingsHandler(repository, finder, new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
 
-        var result = await handler.HandleAsync(new GetSimilarListingsQuery(target.Id), CancellationToken.None);
+        var result = await handler.HandleAsync(new GetSimilarListingsQuery(target.Id, SellerId), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Items.Select(i => i.Id).Should().BeEquivalentTo([first.Id, second.Id, third.Id]);
@@ -253,5 +255,110 @@ public class GetSimilarListingsHandlerTests
             new SimilarListingItem(notes.Id, "Physics notes", Category.Notes, Condition.Worn, 10.5m, 0.13));
         repository.Items.Values.Should().Equal(before);
         repository.UpdateCount.Should().Be(0);
+    }
+
+    // ---- OWASP: a Draft or Hidden target is private (seller or Admin only) ----
+
+    private static Listing BuildPrivateTarget(ListingStatus status) =>
+        status == ListingStatus.Hidden
+            ? BuildHiddenListing("Algebra book")
+            : BuildDraftListing("Algebra book", Now);
+
+    private static (FakeListingRepository Repository, FakeSimilarListingsFinder Finder, GetSimilarListingsHandler Handler, Listing Candidate)
+        ArrangePrivateTarget(Listing target)
+    {
+        var candidate = BuildActiveListing("Calculus book", Now);
+        var repository = new FakeListingRepository();
+        repository.Items[target.Id] = target;
+        repository.Items[candidate.Id] = candidate;
+        var finder = new FakeSimilarListingsFinder();
+        finder.SimilarityByTitle["Calculus book"] = 0.5;
+        var handler = new GetSimilarListingsHandler(repository, finder, new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
+        return (repository, finder, handler, candidate);
+    }
+
+    [Theory]
+    [InlineData(ListingStatus.Draft)]
+    [InlineData(ListingStatus.Hidden)]
+    public async Task Given_PrivateTarget_When_SellerHandles_Then_ReturnsSimilarListings(ListingStatus status)
+    {
+        var target = BuildPrivateTarget(status);
+        var (repository, finder, handler, candidate) = ArrangePrivateTarget(target);
+        var before = repository.Items.Values.ToList();
+
+        var result = await handler.HandleAsync(new GetSimilarListingsQuery(target.Id, SellerId), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Select(i => i.Id).Should().Equal(candidate.Id);
+        finder.CallCount.Should().Be(1);
+        repository.Items.Values.Should().Equal(before);
+        repository.UpdateCount.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(ListingStatus.Draft)]
+    [InlineData(ListingStatus.Hidden)]
+    public async Task Given_PrivateTarget_When_AdminHandles_Then_ReturnsSimilarListings(ListingStatus status)
+    {
+        var target = BuildPrivateTarget(status);
+        var (repository, finder, handler, candidate) = ArrangePrivateTarget(target);
+        var before = repository.Items.Values.ToList();
+
+        var result = await handler.HandleAsync(new GetSimilarListingsQuery(target.Id, AdminId, IsAdmin: true), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Select(i => i.Id).Should().Equal(candidate.Id);
+        finder.CallCount.Should().Be(1);
+        repository.Items.Values.Should().Equal(before);
+        repository.UpdateCount.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(ListingStatus.Draft)]
+    [InlineData(ListingStatus.Hidden)]
+    public async Task Given_PrivateTarget_When_OtherMemberHandles_Then_ReturnsNotFoundAndDoesNotCallFinder(ListingStatus status)
+    {
+        var target = BuildPrivateTarget(status);
+        var (repository, finder, handler, _) = ArrangePrivateTarget(target);
+        var before = repository.Items.Values.ToList();
+
+        var result = await handler.HandleAsync(new GetSimilarListingsQuery(target.Id, OtherMemberId), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Error.NotFound("Listing.NotFound", $"Listing '{target.Id}' was not found."));
+        finder.CallCount.Should().Be(0);
+        repository.Items.Values.Should().Equal(before);
+        repository.UpdateCount.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(ListingStatus.Draft)]
+    [InlineData(ListingStatus.Hidden)]
+    public async Task Given_PrivateTarget_When_AnonymousHandles_Then_ReturnsNotFoundAndDoesNotCallFinder(ListingStatus status)
+    {
+        var target = BuildPrivateTarget(status);
+        var (repository, finder, handler, _) = ArrangePrivateTarget(target);
+        var before = repository.Items.Values.ToList();
+
+        var result = await handler.HandleAsync(new GetSimilarListingsQuery(target.Id), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Error.NotFound("Listing.NotFound", $"Listing '{target.Id}' was not found."));
+        finder.CallCount.Should().Be(0);
+        repository.Items.Values.Should().Equal(before);
+        repository.UpdateCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_ActiveTarget_When_AnonymousHandles_Then_ReturnsSimilarListings()
+    {
+        var target = BuildActiveListing("Algebra book", Now);
+        var (_, finder, handler, candidate) = ArrangePrivateTarget(target);
+
+        var result = await handler.HandleAsync(new GetSimilarListingsQuery(target.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Items.Select(i => i.Id).Should().Equal(candidate.Id);
+        finder.CallCount.Should().Be(1);
     }
 }

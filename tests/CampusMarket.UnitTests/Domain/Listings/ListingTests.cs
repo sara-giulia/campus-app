@@ -984,6 +984,51 @@ public class ListingTests
         listing.IsVisibleTo(null, false).Should().BeTrue();
     }
 
+    private static Listing HiddenOf(Guid sellerId)
+    {
+        var listing = DraftOf(sellerId);
+        listing.Publish(Now.AddDays(30));
+        listing.Hide();
+        return listing;
+    }
+
+    [Fact]
+    public void Given_HiddenListing_When_SellerAsks_Then_IsVisible()
+    {
+        HiddenOf(VisibilitySellerId).IsVisibleTo(VisibilitySellerId, false).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_HiddenListing_When_AdminAsks_Then_IsVisible()
+    {
+        HiddenOf(VisibilitySellerId).IsVisibleTo(VisibilityAdminId, true).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_HiddenListing_When_OtherMemberAsks_Then_IsNotVisible()
+    {
+        HiddenOf(VisibilitySellerId).IsVisibleTo(VisibilityOtherMemberId, false).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_HiddenListing_When_AnonymousAsks_Then_IsNotVisible()
+    {
+        HiddenOf(VisibilitySellerId).IsVisibleTo(null, false).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(ListingStatus.Active)]
+    [InlineData(ListingStatus.Reserved)]
+    [InlineData(ListingStatus.Sold)]
+    [InlineData(ListingStatus.Expired)]
+    public void Given_PublicStatus_When_AnonymousOrOtherMemberAsks_Then_IsVisible(ListingStatus status)
+    {
+        var listing = ListingIn(status);
+
+        listing.IsVisibleTo(null, false).Should().BeTrue();
+        listing.IsVisibleTo(VisibilityOtherMemberId, false).Should().BeTrue();
+    }
+
     // ---- Listing expiry ----
 
     private static readonly DateTimeOffset ExpiryDate = Now.AddDays(30);

@@ -8,10 +8,11 @@ using CampusMarket.Api.Domain.Translations;
 
 namespace CampusMarket.Api.Features.Listings.GetSimilarListings;
 
-// Pure query: the listing (any status, like GET /listings/{id}) and every other Active listing,
+// Pure query: the listing (visible to the caller, like GET /listings/{id}) and every other Active listing,
 // ranked by the similarity the model gives to their title and description; the five closest come
 // back. Equal similarities: the newest first, then by id, so the answer does not change between calls.
-// A listing of a suspended member is "not found" (like GET /listings/{id}) and never suggested.
+// A Draft or Hidden listing (except for its seller or an Admin) and a listing of a suspended member
+// are "not found" (like GET /listings/{id}); a suspended member's listing is never suggested.
 public sealed class GetSimilarListingsHandler(
     IListingRepository repository, ISimilarListingsFinder finder, IMemberBlockRepository blocks,
     IMemberRepository members, IListingTranslationRepository translations, TimeProvider timeProvider)
@@ -22,7 +23,7 @@ public sealed class GetSimilarListingsHandler(
     {
         var target = await repository.GetByIdAsync(query.Id, ct);
         var suspendedIds = await members.GetSuspendedIdsAsync(timeProvider.GetUtcNow(), ct);
-        if (target is null || suspendedIds.Contains(target.SellerId))
+        if (target is null || !target.IsVisibleTo(query.ViewerId, query.IsAdmin) || suspendedIds.Contains(target.SellerId))
             return Result<GetSimilarListingsResponse>.Failure(
                 Error.NotFound("Listing.NotFound", $"Listing '{query.Id}' was not found."));
 

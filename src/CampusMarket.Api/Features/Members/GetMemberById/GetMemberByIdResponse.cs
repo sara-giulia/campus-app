@@ -1,13 +1,18 @@
+using System.Text.Json.Serialization;
 using CampusMarket.Api.Domain.Members;
 
 namespace CampusMarket.Api.Features.Members.GetMemberById;
 
-public sealed record GetMemberByIdResponse(Guid Id, string Name, string Email, DateTimeOffset CreatedAt)
+// Email is null, and left out of the JSON, unless the caller is the member themself or an Admin.
+public sealed record GetMemberByIdResponse(
+    Guid Id,
+    string Name,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Email,
+    DateTimeOffset CreatedAt)
 {
-    public static GetMemberByIdResponse From(Member member) => new(
+    public static GetMemberByIdResponse From(Member member, bool includeEmail) => new(
         member.Id,
         member.Name,
-        member.Email.Value,
+        includeEmail ? member.Email.Value : null,
         member.CreatedAt);
 }
-

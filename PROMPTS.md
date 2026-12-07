@@ -1706,6 +1706,28 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** none.
 - **Commits:** d2e96eb (skill), 0301093 (tests)
 
+### Run 71, skill v73 (Feature: OWASP data exposure fixes)
+
+- **Why a new version:** Carina's fix "OWASP data exposure", branch `fix/owasp-data-exposure` (commit 8300322). `GET /api/v1/members/{id}` returns the email only to the member themself or an Admin (`GetMemberByIdQuery` got `RequesterId` and `IsAdmin`, `GetMemberByIdResponse.Email` is nullable and left out of the JSON), `GET /api/v1/members` is Admin only, and `Listing.IsVisibleTo` treats a `Hidden` listing like a `Draft` (only its seller or an Admin). `GetSimilarListingsHandler` now checks the visibility of the target (`GetSimilarListingsQuery.IsAdmin`). Two existing unit tests expected the old behaviour and failed.
+
+#### Change to SKILL.md (v72 → v73) and why
+
+| # | v72 (before) | v73 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the OWASP data exposure fixes. | New section *"Feature: OWASP data exposure fixes (Carina)"* at the end, written like the earlier ones: the changed domain method and handlers, the two existing tests to update, the cases to add (`IsVisibleTo` for `Hidden`, the email for self/Admin/other/anonymous, similar listings for `Draft` and `Hidden` for the seller/Admin/others), Stryker and coverage on the changed files. | Without it a run would keep the old expectations (email for everyone, a draft target visible to all) or miss the `Hidden` cases. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do NOT change src/. If you find a bug, STOP and tell me. Do NOT edit README.md, PROMPTS.md or tests/CampusMarket.IntegrationTests. Use the unit-testing skill for the feature "OWASP data exposure fixes" (the last commit on this branch, git show it). Update the 2 failing tests to the new, intended behaviour (GetMemberByIdHandlerTests: email only for the member themself or an Admin; GetSimilarListingsHandlerTests: a Draft or Hidden listing gives NotFound to others) and add the missing cases: Listing.IsVisibleTo for Hidden (owner, Admin, others, anonymous), the email for self/Admin/other/anonymous, similar listings for Hidden and Draft for owner/Admin/others. Add the feature section to the skill file as earlier features did. Stryker 100% on the changed domain and handler files, coverage 100% on them. At the end: files (skill, tests) and the PROMPTS.md data (next Run and skill version, prompt, tests, coverage, Stryker).`
+- **Skill version:** v73 (section written with Claude Code in the same run; the last unit-testing version was v72, Run 70)
+- **Result:** before this run 3,104 tests with 2 failing (the two above); now 3,126, all pass: 22 new tests and 2 updated. No test removed or renamed.
+    - `Domain/Listings/ListingTests.cs` (8 new): 4 tests for a `Hidden` listing in `IsVisibleTo` (the seller and an Admin see it; another member and an anonymous caller do not), and 1 `[Theory]` with 4 rows (`Active`, `Reserved`, `Sold`, `Expired` stay visible to an anonymous caller and to another member).
+    - `Features/Members/GetMemberById/GetMemberByIdHandlerTests.cs` (5 new, 1 updated): `Given_ExistingMember_When_Handling_Then_ReturnsResponseMatchingEntity` now sends the member's own id as `RequesterId`, so it still expects the email. Added: the member themself and an Admin get the email; another member gets `Email` null (the stored member still has its email); an anonymous caller gets `Email` null; an unknown id asked by an Admin still gives `Member.NotFound`.
+    - `Features/Listings/GetSimilarListings/GetSimilarListingsHandlerTests.cs` (9 new, 1 updated): `Given_DraftTargetAndThreeActiveListings_When_Handling_Then_FinderGetsTargetTextAndOnlyActiveCandidates` now sends `SellerId` as `ViewerId` (the seller may look at their own draft, so the test still checks what the finder receives). Added: 4 `[Theory]` tests, each for `Draft` and `Hidden` (the seller and an Admin get results; another member and an anonymous caller get `Listing.NotFound` and the finder is not called), plus 1 `[Fact]` (an `Active` listing asked anonymously gets results).
+    - Coverage: `Listing.cs`, `GetSimilarListingsHandler.cs` and `GetMemberByIdHandler.cs` at 100% lines and branches; `GetMemberByIdResponse.cs` also at 100%, although it is outside the report. The whole report 99.9% lines and 99.8% branches (1964 of 1966); the only gap is one line and 2 branches of `GetListingOgImageHandler`, from before this branch (also reported in Run 70).
+    - Stryker (only on the three changed files): **100%**, 180 of 180 mutants killed (`Listing.cs` 157, `GetSimilarListingsHandler.cs` 18, `GetMemberByIdHandler.cs` 5). No mutant survived, timed out or was left uncovered; the ignored mutants come from the existing `// Stryker disable` comments and the mutate filter.
+- **Problems seen:** none.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** 50fd7aa (skill), 26846db (tests)
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3308,6 +3330,32 @@ saved.Should().BeEquivalentTo(listing);
     - The two new test files were switched to CRLF line endings to match the `Admin/` folder.
 - **Change to SKILL.md after the run:** the "Check" line of the section: line 92 is no longer listed as unreachable, every file is at 100% (same commit as the section).
 - **Commits:** 08778ac (`src/` rewrite of line 92), 7eeb3a6 (skill), 05819dd (tests)
+
+### Run 81, skill v80 (Feature: OWASP data exposure fixes)
+
+- **Why a new version:** Carina's fix "OWASP data exposure", branch `fix/owasp-data-exposure` (commit 8300322). `GET /api/v1/members/{id}` returns the email only to the member themself or an Admin (the property is left out of the JSON for anyone else), `GET /api/v1/members` is Admin only (401/403), and a `Hidden` listing is private like a `Draft`: its seller and an Admin get 200, everyone else 404 `Listing.NotFound` on `GET /api/v1/listings/{id}`, `/photos`, `/og-image`, `/share`, `/og` and `/similar`; `/similar` now also checks the visibility of a `Draft` target. Four existing integration tests expected the old behaviour and failed.
+
+#### Change to SKILL.md (v79 → v80) and why
+
+| # | v79 (before) | v80 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the OWASP data exposure fixes; "Feature: Similar listings (Anca)" says the target can have any status, and section 5 says `GetMembers` has no failure path. | New section *"Feature: OWASP data exposure fixes (Carina)"*: the production files; the facts of earlier sections this fix changes (email only for self or Admin and absent otherwise, `GET /api/v1/members` Admin only, `Hidden` private like `Draft` on the six single-listing reads, the `/similar` target checked); the three existing test classes to change (keeping names and database checks); the tests to add, with `HiddenListingVisibilityTests` (a generated SVG photo so `/og-image` works without a file, one `[Theory]` per caller over the six routes); rules (a private listing is a 404 `Listing.NotFound`, never 401/403; "no email" is checked on the raw JSON). | Without it a run would keep the old expectations, check only the deserialized `null` instead of the absent property, or miss some of the routes that share `IsVisibleTo`. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do NOT change src/. If you find a bug, STOP and tell me. Do NOT edit README.md, PROMPTS.md or tests/CampusMarket.UnitTests. Use the integration-testing skill for the feature "OWASP data exposure fixes" (commit 8300322, git show it). Update the 4 failing tests to the new, intended behaviour (GetMemberByIdTests: the email only for the member themself or an Admin; GetMembersTests: 401 without a token, 403 for a Student, 200 for an Admin; GetSimilarListingsTests: a Draft gives 404 to others and 200 to its seller) and add the missing cases: a Hidden listing gives 404 to another member and to an anonymous visitor and 200 to its seller and to an Admin on GET /listings/{id}, its photos, OG image, share page and similar listings; the email on GET /members/{id} for self, Admin, another member and anonymous (field absent). Add the feature section to the skill file as earlier features did. Do NOT run the whole suite; run the new and changed test classes three times in a row with a filter. At the end: files (skill, tests) and the PROMPTS.md data (next Run and skill version, prompt, tests, the 3 runs with times).`
+- **Skill version:** v80 (section written with Claude Code in the same run; the last integration-testing version was v79, Run 80)
+- **Result:** 32 new test cases (7 `[Fact]` in the existing classes, plus the new class: 4 `[Theory]` × 6 routes and 1 `[Fact]`) and 4 existing tests updated, names kept. No test removed.
+    - `Members/GetMemberByIdTests.cs` (5 tests: 1 updated, 3 new): the 200 test now logs in as the member themself, so the body still has the email. Added: an Admin gets the email; another member and an anonymous caller get 200 where the raw JSON has no `email` property and does not contain the address, and the body reads with `Email` null.
+    - `Members/GetMembersTests.cs` (4 tests: 2 updated, 2 new): the two 200 tests use an Admin token. Added: no token → 401 ProblemDetails `Auth.Unauthorized`, a student → 403 ProblemDetails `Auth.Forbidden` (media type, `Status`, `Code`, `Instance` `/api/v1/members`, `TraceId`); the raw body has no member email; the member is unchanged.
+    - `Listings/GetSimilarListingsTests.cs` (8 tests: 1 updated, 2 new): the draft-target test logs in as the seller. Added: the draft asked anonymously and by another member → 404 `Listing.NotFound`; the draft still `Draft` with the same `Version`, still 7 listings.
+    - `Listings/HiddenListingVisibilityTests.cs` (new, 25 cases): a seeded seller's listing, published with one generated SVG photo (so `/og-image` gives a branded JPEG without a file on disk), then hidden. One `[Theory]` per caller over `""`, `/photos`, `/og-image`, `/share`, `/og`, `/similar`: another member and anonymous → 404 `Listing.NotFound`; the seller and an Admin → 200 with a non-empty body. One `[Fact]`: the seller's `GET /api/v1/listings/{id}` has status `Hidden`. Every test checks the listing is still `Hidden` with the same `Version` and still has its photo.
+    - `dotnet build`: 0 warnings, 0 errors; the SARIF log shows no CA/IDE diagnostic in the four files.
+    - Targeted runs (`dotnet test tests/CampusMarket.IntegrationTests --no-build --filter "FullyQualifiedName~CampusMarket.IntegrationTests.Members.GetMemberByIdTests|FullyQualifiedName~CampusMarket.IntegrationTests.Members.GetMembersTests|FullyQualifiedName~CampusMarket.IntegrationTests.Listings.GetSimilarListingsTests|FullyQualifiedName~CampusMarket.IntegrationTests.Listings.HiddenListingVisibilityTests"`, 42 tests), 3 in a row: 42/42 in 1 min 10 s, 52 s and 51 s. The full suite was not run locally; it is run by CI on the pull request.
+- **Problems seen:**
+    - None in the API; every test passed on its first run.
+    - The skill's general rules say never to edit `.claude/skills/`; the section was added because the prompt asked for it, like the earlier feature sections.
+    - Three new or rewritten files were saved with LF line endings and switched to CRLF to match their folders (after the three runs; only the line endings changed).
+- **Change to SKILL.md after the run:** none.
+- **Commits:** 3be6be8 (skill), 28f5395 (tests)
 
 ## code-review
 
