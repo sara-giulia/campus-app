@@ -21,7 +21,7 @@ public static class GetSimilarListingsEndpoint
         IQueryHandler<GetSimilarListingsQuery, GetSimilarListingsResponse> handler,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(new GetSimilarListingsQuery(request.Id, user.GetMemberIdOrNull(), lang), ct);
+        var result = await handler.HandleAsync(new GetSimilarListingsQuery(request.Id, user.GetMemberIdOrNull(), lang, user.IsAdmin()), ct);
 
         if (result.IsFailure)
             return TypedResults.NotFound(result.Error);

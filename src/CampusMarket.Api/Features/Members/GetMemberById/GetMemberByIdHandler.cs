@@ -16,6 +16,6 @@ public sealed class GetMemberByIdHandler(IMemberRepository repository)
             return Result<GetMemberByIdResponse>.Failure(
                 Error.NotFound("Member.NotFound", $"Member '{query.Id}' was not found."));
 
-        return GetMemberByIdResponse.From(member);
+        return GetMemberByIdResponse.From(member, includeEmail: query.IsAdmin || query.RequesterId == member.Id);
     }
 }

@@ -339,9 +339,10 @@ public sealed class Listing
         return (category.Value, condition.Value);
     }
 
-    // A draft is private: only its seller or an Admin sees it. Everyone else gets "not found".
+    // A draft and a listing hidden by a moderator are private: only the seller or an Admin sees them.
+    // Everyone else gets "not found", the same answer as for a listing that does not exist.
     public bool IsVisibleTo(Guid? requesterId, bool isAdmin) =>
-        Status != ListingStatus.Draft || isAdmin || requesterId == SellerId;
+        Status is not (ListingStatus.Draft or ListingStatus.Hidden) || isAdmin || requesterId == SellerId;
 
     // The title and description rules, in one place. The suggestion endpoints (price, category)
     // use them too, so a caller gets the same errors there as when creating a listing.

@@ -8,7 +8,9 @@ public static class GetMembersEndpoint
     public static void Map(RouteGroupBuilder group)
     {
         group.MapGet("/", Handle)
-            .WithName("GetMembers");
+            .WithName("GetMembers")
+            // The list has every member's email and no page in the frontend uses it: Admin only.
+            .RequireAuthorization("Admin");
     }
 
     private static async Task<Ok<GetMembersResponse>> Handle(
