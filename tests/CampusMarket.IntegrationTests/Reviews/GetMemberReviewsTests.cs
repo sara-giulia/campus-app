@@ -41,8 +41,8 @@ public sealed class GetMemberReviewsTests : IntegrationTestBase
         body.Page.Should().Be(1);
         body.PageSize.Should().Be(20);
         body.Items.Should().Equal(
-            new MemberReviewItem(newerReview.Id, calculator.Id, buyer.Id, 4, null, newerReview.CreatedAt),
-            new MemberReviewItem(olderReview.Id, textbook.Id, buyer.Id, 5, "Vanzator corect.", olderReview.CreatedAt));
+            new MemberReviewItem(newerReview.Id, calculator.Id, buyer.Id, 4, null, newerReview.CreatedAt, "Ana Popescu", null),
+            new MemberReviewItem(olderReview.Id, textbook.Id, buyer.Id, 5, "Vanzator corect.", olderReview.CreatedAt, "Ana Popescu", null));
 
         var count = await QueryDbAsync(db => db.Set<Review>().CountAsync());
         count.Should().Be(2);

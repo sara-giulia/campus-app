@@ -9,7 +9,8 @@ public sealed record GetPublicProfileResponse(
     DateTimeOffset MemberSince,
     double? AverageRating,
     int ReviewCount,
-    IReadOnlyList<PublicListingItem> ActiveListings);
+    IReadOnlyList<PublicListingItem> ActiveListings,
+    string? AvatarUrl);
 
 // What a listing card needs. CoverPhotoUrl: the cover's thumbnail URL (first photo by Position, a generated
 // image included), or null when the listing has no photo; the page then shows the category illustration.

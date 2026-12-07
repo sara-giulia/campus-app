@@ -10,9 +10,10 @@ import { useUnreadMessages } from '../features/messages/UnreadMessagesContext'
 import { UnreadMessagesProvider } from '../features/messages/UnreadMessagesProvider'
 import { AccountSuspendedRedirect } from './auth/AccountSuspendedRedirect'
 import { useAuth } from './auth/AuthContext'
+import { useMyAvatar } from '../features/profile/myAvatar'
 import { ErrorBoundary } from './ErrorBoundary'
 import { menuItems, type MenuItem } from './menu'
-import { ButtonLink, CloseIcon, Logo, LogoutIcon, MenuIcon, ThemeToggle } from './ui'
+import { Avatar, ButtonLink, CloseIcon, Logo, LogoutIcon, MenuIcon, ThemeToggle } from './ui'
 import './layout.css'
 
 function visible(item: MenuItem, user: CurrentUser | null): boolean {
@@ -59,6 +60,7 @@ export function Layout() {
 
 function LayoutShell() {
   const { user, logout } = useAuth()
+  const avatarUrl = useMyAvatar(user?.id)
   const { unreadCount } = useNotifications()
   const { unreadMessages } = useUnreadMessages()
   const t = useT()
@@ -137,7 +139,7 @@ function LayoutShell() {
                   aria-expanded={accountOpen}
                   onClick={() => setAccountOpenOn(accountOpen ? null : location.pathname)}
                 >
-                  {initials(user.email)}
+                  <Avatar url={avatarUrl} initials={initials(user.email)} className="account__picture" />
                 </button>
                 {accountOpen && (
                   <div className="account__menu" role="menu">

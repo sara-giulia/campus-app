@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204151535_MakeDraftListingFieldsOptional";
+    public override string LastMigrationId => "20261207163049_AddMemberAvatar";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -375,6 +375,9 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("CampusMarket.Api.Domain.Members.Member", b =>
             {
                 b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("AvatarId")
                     .HasColumnType("uuid");
 
                 b.Property<DateTimeOffset>("CreatedAt")

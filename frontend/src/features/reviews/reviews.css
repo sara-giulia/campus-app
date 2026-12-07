@@ -187,3 +187,22 @@
   align-items: flex-end;
   gap: 8px;
 }
+
+.seller__reviewer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.seller__reviewer-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tile-peach);
+  font-size: 0.85rem;
+  font-weight: 700;
+}

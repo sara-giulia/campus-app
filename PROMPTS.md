@@ -1728,6 +1728,12 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** none.
 - **Commits:** 50fd7aa (skill), 26846db (tests)
 
+### Run 72 (profile picture)
+
+- **Prompt:** the "Feature: Profile picture (Diana)" section of the unit-testing skill.
+- **Result:** `Features/Members/AvatarHandlerTests.cs`; the existing `DeleteMember`, `GetMemberById` and `GetMemberReviews` tests updated for the new constructor and response parameters.
+- **Commits:** e9b08e4
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3357,6 +3363,12 @@ saved.Should().BeEquivalentTo(listing);
 - **Change to SKILL.md after the run:** none.
 - **Commits:** 3be6be8 (skill), 28f5395 (tests)
 
+### Run 82 (profile picture)
+
+- **Prompt:** the "Feature: Profile picture (Diana)" section of the integration-testing skill.
+- **Result:** `Members/AvatarTests.cs`. Compiled locally; run on CI.
+- **Commits:** e9b08e4
+
 ## code-review
 
 Skill written and run by Sara Matasel. The skill is read-only: after every run `git status` was clean.
@@ -4828,3 +4840,14 @@ Fixes found during the live review of the app, on branch `fix/live-review`, by D
 - **Problems seen:** the first version (only `.WithCancellation`) changed the stop behavior; the `TranslationService` unit test caught it.
 - **Commits:** 0280443
 - Follow-up: Sonar issues (logging guard, nullable warnings) + coverage tests for new code
+
+## profile-avatar
+
+Profile picture, on branch `feat/profile-avatar`, by Diana Preutu-Grigore with Claude Code. Tests are logged under unit-testing Run 72 and integration-testing Run 82.
+
+### Run 1
+
+- **Prompt:** "profile picture (avatar)": upload (JPEG/PNG/WebP, size limit, EXIF removed, thumbnail and full size) with replace and delete, reusing the photo processing; the avatar URL in the member, profile, seller card, conversation and review responses; square crop on the profile page; avatar with initials fallback in the app.
+- **Result:** the migration `AddMemberAvatar`; slices `UploadMyAvatar`, `DeleteMyAvatar`, `GetAvatarFile`; `Avatar` and `AvatarCard` components; Postman requests in the Members folder. Reviews now also show the reviewer's name. The listing grid cards show no seller, so they have no avatar.
+- **Commits:** e9b08e4
+- Follow-up: endpoint error-branch tests

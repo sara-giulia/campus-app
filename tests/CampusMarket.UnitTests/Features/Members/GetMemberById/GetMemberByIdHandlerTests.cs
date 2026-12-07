@@ -65,7 +65,7 @@ public class GetMemberByIdHandlerTests
         var result = await handler.HandleAsync(new GetMemberByIdQuery(member.Id, OtherMemberId, false), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Be(new GetMemberByIdResponse(member.Id, "Ada", null, Now));
+        result.Value.Should().Be(new GetMemberByIdResponse(member.Id, "Ada", null, Now, null));
         repository.Items[member.Id].Email.Value.Should().Be("ada@ubb.ro");
     }
 
@@ -77,7 +77,7 @@ public class GetMemberByIdHandlerTests
         var result = await handler.HandleAsync(new GetMemberByIdQuery(member.Id), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().Be(new GetMemberByIdResponse(member.Id, "Ada", null, Now));
+        result.Value.Should().Be(new GetMemberByIdResponse(member.Id, "Ada", null, Now, null));
     }
 
     [Fact]
