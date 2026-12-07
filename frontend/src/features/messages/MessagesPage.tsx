@@ -22,11 +22,12 @@ export function MessagesPage() {
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   // Bumped on a live message event, so a new conversation or a new last message shows up at once,
-  // and on a read event, so a conversation read in another tab stops being marked.
+  // on a read event, so a conversation read in another tab stops being marked, and when the stream
+  // opens again after a break, so what was sent meanwhile shows up.
   const [version, setVersion] = useState(0)
 
   useLiveEvents((event) => {
-    if (event.type === 'message' || event.type === 'read') setVersion((v) => v + 1)
+    if (event.type === 'message' || event.type === 'read' || event.type === 'reconnected') setVersion((v) => v + 1)
   })
 
   useEffect(() => {

@@ -44,10 +44,11 @@ export function UnreadMessagesProvider({ children }: { children: ReactNode }) {
   }, [user, location.pathname, refresh])
 
   // A message in the conversation open on the screen is read at once: that page marks it read and then
-  // asks for the number itself, so it never shows up on the badge.
+  // asks for the number itself, so it never shows up on the badge. After a break in the stream the
+  // messages sent meanwhile were not announced, so the number is loaded again.
   useLiveEvents((event) => {
     if (event.type === 'message' && event.conversationId !== null && location.pathname === `/messages/${event.conversationId}`) return
-    if (event.type === 'message' || event.type === 'read') refresh()
+    if (event.type === 'message' || event.type === 'read' || event.type === 'reconnected') refresh()
   })
 
   useEffect(() => () => controllerRef.current?.abort(), [])

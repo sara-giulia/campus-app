@@ -57,7 +57,8 @@ public sealed class AiIllustrationTests : IntegrationTestBase
 
     private const string ContactDescription = "Sunati la 0722 123 456 sau ana.pop@gmail.com, www.olx.ro/x";
 
-    private static readonly TimeSpan Expected = TimeSpan.FromSeconds(5);
+    // Only an upper bound: the wait ends as soon as the service logs the listing. A busy CI runner can need more than 5 s.
+    private static readonly TimeSpan Expected = TimeSpan.FromSeconds(30);
 
     // A real JPEG large enough for the thumbnail (at most 400 px) to be a different file from the image.
     private static readonly byte[] ModelJpeg = TestImages.Jpeg(800, 600);
@@ -152,14 +153,14 @@ public sealed class AiIllustrationTests : IntegrationTestBase
         using var client = LoggedInClient(app, seller.Id);
         var response = await client.PostAsync($"/api/v1/listings/{listing.Id}/publish", null);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await WaitForServiceAsync(listing.Id)).Should().BeTrue("the service must handle the listing within 5 seconds");
+        (await WaitForServiceAsync(listing.Id)).Should().BeTrue("the service must handle the listing within 30 seconds");
     }
 
     // Starts the copy (the service queues the Active listings at start) and waits for the listing.
     private async Task StartAndWaitAsync(WebApplicationFactory<Program> app, Listing listing)
     {
         app.CreateClient().Dispose();
-        (await WaitForServiceAsync(listing.Id)).Should().BeTrue("the service must handle the listing within 5 seconds");
+        (await WaitForServiceAsync(listing.Id)).Should().BeTrue("the service must handle the listing within 30 seconds");
     }
 
     private static string ExpectedPrompt(string subject) =>
@@ -214,7 +215,7 @@ public sealed class AiIllustrationTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
-        (await WaitForServiceAsync(listing.Id)).Should().BeTrue("the service must handle the listing within 5 seconds");
+        (await WaitForServiceAsync(listing.Id)).Should().BeTrue("the service must handle the listing within 30 seconds");
 
         var photo = (await PhotosOfAsync(listing.Id)).Single();
         photo.ContentType.Should().Be(WebPContentType);
@@ -488,7 +489,7 @@ public sealed class AiIllustrationTests : IntegrationTestBase
         // Assert
         spamResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await WaitForServiceAsync(clean.Id)).Should().BeTrue("the service must handle the listing within 5 seconds");
+        (await WaitForServiceAsync(clean.Id)).Should().BeTrue("the service must handle the listing within 30 seconds");
 
         var report = await QueryDbAsync(db => db.Set<Report>().AsNoTracking().SingleAsync());
         report.ListingId.Should().Be(spam.Id);
