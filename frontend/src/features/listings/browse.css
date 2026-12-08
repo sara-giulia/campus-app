@@ -91,6 +91,26 @@
   flex: 0 0 auto;
 }
 
+.browse__hero-photo-cta {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--color-muted, #64748b);
+}
+
+.browse__hero-photo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.browse__hero-photo-link:hover {
+  color: var(--color-accent, #2563eb);
+}
+
 /* ---- layout: sidebar + results ---- */
 
 .browse__layout {

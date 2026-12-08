@@ -44,7 +44,8 @@ public class UploadPhotoHandlerTests
     private static UploadPhotoHandler BuildHandler(
         FakeListingRepository listings, FakePhotoRepository photos, FakePhotoProcessor processor, FakePhotoStorage storage,
         FakeUnitOfWork unitOfWork) =>
-        new(listings, photos, processor, storage, unitOfWork, new FixedTimeProvider(Now));
+        new(listings, photos, processor, storage, unitOfWork, new FixedTimeProvider(Now),
+            new FakeImageEmbedder(), new FakeListingPhotoEmbeddingStore(), new FakeLogger<UploadPhotoHandler>());
 
     [Fact]
     public async Task Given_SellerWithPng_When_Handling_Then_SavesFileAndPhotoAndCommitsOnce()

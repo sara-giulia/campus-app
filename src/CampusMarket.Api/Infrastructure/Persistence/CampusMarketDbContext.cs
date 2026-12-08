@@ -47,6 +47,7 @@ public sealed class CampusMarketDbContext : DbContext
     public DbSet<MemberBlock> MemberBlocks => Set<MemberBlock>();
     public DbSet<ListingView> ListingViews => Set<ListingView>();
     public DbSet<ListingEmbedding> ListingEmbeddings => Set<ListingEmbedding>();
+    public DbSet<ListingPhotoEmbedding> ListingPhotoEmbeddings => Set<ListingPhotoEmbedding>();
     public DbSet<TrainingExample> TrainingExamples => Set<TrainingExample>();
     public DbSet<ListingTranslation> ListingTranslations => Set<ListingTranslation>();
     public DbSet<Payment> Payments => Set<Payment>();
