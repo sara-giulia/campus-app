@@ -227,6 +227,18 @@ export const en: Record<TKey, string> = {
   'profile.avatar.error.format': 'Only JPEG, PNG and WebP images are allowed.',
   'profile.avatar.error.size': 'The picture can be at most 10 MB.',
   'profile.avatar.error.pixels': 'The picture has too many pixels (at most 40 megapixels).',
+
+  // --- push notifications ---
+  'push.title': 'Notifications',
+  'push.hint': 'You get a notification in this browser when someone writes to you.',
+  'push.loading': 'Checking the notifications…',
+  'push.on': 'Notifications are on in this browser.',
+  'push.off': 'Notifications are off in this browser.',
+  'push.enable': 'Enable notifications',
+  'push.disable': 'Disable notifications',
+  'push.unsupported': 'This browser does not support notifications.',
+  'push.unavailable': 'Notifications are not available at the moment.',
+  'push.denied': 'Notifications are blocked. Allow them for this site in the browser settings.',
   'blocks.confirm': 'Block {name}? They will no longer be able to message you, make offers or reserve your listings, and their listings will no longer show up in your search. Pending offers between you are rejected.',
   'blocks.unblock': 'Unblock',
   'blocks.block': 'Block',

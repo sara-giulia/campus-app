@@ -4,6 +4,7 @@ using CampusMarket.Api.Domain.Blocks;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Features.Push;
 
 namespace CampusMarket.Api.Features.Conversations.SendMessage;
 
@@ -16,7 +17,8 @@ public sealed class SendMessageHandler(
     IMemberRepository members,
     IMessageSpamDetector spamDetector,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    PushNotifier push)
     : ICommandHandler<SendMessageCommand, MessageResponse>
 {
     public async Task<Result<MessageResponse>> HandleAsync(SendMessageCommand command, CancellationToken ct)
@@ -47,6 +49,7 @@ public sealed class SendMessageHandler(
             return Result<MessageResponse>.Failure(checkedMessage.Error);
 
         await unitOfWork.CommitAsync(ct);
+        await push.NewMessageAsync(conversation.OtherParticipant(command.SenderId), conversation.Id, ct);
 
         return MessageResponse.From(checkedMessage.Value);
     }

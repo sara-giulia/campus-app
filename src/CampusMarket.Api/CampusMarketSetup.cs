@@ -66,6 +66,10 @@ using CampusMarket.Api.Common.Payments;
 using CampusMarket.Api.Infrastructure.Payments;
 using CampusMarket.Api.Features.Payments;
 using Amazon.S3;
+using CampusMarket.Api.Common.Push;
+using CampusMarket.Api.Domain.Push;
+using CampusMarket.Api.Features.Push;
+using CampusMarket.Api.Infrastructure.Push;
 
 namespace CampusMarket.Api;
 
@@ -252,6 +256,14 @@ public static class CampusMarketSetup
         services.AddOptions<StripeOptions>().Bind(configuration.GetSection(StripeOptions.SectionName));
         services.AddSingleton<IStripeCheckoutSessionCreator, StripeCheckoutSessionCreator>();
         services.AddSingleton<IStripeWebhookVerifier, StripeWebhookVerifier>();
+
+        // Web Push: the VAPID keys only come from configuration or env vars (Push__VapidPublicKey,
+        // Push__VapidPrivateKey, Push__VapidSubject); without them the feature is off. The short timeout
+        // bounds how long sending a chat message can wait for a slow push service.
+        services.AddOptions<PushOptions>().Bind(configuration.GetSection(PushOptions.SectionName));
+        services.AddHttpClient<IPushSender, WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(5));
+        services.AddScoped<IPushSubscriptionRepository, EfPushSubscriptionRepository>();
+        services.AddScoped<PushNotifier>();
 
         // Enums are sent as text in JSON ("Active"), not as numbers (1)
         services.ConfigureHttpJsonOptions(options =>
@@ -661,6 +673,7 @@ public static class CampusMarketSetup
         api.MapCategoriesEndpoints();
         api.MapPickupPointsEndpoints();
         api.MapPaymentsEndpoints();
+        api.MapPushEndpoints();
 
         return app;
     }

@@ -33,7 +33,7 @@ public class SendMessageHandlerSuspendedTests
         _conversation = Conversation.Start(_buyer.Id, listing, "Mai e disponibil?", Now.AddMinutes(-10)).Value;
         var conversations = new FakeConversationRepository();
         conversations.Items.Add(_conversation);
-        _handler = new SendMessageHandler(conversations, new FakeMemberBlockRepository(), members, _detector, _unitOfWork, _clock);
+        _handler = new SendMessageHandler(conversations, new FakeMemberBlockRepository(), members, _detector, _unitOfWork, _clock, new PushContext().Notifier);
     }
 
     private Task<Result<MessageResponse>> SendAsync(Guid senderId) =>

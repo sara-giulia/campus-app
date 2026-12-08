@@ -5,6 +5,7 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Features.Push;
 
 namespace CampusMarket.Api.Features.Conversations.StartConversation;
 
@@ -18,7 +19,8 @@ public sealed class StartConversationHandler(
     IMemberBlockRepository blocks,
     IMessageSpamDetector spamDetector,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    PushNotifier push)
     : ICommandHandler<StartConversationCommand, MessageResponse>
 {
     public async Task<Result<MessageResponse>> HandleAsync(StartConversationCommand command, CancellationToken ct)
@@ -67,6 +69,8 @@ public sealed class StartConversationHandler(
             await conversations.AddAsync(started, ct);
 
         await unitOfWork.CommitAsync(ct);
+        // The buyer writes, so the seller is told.
+        await push.NewMessageAsync(listing.SellerId, message.Value.ConversationId, ct);
 
         return MessageResponse.From(message.Value);
     }

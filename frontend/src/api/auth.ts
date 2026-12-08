@@ -1,3 +1,5 @@
+import { pushBackend } from '../push/backend'
+import { disablePush } from '../push/subscription'
 import { api } from './client'
 import { getTokens, setTokens, type Tokens } from './tokens'
 
@@ -106,6 +108,8 @@ export function updateTwoFactor(body: UpdateTwoFactorRequest): Promise<void> {
 // Revokes the refresh token on the server, then forgets the tokens locally.
 // The local logout happens even if the server call fails (expired token, API down).
 export async function logout(): Promise<void> {
+  // This browser stops getting the member's notifications (someone else may use it next).
+  if (getTokens()) await disablePush(pushBackend).catch(() => {})
   const tokens = getTokens()
   try {
     if (tokens) await api.post<void>('/auth/logout', { refreshToken: tokens.refreshToken }, { auth: false })

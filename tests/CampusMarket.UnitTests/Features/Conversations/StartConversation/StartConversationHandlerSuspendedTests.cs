@@ -32,7 +32,7 @@ public class StartConversationHandlerSuspendedTests
         members.Items[_buyer.Id] = _buyer;
         members.Items[_otherSeller.Id] = _otherSeller;
         _handler = new StartConversationHandler(listings, members, _conversations, new FakeMemberBlockRepository(),
-            _detector, _unitOfWork, _clock);
+            _detector, _unitOfWork, _clock, new PushContext().Notifier);
     }
 
     [Fact]

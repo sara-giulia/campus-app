@@ -95,6 +95,7 @@ before Render is wired up and remains idempotent afterwards.
    | `GOOGLE_CLIENT_ID` (GitHub Actions **variable**, not a Render variable) | for Google sign-in | The OAuth Web client id, the same value as `Google__ClientId` on Render. The frontend reads it at build time (`VITE_GOOGLE_CLIENT_ID`), so `deploy.yml` passes it to the Docker build; setting it only on Render does nothing and the "Continue with Google" button stays hidden. Add it under **Settings → Secrets and variables → Actions → Variables**, then rerun Deploy. |
    | `Ml__Retraining__GitHub__Token` | for retraining | GitHub token that may start the `retrain.yml` workflow: a fine-grained personal access token on this repository with **Actions: Read and write** (nothing else). Without it `POST /api/v1/admin/ml/retraining` answers 503 `Retraining.Disabled`; the app still starts. **Only set as an env var**, never committed or logged (see [Model retraining](#model-retraining)). |
    | `DEEPL_API_KEY` | optional | DeepL API key for the listing translation (see [Listing translation](#listing-translation)). A key ending with `:fx` is a Free key. **Only set as an env var**, never committed. Without it the translation answers 503 `Translation.Unavailable`; the app still starts. |
+   | `Push__VapidPublicKey`, `Push__VapidPrivateKey`, `Push__VapidSubject` | optional | VAPID key pair and contact (`mailto:` or https) for [Web Push](#web-push-notifications). **Only set as env vars**, never committed. Without all three, push is off; the app still starts. |
    | `ImageGeneration__Provider` | optional | `Svg` (default), `Cloudflare` or `Ollama`: who draws the picture of a listing without photos (see *Generated images for listings without photos*). |
    | `ImageGeneration__Cloudflare__AccountId` | with `Cloudflare` | Cloudflare account id for Workers AI. **Only set as an env var**. Without it (or the token) the SVG is used and a warning is logged. |
    | `ImageGeneration__Cloudflare__ApiToken` | with `Cloudflare` | Cloudflare API token with the Workers AI permission. **Only set as an env var**, never committed. |
@@ -377,6 +378,10 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Notification | `GetMyNotifications` | `GET /api/v1/members/me/notifications?unreadOnly=&page=&pageSize=` | anyone logged in; only their own notifications | 200 `{ items, count, totalCount, unreadCount, page, pageSize }`, 400, 401 |
 | Notification | `MarkNotificationRead` | `POST /api/v1/members/me/notifications/{id}/read` | anyone logged in; only their own notifications | 204, 401, 404 `Notification.NotFound` |
 | Notification | `MarkAllNotificationsRead` | `POST /api/v1/members/me/notifications/read-all` | anyone logged in; only their own notifications | 204, 401 |
+| Push | `GetPushPublicKey` | `GET /api/v1/push/public-key` | public | 200 `{ publicKey }`, 503 `Push.NotConfigured` |
+| Push | `SubscribePush` | `POST /api/v1/push/subscriptions` | anyone logged in | 204, 400 `Push.InvalidEndpoint` / `Push.InvalidKeys`, 401 |
+| Push | `UnsubscribePush` | `DELETE /api/v1/push/subscriptions` | anyone logged in; only their own | 204, 401 |
+| Push | `SendTestPush` | `POST /api/v1/push/test` | anyone logged in; only their own browsers | 200 `{ sent, removed }`, 401, 503 `Push.NotConfigured` |
 | Health | health check | `GET /health` (outside `/api/v1`) | everyone | 200 `Healthy` (plain text) when the API can reach the database, 503 `Unhealthy` when it cannot |
 | Health | live check | `GET /health/live` (outside `/api/v1`) | everyone | 200 `Healthy` (plain text) as long as the app runs; it runs no checks |
 | Health | ready check | `GET /health/ready` (outside `/api/v1`) | everyone | 200 `Healthy` (plain text) when the database is reachable and the 5 ML models (`price-regression.zip`, `category-classification.zip`, `spam-detection.zip`, `similar-listings.zip`, `message-spam.zip`) are present, 503 `Unhealthy` otherwise |
@@ -1004,6 +1009,13 @@ The UI is Romanian/English; the listings are translated too, with [DeepL](https:
 - **Rate limit.** `GET /listings/{id}/translation` is limited per client IP address with the app's rate limiter (policy `translation`): 30 requests per minute, then **429**. `RateLimiting:TranslationPermitLimit` changes it; the integration tests raise it.
 - **Backfill at startup.** The listings that existed before the translation (or were edited while DeepL was down) are covered by `TranslationBackfillService`: once, right after the app starts, it translates the `Active` listings that have no fresh English translation, newest first, in batches of `Translation:BackfillBatchSize` (10) with `Translation:BackfillPauseSeconds` (5) between batches. It does nothing without a real translator (Production without `DEEPL_API_KEY`), stops when DeepL stops answering (for example the free quota is used; the rest is done at the next start), logs how many listings it translated, and a failure is only logged. It is turned off with `Translation:BackgroundEnabled=false`, like the other background translation (the integration tests do that).
 - **Lists.** `GET /api/v1/listings?lang=en` returns the cached English title (only a fresh one) when it exists, otherwise the original; it never calls DeepL.
+
+### Web Push notifications
+
+A member can turn on notifications for a browser from the profile page (the permission is asked only on that click). The browser's subscription is stored in `PushSubscriptions` (migration `AddPushSubscriptions`, one row per endpoint). A new chat message sends a push to the other member; the text is Romanian and does not include the message. A push failure never fails the message, and a subscription the push service answers 404/410 for is deleted. Logging out unsubscribes the browser.
+
+- **Keys.** Generate a VAPID pair once with `npx web-push generate-vapid-keys` and set `Push__VapidPublicKey`, `Push__VapidPrivateKey` and `Push__VapidSubject` in your environment. Never put them in git.
+- **Local testing.** The service worker is registered only in production builds, so use `npm run build` and `npm run preview`, not `npm run dev`.
 
 ### Notifications
 
