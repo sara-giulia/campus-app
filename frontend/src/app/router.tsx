@@ -7,6 +7,7 @@ import { moderationRoutes } from '../features/moderation/routes'
 import { notificationsRoutes } from '../features/notifications/routes'
 import { profileRoutes } from '../features/profile/routes'
 import { reviewsRoutes } from '../features/reviews/routes'
+import { memberSearchRoutes } from '../features/member-search/routes'
 import { adminCategoriesRoutes } from '../features/admin-categories/routes'
 import { adminMlRoutes } from '../features/admin-ml/routes'
 import { adminMembersRoutes } from '../features/admin-members/routes'
@@ -34,6 +35,7 @@ const featureRoutes: RouteObject[] = [
   ...favoritesRoutes,
   ...reviewsRoutes,
   ...notificationsRoutes,
+  ...memberSearchRoutes,
 ]
 
 // The admin pages share one frame (AdminLayout: grouped side navigation). Their paths stay /admin/...;
