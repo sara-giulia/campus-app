@@ -2024,3 +2024,36 @@ Tests (`Features/Members/AvatarHandlerTests.cs`, fakes `FakeMemberRepository`, `
 - Remove: success, no picture (no save), unknown member.
 - File: image and thumbnail streams, redirect for public storage, 404 for unknown member, old avatar id and missing file.
 - Deleting a member removes the picture files; a review item has the reviewer's name and avatar URL (null when the reviewer is not found).
+
+## Feature: Member search (Anca)
+
+Production code (written by hand, read it before generating): `Domain/Members/MemberSearchFilter.cs` (`MemberSearchFilter(Text, MatchEmail, ExcludedIds, Sort)`, enum `MemberSort` `NameAsc`, `NameDesc`, `Newest`, `Oldest`), `Domain/Members/IMemberRepository.cs` (new `SearchAsync(filter, page, pageSize, ct)` → `(Items, TotalCount)`), `Features/Members/GetMembers/` (query, request, response, handler, endpoint). `EfMemberRepository.SearchAsync` runs in PostgreSQL (`ILIKE`), so it belongs to the integration-testing skill, not here.
+
+What the handler does (`GetMembersHandler(IMemberRepository, IMemberBlockRepository, TimeProvider)`):
+- `GetMembersQuery(ViewerId, IsAdmin, Q = null, Page = 1, PageSize = 20, Sort = null)`. Checks, in this order, each a `Validation` error: `Page < 1` → `Members.InvalidPage`; `PageSize` outside 1..`MaxPageSize` (100) → `Members.InvalidPageSize`; `Q` longer than `MaxQueryLength` (100) **after trim** → `Members.QueryTooLong`; `Sort` not a key of `GetMembersQuery.Sorts` (`name`, `name_desc`, `newest`, `oldest`, exact case) → `Members.InvalidSort`. On an error the repositories are not called.
+- A member (`IsAdmin` false): `ExcludedIds` = the members suspended now (`GetSuspendedIdsAsync(now)`) plus the members the viewer blocked (`GetBlockedIdsAsync(ViewerId)`); `MatchEmail` false; every item has `Email` null.
+- An Admin: `ExcludedIds` empty (the block repository is not used), `MatchEmail` true, every item has the email.
+- `Text`: `Q` trimmed; `null` when `Q` is null, empty or only spaces. `Sort` null → `MemberSort.NameAsc`, otherwise the mapped value.
+- The response: `GetMembersResponse(Items, Count, TotalCount, Page, PageSize, TotalPages)`; `Count` = items on this page, `TotalCount` from the repository, `TotalPages` = ceiling(`TotalCount` / `PageSize`) (0 when nothing matches). Each item: `GetMembersItem(Id, Name, Email, AvatarUrl, MemberSince)`, `AvatarUrl` from `AvatarUrls.For`, `MemberSince` = `CreatedAt`.
+
+Fakes:
+- `FakeMemberRepository` gets `SearchAsync`, implemented in memory like the real one: leave out `ExcludedIds`; when `Text` is set, keep the members whose name contains it (`OrdinalIgnoreCase`), or whose email contains it when `MatchEmail` is true; sort by the `Sort` (name, then `Id`; `Newest`/`Oldest` by `CreatedAt`, then `Id`); count, then skip/take the page. It also records `LastSearchFilter`, `LastSearchPage`, `LastSearchPageSize` and `SearchCount`, so a test can check what the handler sent. Keep every existing member of the fake unchanged.
+- `FakeMemberBlockRepository` exists; add a call counter for `GetBlockedIdsAsync` only if it has none and a test needs it.
+
+Update the existing tests: `GetMembersHandlerTests` builds the handler with the new constructor and query (one private `BuildHandler` helper, not a copied constructor call per test, rule 14). Keep the two existing tests and their names; send an Admin query, so the emails are still in the result.
+
+Tests to add (`Features/Members/GetMembers/GetMembersHandlerTests.cs`):
+- Each validation error with its whole `Error` record, at the boundaries: page 0 and 1, page size 0, 1, 100 and 101, a `Q` of 101 characters and one of 100 characters with spaces around (valid), an unknown sort and `"Name"` (wrong case). `SearchCount` 0 on an error.
+- A member: a suspended member and a member the viewer blocked are left out (the filter's `ExcludedIds` holds both), a member blocked by **someone else** is still there; `MatchEmail` false; no item has an email; a text that is only in an email finds nothing.
+- An Admin: the suspended and the blocked members are there, `ExcludedIds` empty, `MatchEmail` true, the items have the emails, a part of an email finds its member.
+- The text: trimmed before it reaches the filter; null for `null`, `""` and `"   "`; case-insensitive match on the name.
+- Each sort value mapped to its `MemberSort`, and no sort → `NameAsc`; the order of the items follows it.
+- Paging: 5 members, page size 2 → pages 1, 2, 3 with 2, 2, 1 items, `TotalCount` 5, `TotalPages` 3, `Page`/`PageSize` echoed; a page after the last → no items, the same totals; no match → `TotalPages` 0.
+- The item fields: `AvatarUrl` null without a picture and the `/api/v1/members/{id}/avatar/{avatarId}` URL with one (`SetAvatar`); `MemberSince` = `CreatedAt`.
+- The repository is not changed by a search.
+
+Rules for this feature:
+- Fixed ids and a fixed `Now` with a fake `TimeProvider`; suspensions through the domain (`Suspend(adminId, reason, until, now)`), never by reflection.
+- No status codes or JSON here (the absent `email` property, 401 and the SQL `ILIKE` belong to the integration tests).
+- Then run the tests with coverage: `GetMembersHandler.cs`, `GetMembersQuery.cs`, `GetMembersResponse.cs` and `MemberSearchFilter.cs` at 100% lines and branches, and `dotnet stryker` on `GetMembersHandler.cs` at 100%.
+- If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.

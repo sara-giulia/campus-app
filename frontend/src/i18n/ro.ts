@@ -1152,6 +1152,23 @@ export const ro = {
   'messages.offerPreview': 'Ofertă de preț',
   'confirmDialog.cancel': 'Renunță',
   'blocks.confirmYes': 'Da, blochează',
+  'menu.members': 'Membri',
+  'memberSearch.eyebrow': 'Comunitate',
+  'memberSearch.title': 'Caută membri',
+  'memberSearch.lead': 'Găsește un coleg după nume și deschide-i profilul.',
+  'memberSearch.search': 'Caută membri',
+  'memberSearch.placeholder': 'Scrie un nume…',
+  'memberSearch.sortBy': 'Sortează',
+  'memberSearch.sort.name': 'Nume (A–Z)',
+  'memberSearch.sort.name_desc': 'Nume (Z–A)',
+  'memberSearch.sort.newest': 'Cei mai noi',
+  'memberSearch.sort.oldest': 'Cei mai vechi',
+  'memberSearch.loading': 'Se caută membrii…',
+  'memberSearch.emptyTitle': 'Niciun membru găsit.',
+  'memberSearch.emptyText': 'Niciun nume nu conține „{q}”. Încearcă alt nume.',
+  'memberSearch.emptyAll': 'Nu există încă alți membri.',
+  'memberSearch.count': 'Membri găsiți: {count}',
+  'memberSearch.memberSince': 'Membru din {date}',
   // [end]
 }
 

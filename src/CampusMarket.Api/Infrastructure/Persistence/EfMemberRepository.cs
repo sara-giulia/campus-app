@@ -22,6 +22,52 @@ public sealed class EfMemberRepository(CampusMarketDbContext db) : IMemberReposi
             .AsNoTracking()
             .ToListAsync(ct);
 
+    public async Task<(IReadOnlyList<Member> Items, int TotalCount)> SearchAsync(
+        MemberSearchFilter filter, int page, int pageSize, CancellationToken ct = default)
+    {
+        var query = db.Members.AsNoTracking();
+
+        if (filter.ExcludedIds.Count > 0)
+        {
+            var excluded = filter.ExcludedIds.ToArray();
+            query = query.Where(m => !excluded.Contains(m.Id));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Text))
+        {
+            // % and _ typed by the user are plain characters, not wildcards.
+            var pattern = "%" + EscapeLike(filter.Text.Trim()) + "%";
+            query = filter.MatchEmail
+                ? query.Where(m => EF.Functions.ILike(m.Name, pattern, LikeEscape)
+                                   || EF.Functions.ILike((string)(object)m.Email, pattern, LikeEscape))
+                : query.Where(m => EF.Functions.ILike(m.Name, pattern, LikeEscape));
+        }
+
+        var total = await query.CountAsync(ct);
+
+        var sorted = filter.Sort switch
+        {
+            MemberSort.NameDesc => query.OrderByDescending(m => m.Name).ThenBy(m => m.Id),
+            MemberSort.Newest => query.OrderByDescending(m => m.CreatedAt).ThenBy(m => m.Id),
+            MemberSort.Oldest => query.OrderBy(m => m.CreatedAt).ThenBy(m => m.Id),
+            _ => query.OrderBy(m => m.Name).ThenBy(m => m.Id)
+        };
+
+        var items = await sorted
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return (items, total);
+    }
+
+    private const string LikeEscape = "\\";
+
+    private static string EscapeLike(string text) =>
+        text.Replace(LikeEscape, LikeEscape + LikeEscape)
+            .Replace("%", LikeEscape + "%")
+            .Replace("_", LikeEscape + "_");
+
     public void Update(Member member) => db.Members.Update(member);
 
     public void Delete(Member member) => db.Members.Remove(member);

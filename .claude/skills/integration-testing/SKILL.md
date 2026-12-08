@@ -2327,3 +2327,35 @@ Tests (`Members/AvatarTests.cs`, real images from `TestImages`):
 - Upload of a JPEG with EXIF → 200, `AvatarId` saved, both URLs public WebP without EXIF, the public profile has the `avatarUrl`.
 - Replace then remove: each old URL → 404, remove → 204, column null, no file left.
 - GIF → 400 `Photo.InvalidFormat`, nothing saved; no token → 401 on upload and remove.
+
+## Feature: Member search (Anca)
+
+Production code (written by hand, read it before generating): `Features/Members/GetMembers/` (endpoint, handler, query, request, response), `Domain/Members/MemberSearchFilter.cs`, `Infrastructure/Persistence/EfMemberRepository.cs` (`SearchAsync`: `ILIKE` with `%` `_` `\` escaped, `COUNT`, `ORDER BY`, `OFFSET`/`LIMIT` in PostgreSQL). No migration.
+
+This feature changes facts of earlier sections:
+- `GET /api/v1/members?q=&page=&pageSize=&sort=` is no longer Admin only: any logged-in member gets 200 (`RequireAuthorization()`). No token → 401 ProblemDetails `Auth.Unauthorized`. The 403 for a student of "Feature: OWASP data exposure fixes (Carina)" no longer applies.
+- The body is `{ items, count, totalCount, page, pageSize, totalPages }`; each item `{ id, name, email, avatarUrl, memberSince }`. `email` is there **only for an Admin**; for a member the property is absent from the JSON (`JsonIgnore` `WhenWritingNull`).
+- It can return 400 (our `Error`, not ProblemDetails): `Members.InvalidPage` (page < 1), `Members.InvalidPageSize` (outside 1..100), `Members.QueryTooLong` (`q` longer than 100 characters after trim), `Members.InvalidSort` (not `name`, `name_desc`, `newest`, `oldest`).
+
+What the search does:
+- A member: `q` matches part of the **name only**, case-insensitive; the suspended members and the members the caller blocked are left out (a member who blocked the caller is not). An Admin: `q` matches the name **or** the email, and the suspended and blocked members are there.
+- No `q` (or only spaces) → every member (with the same exclusions). `%` and `_` in `q` are plain characters.
+- Sort: `name` (default) and `name_desc` by name, then id; `newest` / `oldest` by `CreatedAt`, then id.
+
+Changes to existing tests (`Members/GetMembersTests.cs`, keep names and database checks where the behaviour is the same):
+- The two 200 tests stay with the Admin token; they now also check `totalCount`, `page` 1, `pageSize` 20, `totalPages`.
+- The student 403 test is replaced by a student 200 test (new name) whose raw body has no `email` property and no address.
+
+Tests to add (in `Members/GetMembersTests.cs`, or a new `Members/MemberSearchTests.cs` if the file grows past ~400 lines; shared seed helpers once, rule "never copy helpers"):
+- A student: `q=ANA` finds "Ana Popescu" and "Bogdan Ana", not "Ion Ionescu"; a part of an email (`q=ion@student`) finds nothing; a suspended member (`Suspend` through the domain, seeded) and a member the caller blocked (`MemberBlock` seeded) are not in the result, a member who blocked the caller is.
+- An Admin: the part of an email finds its member; the suspended and the blocked members are in the result; every item has its email.
+- `q` with `%` (`q=100%25`) and with `_` matches only the names that contain those characters literally.
+- Each sort over 3 members with different names and `CreatedAt` → the exact order of ids; equal names ordered by id.
+- Paging: 5 matching members, `pageSize=2` → `page=3` has 1 item, `totalCount` 5, `totalPages` 3; `page=4` → no items, same totals.
+- 400 for `page=0`, `pageSize=0`, `pageSize=101`, `sort=abc`, a `q` of 101 characters (each with `Code` and `Type` `Validation`); a `q` of 100 characters with spaces around → 200.
+- After every request the members in the database are unchanged (count and one seeded member).
+
+Rules for this feature:
+- Seed members with `Member.Create(name, email, createdAt)` and fixed dates; log in with `AuthenticateAs(id)` / `AuthenticateAs(id, "Admin")` with a seeded member id for the student cases (the blocks use that id).
+- "No email" is checked on the raw JSON (the property is absent and the address appears nowhere), not only on a deserialized `null`.
+- If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.

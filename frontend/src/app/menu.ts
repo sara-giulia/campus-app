@@ -25,6 +25,7 @@ export const menuItems: MenuItem[] = [
   { to: '/messages', label: 'menu.messages', show: 'user' },
   { to: '/my/favorites', label: 'menu.favorites', show: 'user', place: 'account' },
   { to: '/notifications', label: 'menu.notifications', show: 'user' },
+  { to: '/members', label: 'menu.members', show: 'user', end: true },
   // One entry for the whole admin area: its pages are in the side navigation of AdminLayout (app/admin/adminNav.ts).
   { to: '/admin', label: 'menu.admin', show: 'Admin', place: 'account' },
 ]

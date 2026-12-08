@@ -8,11 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.IntegrationTests.Members;
 
-// The member list has every member's email, so it is Admin only (OWASP data exposure fix).
+// Any logged-in member can list the members; only an Admin gets their emails (the search itself is in MemberSearchTests).
 public sealed class GetMembersTests : IntegrationTestBase
 {
     private const string Url = "/api/v1/members";
-    private static readonly Guid OtherStudentId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid AdminId = Guid.Parse("33333333-3333-3333-3333-333333333333");
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
 
@@ -33,6 +32,10 @@ public sealed class GetMembersTests : IntegrationTestBase
 
         var body = await response.Content.ReadFromJsonAsync<GetMembersResponse>(Json);
         body!.Count.Should().Be(2);
+        body.TotalCount.Should().Be(2);
+        body.Page.Should().Be(1);
+        body.PageSize.Should().Be(20);
+        body.TotalPages.Should().Be(1);
         body.Items.Select(i => i.Id).Should().BeEquivalentTo(new[] { ana.Id, ion.Id });
 
         var count = await QueryDbAsync(db => db.Set<Member>().CountAsync());
@@ -53,6 +56,10 @@ public sealed class GetMembersTests : IntegrationTestBase
 
         var body = await response.Content.ReadFromJsonAsync<GetMembersResponse>(Json);
         body!.Count.Should().Be(0);
+        body.TotalCount.Should().Be(0);
+        body.Page.Should().Be(1);
+        body.PageSize.Should().Be(20);
+        body.TotalPages.Should().Be(0);
         body.Items.Should().BeEmpty();
 
         var count = await QueryDbAsync(db => db.Set<Member>().CountAsync());
@@ -78,21 +85,34 @@ public sealed class GetMembersTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_Student_When_GettingMembers_Then_Returns403()
+    public async Task Given_Student_When_GettingMembers_Then_Returns200WithoutEmails()
     {
         // Arrange
         var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        await SeedAsync(ana);
-        AuthenticateAs(OtherStudentId);
+        var ion = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
+        await SeedAsync(ana, ion);
+        AuthenticateAs(ion.Id);
 
         // Act
         var response = await Client.GetAsync(Url);
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "Auth.Forbidden");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync());
+        // The email property is left out of the JSON, and no address appears anywhere.
+        var raw = await response.Content.ReadAsStringAsync();
+        raw.Should().NotContain("\"email\"");
+        raw.Should().NotContain("ana@student.ro");
+        raw.Should().NotContain("ion@student.ro");
+
+        var body = System.Text.Json.JsonSerializer.Deserialize<GetMembersResponse>(raw, Json);
+        body!.TotalCount.Should().Be(2);
+        body.Items.Select(i => i.Id).Should().Equal(ana.Id, ion.Id);
+        body.Items.Should().OnlyContain(i => i.Email == null);
+
+        var count = await QueryDbAsync(db => db.Set<Member>().CountAsync());
+        count.Should().Be(2);
+        var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync(m => m.Id == ana.Id));
         saved.Should().BeEquivalentTo(ana);
     }
 

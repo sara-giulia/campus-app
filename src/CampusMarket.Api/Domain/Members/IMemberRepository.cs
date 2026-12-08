@@ -20,6 +20,13 @@ public interface IMemberRepository
     Task<IReadOnlyList<Member>> GetAllAsync(CancellationToken ct = default);
 
     /// <summary>
+    /// One page of the members that match the filter, in the filter's order, and how many match in total.
+    /// Filtered, sorted and paged in the database.
+    /// </summary>
+    Task<(IReadOnlyList<Member> Items, int TotalCount)> SearchAsync(
+        MemberSearchFilter filter, int page, int pageSize, CancellationToken ct = default);
+
+    /// <summary>
     /// Saves the changes of a member. Usage: call GetByIdAsync first, answer 404
     /// if it returns null, then call Update with the loaded member.
     /// </summary>

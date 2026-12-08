@@ -1734,6 +1734,26 @@ The skill was improved three times before its run, by comparing it with the real
 - **Result:** `Features/Members/AvatarHandlerTests.cs`; the existing `DeleteMember`, `GetMemberById` and `GetMemberReviews` tests updated for the new constructor and response parameters.
 - **Commits:** e9b08e4
 
+### Run 73, skill v74 (Feature: Member search)
+
+- **Why a new version:** Anca's task "Căutare după user" (week 11), branch `feature/member-search`. `GET /api/v1/members` became a member search: `GetMembersQuery` has `ViewerId`, `IsAdmin`, `Q`, `Page`, `PageSize`, `Sort`; the handler validates them, leaves out suspended and blocked members for a non-Admin and calls the new `IMemberRepository.SearchAsync`. The existing `GetMembersHandlerTests` no longer compiled (new constructor and query) and `FakeMemberRepository` had no `SearchAsync`.
+
+#### Change to SKILL.md (v73 → v74) and why
+
+| # | v73 (before) | v74 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the member search; `GetMembers` described as a query without input. | New section *"Feature: Member search (Anca)"* at the end: the handler's rules (validation order and codes, member vs Admin, text trim, sort mapping, `TotalPages`), the in-memory `SearchAsync` of the fake with `LastSearchFilter`, the two existing tests to keep, the cases to add, coverage on the four files and Stryker on the handler. | Without it a run would not know how the fake must search, would keep the old "no input" tests or miss the exclusions. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed (git diff, git status). I will stage and commit everything myself. No Co-Authored-By. Do NOT change src/. If you find a bug in src/, STOP and tell me. Do NOT edit README.md, PROMPTS.md, .claude/skills/ or tests/CampusMarket.IntegrationTests. Only tests/CampusMarket.UnitTests may change. Use the unit-testing skill: read .claude/skills/unit-testing/SKILL.md (general rules at the top, then the new last section "## Feature: Member search (Anca)") and follow it for the feature "Member search". See the production change with git diff. Update FakeMemberRepository and the existing GetMembersHandlerTests as the section says, and add the tests it lists. Then: build with 0 warnings; run all unit tests; coverage of GetMembersHandler.cs, GetMembersQuery.cs, GetMembersResponse.cs, MemberSearchFilter.cs at 100% lines and branches; dotnet stryker on GetMembersHandler.cs only, at 100%. At the end report briefly: files, tests before/after, new tests per area, coverage, Stryker score, problems.`
+- **Skill version:** v74 (section written with Claude Code before the run; the last unit-testing version was v73, Run 71)
+- **Result:** before 3,193 tests, now 3,234, all pass; build 0 warnings. `GetMembersHandlerTests` from 2 to 43 cases (41 new; the 2 old ones keep their names and send an Admin query).
+    - `Fakes/FakeMemberRepository.cs`: `SearchAsync` in memory (excluded ids, name match `OrdinalIgnoreCase`, email when `MatchEmail`, sort with `Id` as tie-break, count, page), plus `LastSearchFilter`, `LastSearchPage`, `LastSearchPageSize`, `SearchCount`.
+    - Validation 9 (page 0/-1/1, size 0/1/100/101, `Q` of 101 and of 100 with spaces, sort `unknown` and `Name`), member view 4, Admin view 3, text 5, sort 10, paging 5, item fields 2, repository unchanged 1.
+    - Coverage: `GetMembersHandler.cs` 38/38 lines, 22/22 branches; `GetMembersQuery.cs` 15/15; `GetMembersResponse.cs` 14/14, 2/2; `MemberSearchFilter.cs` 5/5.
+- **Problems seen:** Stryker gave no score. 5.2.0 aborts the test discovery ("Array dimensions exceeded supported range"), 5.2.0 with the MTP runner finds no tests (the project uses the xUnit 2 VSTest adapter), 4.8.1 finds 1,901 of 3,234 tests and does not compile the mutated project because of the `[GeneratedRegex]` methods of `Domain/Photos/IllustrationPrompt.cs` (from main, not this feature).
+- **Change to SKILL.md after the run:** none.
+- **Commits:** c9427d3 (skill), 1393ef9 (tests)
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3369,6 +3389,27 @@ saved.Should().BeEquivalentTo(listing);
 - **Result:** `Members/AvatarTests.cs`. Compiled locally; run on CI.
 - **Commits:** e9b08e4
 
+### Run 83, skill v81 (Feature: Member search)
+
+- **Why a new version:** Anca's task "Căutare după user" (week 11), branch `feature/member-search`. `GET /api/v1/members` is no longer Admin only: any logged-in member searches by name (`q`, `page`, `pageSize`, `sort`), an Admin also by email and sees the emails; suspended and blocked members are left out for a member; new 400 codes. The search runs in PostgreSQL (`EfMemberRepository.SearchAsync`, `ILIKE` with escaped `%` `_`). The existing student 403 test expected the old rule.
+
+#### Change to SKILL.md (v80 → v81) and why
+
+| # | v80 (before) | v81 (after) | Why |
+|---|---|---|---|
+| 1 | "Feature: OWASP data exposure fixes (Carina)" says `GET /api/v1/members` is Admin only (403 for a student); no section for the search. | New section *"Feature: Member search (Anca)"*: the facts it changes (200 for any member, the body with totals, `email` absent for a member, the 400 codes), what the search does, the changes to `GetMembersTests`, the tests to add (student and Admin views, literal `%` and `_`, every sort with exact order, paging, 400s, the 100-character limit after trim) and the rules. | Without it a run would keep the 403 test or check only a deserialized `null` instead of the absent `email`. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed (git diff, git status). I will stage and commit everything myself. No Co-Authored-By. Do NOT change src/. If you find a bug in src/, STOP and tell me. Do NOT edit README.md, PROMPTS.md, postman/, .claude/skills/ or tests/CampusMarket.UnitTests. Only tests/CampusMarket.IntegrationTests may change. Use the integration-testing skill: read .claude/skills/integration-testing/SKILL.md (general rules at the top, then the new last section "## Feature: Member search (Anca)") and follow it. See the production change with git diff. Update Members/GetMembersTests.cs as the section says and add the tests it lists. Reuse existing helpers. Then: build with 0 warnings. Do NOT run the whole suite; run the new and changed test classes three times in a row with a --filter and note the times. At the end report briefly: files, tests updated/added, the 3 runs, problems.`
+- **Skill version:** v81 (section written with Claude Code before the run; the last integration-testing version was v80, Run 81)
+- **Result:** 25 tests in the two classes, all pass.
+    - `Members/GetMembersTests.cs` (4): the two Admin 200 tests also check `totalCount`, `page`, `pageSize`, `totalPages`; the student 403 test is replaced by `Given_Student_When_GettingMembers_Then_Returns200WithoutEmails` (raw JSON without `email` and without any address); 401 unchanged.
+    - `Members/MemberSearchTests.cs` (new, 21 cases): student `q=ANA` (case ignored, no emails), a part of an email finds nothing, suspended and blocked members left out and the member who blocked the caller kept; Admin finds by email and sees everyone with emails; `q=100%25` and `q=a_M` match literally; the 4 sorts with the exact order of ids and equal names by id; paging 5 members by 2 (page 3 has 1, page 4 none, totals 5 and 3); 400 `Members.InvalidPage`, `InvalidPageSize` (0 and 101), `InvalidSort`, `QueryTooLong`; a 100-character `q` with spaces → 200. Every test checks the database is unchanged.
+    - Build 0 warnings; no CA/IDE diagnostic in the two files.
+    - Targeted runs (filter `Members.GetMembersTests|Members.MemberSearchTests`, 25 tests), 3 in a row: 25/25 in 52 s, 47 s and 50 s. The full suite runs on CI.
+- **Problems seen:** none.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** c9427d3 (skill), 1393ef9 (tests)
+
 ## code-review
 
 Skill written and run by Sara Matasel. The skill is read-only: after every run `git status` was clean.
@@ -4862,3 +4903,26 @@ Profile picture, on branch `feat/profile-avatar`, by Diana Preutu-Grigore with C
     - Postman: folder `Push` (not run against a live API).
     - Checked: `dotnet build` (0 warnings), the Push, Conversations and architecture tests (100% lines and branches on the new code), `npm test`, `npm run lint`, `npm run build`.
 - **Problems seen:** the disk filled up during a build and left three new files empty; they were written again after the build folders were removed.
+
+## member-search
+
+Week 11, Anca's task "Căutare după user": `GET /api/v1/members?q=&page=&pageSize=&sort=` and the "Membri" page of the frontend. Written by Ancuța Ilenei with Claude Code. The tests were generated with the unit-testing (Run 73) and integration-testing (Run 83) skills.
+
+### Run 1
+
+- **Prompt:** `acum vreau sa ne apucam de tasku 2, sa iei tot de pe git si sa fii atent si sa facem ... si fii atent sa faci sa mearga totul bine si sa fie corect fara issues duplicari si altele` (task 2 of Persoana 2 in the week plan: `GetMembersQuery` has no filters; endpoint `GET /api/members?q=...&page=...`, partial name / email match case-insensitive, paging and sorting, a search page with cards: picture, name, link to the profile)
+- **Decisions:**
+    - **Who may search:** any logged-in member (before: Admin only, because the list had every email). A member sees only what a public profile shows (`id`, `name`, `avatarUrl`, `memberSince`) and `q` matches **only the name**: matching the email too would let anyone find out an address letter by letter. An Admin matches the name or the email and gets the `email` back. Suspended members (their profile is 404) and the members the caller blocked are left out for a member; an Admin sees everyone.
+    - **In the database, not in memory:** new `IMemberRepository.SearchAsync(MemberSearchFilter, page, pageSize)`; `EfMemberRepository` does `ILIKE` (PostgreSQL), `COUNT`, `ORDER BY ..., Id`, `OFFSET`/`LIMIT`. `%`, `_` and `\` typed by the user are escaped. The suspension rule stays in `Member.IsSuspended` (the handler passes the ids from `GetSuspendedIdsAsync`), so it is not written again in SQL.
+    - **Parameters:** `q` at most 100 characters after trim, `sort` `name` (default) / `name_desc` / `newest` / `oldest`, `page` from 1, `pageSize` 1..100 (default 20), like the other paged endpoints. Errors `Members.InvalidPage`, `Members.InvalidPageSize`, `Members.QueryTooLong`, `Members.InvalidSort`. The response keeps `items` and `count` and adds `totalCount`, `page`, `pageSize`, `totalPages`.
+    - **Frontend:** `features/member-search` (`/members`, logged in, "Membri" in the top menu with `end: true`, so it is not active on a profile `/members/:id`). The search, sort and page live in the address; typing searches after 300 ms. Cards with the `Avatar` (initials without a picture), the name, the email for an Admin, "Membru din ..." and a link to the public profile. RO and EN texts.
+    - No migration, no diacritics folding (`unaccent` would need one).
+- **Checks:**
+    - On the running API (local PostgreSQL): as a student `q=ANA` finds "Ana Popescu" and "Bogdan Ana" without emails; a part of an email finds nothing; `q=100%` matches literally; a blocked and a suspended member disappear and come back after unblock / lift; the four 400s; 401 without a token. As Admin (code from Mailpit): the search by email, the emails, the four sorts.
+    - The page in Chromium (Playwright, desktop and 390 px): search, sort, empty result, link to the profile; no console error.
+    - Build 0 warnings; 10 architecture tests, 3,234 unit tests pass, the 25 integration tests of the two classes pass 3 times; frontend `tsc`, lint (only an older warning in `pickup-points`), build and `npm test` clean.
+    - Postman: the `GetMembers` folder rewritten (10 requests: page with totals and no emails, search by name, a member cannot search by email, Admin by email, paging, the four 400s, 401); "Delete member - no longer in Get members" now searches by name, so it does not depend on the first page. Newman on a fresh database: 372 requests, 715 assertions, 0 failed (the Admin token was taken through the Mailpit code before the run, because "Login Admin" of the collection does not do the 2FA step, as before this task).
+- **Result:**
+    - New: `Domain/Members/MemberSearchFilter.cs`, `Features/Members/GetMembers/GetMembersRequest.cs`, `frontend/src/features/member-search/` (`MemberSearchPage.tsx`, `routes.tsx`, `types.ts`, `member-search.css`).
+    - Changed: `IMemberRepository`, `EfMemberRepository`, `GetMembersEndpoint` / `Handler` / `Query` / `Response`, `frontend/src/app/menu.ts`, `router.tsx`, `i18n/ro.ts`, `en.ts`, README (use case row, "Searching members", error codes, data exposure), Postman.
+- **Commits:** d56f013 (code), c9427d3 (skill sections), 1393ef9 (tests)
