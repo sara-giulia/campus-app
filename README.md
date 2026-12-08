@@ -300,7 +300,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Listing | `DeleteListing` | `DELETE /api/v1/listings/{id}` | the seller or an Admin | 204, 401, 403 `Listing.NotOwner`, 404 |
 | Member | `CreateMember` | `POST /api/v1/members` | Admins only (students use `Register`) | 201 + `Location`, 400, 401, 403, 409 |
 | Member | `GetMemberById` | `GET /api/v1/members/{id}` | everyone; the `email` only for the member themself or an Admin (left out of the JSON for anyone else) | 200, 404 |
-| Member | `GetMembers` | `GET /api/v1/members` | Admins only (the list has every member's email) | 200, 401, 403 |
+| Member | `GetMembers` | `GET /api/v1/members?q=&page=&pageSize=&sort=` | anyone logged in; see [Searching members](#searching-members) (the `email` and the search by email only for an Admin) | 200 `{ items, count, totalCount, page, pageSize, totalPages }`, 400 `Members.InvalidPage` / `Members.InvalidPageSize` / `Members.QueryTooLong` / `Members.InvalidSort`, 401 |
 | Member | `UpdateMember` | `PUT /api/v1/members/{id}` | the member or an Admin | 204, 400, 401, 403 `Member.NotOwner`, 404, 409 |
 | Member | `DeleteMember` | `DELETE /api/v1/members/{id}` | the member or an Admin | 204, 401, 403 `Member.NotOwner`, 404 |
 | Listing | `PublishListing` | `POST /api/v1/listings/{id}/publish` | the seller or an Admin | 204, 400 `Listing.NotDraft`, 400 `Listing.CategoryRequired` / `Listing.ConditionRequired` / `Listing.PriceRequired` (the first one the draft is missing), 401, 403 `Listing.NotOwner`, 404 |
@@ -389,9 +389,9 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 
 `POST /api/v1/listings` and `PUT /api/v1/listings/{id}` also take an optional `suggestedCategory` (text): the category that `POST /api/v1/listings/category-suggestion` showed to the seller, not the one they chose. The frontend sends it only when a suggestion was shown. A missing or unknown value never fails the request; it only feeds the [training labels](#training-labels).
 
-GET endpoints are public (including `GET /api/v1/members/{id}/reviews`), except `GET /api/v1/members/me`, `GET /api/v1/members/me/reservations`, `GET /api/v1/members/me/listings`, `GET /api/v1/members/me/events`, `GET /api/v1/members/me/favorites`, `GET /api/v1/members/me/blocked`, `GET /api/v1/members`, `GET /api/v1/moderation/listings`, `GET /api/v1/admin/ml/price-accuracy` and `GET /api/v1/admin/audit-log` (the last four Admins only).
+GET endpoints are public (including `GET /api/v1/members/{id}/reviews`), except `GET /api/v1/members/me`, `GET /api/v1/members/me/reservations`, `GET /api/v1/members/me/listings`, `GET /api/v1/members/me/events`, `GET /api/v1/members/me/favorites`, `GET /api/v1/members/me/blocked`, `GET /api/v1/members` (member search), `GET /api/v1/moderation/listings`, `GET /api/v1/admin/ml/price-accuracy` and `GET /api/v1/admin/audit-log` (the last four Admins only).
 
-Data exposure (OWASP): `GET /api/v1/members` is Admin only, because the list has every member's email. `GET /api/v1/members/{id}` stays public but returns the `email` only to the member themself or an Admin; for anyone else the property is left out of the JSON. A `Hidden` listing, like a `Draft`, is visible only to its seller and an Admin: everyone else, logged in or not, gets 404 `Listing.NotFound` (the same answer as for a listing that does not exist) on `GET /api/v1/listings/{id}`, its photos, its share page (`/share`, `/og`, `/og-image`) and its similar listings (`/similar`). POST, PUT and DELETE need the token from `POST /api/v1/auth/login` in the `Authorization: Bearer <token>` header: without it the API answers 401. A logged-in user who is not the owner gets 403; an Admin passes every ownership check except `POST /api/v1/listings/{id}/renew`, which only the seller can call.
+Data exposure (OWASP): `GET /api/v1/members` (member search) needs a token and returns the `email` only to an Admin; a member searches by name only, so an email cannot be guessed letter by letter. `GET /api/v1/members/{id}` stays public but returns the `email` only to the member themself or an Admin; for anyone else the property is left out of the JSON. A `Hidden` listing, like a `Draft`, is visible only to its seller and an Admin: everyone else, logged in or not, gets 404 `Listing.NotFound` (the same answer as for a listing that does not exist) on `GET /api/v1/listings/{id}`, its photos, its share page (`/share`, `/og`, `/og-image`) and its similar listings (`/similar`). POST, PUT and DELETE need the token from `POST /api/v1/auth/login` in the `Authorization: Bearer <token>` header: without it the API answers 401. A logged-in user who is not the owner gets 403; an Admin passes every ownership check except `POST /api/v1/listings/{id}/renew`, which only the seller can call.
 
 ### Searching listings
 
@@ -419,6 +419,32 @@ Example: `GET /api/v1/listings?category=Textbook&minPrice=10&maxPrice=100&search
   "totalCount": 1,
   "page": 1,
   "pageSize": 20
+}
+```
+
+### Searching members
+
+`GET /api/v1/members` finds members, for the "Membri" page of the frontend (`/members`): a card with the picture, the name and a link to the public profile. It needs a token (401 without one). Every parameter is optional.
+
+| Parameter | Meaning | Default |
+|---|---|---|
+| `q` | part of the name, upper and lower case ignored; for an Admin also part of the email. `%` and `_` are plain characters. At most 100 characters | every member |
+| `sort` | `name`, `name_desc`, `newest` or `oldest` (by the date the account was made) | `name` |
+| `page` | page number, from 1 | `1` |
+| `pageSize` | members per page, from 1 to 100 | `20` |
+
+A member sees what a public profile shows: `id`, `name`, `avatarUrl` and `memberSince`, never the `email` (the property is left out of the JSON), and the search looks only at the names, so an email cannot be found out by trying parts of it. The suspended members (their profile is 404) and the members the caller blocked are left out. An Admin sees every member, with the `email`, and `q` matches the email too. The filter, the count and the page are done in PostgreSQL (`ILIKE`), and equal names are ordered by `id`, so the pages do not change between requests.
+
+Example: `GET /api/v1/members?q=ana&page=1&pageSize=12`
+
+```json
+{
+  "items": [ { "id": "...", "name": "Ana Popescu", "avatarUrl": null, "memberSince": "2026-12-08T09:00:00+00:00" } ],
+  "count": 1,
+  "totalCount": 1,
+  "page": 1,
+  "pageSize": 12,
+  "totalPages": 1
 }
 ```
 
@@ -573,6 +599,8 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `Report.NoPendingReports` | 400 | an Admin dismisses the reports of a listing that has no pending report |
 | `Listing.AlreadyHidden` | 400 | an Admin hides a listing that is already hidden |
 | `Listing.CannotHide` | 400 | an Admin hides a draft or a sold listing |
+| `Members.InvalidPage`, `Members.InvalidPageSize`, `Members.InvalidSort` | 400 | wrong paging or sort parameters for `GET /api/v1/members` |
+| `Members.QueryTooLong` | 400 | `q` of `GET /api/v1/members` has more than 100 characters (after trimming) |
 | `Moderation.InvalidPage`, `Moderation.InvalidPageSize` | 400 | wrong paging parameters for `GET /api/v1/moderation/listings` |
 | `Review.SaleNotCompleted` | 400 | the listing is not sold yet |
 | `Review.NotBuyer` | 403 | you review a sale and you are not its buyer (also the seller) |

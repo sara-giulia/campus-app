@@ -4839,7 +4839,7 @@
           "name": "GetMembers",
           "item": [
             {
-              "name": "Get members - 200 with a list",
+              "name": "Get members - 200 with a page (logged in)",
               "request": {
                 "method": "GET",
                 "header": [],
@@ -4862,10 +4862,16 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Items is a list and Count matches\", () => {",
+                      "pm.test(\"A page with its totals\", () => {",
                       "  const body = pm.response.json();",
                       "  pm.expect(body.items).to.be.an(\"array\");",
                       "  pm.expect(body.count).to.eql(body.items.length);",
+                      "  pm.expect(body.page).to.eql(1);",
+                      "  pm.expect(body.pageSize).to.eql(20);",
+                      "  pm.expect(body.totalPages).to.eql(Math.ceil(body.totalCount / 20));",
+                      "});",
+                      "pm.test(\"A member gets no email\", () => {",
+                      "  pm.response.json().items.forEach(i => pm.expect(i).to.not.have.property(\"email\"));",
                       "});"
                     ]
                   }
@@ -4873,12 +4879,12 @@
               ]
             },
             {
-              "name": "Get members - contains the created member",
+              "name": "Get members - search by name finds the created member",
               "request": {
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/v1/members",
+                  "raw": "{{baseUrl}}/api/v1/members?q=popescu&pageSize=100",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -4886,6 +4892,16 @@
                     "api",
                     "v1",
                     "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "popescu"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    }
                   ]
                 }
               },
@@ -4896,9 +4912,12 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Created member is in the list\", () => {",
+                      "pm.test(\"Created member is found, case ignored\", () => {",
                       "  const ids = pm.response.json().items.map(i => i.id);",
                       "  pm.expect(ids).to.include(pm.collectionVariables.get(\"memberId\"));",
+                      "});",
+                      "pm.test(\"Every name contains the text\", () => {",
+                      "  pm.response.json().items.forEach(i => pm.expect(i.name.toLowerCase()).to.include(\"popescu\"));",
                       "});"
                     ]
                   }
@@ -4906,12 +4925,12 @@
               ]
             },
             {
-              "name": "Get members - every email contains @",
+              "name": "Get members - a member cannot search by email",
               "request": {
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/v1/members",
+                  "raw": "{{baseUrl}}/api/v1/members?q=ana.popescu@student.uaic.ro",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -4919,6 +4938,12 @@
                     "api",
                     "v1",
                     "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "ana.popescu@student.uaic.ro"
+                    }
                   ]
                 }
               },
@@ -4929,9 +4954,289 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Every email is valid text\", () => {",
-                      "  pm.response.json().items.forEach(i => pm.expect(i.email).to.include(\"@\"));",
+                      "pm.test(\"Nothing found\", () => pm.expect(pm.response.json().totalCount).to.eql(0));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get members - Admin searches by email",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/members?q=ana.popescu@student.uaic.ro",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "ana.popescu@student.uaic.ro"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"The member with that email, with the email\", () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.totalCount).to.eql(1);",
+                      "  pm.expect(body.items[0].id).to.eql(pm.collectionVariables.get(\"memberId\"));",
+                      "  pm.expect(body.items[0].email).to.eql(\"ana.popescu@student.uaic.ro\");",
                       "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get members - paging, one per page",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/members?pageSize=1&page=2&sort=newest",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "pageSize",
+                      "value": "1"
+                    },
+                    {
+                      "key": "page",
+                      "value": "2"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "newest"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"One member per page\", () => {",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.page).to.eql(2);",
+                      "  pm.expect(body.items.length).to.be.at.most(1);",
+                      "  pm.expect(body.totalPages).to.eql(body.totalCount);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get members - page 0 (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/members?page=0",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code is Members.InvalidPage\", () => pm.expect(pm.response.json().code).to.eql(\"Members.InvalidPage\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get members - page size 101 (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/members?pageSize=101",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "pageSize",
+                      "value": "101"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code is Members.InvalidPageSize\", () => pm.expect(pm.response.json().code).to.eql(\"Members.InvalidPageSize\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get members - unknown sort (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/members?sort=abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "sort",
+                      "value": "abc"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code is Members.InvalidSort\", () => pm.expect(pm.response.json().code).to.eql(\"Members.InvalidSort\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get members - text of 101 characters (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/members?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code is Members.QueryTooLong\", () => pm.expect(pm.response.json().code).to.eql(\"Members.QueryTooLong\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get members - no token (401)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/members?q=ana",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "ana"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
                     ]
                   }
                 }
@@ -5714,7 +6019,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/v1/members",
+                  "raw": "{{baseUrl}}/api/v1/members?q=popescu&pageSize=100",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -5722,6 +6027,16 @@
                     "api",
                     "v1",
                     "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "popescu"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    }
                   ]
                 }
               },
