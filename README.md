@@ -81,6 +81,7 @@ before Render is wired up and remains idempotent afterwards.
    |---|---|---|
    | `ASPNETCORE_ENVIRONMENT` | yes | Set to `Production`. Triggers the JWT fail-fast check below. |
    | `Jwt__Key` | yes | Random string of **at least 32 characters** used to sign JWTs. The API refuses to start in Production if it is missing or shorter than 32 characters. |
+   | `ForwardedHeaders__KnownNetworks__0` | recommended | CIDR range the Render proxy connects from, for example `10.0.0.0/8` (check the proxy's address once in the Render logs). Only from this range (and loopback) the API trusts the last `X-Forwarded-For` / `X-Forwarded-Proto` entry, so the rate limiter and the logs see the real client IP. Unset: the forwarded headers are ignored and every caller shares the proxy's IP. A malformed range stops the API at startup. See [SECURITY.md](SECURITY.md). |
    | `Seed__AdminEmail` | optional | Email of the first Admin created on startup. Leave unset to skip the admin seed. |
    | `Seed__AdminPassword` | optional | Password of the first Admin. Needed only when `Seed__AdminEmail` is set. |
    | `ConnectionStrings__CampusMarket` | yes | Npgsql connection string of the PostgreSQL database, for example `Host=<host>;Port=5432;Database=campusmarket;Username=<user>;Password=<password>` (we use a free Neon or Supabase database: the free Render PostgreSQL expires). Add `SSL Mode=Require` for a hosted database. It must be in this key/value form: a `postgresql://...` URL, as Neon shows it, does not work, and the API refuses to start in Production without this variable. The API runs the migrations on this database at startup. There is no default in Production. |
@@ -511,6 +512,8 @@ Email-code 2FA is required for every Admin and optional for Students (opt-in fro
 - `GET /api/v1/members/me` returns `twoFactorEnabled` (the stored flag) and `twoFactorRequired` (`role == "Admin" || twoFactorEnabled`).
 - Codes are never logged. In the Development environment with `LoggingEmailSender` the log line only says `email to {to}: {subject}`, so the plain code only exists in the SMTP transport and in the member's inbox.
 - CORS: browsers may call the API only from the origins in `Cors:AllowedOrigins` (the web frontend: `http://localhost:5173` in development, `https://campus-app-pucf.onrender.com` deployed). Any header and method is allowed, `Location` is readable by the frontend, and no cookies are used: the token always goes in the `Authorization` header. The CORS headers are also on error answers (401, 404, 500), so the frontend can read the error.
+
+Security headers (OWASP): every response, errors included, has `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` and a `Content-Security-Policy`: the strict `default-src 'none'; frame-ancestors 'none'` on the API paths (`/api`, `/health`, `/openapi`, the OG share page included) and a looser one on the frontend pages, which need scripts and styles. `Strict-Transport-Security` is sent only in Production. An endpoint's own header wins (the photos keep their `default-src 'none'`). Behind the Render proxy the client IP comes from `X-Forwarded-For` only when `ForwardedHeaders__KnownNetworks__0` is set (see the Render table). Details and the OWASP Top 10 audit: [SECURITY.md](SECURITY.md).
 
 ### Email
 
