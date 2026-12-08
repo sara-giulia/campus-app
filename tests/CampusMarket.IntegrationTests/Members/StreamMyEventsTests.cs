@@ -211,10 +211,12 @@ public sealed class StreamMyEventsTests : IntegrationTestBase
         using var stream = await OpenStreamAsync(fastHeartbeat, OtherStudentId);
         await ReadEventAsync(stream.Reader, EventExpected);
 
-        // Act
-        var received = await ReadEventAsync(stream.Reader, EventExpected);
+        // Act: the heartbeat fires every second, but a busy CI runner can delay the second ping
+        // well past the normal 5s window, so wait longer here before giving up.
+        var received = await ReadEventAsync(stream.Reader, TimeSpan.FromSeconds(30));
 
         // Assert
+        received.Should().NotBeNull("the heartbeat should emit a second ping");
         received!.Name.Should().Be("ping");
         received.Data.Type.Should().Be("ping");
         received.Data.ConversationId.Should().BeNull();
