@@ -3600,6 +3600,50 @@ Skill written by Diana Preutu, run by Sara Matasel.
 - **Change to SKILL.md:** none; v2 is the final version.
 - **Commits:** skill d25ca00; generated code 4029cc3
 
+### Run 2, skill v3 (Feature: Code review part 1, Common layer rules)
+
+- **Prompt:**
+
+```
+VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do NOT delete any file.
+Do NOT change src/ or frontend/ in this step.
+
+Code review, part 1:
+1. Architecture tests: check .claude/skills for an architecture-testing skill and follow it if there is one; otherwise follow the style of tests/CampusMarket.ArchitectureTests. Add rules for the Common layer that the code already respects (for example: Common does not depend on Features, Infrastructure or EF Core / Microsoft.ML / ASP.NET specifics, if that matches the project's intent; check what Common really references first). Do NOT add the "Infrastructure must not depend on Features" rule yet (6 background services break it; that is tomorrow's part), but list exactly which types would break it and why.
+2. Unused files: find files in src/, frontend/src, tests/ and ml/ that nothing uses (no references, not in a csproj glob or route, not loaded by name at runtime, not used by tests or CI). For each, give the path and the evidence; be careful with files loaded by convention (migrations, appsettings, wwwroot, i18n, assets referenced from CSS, test fixtures). Do NOT delete anything: I will remove them myself.
+Then run the architecture tests and dotnet build. At the end: the new rules and the test file, the results, the list of unused files with evidence, and the list for tomorrow (Infrastructure -> Features).
+```
+
+- **Skill version:** v3, commit b323948 (v2 with only `net10.0` → `net11.0`, from the .NET 11 move; that change had no section here). The skill's 8 rules were already in the project, together with the 2 `MlTests` rules added in 1e5eef7.
+- **Result:** one new file, `tests/CampusMarket.ArchitectureTests/CommonTests.cs`, with 6 rules in the style of the skill (one rule per test, a not-empty check on the selection, the failing types in the message). Before writing them Claude checked what `Common/` really references: its 59 files only use `CampusMarket.Api.Domain.*`, `System.*` and `Microsoft.Extensions.*`, plus one ASP.NET Core type (`IFormFile` in `Common/Http/FormFiles.cs`).
+
+| # | Test | Rule: types in `CampusMarket.Api.Common`… | Why |
+|---|---|---|---|
+| 1 | `Given_CommonTypes_When_CheckingDependencies_Then_DoNotDependOnFeatures` | do not depend on `CampusMarket.Api.Features` | Features use Common (CQRS contracts, ports); the other way would be a cycle. |
+| 2 | `Given_CommonTypes_When_CheckingDependencies_Then_DoNotDependOnInfrastructure` | do not depend on `CampusMarket.Api.Infrastructure` | Infrastructure implements the ports of Common, not the other way. |
+| 3 | `Given_CommonTypes_When_CheckingDependencies_Then_DoNotDependOnEntityFrameworkCore` | do not depend on `Microsoft.EntityFrameworkCore`, `Npgsql` or `Pgvector` | Persistence stays in Infrastructure, behind the Domain repositories. |
+| 4 | `Given_CommonTypes_When_CheckingDependencies_Then_DoNotDependOnMicrosoftML` | do not depend on `Microsoft.ML` (this also covers OnnxRuntime and Tokenizers) | `IPriceSuggester`, `ICategorySuggester` and `IActiveModels` exist so that handlers never see ML.NET types; the comments in those files say so. |
+| 5 | `Given_CommonTypes_When_CheckingDependencies_Then_DoNotDependOnExternalServiceSdks` | do not depend on Stripe, `Amazon` (S3), `SkiaSharp` or `Lib.Net.Http.WebPush` | The ports (`IStripeWebhookVerifier`, `IPhotoStorage`, `IPhotoProcessor`, `IPushSender`) hide these SDKs; only their Infrastructure implementations use them. |
+| 6 | `Given_CommonTypesOutsideHttp_When_CheckingDependencies_Then_DoNotDependOnAspNetCore` | outside `CampusMarket.Api.Common.Http`, do not depend on `Microsoft.AspNetCore` | `FormFiles` (reads an `IFormFile` for the upload endpoints) is the only Common type that needs ASP.NET Core, so its namespace is the one exception. |
+
+  `dotnet build` 0 warnings, 0 errors; **16/16 architecture tests pass** (8 from the skill, 2 `MlTests`, 6 new). The rule "Infrastructure must not depend on Features" was not added (it is the next part); Claude ran it once in a throwaway project outside the repository and exactly 6 types break it, all in `Infrastructure/Background`:
+
+| Type | Features types it uses | Why |
+|---|---|---|
+| `ImageGenerationService` | `GenerateListingImageCommand`, `PhotoResponse` | resolves `ICommandHandler<GenerateListingImageCommand, PhotoResponse>` and runs it |
+| `ListingExpiryService` | `ExpireListingsCommand`, `ListingsCache` | runs the command, then `ListingsCache.ClearAsync` |
+| `ReservationExpiryService` | `ExpireReservationsCommand` | runs the command |
+| `TranslationService` | `GetListingTranslationQuery`, `GetListingTranslationResponse` | runs the query handler |
+| `TranslationBackfillService` | `GetListingTranslationQuery`, `GetListingTranslationResponse` | runs the same query handler for the backfill |
+| `ListingIndexService` | `ListingsCache` | `ListingsCache.ClearAsync` after indexing |
+
+  Part 2 of the prompt (unused files, not part of this skill) found 5 files: `frontend/src/features/pickup-points/PickupPointPicker.tsx` (not reachable from `main.tsx`), `ml/CampusMarket.ML.Training/Evaluation/CrossValidation.cs` (no caller since price v2, 4fa5c37) and the 3 SQLite backups `src/CampusMarket.Api/campusmarket.db*.bak` (committed by mistake in 45ce678). The backups and `CrossValidation.cs` were removed by hand; `docs/ml/price.md` now says where the price CV runs and why the helper was removed.
+- **Problems seen:**
+  - **NetArchTest 1.3.2 name matching.** `NotHaveDependencyOnAny("Stripe", …)` failed on `CampusMarket.Api.Common.Payments.StripeOptions`, a plain options class that does not use the Stripe SDK: the bare prefix `Stripe` matches our own type. The first fix, `"Stripe."` (and `"Amazon."`, `"SkiaSharp."`, `"Lib.Net.Http.WebPush."` with a trailing dot), made the test pass, but a check in a throwaway project showed that a trailing dot matches nothing at all: the same rule on `Infrastructure` also passed, although `StripeCheckoutSessionCreator`, `S3PhotoStorage` and the Skia classes use those SDKs. Final version: Stripe by the types we use (`Stripe.Checkout`, `Stripe.StripeClient`, `Stripe.Event`, `Stripe.EventUtility`, `Stripe.StripeException`), the others by their plain prefix (`Amazon`, `SkiaSharp`, `Lib.Net.Http.WebPush`); on `Infrastructure` every one of them finds the real users, so the rule is not empty. A comment in the test explains it.
+  - **A wrong claim in the first report.** Claude said that the "5-fold grouped cross-validation" section of `docs/ml/price.md` described the removed `CrossValidation.cs`. It does not: since price v2 the CV runs in `PriceTrainer.GroupedCrossValidation` and still produces those numbers. Found in the follow-up, before the doc was changed.
+- **Change to SKILL.md:** none. The 6 Common rules are not in the skill's table yet.
+- **Commits:** skill b323948 (unchanged); generated code b3ebdf7
+
 ---
 
 ## e2e-testing

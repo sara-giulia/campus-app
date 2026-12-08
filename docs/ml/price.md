@@ -244,6 +244,13 @@ and it is much larger than the difference between the two feature sets. The CV m
 winner (R² 0.449) is a little below its test R² (0.480), so the single hold-out is, if
 anything, a slightly favourable draw for the Text model.
 
+The cross-validation runs in `PriceTrainer.GroupedCrossValidation`
+(`ml/CampusMarket.ML.Training/PriceTrainer.cs`). Before price v2 (commit `4fa5c37`) it used the
+shared helper `ml/CampusMarket.ML.Training/Evaluation/CrossValidation.cs`
+(`CrossValidation.Regression` and `MetricStats`). Price v2 replaced that call with its own grouped
+version, so nothing used the helper after that. It was removed as unused in the code review
+(part 1).
+
 ## Limits — when not to trust the suggestion
 
 - **Unseen item types.** The model is evaluated on `TemplateId`s it has
