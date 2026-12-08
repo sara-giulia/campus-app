@@ -1,0 +1,55 @@
+# Security – OWASP Top 10 audit
+
+A short audit of CampusMarket against the OWASP Top 10 (2021): what is already in place, what the
+security headers / forwarded headers change adds, and what is known to be missing.
+Paths are relative to `src/CampusMarket.Api/` unless they start at the repository root.
+
+## Already in place
+
+| OWASP | Control | Where |
+|---|---|---|
+| A01 Broken Access Control | Member emails hidden from other members, the member list is Admin-only, hidden listings answer 404 to everyone but their seller and Admins (PR #202, `fix/owasp-data-exposure`) | `Features/Members/GetMemberById/`, `Features/Members/GetMembers/GetMembersEndpoint.cs`, `Domain/Listings/Listing.cs`, `Features/Listings/GetSimilarListings/` |
+| A01 | Admin role policy on the admin endpoints | `CampusMarketSetup.cs` (`AddPolicy("Admin", ...)`), `Features/Admin/` |
+| A01 | CORS limited to the origins in `Cors:AllowedOrigins`, no credentials | `CampusMarketSetup.cs` (`FrontendCorsPolicy`) |
+| A02 Cryptographic Failures | Passwords hashed with ASP.NET Core Identity `PasswordHasher` (PBKDF2) | `Infrastructure/Auth/AspNetPasswordHasher.cs` |
+| A02 | Refresh tokens, password-reset tokens and 2FA codes are stored only as SHA-256 hashes | `Domain/Members/RefreshToken.cs`, `Domain/Members/PasswordResetToken.cs`, `Domain/Members/TwoFactorChallenge.cs` |
+| A02 | Production refuses to start without a JWT key of the minimum length, without the PostgreSQL connection string, or with SMTP without TLS | `CampusMarketSetup.cs` (`ValidateCampusMarketProductionConfiguration`) |
+| A03 Injection | No raw SQL: all data access goes through EF Core LINQ (no `FromSqlRaw` / `ExecuteSqlRaw` outside the generated migrations) | `Infrastructure/Persistence/` |
+| A03 | The OG share page HTML-encodes every value that comes from a listing | `Features/Listings/GetListingShare/GetListingOgEndpoint.cs` |
+| A04 Insecure Design | Refresh tokens are rotated on every use (the old one is revoked), revoked on logout, password change, password reset and suspension | `Features/Auth/Refresh/RefreshHandler.cs`, `Features/Auth/Logout/`, `Features/Auth/ChangePassword/ChangePasswordHandler.cs`, `Features/Auth/ResetPassword/ResetPasswordHandler.cs` |
+| A04 | 2FA challenge: limited lifetime, at most 5 wrong codes (`MaxAttempts`), single use | `Domain/Members/TwoFactorChallenge.cs`, `Features/Auth/TwoFactor/` |
+| A04 | Rate limiting per client IP: login, Google sign-in, forgot password and 2FA (5/min), register (5/min), translation (30/min) | `CampusMarketSetup.cs` (`AddRateLimiter`), the `*Endpoint.cs` files with `RequireRateLimiting` |
+| A07 Identification and Authentication Failures | Short-lived JWT (15 min), suspension takes effect immediately on existing tokens | `appsettings.json` (`Jwt:ExpiresMinutes`), `Infrastructure/Auth/SuspensionJwtEvents.cs` |
+| A08 Software and Data Integrity Failures | Stripe webhooks are verified with the signing secret; ML model artifacts are checked against their SHA-256; the search/photo models are downloaded and checked against a SHA-256 in the Docker build | `Infrastructure/Payments/StripeWebhookVerifier.cs`, `Domain/ModelVersions/ModelArtifact.cs`, `ml/scripts/download-search-model.sh` (root) |
+| A09 Security Logging and Monitoring Failures | Audit log for admin, security and payment actions; correlation id in every log line; request metrics | `Domain/AuditLog/`, `Features/AuditLog/`, `Infrastructure/Logging/CorrelationIdMiddleware.cs`, `Infrastructure/Observability/` |
+| A05 Security Misconfiguration | OpenAPI / Scalar only in Development; the container runs as a non-root user | `Program.cs`, `Dockerfile` (root) |
+
+## Added by this change
+
+| OWASP | Control | Where |
+|---|---|---|
+| A05 | Security headers on every response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` | `Infrastructure/Security/SecurityHeadersMiddleware.cs`, `Program.cs` |
+| A05 | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` on the API paths (`/api`, `/health`, `/openapi`), including the OG share page, which has no script or style. The SPA is served by the API from the same origin and needs scripts, styles, Google sign-in and map tiles, so its pages (and `/scalar` in Development) get only `object-src 'none'; base-uri 'self'; frame-ancestors 'none'` | `Infrastructure/Security/SecurityHeadersMiddleware.cs` |
+| A05 | An endpoint's own header wins: the middleware adds each of these headers only when the response does not have it yet, so `GET /api/v1/photos/{id}` keeps its own `Content-Security-Policy: default-src 'none'` (for the generated SVG images) and still gets the other headers | `Infrastructure/Security/SecurityHeadersMiddleware.cs` |
+| A02 | `Strict-Transport-Security: max-age=31536000` in Production only (not in Development or the tests) | `Infrastructure/Security/SecurityHeadersMiddleware.cs` |
+| A04 / A09 | Forwarded headers behind the Render proxy: `X-Forwarded-For` and `X-Forwarded-Proto`, only the last hop (`ForwardLimit = 1`), and only from a trusted network (loopback plus `ForwardedHeaders:KnownNetworks`). The rate limiter and the logs then see the real client IP; a client that sends its own `X-Forwarded-For` directly is ignored | `CampusMarketSetup.cs` (`ForwardedHeadersOptions`), `Program.cs` (`UseForwardedHeaders`) |
+
+**Render setting.** Render's proxy appends the address it sees to `X-Forwarded-For` and does not clear
+what the client sent, so only the last entry can be trusted (that is what `ForwardLimit = 1` takes).
+Render does not publish the address range its proxy connects from, so it is not hard-coded: set
+`ForwardedHeaders__KnownNetworks__0` on the Render service to the private range the proxy connects
+from (check it once by logging `Connection.RemoteIpAddress` on Render, typically a `10.x.x.x` address,
+so `10.0.0.0/8`). Until it is set, the forwarded headers are ignored and the API behaves as before
+(all callers share the proxy's IP in the rate limiter).
+
+## Known remaining items
+
+| OWASP | Item | Where |
+|---|---|---|
+| A07 | No per-account lockout: the login limit is per IP, so a distributed attack on one account is only slowed by the 2FA attempt limit | `CampusMarketSetup.cs` (`login` policy), `Features/Auth/Login/` |
+| A07 | No refresh-token reuse detection: presenting an already rotated token is rejected but does not revoke the member's other sessions | `Features/Auth/Refresh/RefreshHandler.cs` |
+| A02 / A03 | The access and refresh tokens are kept in `localStorage`, so an XSS in the SPA could read them (HttpOnly cookies would not) | `frontend/src/api/tokens.ts` (root) |
+| A05 | The SPA pages have no script/style CSP yet (only `object-src`, `base-uri`, `frame-ancestors`); a full policy needs the list of origins used by Google sign-in, maps and photos | `Infrastructure/Security/SecurityHeadersMiddleware.cs` |
+| A05 | `ForwardedHeaders__KnownNetworks__0` must be set on Render (see above) | Render environment |
+| A06 Vulnerable and Outdated Components | No automated dependency updates (no Dependabot / Renovate config) | `.github/` (root) |
+| A10 SSRF | Not applicable as far as audited: the server only calls fixed, configured hosts (DeepL, Stripe, Brevo, Cloudflare, GitHub) | `Infrastructure/` |
