@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router/dom'
 import { LanguageProvider } from './i18n/LanguageProvider'
 import { AuthProvider } from './app/auth/AuthProvider'
 import { router } from './app/router'
+import { registerServiceWorker } from './pwa/registerServiceWorker'
 import '@fontsource-variable/figtree'
 import './index.css'
 
@@ -16,3 +17,5 @@ createRoot(document.getElementById('root')!).render(
     </LanguageProvider>
   </StrictMode>,
 )
+
+registerServiceWorker(import.meta.env.PROD)
