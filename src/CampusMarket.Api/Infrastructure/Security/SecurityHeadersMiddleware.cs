@@ -26,15 +26,17 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnviron
     {
         context.Response.OnStarting(() =>
         {
+            // TryAdd: a header the endpoint already set wins (the photo endpoint sends its own
+            // CSP "default-src 'none'" for the SVG images), the middleware only fills in the missing ones.
             var headers = context.Response.Headers;
-            headers.XContentTypeOptions = "nosniff";
-            headers.XFrameOptions = "DENY";
-            headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-            headers.ContentSecurityPolicy = IsApiPath(context.Request.Path)
+            headers.TryAdd("X-Content-Type-Options", "nosniff");
+            headers.TryAdd("X-Frame-Options", "DENY");
+            headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+            headers.TryAdd("Content-Security-Policy", IsApiPath(context.Request.Path)
                 ? ApiContentSecurityPolicy
-                : PageContentSecurityPolicy;
+                : PageContentSecurityPolicy);
             if (sendHsts)
-                headers.StrictTransportSecurity = StrictTransportSecurity;
+                headers.TryAdd("Strict-Transport-Security", StrictTransportSecurity);
             return Task.CompletedTask;
         });
 
