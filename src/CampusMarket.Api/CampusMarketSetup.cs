@@ -23,6 +23,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Favorites;
 using CampusMarket.Api.Domain.Photos;
@@ -174,6 +175,21 @@ public static class CampusMarketSetup
         services.AddAuthorizationBuilder()
             .AddPolicy("Admin", policy => policy.RequireRole("Admin"));
         
+        // Behind the Render proxy the connection comes from the proxy, so without this every caller would share
+        // one rate limit bucket and the logs would show the proxy's address. Render appends the address it sees
+        // to X-Forwarded-For (it does not clear what the client sent), so only the last entry is trusted
+        // (ForwardLimit = 1), and only when the connection itself comes from a trusted network: loopback by
+        // default (local runs, tests) plus the CIDR ranges in ForwardedHeaders:KnownNetworks (on Render the
+        // ForwardedHeaders__KnownNetworks__0 environment variable). A client that talks to the API directly
+        // and sends its own X-Forwarded-For is ignored. A malformed range fails at startup.
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.ForwardLimit = 1;
+            foreach (var network in configuration.GetSection("ForwardedHeaders:KnownNetworks").GetChildren())
+                options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network.Value!));
+        });
+
         // At most 5 login attempts and 5 registrations per minute from the same IP address, then 429.
         services.AddRateLimiter(options =>
         {

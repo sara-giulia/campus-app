@@ -2,6 +2,7 @@ using CampusMarket.Api;
 using CampusMarket.Api.Infrastructure.ErrorHandling;
 using CampusMarket.Api.Infrastructure.Logging;
 using CampusMarket.Api.Infrastructure.Observability;
+using CampusMarket.Api.Infrastructure.Security;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 
@@ -20,6 +21,13 @@ builder.Services.AddCampusMarket(builder.Configuration);
 builder.Services.AddCampusMarketErrorHandling();
 
 var app = builder.Build();
+
+// First, so everything after it (rate limiter, logs, Request.IsHttps) sees the real client IP and scheme
+// sent by the Render proxy; the trusted networks are set in CampusMarketSetup.
+app.UseForwardedHeaders();
+
+// OWASP security headers on every response (strict CSP on the API paths, a looser one for the SPA pages).
+app.UseMiddleware<SecurityHeadersMiddleware>();
 
 app.UseMiddleware<CorrelationIdMiddleware>();
 
