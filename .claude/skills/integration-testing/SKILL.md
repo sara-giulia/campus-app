@@ -2327,3 +2327,34 @@ Tests (`Members/AvatarTests.cs`, real images from `TestImages`):
 - Upload of a JPEG with EXIF → 200, `AvatarId` saved, both URLs public WebP without EXIF, the public profile has the `avatarUrl`.
 - Replace then remove: each old URL → 404, remove → 204, column null, no file left.
 - GIF → 400 `Photo.InvalidFormat`, nothing saved; no token → 401 on upload and remove.
+
+## Feature: Security headers and forwarded headers (Carina)
+
+Production code (written by hand, read it before generating; commit 1587c5c, plus the change of Run 83): `Infrastructure/Security/SecurityHeadersMiddleware.cs`, the `ForwardedHeadersOptions` block in `CampusMarketSetup.AddCampusMarket`, and in `Program.cs` `app.UseForwardedHeaders()` (the first middleware) then `app.UseMiddleware<SecurityHeadersMiddleware>()`. No endpoint, no migration.
+
+Facts:
+- Every response (200, 404, the 500 written by `UseExceptionHandler`) gets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` and a `Content-Security-Policy`. They are written in `Response.OnStarting`, so the exception handler cannot clear them.
+- The CSP is `default-src 'none'; frame-ancestors 'none'` (`SecurityHeadersMiddleware.ApiContentSecurityPolicy`, `internal`: write it as a literal) when the path starts with the segment `/api`, `/health` or `/openapi`, case-insensitive (`/API/v1/...` and `/HEALTH` too; `/apiary` is not an API path). Every other path (the SPA pages such as `/profile`, `/scalar`) gets `object-src 'none'; base-uri 'self'; frame-ancestors 'none'`. The OG share page `/api/v1/listings/{id}/og` is under `/api`, so it gets the strict one and still answers 200 `text/html`.
+- `Strict-Transport-Security: max-age=31536000` only when the environment is `Production`; the test host (Development) never sends it.
+- An endpoint's own value wins: the middleware adds each header only when the response does not have it yet (`TryAdd`). `GET /api/v1/photos/{id}` keeps its own CSP `default-src 'none'` and still gets the other three headers from the middleware.
+- Forwarded headers: `X-Forwarded-For` and `X-Forwarded-Proto`, `ForwardLimit` 1, so only the **last** entry of each is used (a client's own first entry is ignored), and only when the connection comes from loopback (the default) or a CIDR range of `ForwardedHeaders:KnownNetworks` (`ForwardedHeaders__KnownNetworks__0` on Render). From any other address both headers are ignored. A malformed range (`not-a-network`) throws `FormatException` when the host starts.
+- The `login` rate limit is partitioned by `Connection.RemoteIpAddress`, so behind a trusted proxy each forwarded client IP has its own limit.
+
+Test host:
+- The connection address comes from `TestRemoteIpStartupFilter` (`X-Test-Remote-Ip`). What the app ended up with is read from `Infrastructure/ForwardedRequestProbe.cs` (new): an `IStartupFilter` registered as a singleton **instance** that, after the rest of the pipeline, records `Connection.RemoteIpAddress` and `Request.Scheme` of each request. Both filters run before `Program.cs`'s middleware, so the probe sees the values `UseForwardedHeaders` set. Register both in a `Factory.WithWebHostBuilder(...)` copy (`ConfigureTestServices`), with `UseSetting("ForwardedHeaders:KnownNetworks:0", ...)` when a test needs a range; dispose it with `await using`.
+- Production for HSTS: a copy with `UseEnvironment("Production")` and a generated 40-character `Jwt:Key`, like `ProductionConfigurationTests`.
+- The 500: a copy with `ThrowingUnitOfWork`, the seller publishes a seeded draft, as in "Feature: Error handling (Anca)".
+- There is no `wwwroot` in the tests: a frontend path answers 404 through the SPA fallback (it still has the headers); `/scalar` answers 200.
+
+Files (new): `Security/SecurityHeadersTests.cs`, `Security/ForwardedHeadersTests.cs` (both `: IntegrationTestBase`), `Infrastructure/ForwardedRequestProbe.cs`.
+
+Tests to add (status, headers or body, then the database):
+- `SecurityHeadersTests`: `GET /api/v1/categories` → 200, the four headers with their exact values (each `ContainSingle`), no `Strict-Transport-Security`; an unknown route → 404 ProblemDetails `Route.NotFound` with the four headers; the 500 → ProblemDetails `Server.Error` with the four headers, the listing still `Draft` with `Version` 1; `[Theory]` API paths (`/api/v1/categories`, `/health`, `/health/live`, `/openapi/v1.json`, `/API/v1/categories`, `/HEALTH`) → the strict CSP; `[Theory]` frontend paths (`/profile`, `/listings/123`, `/apiary`, `/scalar`) → the page CSP and the other three headers; the OG page of a published listing → 200 `text/html` with the strict CSP; a photo uploaded by the seller, then `GET /api/v1/photos/{id}` without a token → its own CSP `default-src 'none'` kept, the other three headers added; Production → `GET /health` 200 with HSTS `max-age=31536000` and the four headers. Every test checks that the database is unchanged (the 5 seeded categories, 0 listings, the one photo).
+- `ForwardedHeadersTests`: from `127.0.0.1` with `X-Forwarded-For` and `X-Forwarded-Proto: https` → the probe has the forwarded IP and `https`; from `10.1.2.3` with `KnownNetworks` `10.0.0.0/8` → the same; `[Theory]` an untrusted connection (`198.51.100.20` with no range, `192.168.1.5` outside `10.0.0.0/8`) → the connection IP and `http`; `X-Forwarded-For: 6.6.6.6, 203.0.113.7` from loopback → `203.0.113.7`; five wrong-password logins from one forwarded IP, then the right password from another forwarded IP behind the same loopback proxy → 200; the sixth from the first IP → 429 ProblemDetails `Request.TooManyRequests` (the member count stays 1); `KnownNetworks` `not-a-network` → `CreateClient()` throws `FormatException`.
+
+Rules for this feature:
+- Read the headers from `response.Headers` with `GetValues(...).ContainSingle()`; never from `response.Content.Headers`.
+- Never assert the IP or scheme through a log line; use the probe.
+- Never change `Program.cs`, `CampusMarketApiFactory` or `IntegrationTestBase`.
+- Then run the two classes with coverage as the CI does: `SecurityHeadersMiddleware.cs` and the `ForwardedHeadersOptions` lines of `CampusMarketSetup.cs` at 100% for lines and branches.
+- If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
