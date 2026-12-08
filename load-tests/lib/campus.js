@@ -13,7 +13,9 @@ export function authHeaders(token) {
 // Registers a new member (2FA is off by default for a member) and returns its email and password.
 // Needs RateLimiting__RegisterPermitLimit raised when the scripts are run often (default 5 per minute per IP).
 export function registerMember(prefix) {
-  const email = `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@loadtest.campusmarket.local`;
+  // crypto is k6's global WebCrypto (no import): a cryptographic random number, same 0..999999 range as before.
+  const suffix = crypto.getRandomValues(new Uint32Array(1))[0] % 1e6;
+  const email = `${prefix}-${Date.now()}-${suffix}@loadtest.campusmarket.local`;
   const password = 'LoadTest12345';
   const res = http.post(
     `${baseUrl}/api/v1/auth/register`,
