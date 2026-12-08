@@ -700,6 +700,9 @@
 .listing-page__description {
   margin: 0;
   white-space: pre-wrap;
+  /* Combined with pre-wrap so a pasted URL or filename breaks at the edge instead of stretching the
+     page sideways on a phone. */
+  overflow-wrap: anywhere;
   max-width: 70ch;
 }
 
