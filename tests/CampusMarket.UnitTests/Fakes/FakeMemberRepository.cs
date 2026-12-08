@@ -37,6 +37,54 @@ public sealed class FakeMemberRepository : IMemberRepository
         return Task.FromResult(snapshot);
     }
 
+    public MemberSearchFilter? LastSearchFilter { get; private set; }
+
+    public int LastSearchPage { get; private set; }
+
+    public int LastSearchPageSize { get; private set; }
+
+    public int SearchCount { get; private set; }
+
+    // In memory, like EfMemberRepository.SearchAsync: exclude, match the text, sort, count, then page.
+    public Task<(IReadOnlyList<Member> Items, int TotalCount)> SearchAsync(
+        MemberSearchFilter filter, int page, int pageSize, CancellationToken ct = default)
+    {
+        SearchCount++;
+        LastSearchFilter = filter;
+        LastSearchPage = page;
+        LastSearchPageSize = pageSize;
+
+        var matches = Items.Values
+            .Where(m => !filter.ExcludedIds.Contains(m.Id))
+            .Where(m => MatchesText(m, filter))
+            .ToList();
+
+        var sorted = filter.Sort switch
+        {
+            MemberSort.NameDesc => matches.OrderByDescending(m => m.Name, StringComparer.Ordinal).ThenBy(m => m.Id),
+            MemberSort.Newest => matches.OrderByDescending(m => m.CreatedAt).ThenBy(m => m.Id),
+            MemberSort.Oldest => matches.OrderBy(m => m.CreatedAt).ThenBy(m => m.Id),
+            _ => matches.OrderBy(m => m.Name, StringComparer.Ordinal).ThenBy(m => m.Id)
+        };
+
+        IReadOnlyList<Member> items = sorted
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+        return Task.FromResult((items, matches.Count));
+    }
+
+    private static bool MatchesText(Member member, MemberSearchFilter filter)
+    {
+        if (string.IsNullOrWhiteSpace(filter.Text))
+            return true;
+
+        var text = filter.Text.Trim();
+        return member.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
+               || (filter.MatchEmail && member.Email.Value.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
     public void Update(Member member)
     {
         Items[member.Id] = member;
