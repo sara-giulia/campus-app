@@ -21,7 +21,9 @@ public sealed record GetConversationResponse(
     DateTimeOffset CreatedAt,
     IReadOnlyList<ConversationMessage> Messages,
     IReadOnlyList<OfferResponse> Offers,
-    int UnreadCount);
+    int UnreadCount,
+    string? SellerAvatarUrl,
+    string? BuyerAvatarUrl);
 
 // IsSuspicious: the spam check flagged the message, the app shows it with a warning.
 public sealed record ConversationMessage(Guid Id, int Number, Guid SenderId, string Text, DateTimeOffset SentAt, bool IsSuspicious)

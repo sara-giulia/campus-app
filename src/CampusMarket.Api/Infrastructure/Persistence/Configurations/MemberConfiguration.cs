@@ -27,6 +27,9 @@ public sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
             .HasMaxLength(20)
             .HasDefaultValue(MemberRole.Student);
 
+        // NULL for a member without a profile picture.
+        builder.Property(m => m.AvatarId);
+
         // Suspension (all NULL for a member who was never suspended).
         builder.Property(m => m.SuspendedAt);
         builder.Property(m => m.SuspendedUntil);

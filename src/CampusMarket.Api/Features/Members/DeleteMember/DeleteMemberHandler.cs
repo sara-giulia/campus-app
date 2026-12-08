@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Storage;
 using CampusMarket.Api.Domain.AuditLog;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
@@ -9,7 +10,8 @@ public sealed class DeleteMemberHandler(
     IMemberRepository repository,
     IAuditLogRepository auditLog,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IPhotoStorage storage)
     : ICommandHandler<DeleteMemberCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(
@@ -34,6 +36,13 @@ public sealed class DeleteMemberHandler(
             byAdmin ? AuditActorRole.Admin : AuditActorRole.Member, AuditAction.MemberDeleted,
             AuditTargetType.Member, member.Id.ToString(), byAdmin ? "by=admin" : "by=self"));
         await unitOfWork.CommitAsync(ct);
+
+        // The profile picture is not left behind. Not cancelled: the member is already deleted.
+        if (member.AvatarId is { } avatarId)
+        {
+            await storage.DeleteAsync(member.Id, Member.AvatarFileName(avatarId), CancellationToken.None);
+            await storage.DeleteAsync(member.Id, Member.AvatarThumbnailFileName(avatarId), CancellationToken.None);
+        }
 
         return member.Id;
     }

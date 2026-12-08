@@ -97,3 +97,41 @@
   justify-content: space-between;
   gap: 12px;
 }
+
+.profile__avatar {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--tile-peach);
+  font-size: 2.2rem;
+  font-weight: 750;
+}
+
+.avatar-crop {
+  display: grid;
+  gap: 8px;
+  max-width: 240px;
+}
+
+/* Square: the picture is uploaded as shown here and displayed in a circle or a rounded tile. */
+.avatar-crop__view {
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.avatar-crop__view img {
+  display: block;
+  max-width: none;
+}
+
+.avatar-crop__slider {
+  display: grid;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+
+.avatar-crop__slider--disabled {
+  opacity: 0.45;
+}

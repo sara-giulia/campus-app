@@ -11,7 +11,7 @@ Sellers publish listings, buyers reserve them, and an AI module suggests a fair 
 4. Right-click the **CampusMarket** collection → **Run collection** → **Run**. Every request has tests; the `baseUrl` collection variable is `http://localhost:5112` (change it if your port is different).
 5. API documentation (Development only): open `http://localhost:5112/scalar` in a browser to see every endpoint. The OpenAPI document is at `http://localhost:5112/openapi/v1.json`.
 
-Tests: `dotnet test` from the repository root. The integration tests start their own PostgreSQL in Docker (Testcontainers, `pgvector/pgvector:pg17`, one container for the whole run, one database per test), so **Docker must be running**; they never use the database on port 5433. The evaluation of the search model in `CampusMarket.ML.Tests` is skipped when the model was not downloaded. The browser tests of the frontend (Playwright): [End-to-end tests](#end-to-end-tests-playwright).
+Tests: `dotnet test` from the repository root. The integration tests start their own PostgreSQL in Docker (Testcontainers, `pgvector/pgvector:pg17`, one container for the whole run, one database per test), so **Docker must be running**; they never use the database on port 5433. The evaluation of the search model in `CampusMarket.ML.Tests` is skipped when the model was not downloaded. The browser tests of the frontend (Playwright): [End-to-end tests](#end-to-end-tests-playwright). Load tests (k6 in Docker) and their results: [LOAD-TESTS.md](LOAD-TESTS.md).
 
 ### Web frontend
 

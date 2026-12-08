@@ -9,6 +9,7 @@ import { formatDate } from '../../i18n/format'
 import { BlockedMembersCard } from '../blocks/BlockedMembersCard'
 import { NotificationsCard } from './NotificationsCard'
 import './profile.css'
+import { AvatarCard } from './AvatarCard'
 import { useT } from '../../i18n/LanguageContext'
 import { translate } from '../../i18n/store'
 
@@ -20,6 +21,7 @@ interface MyProfile {
   createdAt: string
   twoFactorEnabled: boolean
   twoFactorRequired: boolean
+  avatarUrl: string | null
 }
 
 // Messages for PUT /members/me.
@@ -244,6 +246,13 @@ export function MyProfilePage() {
           </div>
         </dl>
       </Card>
+
+      <AvatarCard
+        userId={profile.id}
+        name={profile.name}
+        avatarUrl={profile.avatarUrl}
+        onChange={(avatarUrl) => setProfile((p) => p && { ...p, avatarUrl })}
+      />
 
       <Card className="profile__card">
         <h2 className="profile__card-title">{t('profile.name.title')}</h2>

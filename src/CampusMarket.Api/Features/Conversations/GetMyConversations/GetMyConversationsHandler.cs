@@ -3,6 +3,7 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Features.Members;
 
 namespace CampusMarket.Api.Features.Conversations.GetMyConversations;
 
@@ -20,7 +21,7 @@ public sealed class GetMyConversationsHandler(
 
         // The listings and the members exist: deleting one of them deletes its conversations (cascade).
         var titles = (await listings.GetAllAsync(ct)).ToDictionary(l => l.Id, l => l.Title);
-        var names = (await members.GetAllAsync(ct)).ToDictionary(m => m.Id, m => m.Name);
+        var people = (await members.GetAllAsync(ct)).ToDictionary(m => m.Id);
 
         var items = mine
             .Select(c =>
@@ -33,13 +34,14 @@ public sealed class GetMyConversationsHandler(
                     c.ListingId,
                     titles[c.ListingId],
                     other,
-                    names[other],
+                    people[other].Name,
                     last?.Text,
                     last?.SenderId,
                     last?.IsSuspicious ?? false,
                     c.LastMessageAt,
                     c.Messages.Count,
-                    c.UnreadCountFor(query.MemberId));
+                    c.UnreadCountFor(query.MemberId),
+                    AvatarUrls.For(people[other]));
             })
             .OrderByDescending(i => i.LastMessageAt)
             .ThenBy(i => i.Id)

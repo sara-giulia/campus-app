@@ -77,8 +77,8 @@ public class GetMemberReviewsHandlerTests
         result.Value.ReviewCount.Should().Be(2);
         result.Value.Count.Should().Be(2);
         result.Value.Items.Should().Equal(
-            new MemberReviewItem(newer.Id, newer.ListingId, BuyerId, 4, "Good", Now.AddHours(-1)),
-            new MemberReviewItem(older.Id, older.ListingId, BuyerId, 5, "Great seller", Now.AddHours(-2)));
+            new MemberReviewItem(newer.Id, newer.ListingId, BuyerId, 4, "Good", Now.AddHours(-1), null, null),
+            new MemberReviewItem(older.Id, older.ListingId, BuyerId, 5, "Great seller", Now.AddHours(-2), null, null));
         members.Items.Should().ContainSingle();
         reviews.Items.Should().HaveCount(2);
     }

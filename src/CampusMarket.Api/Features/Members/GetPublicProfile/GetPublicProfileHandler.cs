@@ -47,6 +47,6 @@ public sealed class GetPublicProfileHandler(
         double? average = memberReviews.Count == 0 ? null : Math.Round(memberReviews.Average(r => r.Rating), 2);
 
         return new GetPublicProfileResponse(
-            member.Id, member.Name, member.CreatedAt, average, memberReviews.Count, active);
+            member.Id, member.Name, member.CreatedAt, average, memberReviews.Count, active, AvatarUrls.For(member));
     }
 }

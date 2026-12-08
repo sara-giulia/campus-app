@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { useAuth } from '../../app/auth/AuthContext'
 import { errorMessage, isAbort } from '../../app/errorMessage'
-import { Alert, Badge, Button, ButtonLink, Card, Loading } from '../../app/ui'
+import { Avatar, Alert, Badge, Button, ButtonLink, Card, Loading } from '../../app/ui'
 import { ListingGrid } from './ListingCard'
 import {
   formatDate,
@@ -371,7 +371,7 @@ function ListingView({ id }: { id: string }) {
 
           {seller && (
             <Link to={`/members/${seller.id}`} className="seller-chip">
-              <span className="seller-chip__avatar">{seller.name.slice(0, 1).toUpperCase()}</span>
+              <Avatar url={seller.avatarUrl} initials={seller.name.slice(0, 1).toUpperCase()} className="seller-chip__avatar" />
               <span>
                 <strong>{seller.name}</strong>
                 <small>{seller.averageRating === null ? t('listingPage.noReviews') : seller.reviewCount === 1 ? t('listingPage.reviewsOne', { rating: seller.averageRating.toFixed(1) }) : t('listingPage.reviews', { rating: seller.averageRating.toFixed(1), count: seller.reviewCount })}</small>

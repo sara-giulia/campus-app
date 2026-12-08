@@ -33,12 +33,19 @@ public sealed class GetMemberReviewsHandler(
             ? null
             : Math.Round(memberReviews.Average(r => r.Rating), 2, MidpointRounding.AwayFromZero);
 
-        var items = memberReviews
+        var pageReviews = memberReviews
             .OrderByDescending(r => r.CreatedAt)
             .ThenBy(r => r.Id)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(MemberReviewItem.From)
+            .ToList();
+
+        var reviewers = new Dictionary<Guid, Member?>();
+        foreach (var reviewerId in pageReviews.Select(r => r.ReviewerId).Distinct())
+            reviewers[reviewerId] = await members.GetByIdAsync(reviewerId, ct);
+
+        var items = pageReviews
+            .Select(r => MemberReviewItem.From(r, reviewers[r.ReviewerId]))
             .ToList();
 
         return new GetMemberReviewsResponse(

@@ -20,7 +20,7 @@ public class DeleteMemberHandlerAuditTests
     }
 
     private static DeleteMemberHandler BuildHandler(FakeMemberRepository members, FakeAuditLogRepository auditLog) =>
-        new(members, auditLog, new FakeUnitOfWork(), new FixedTimeProvider(Now));
+        new(members, auditLog, new FakeUnitOfWork(), new FixedTimeProvider(Now), new FakePhotoStorage());
 
     [Fact]
     public async Task Given_MemberDeletesSelf_When_Handling_Then_RecordsMemberActionBySelf()

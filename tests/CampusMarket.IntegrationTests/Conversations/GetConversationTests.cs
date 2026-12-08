@@ -154,7 +154,7 @@ public sealed class GetConversationTests : IntegrationTestBase
         ],
         // No offers were made in this conversation.
         [],
-        unreadCount);
+        unreadCount, null, null);
 
     // Still one conversation with its three messages, and the last message time did not move.
     private async Task AssertDatabaseUnchangedAsync()
