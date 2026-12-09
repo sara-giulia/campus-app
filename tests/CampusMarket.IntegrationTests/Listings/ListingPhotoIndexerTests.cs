@@ -44,7 +44,7 @@ public sealed class ListingPhotoIndexerTests : IntegrationTestBase
         return photo;
     }
 
-    private async Task<int> IndexOnceAsync(FakeImageEmbedder embedder, IPhotoStorage? storageOverride = null)
+    private async Task<int> IndexOnceAsync(IImageEmbedder embedder, IPhotoStorage? storageOverride = null)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CampusMarketDbContext>();
@@ -159,6 +159,99 @@ public sealed class ListingPhotoIndexerTests : IntegrationTestBase
         indexed.Should().Be(0);
         embedder.Calls.Should().Be(1);
         (await QueryDbAsync(db => db.Set<ListingPhotoEmbedding>().CountAsync())).Should().Be(0);
+    }
+
+    // Covers the DbUpdateException catch: the photo row disappears between the main query and SaveChanges,
+    // so the new embedding's foreign key is left dangling and the save fails. The indexer logs it and returns 0.
+    [Fact]
+    public async Task Given_PhotoDeletedBetweenQueryAndSave_When_Indexing_Then_LogsSaveFailedAndReturnsZero()
+    {
+        var (_, listing) = await SeedPublishedAsync();
+        var photo = await SeedPhotoWithFileAsync(listing);
+        var deleting = new DeletingPhotoDuringEmbedEmbedder(Factory, photo.Id);
+
+        var indexed = await IndexOnceAsync(deleting);
+
+        indexed.Should().Be(0);
+        deleting.Calls.Should().Be(1);
+        (await QueryDbAsync(db => db.Set<ListingPhotoEmbedding>().CountAsync())).Should().Be(0);
+    }
+
+    private sealed class DeletingPhotoDuringEmbedEmbedder : IImageEmbedder
+    {
+        private readonly CampusMarketApiFactory _factory;
+        private readonly Guid _photoId;
+        private int _calls;
+
+        public DeletingPhotoDuringEmbedEmbedder(CampusMarketApiFactory factory, Guid photoId)
+        {
+            _factory = factory;
+            _photoId = photoId;
+        }
+
+        public string ModelName => FakeImageEmbedder.Name;
+
+        public int Calls => Volatile.Read(ref _calls);
+
+        public Result<float[]> Embed(byte[] image)
+        {
+            Interlocked.Increment(ref _calls);
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<CampusMarketDbContext>();
+            var photo = db.Set<Photo>().Single(p => p.Id == _photoId);
+            db.Set<Photo>().Remove(photo);
+            db.SaveChanges();
+            return FakeImageEmbedder.UnitVectorAt(0);
+        }
+    }
+
+    // Covers the "rowExists but row is null" branch: another process deleted the stale embedding between the
+    // main query and FindAsync, so the indexer adds a new row for the current model.
+    [Fact]
+    public async Task Given_StaleEmbeddingRemovedBetweenQueryAndFind_When_Indexing_Then_AddsNewRowAndReturnsOne()
+    {
+        var (_, listing) = await SeedPublishedAsync();
+        var photo = await SeedPhotoWithFileAsync(listing);
+        var stale = ListingPhotoEmbedding.Create(photo.Id, listing.Id, FakeImageEmbedder.UnitVectorAt(5), "other-model@1", CreatedAt);
+        await SeedAsync(stale);
+        var deleting = new DeletingEmbeddingDuringEmbedEmbedder(Factory, photo.Id);
+
+        var indexed = await IndexOnceAsync(deleting);
+
+        indexed.Should().Be(1);
+        deleting.Calls.Should().Be(1);
+        var rows = await QueryDbAsync(db => db.Set<ListingPhotoEmbedding>().AsNoTracking().ToListAsync());
+        rows.Should().ContainSingle();
+        rows[0].PhotoId.Should().Be(photo.Id);
+        rows[0].Model.Should().Be(FakeImageEmbedder.Name);
+    }
+
+    private sealed class DeletingEmbeddingDuringEmbedEmbedder : IImageEmbedder
+    {
+        private readonly CampusMarketApiFactory _factory;
+        private readonly Guid _photoId;
+        private int _calls;
+
+        public DeletingEmbeddingDuringEmbedEmbedder(CampusMarketApiFactory factory, Guid photoId)
+        {
+            _factory = factory;
+            _photoId = photoId;
+        }
+
+        public string ModelName => FakeImageEmbedder.Name;
+
+        public int Calls => Volatile.Read(ref _calls);
+
+        public Result<float[]> Embed(byte[] image)
+        {
+            Interlocked.Increment(ref _calls);
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<CampusMarketDbContext>();
+            var existing = db.Set<ListingPhotoEmbedding>().Single(e => e.PhotoId == _photoId);
+            db.Set<ListingPhotoEmbedding>().Remove(existing);
+            db.SaveChanges();
+            return FakeImageEmbedder.UnitVectorAt(0);
+        }
     }
 
     [Fact]

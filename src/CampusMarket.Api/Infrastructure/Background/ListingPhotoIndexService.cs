@@ -15,8 +15,8 @@ public sealed partial class ListingPhotoIndexService(
 {
     // A listing's photos are uploaded one after the other; a minute between passes is short enough for the
     // backfill to catch a few photos that the inline embedding missed, and long enough for the service to
-    // sleep on a cold database.
-    private static readonly TimeSpan Period = TimeSpan.FromMinutes(1);
+    // sleep on a cold database. Tests shorten it so the periodic tick fires within the test timeout.
+    internal static TimeSpan Period { get; set; } = TimeSpan.FromMinutes(1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

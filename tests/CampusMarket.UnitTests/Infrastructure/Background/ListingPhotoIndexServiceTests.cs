@@ -75,6 +75,36 @@ public sealed class ListingPhotoIndexServiceTests
         service.ExecuteTask!.IsCompletedSuccessfully.Should().BeTrue();
     }
 
+    // Shortens Period so the periodic timer fires within the test, which covers the loop body after the first pass.
+    [Fact]
+    public async Task Given_ShortPeriod_When_TimerTicks_Then_RunsIndexAsyncAgain()
+    {
+        var originalPeriod = ListingPhotoIndexService.Period;
+        try
+        {
+            ListingPhotoIndexService.Period = TimeSpan.FromMilliseconds(20);
+            var services = new ServiceCollection();
+            services.AddSingleton<IImageEmbedder>(new FakeImageEmbedder());
+            services.AddScoped<ListingPhotoIndexer>(_ => throw new InvalidOperationException("db down"));
+            await using var provider = services.BuildServiceProvider();
+            using var service = new ListingPhotoIndexService(provider, provider.GetRequiredService<IServiceScopeFactory>(), _logger);
+
+            await service.StartAsync(CancellationToken.None);
+            var sawTwo = await WaitUntilAsync(() =>
+                _logger.Entries.Count(e =>
+                    e.Level == LogLevel.Error &&
+                    e.Message.Contains("Indexing photos for the search by photo failed", StringComparison.Ordinal)) >= 2);
+            await service.StopAsync(CancellationToken.None);
+
+            sawTwo.Should().BeTrue("the periodic timer must tick and run IndexAsync a second time");
+            service.ExecuteTask!.IsCompletedSuccessfully.Should().BeTrue();
+        }
+        finally
+        {
+            ListingPhotoIndexService.Period = originalPeriod;
+        }
+    }
+
     private static async Task<bool> WaitUntilAsync(Func<bool> condition, int timeoutMs = 5000)
     {
         var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);

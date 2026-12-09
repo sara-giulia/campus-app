@@ -3,6 +3,7 @@ extern alias api;
 using System.Globalization;
 using System.Text.Json;
 using api::CampusMarket.Api.Common.Categories;
+using api::CampusMarket.Api.Common.Search;
 using api::CampusMarket.Api.Domain.Listings;
 using api::CampusMarket.Api.Infrastructure.ML;
 using api::CampusMarket.Api.Infrastructure.Observability;
@@ -99,6 +100,39 @@ public sealed class PhotoCategoryEvaluationTests(PhotoCategoryEvaluationTests.Ph
     public void A_file_that_is_not_an_image_is_refused()
     {
         var result = photos.Suggester.Suggest("this is not a photo"u8.ToArray());
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Photo.InvalidFormat");
+    }
+
+    [PhotoModelFact]
+    public void The_image_embedder_facet_returns_the_model_name_of_the_suggester()
+    {
+        IImageEmbedder embedder = photos.Suggester;
+
+        embedder.ModelName.Should().Be(ClipPhotoCategorySuggester.ModelName);
+    }
+
+    [PhotoModelFact]
+    public void The_image_embedder_facet_turns_a_photo_into_a_unit_vector_of_512_values()
+    {
+        var file = photos.Rows.First(r => r.File.StartsWith("electronics-laptop", StringComparison.Ordinal)).File;
+        var jpeg = File.ReadAllBytes(Path.Combine(Photos.Folder, file));
+        IImageEmbedder embedder = photos.Suggester;
+
+        var result = embedder.Embed(jpeg);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().HaveCount(ImageEmbedding.Dimensions);
+        Math.Sqrt(result.Value.Sum(v => (double)v * v)).Should().BeApproximately(1, 1e-4);
+    }
+
+    [PhotoModelFact]
+    public void The_image_embedder_facet_refuses_bytes_that_are_not_an_image()
+    {
+        IImageEmbedder embedder = photos.Suggester;
+
+        var result = embedder.Embed("this is not a photo"u8.ToArray());
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Photo.InvalidFormat");
