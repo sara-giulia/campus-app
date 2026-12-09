@@ -47,6 +47,7 @@ public static class SearchServiceCollectionExtensions
         // Search by photo: the indexer and its background pass are only useful when CLIP is loaded; without
         // it the service logs once and returns, and the search endpoint answers 503 without touching the DB.
         services.AddScoped<IListingPhotoEmbeddingStore, EfListingPhotoEmbeddingStore>();
+        services.AddScoped<IPhotoSemanticSearch, PgPhotoSemanticSearch>();
         services.AddScoped(sp => ActivatorUtilities.CreateInstance<ListingPhotoIndexer>(sp));
         services.AddHostedService<ListingPhotoIndexService>();
 
