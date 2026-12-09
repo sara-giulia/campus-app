@@ -20,10 +20,11 @@ public sealed class ListingsCacheTests
     public async Task Given_Instance_When_ClearingThroughTheInterface_Then_EvictsTheListingsTagWithTheToken()
     {
         var store = new RecordingOutputCache();
-        IListingsCache cache = new ListingsCache(store);
+        var cache = new ListingsCache(store);
         using var cts = new CancellationTokenSource();
 
-        await cache.ClearAsync(cts.Token);
+        cache.Should().BeAssignableTo<IListingsCache>();
+        await ((IListingsCache)cache).ClearAsync(cts.Token);
 
         store.Evicted.Should().Equal(("listings", cts.Token));
     }
