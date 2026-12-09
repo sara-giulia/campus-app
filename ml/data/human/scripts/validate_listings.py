@@ -23,6 +23,16 @@ CATEGORIES = {"Textbook", "Notes", "Electronics", "LabEquipment", "Other"}
 CONDITIONS = {"New", "Good", "Worn"}
 BOOLS = {"true", "false"}
 HEADER = ["Title", "Description", "Category", "Condition", "Price", "IsSpam", "TemplateId"]
+ALLOWED_ROOT = Path(__file__).resolve().parent.parent.parent  # ml/data
+
+
+def safe_path(arg: str) -> Path:
+    path = Path(arg).resolve()
+    if not path.is_relative_to(ALLOWED_ROOT):
+        raise ValueError(f"{arg!r} is outside the allowed directory {ALLOWED_ROOT}")
+    if not path.is_file():
+        raise ValueError(f"{arg!r} is not a regular file")
+    return path
 
 
 def validate_row(row: dict, line_no: int) -> list[str]:
@@ -57,6 +67,7 @@ def validate_row(row: dict, line_no: int) -> list[str]:
 
 
 def validate_file(path: Path) -> int:
+    path = safe_path(str(path))
     with path.open(encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
         if reader.fieldnames != HEADER:

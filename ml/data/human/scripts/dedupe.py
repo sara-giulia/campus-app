@@ -25,6 +25,16 @@ JACCARD_THRESHOLD = 0.80
 SHINGLE_SIZE = 3
 LISTINGS_HEADER = ["Title", "Description", "Category", "Condition", "Price", "IsSpam", "TemplateId"]
 MESSAGES_HEADER = ["Text", "IsSpam", "Note"]
+ALLOWED_ROOT = Path(__file__).resolve().parent.parent.parent  # ml/data
+
+
+def safe_path(arg: str) -> Path:
+    path = Path(arg).resolve()
+    if not path.is_relative_to(ALLOWED_ROOT):
+        raise ValueError(f"{arg!r} is outside the allowed directory {ALLOWED_ROOT}")
+    if not path.is_file():
+        raise ValueError(f"{arg!r} is not a regular file")
+    return path
 
 
 def normalize(s: str) -> str:
@@ -76,7 +86,7 @@ def main() -> int:
         return 2
     corpus: list[tuple[str, int, str, set]] = []
     for arg in sys.argv[1:]:
-        path = Path(arg)
+        path = safe_path(arg)
         _, rows = load(path)
         for line, text in rows:
             corpus.append((str(path), line, text, shingles(tokens(text))))

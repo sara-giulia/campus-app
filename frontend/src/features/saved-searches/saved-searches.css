@@ -1,0 +1,49 @@
+/* "Salvează căutarea" on /listings */
+.saved-search-save {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.saved-search-save__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.saved-search-save__hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* "Căutări salvate" in the profile */
+.saved-searches {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-searches__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.saved-searches__criteria {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.saved-searches__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}

@@ -14,6 +14,7 @@ using CampusMarket.Api.Domain.Payments;
 using CampusMarket.Api.Domain.Push;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Domain.Reviews;
+using CampusMarket.Api.Domain.SavedSearches;
 using CampusMarket.Api.Domain.TrainingExamples;
 using CampusMarket.Api.Domain.Views;
 using CampusMarket.Api.Domain.Translations;
@@ -56,6 +57,8 @@ public sealed class CampusMarketDbContext : DbContext
     public DbSet<ModelArtifact> ModelArtifacts => Set<ModelArtifact>();
     public DbSet<RetrainingRun> RetrainingRuns => Set<RetrainingRun>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<SavedSearch> SavedSearches => Set<SavedSearch>();
+    public DbSet<SavedSearchMatch> SavedSearchMatches => Set<SavedSearchMatch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

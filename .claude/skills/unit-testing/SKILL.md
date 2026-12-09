@@ -2057,3 +2057,44 @@ Rules for this feature:
 - No status codes or JSON here (the absent `email` property, 401 and the SQL `ILIKE` belong to the integration tests).
 - Then run the tests with coverage: `GetMembersHandler.cs`, `GetMembersQuery.cs`, `GetMembersResponse.cs` and `MemberSearchFilter.cs` at 100% lines and branches, and `dotnet stryker` on `GetMembersHandler.cs` at 100%.
 - If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
+
+## Feature: Saved searches (Anca)
+
+Production code (written by hand, read it before generating): `Domain/SavedSearches/` (`SavedSearch`, `SavedSearchMatch`, `ISavedSearchRepository`), `Domain/Notifications/NotificationType.cs` (new value `SavedSearchMatch`), `Features/SavedSearches/` (`SavedSearchMatcher`, `SavedSearchResponse`, slices `CreateSavedSearch`, `GetMySavedSearches`, `DeleteSavedSearch`, `CheckSavedSearches`). `EfSavedSearchRepository`, the migration and `SavedSearchAlertService` belong to the integration-testing skill, not here.
+
+What the domain does:
+- `SavedSearch.Create(memberId, keyword, category, condition, minPrice, maxPrice, createdAt)`. Checks, in this order, each a `Validation` error: `Guid.Empty` member → `SavedSearch.MemberEmpty`; the keyword trimmed (null, empty or only spaces → `null`) longer than `MaxKeywordLength` (100) → `SavedSearch.KeywordTooLong`; a category or condition not defined in its enum (`(Category)99`) → `SavedSearch.InvalidCategory` / `SavedSearch.InvalidCondition`; `minPrice` or `maxPrice` below 0 → `SavedSearch.InvalidPrice`; `minPrice > maxPrice` → `SavedSearch.InvalidPriceRange`; no criterion at all (keyword null after trim, and the other four null) → `SavedSearch.NoCriteria`. 0 is a valid price, `minPrice == maxPrice` is valid. On success: a new `Id`, the trimmed keyword, the other values as given, `CreatedAt`.
+- `HasSameCriteria(other)`: true when the keyword is equal ignoring case (both null counts as equal) and category, condition, minPrice, maxPrice are equal; false when any one of the five differs.
+- `MatchesFilters(listing)`: every criterion other than the keyword; a null criterion matches everything; the prices are inclusive; a listing without a price (a draft) never matches a search with a price.
+- `SavedSearchMatch.Create(savedSearchId, listingId, matchedAt)`: a new `Id` and the three values.
+
+What `SavedSearchMatcher` does:
+- `Candidates(listings, memberId, suspendedIds, blockedIds)`: only `Active` and complete (`IsComplete`) listings, not the member's own, not from a seller in `suspendedIds` or in `blockedIds`. Drafts, Reserved, Sold, Expired and Hidden listings are left out.
+- `Find(search, candidates)`: `MatchesFilters`, and when there is a keyword, the folded title (`SearchText.Fold`: case and diacritics ignored) contains the folded keyword ("CĂSIO" finds "casio" and the reverse).
+
+What the handlers do:
+- `CreateSavedSearchHandler(ISavedSearchRepository, IListingRepository, IMemberRepository, IMemberBlockRepository, IUnitOfWork, TimeProvider)`: a domain error is returned as it is, without touching the repositories or committing. A member that does not exist → `NotFound` `Member.NotFound`. A search with the same criteria as one of the member's (`HasSameCriteria`) → `Conflict` `SavedSearch.AlreadyExists`; this check comes before the limit, so a duplicate at 20 searches is still 409. 20 (`MaxPerMember`) searches already → `Validation` `SavedSearch.LimitReached`; 19 → saved. On success it adds the search, adds one `SavedSearchMatch` (at `now`) for every listing `Find` returns among the `Candidates` (suspended sellers from `GetSuspendedIdsAsync(now)`, blocked from `GetBlockedIdsAsync(memberId)`), commits once and returns `SavedSearchResponse.From(search)`. No notification is written here.
+- `GetMySavedSearchesHandler(ISavedSearchRepository)`: `GetMySavedSearchesResponse(Items, Count)`, the items in the order the repository returns them (newest first), each `SavedSearchResponse.From`; an empty list for a member without searches. Never a failure.
+- `DeleteSavedSearchHandler(ISavedSearchRepository, IUnitOfWork)`: `GetForMemberAsync(memberId, id)`; null (does not exist, or another member's) → `NotFound` `SavedSearch.NotFound`, no commit; otherwise `Delete`, commit, return the search id.
+- `CheckSavedSearchesHandler(ISavedSearchRepository, IListingRepository, IMemberRepository, IMemberBlockRepository, INotificationRepository, IUnitOfWork, PushNotifier, TimeProvider)`:
+  - the searches of a member suspended now are skipped; no searches left → returns 0, no commit, no push;
+  - for each member: the candidates (as above, with that member's blocked ids); for each of their searches, every listing found that is not in `GetMatchedListingIdsAsync` for that search gets a `SavedSearchMatch` (at `now`);
+  - one notification per member and listing, even when two searches of the member find it: `NotificationType.SavedSearchMatch`, message `"New listing for your saved search: {title}"`, `ListingId` the listing, `CreatedAt` `now`;
+  - no new match → returns 0, no commit, no push; otherwise one commit, then one push per member who got something: one listing → `PushPayload("Anunț nou pentru căutarea ta", title, "/listings/{id}")`, more → `PushPayload("Anunțuri noi pentru căutările tale", "{n} anunțuri noi se potrivesc căutărilor salvate.", "/notifications")`;
+  - returns the number of notifications written. A push failure does not change the result (`PushNotifier` never throws).
+
+Fakes:
+- New `FakeSavedSearchRepository : ISavedSearchRepository`, in memory like the real one: `Add`, `GetForMemberAsync` (id and member must both match), `GetByMemberAsync` (newest `CreatedAt` first, then `Id`), `GetAllAsync`, `Delete`, `AddMatch`, `GetMatchedListingIdsAsync` (only the asked searches; a search without matches is not a key). Expose `Searches` and `Matches` for the asserts and a `GetAllCount` call counter.
+- Reuse `FakeListingRepository`, `FakeMemberRepository`, `FakeMemberBlockRepository`, `FakeNotificationRepository`, `FakeUnitOfWork` (commit count), `FixedTimeProvider` and `PushContext` (`Subscribe`, `Sender`, `Notifier`); do not change their existing members.
+
+Tests to add:
+- `Domain/SavedSearches/SavedSearchTests.cs`: each error with its whole `Error` record at the boundaries (keyword of 100 characters with spaces around is valid, 101 is not; `"   "` alone → `NoCriteria`; min -0.01, max -0.01, min 0, min == max, min 10 / max 9.99); each single criterion alone is enough; `HasSameCriteria` true for `"Casio"` vs `"CASIO"`, false for each field that differs; `MatchesFilters` for each criterion, both price bounds inclusive, a draft without a price.
+- `Domain/SavedSearches/SavedSearchMatchTests.cs`.
+- `Features/SavedSearches/SavedSearchMatcherTests.cs`: each excluded kind of listing in `Candidates`, and `Find` with diacritics and case, without a keyword, and with a keyword in the description only (not found).
+- `Features/SavedSearches/<Slice>/<Slice>HandlerTests.cs` for the four handlers, covering every point of the lists above (including: the baseline in Create does not include own, blocked, suspended, inactive or non-matching listings; a second Check run after a successful one returns 0; two members each get their own notification and push; a listing of a seller blocked by one member is announced only to the other).
+
+Rules for this feature:
+- Fixed ids and a fixed `Now`; listings through the domain (`Listing.Create` then `Publish`, `Expire`, `Reserve`...), suspensions through `Member.Suspend(...)`, never by reflection.
+- No status codes or JSON here.
+- Then run the tests with coverage: every file of `Domain/SavedSearches/` and `Features/SavedSearches/` except the endpoints and `SavedSearchesEndpoints.cs` at 100% lines and branches, and `dotnet stryker` on the four handlers, `SavedSearchMatcher.cs` and `SavedSearch.cs`; if Stryker cannot run on this project, say so in the report.
+- If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
