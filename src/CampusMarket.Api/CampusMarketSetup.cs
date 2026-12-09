@@ -7,8 +7,11 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Listings;
+using CampusMarket.Api.Features.Listings.ExpireListings;
+using CampusMarket.Api.Features.Listings.ExpireReservations;
+using CampusMarket.Api.Features.Listings.GetListingTranslation;
 using CampusMarket.Api.Features.Members;
-using CampusMarket.Api.Infrastructure.Background;
+using CampusMarket.Api.Features.Photos.GenerateListingImage;
 using CampusMarket.Api.Infrastructure.ML;
 using CampusMarket.Api.Infrastructure.Observability;
 using CampusMarket.Api.Infrastructure.Persistence;
@@ -310,6 +313,8 @@ public static class CampusMarketSetup
             .AddDbContextCheck<CampusMarketDbContext>(tags: ["ready"])
             .AddCheck<MlModelsHealthCheck>("ml-models", tags: ["ready"]);
         services.AddOutputCache();
+        // For ListingIndexService (Infrastructure), which clears the cached search results through Common.
+        services.AddSingleton<IListingsCache, ListingsCache>();
 
         // The web frontend runs on another origin (Vite on :5173 in development),
         // so the browser needs CORS. Only the origins in Cors:AllowedOrigins are allowed;

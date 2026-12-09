@@ -1,4 +1,4 @@
-namespace CampusMarket.Api.Infrastructure.Background;
+namespace CampusMarket.Api.Features.Listings.ExpireListings;
 
 // How often ListingExpiryService looks for listings to expire. How long a listing stays
 // published is Listings:ExpiryDays (Common/Listings/ListingOptions).

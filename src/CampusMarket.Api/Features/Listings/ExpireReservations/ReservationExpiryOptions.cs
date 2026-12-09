@@ -1,4 +1,4 @@
-namespace CampusMarket.Api.Infrastructure.Background;
+namespace CampusMarket.Api.Features.Listings.ExpireReservations;
 
 public sealed class ReservationExpiryOptions
 {

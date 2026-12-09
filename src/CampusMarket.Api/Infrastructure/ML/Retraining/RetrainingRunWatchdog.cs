@@ -1,5 +1,5 @@
+using CampusMarket.Api.Common.Background;
 using CampusMarket.Api.Common.ML;
-using CampusMarket.Api.Infrastructure.Background;
 using Microsoft.Extensions.Options;
 
 namespace CampusMarket.Api.Infrastructure.ML.Retraining;

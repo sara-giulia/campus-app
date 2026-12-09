@@ -1,8 +1,8 @@
+using CampusMarket.Api.Common.Background;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Features.Listings.ExpireReservations;
 using Microsoft.Extensions.Options;
 
-namespace CampusMarket.Api.Infrastructure.Background;
+namespace CampusMarket.Api.Features.Listings.ExpireReservations;
 
 public sealed partial class ReservationExpiryService(
     IServiceScopeFactory scopeFactory,
