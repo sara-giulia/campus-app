@@ -12,6 +12,7 @@ export type NotificationType =
   | 'OfferAccepted'
   | 'OfferRejected'
   | 'ReservationCancelled'
+  | 'SavedSearchMatch'
 
 export interface NotificationItem {
   id: string

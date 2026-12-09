@@ -7,6 +7,7 @@ import { setLoginNotice } from '../../app/auth/loginNotice'
 import { Alert, Badge, Button, Card, Loading, PageHeader, TextField } from '../../app/ui'
 import { formatDate } from '../../i18n/format'
 import { BlockedMembersCard } from '../blocks/BlockedMembersCard'
+import { SavedSearchesCard } from '../saved-searches/SavedSearchesCard'
 import { NotificationsCard } from './NotificationsCard'
 import './profile.css'
 import { AvatarCard } from './AvatarCard'
@@ -364,6 +365,8 @@ export function MyProfilePage() {
       </Card>
 
       <NotificationsCard />
+
+      <SavedSearchesCard />
 
       <BlockedMembersCard />
     </div>

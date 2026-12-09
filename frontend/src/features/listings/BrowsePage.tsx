@@ -13,6 +13,7 @@ import { useLanguage, useT } from '../../i18n/LanguageContext'
 import { usePickupPoints } from '../pickup-points/pickupPoints'
 import { haversineKm, useGeolocation } from '../pickup-points/distance'
 import { kindLabel } from '../pickup-points/labels'
+import { SaveSearchButton } from '../saved-searches/SaveSearchButton'
 
 const PAGE_SIZE = 12
 // With a search the default order is "relevance" (the words first, then the meaning); without one, "newest".
@@ -225,6 +226,7 @@ export function BrowsePage() {
         </aside>
 
         <section className="browse__results">
+          <SaveSearchButton params={params} />
           {error && <Alert tone="error">{error}</Alert>}
           {!error && data === null && <Loading text={t('listings.browse.loading')} />}
           {!error && data !== null && data.totalCount === 0 && (
