@@ -74,6 +74,9 @@ using CampusMarket.Api.Common.Push;
 using CampusMarket.Api.Domain.Push;
 using CampusMarket.Api.Features.Push;
 using CampusMarket.Api.Infrastructure.Push;
+using CampusMarket.Api.Domain.SavedSearches;
+using CampusMarket.Api.Features.SavedSearches;
+using CampusMarket.Api.Features.SavedSearches.CheckSavedSearches;
 
 namespace CampusMarket.Api;
 
@@ -124,6 +127,7 @@ public static class CampusMarketSetup
         services.AddScoped<IModelVersionRepository, EfModelVersionRepository>();
         services.AddScoped<IModelArtifactRepository, EfModelArtifactRepository>();
         services.AddScoped<IRetrainingRunRepository, EfRetrainingRunRepository>();
+        services.AddScoped<ISavedSearchRepository, EfSavedSearchRepository>();
         // Admin dashboard: the database numbers, cached 30 s per period (CachedDashboardStatsReader).
         services.AddScoped<EfDashboardStatsReader>();
         services.AddScoped<IDashboardStatsReader, CachedDashboardStatsReader>();
@@ -265,6 +269,17 @@ public static class CampusMarketSetup
             new ListingExpiryOptions().Enabled);
         if (listingExpiryEnabled)
             services.AddHostedService<ListingExpiryService>();
+
+        // Saved search alerts: the job that tells members about new listings matching their saved
+        // searches (SavedSearchAlerts, off in the tests, which run the handler directly).
+        services.AddOptions<SavedSearchAlertOptions>()
+            .Bind(configuration.GetSection(SavedSearchAlertOptions.SectionName));
+
+        var savedSearchAlertsEnabled = configuration.GetValue(
+            $"{SavedSearchAlertOptions.SectionName}:{nameof(SavedSearchAlertOptions.Enabled)}",
+            new SavedSearchAlertOptions().Enabled);
+        if (savedSearchAlertsEnabled)
+            services.AddHostedService<SavedSearchAlertService>();
 
         AddImageGeneration(services, configuration);
         AddTranslation(services, configuration);
@@ -695,6 +710,7 @@ public static class CampusMarketSetup
         api.MapPickupPointsEndpoints();
         api.MapPaymentsEndpoints();
         api.MapPushEndpoints();
+        api.MapSavedSearchesEndpoints();
 
         return app;
     }

@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207201527_AddPushSubscriptions";
+    public override string LastMigrationId => "20261209142440_AddSavedSearches";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1029,6 +1029,64 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Reviews");
             });
 
+        modelBuilder.Entity("CampusMarket.Api.Domain.SavedSearches.SavedSearch", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Category")
+                    .HasColumnType("text");
+
+                b.Property<string>("Condition")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Keyword")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<decimal?>("MaxPrice")
+                    .HasColumnType("numeric");
+
+                b.Property<Guid>("MemberId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal?>("MinPrice")
+                    .HasColumnType("numeric");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MemberId");
+
+                b.ToTable("SavedSearches");
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.SavedSearches.SavedSearchMatch", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ListingId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("MatchedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("SavedSearchId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ListingId");
+
+                b.HasIndex("SavedSearchId", "ListingId")
+                    .IsUnique();
+
+                b.ToTable("SavedSearchMatches");
+            });
+
         modelBuilder.Entity("CampusMarket.Api.Domain.TrainingExamples.TrainingExample", b =>
             {
                 b.Property<Guid>("Id")
@@ -1382,6 +1440,30 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("CampusMarket.Api.Domain.Members.Member", null)
                     .WithMany()
                     .HasForeignKey("SellerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.SavedSearches.SavedSearch", b =>
+            {
+                b.HasOne("CampusMarket.Api.Domain.Members.Member", null)
+                    .WithMany()
+                    .HasForeignKey("MemberId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Domain.SavedSearches.SavedSearchMatch", b =>
+            {
+                b.HasOne("CampusMarket.Api.Domain.Listings.Listing", null)
+                    .WithMany()
+                    .HasForeignKey("ListingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("CampusMarket.Api.Domain.SavedSearches.SavedSearch", null)
+                    .WithMany()
+                    .HasForeignKey("SavedSearchId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

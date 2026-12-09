@@ -362,6 +362,9 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Favorite | `AddFavorite` | `POST /api/v1/members/me/favorites/{listingId}` | anyone logged in; the member is the user in the token | 201 + `Location`, 400, 401, 404, 409 |
 | Favorite | `RemoveFavorite` | `DELETE /api/v1/members/me/favorites/{listingId}` | anyone logged in; only their own favorites | 204, 401, 404 `Favorite.NotFound` |
 | Favorite | `GetMyFavorites` | `GET /api/v1/members/me/favorites?page=&pageSize=` | anyone logged in; only their own favorites | 200, 400, 401 |
+| Saved search | `CreateSavedSearch` | `POST /api/v1/members/me/saved-searches` | anyone logged in; see [Saved searches](#saved-searches) | 201 + `Location`, 400, 401, 404 `Member.NotFound`, 409 `SavedSearch.AlreadyExists` |
+| Saved search | `GetMySavedSearches` | `GET /api/v1/members/me/saved-searches` | anyone logged in; only their own searches | 200 `{ items, count }`, 401 |
+| Saved search | `DeleteSavedSearch` | `DELETE /api/v1/members/me/saved-searches/{id}` | anyone logged in; only their own searches | 204, 401, 404 `SavedSearch.NotFound` |
 | Admin | `GetPriceAccuracy` | `GET /api/v1/admin/ml/price-accuracy` | Admins only | 200 `{ count, mae, mape, perCategory, lastRecords }` (`mae`/`mape` null when `count` is 0), 401, 403 |
 | Admin | `GetPriceFeedback` | `GET /api/v1/admin/ml/price-feedback` | Admins only | 200 `text/csv` file `feedback.csv` (header `Title,Description,Category,Condition,Price,IsSpam,TemplateId`, one row per `SaleRecord` whose listing still exists; header only when there are none), 401, 403 |
 | Admin | `GetTrainingExamples` | `GET /api/v1/admin/ml/training-examples` | Admins only | 200 `{ count, perLabel: [{ kind, label, count }], latest }` (the 20 newest examples; `count` 0 and empty lists when there are none), 401, 403 |
@@ -389,7 +392,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 
 `POST /api/v1/listings` and `PUT /api/v1/listings/{id}` also take an optional `suggestedCategory` (text): the category that `POST /api/v1/listings/category-suggestion` showed to the seller, not the one they chose. The frontend sends it only when a suggestion was shown. A missing or unknown value never fails the request; it only feeds the [training labels](#training-labels).
 
-GET endpoints are public (including `GET /api/v1/members/{id}/reviews`), except `GET /api/v1/members/me`, `GET /api/v1/members/me/reservations`, `GET /api/v1/members/me/listings`, `GET /api/v1/members/me/events`, `GET /api/v1/members/me/favorites`, `GET /api/v1/members/me/blocked`, `GET /api/v1/members` (member search), `GET /api/v1/moderation/listings`, `GET /api/v1/admin/ml/price-accuracy` and `GET /api/v1/admin/audit-log` (the last four Admins only).
+GET endpoints are public (including `GET /api/v1/members/{id}/reviews`), except `GET /api/v1/members/me`, `GET /api/v1/members/me/reservations`, `GET /api/v1/members/me/listings`, `GET /api/v1/members/me/events`, `GET /api/v1/members/me/favorites`, `GET /api/v1/members/me/blocked`, `GET /api/v1/members/me/saved-searches`, `GET /api/v1/members` (member search), `GET /api/v1/moderation/listings`, `GET /api/v1/admin/ml/price-accuracy` and `GET /api/v1/admin/audit-log` (the last four Admins only).
 
 Data exposure (OWASP): `GET /api/v1/members` (member search) needs a token and returns the `email` only to an Admin; a member searches by name only, so an email cannot be guessed letter by letter. `GET /api/v1/members/{id}` stays public but returns the `email` only to the member themself or an Admin; for anyone else the property is left out of the JSON. A `Hidden` listing, like a `Draft`, is visible only to its seller and an Admin: everyone else, logged in or not, gets 404 `Listing.NotFound` (the same answer as for a listing that does not exist) on `GET /api/v1/listings/{id}`, its photos, its share page (`/share`, `/og`, `/og-image`) and its similar listings (`/similar`). POST, PUT and DELETE need the token from `POST /api/v1/auth/login` in the `Authorization: Bearer <token>` header: without it the API answers 401. A logged-in user who is not the owner gets 403; an Admin passes every ownership check except `POST /api/v1/listings/{id}/renew`, which only the seller can call.
 
@@ -601,6 +604,12 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `Listing.CannotHide` | 400 | an Admin hides a draft or a sold listing |
 | `Members.InvalidPage`, `Members.InvalidPageSize`, `Members.InvalidSort` | 400 | wrong paging or sort parameters for `GET /api/v1/members` |
 | `Members.QueryTooLong` | 400 | `q` of `GET /api/v1/members` has more than 100 characters (after trimming) |
+| `SavedSearch.NoCriteria` | 400 | a saved search without any criterion (keyword, category, condition, minPrice or maxPrice) |
+| `SavedSearch.KeywordTooLong` | 400 | the keyword of a saved search has more than 100 characters (after trimming) |
+| `SavedSearch.InvalidPrice`, `SavedSearch.InvalidPriceRange` | 400 | a negative price, or `minPrice` greater than `maxPrice`, in a saved search |
+| `SavedSearch.LimitReached` | 400 | the member already has 20 saved searches |
+| `SavedSearch.AlreadyExists` | 409 | the member already saved a search with the same criteria |
+| `SavedSearch.NotFound` | 404 | the saved search does not exist or belongs to another member |
 | `Moderation.InvalidPage`, `Moderation.InvalidPageSize` | 400 | wrong paging parameters for `GET /api/v1/moderation/listings` |
 | `Review.SaleNotCompleted` | 400 | the listing is not sold yet |
 | `Review.NotBuyer` | 403 | you review a sale and you are not its buyer (also the seller) |
@@ -760,6 +769,20 @@ A member saves listings to find them again later. The member is always the user 
 Favorites are stored in their own table (`Favorites`, migration `InitialPostgres`), with a unique index on member + listing and foreign keys to `Members` and `Listings`: when a listing or a member is deleted, their favorites are deleted too.
 
 A listing hidden by an Admin cannot be saved (400 `Favorite.ListingNotAvailable`) and is left out of the list while it is hidden.
+
+### Saved searches
+
+A member saves a search and gets a notification when a new listing matches it. On `/listings` the "Salvează căutarea" button saves the filters in the address (the sort and the pickup point are not criteria); the profile page lists the saved searches, each with a link that opens it again and a delete button.
+
+- `POST /api/v1/members/me/saved-searches` with `{ "keyword": "casio", "category": "Electronics", "condition": null, "minPrice": null, "maxPrice": 100 }` saves one: 201 with `{ id, keyword, category, condition, minPrice, maxPrice, createdAt }`. Every criterion is optional, but at least one is needed (400 `SavedSearch.NoCriteria`). The keyword is trimmed, at most 100 characters. The same criteria twice is 409 `SavedSearch.AlreadyExists` (the keyword compared without case); a member keeps at most 20 searches (400 `SavedSearch.LimitReached`).
+- `GET /api/v1/members/me/saved-searches` lists them, newest first: `{ items, count }` (no paging, there are at most 20).
+- `DELETE /api/v1/members/me/saved-searches/{id}` deletes one: 204, or 404 `SavedSearch.NotFound` (also for someone else's search).
+
+A listing matches like in the listing search: Active, the keyword in the title (case and diacritics ignored, no search by meaning), the category, the condition and the price between `minPrice` and `maxPrice` (inclusive). The member's own listings, the listings of a suspended seller and of a member they blocked are left out.
+
+The background job `SavedSearchAlertService` (every 5 minutes, `SavedSearchAlerts:Interval`; `SavedSearchAlerts:Enabled` is false in the tests) runs `CheckSavedSearches`: for each search it finds the matching listings that are not in `SavedSearchMatches` yet, records them and writes a `SavedSearchMatch` notification ("New listing for your saved search: <title>", with the listing id). A listing found by two searches of the same member gives one notification. The notification is sent live (SSE) like the others, and the member also gets one Web Push per run when they turned push on. The listings that already match when the search is saved are recorded then, without a notification, so only the listings that appear later are announced, and each one only once (also after it expires and is renewed). The searches of a suspended member are skipped while the suspension lasts.
+
+Tables `SavedSearches` and `SavedSearchMatches` (migration `AddSavedSearches`): a unique index on search + listing, and cascade foreign keys, so deleting a member, a search or a listing removes the rows that depend on it.
 
 ### Spam in messages
 
@@ -1050,7 +1073,7 @@ A member can turn on notifications for a browser from the profile page (the perm
 
 ### Notifications
 
-Members are told when something relevant happens to a listing of theirs. Several kinds of event write a notification, in the same unit of work as the action: `ReservationCreated` (the seller is told when the listing is reserved: "<buyer> reserved <title>"), `ListingSold` (the buyer is told when the sale is confirmed: "<title> was sold to you"), `ReservationExpired` (the buyer is told when the 48-hour reservation window elapses: "your reservation for <title> expired") and `ListingExpired` (the seller is told when the listing expires after 30 days: "Your listing <title> expired", with an email too; see Listing expiry) and `ReviewReceived` (the seller is told when the buyer reviews the sale: "<buyer> rated <title> <rating>/5"; see Seller reviews), and `OfferReceived`, `OfferCountered`, `OfferAccepted`, `OfferRejected` (see Price offers). `GET /api/v1/members/me/notifications` returns the member's notifications newest first, with `unreadCount` across all of them regardless of paging or `unreadOnly`. `POST /api/v1/members/me/notifications/{id}/read` marks one as read (idempotent: calling it again keeps the first `readAt`); `POST /api/v1/members/me/notifications/read-all` marks every unread one of the current member as read. A notification that does not exist or belongs to another member is a `404` either way, so an id lookup cannot reveal whose notification it is. Notifications are stored in their own table (`Notifications`, migration `InitialPostgres`), with an index on `(MemberId, CreatedAt)` and a cascade foreign key to `Members`.
+Members are told when something relevant happens to a listing of theirs. Several kinds of event write a notification, in the same unit of work as the action: `ReservationCreated` (the seller is told when the listing is reserved: "<buyer> reserved <title>"), `ListingSold` (the buyer is told when the sale is confirmed: "<title> was sold to you"), `ReservationExpired` (the buyer is told when the 48-hour reservation window elapses: "your reservation for <title> expired") and `ListingExpired` (the seller is told when the listing expires after 30 days: "Your listing <title> expired", with an email too; see Listing expiry) and `ReviewReceived` (the seller is told when the buyer reviews the sale: "<buyer> rated <title> <rating>/5"; see Seller reviews), and `OfferReceived`, `OfferCountered`, `OfferAccepted`, `OfferRejected` (see Price offers), and `SavedSearchMatch` (a new listing matches a saved search of the member; see Saved searches). `GET /api/v1/members/me/notifications` returns the member's notifications newest first, with `unreadCount` across all of them regardless of paging or `unreadOnly`. `POST /api/v1/members/me/notifications/{id}/read` marks one as read (idempotent: calling it again keeps the first `readAt`); `POST /api/v1/members/me/notifications/read-all` marks every unread one of the current member as read. A notification that does not exist or belongs to another member is a `404` either way, so an id lookup cannot reveal whose notification it is. Notifications are stored in their own table (`Notifications`, migration `InitialPostgres`), with an index on `(MemberId, CreatedAt)` and a cascade foreign key to `Members`.
 
 ### Live events (Server-Sent Events)
 
