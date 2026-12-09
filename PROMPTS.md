@@ -1754,6 +1754,30 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** none.
 - **Commits:** c9427d3 (skill), 1393ef9 (tests)
 
+### Run 74, skill v75 (Feature: Infrastructure no longer depends on Features)
+
+- **Why a new version:** Carina's code review part 2, commit 5736a0f ("refactor: Infrastructure no longer depends on Features (slice background services moved, IListingsCache)"). The background services of the slices moved into their slices (`ListingExpiryService`, `ReservationExpiryService`, `TranslationService`, `TranslationBackfillService`, `ImageGenerationService`), the shared loop `PeriodicExpiryService` went to `Common/Background/`, `ListingIndexService` stays in Infrastructure and takes the new `Common/Listings/IListingsCache`, and `ITranslator.IsAvailable` replaces the `is UnavailableTranslator` check. The unit test project no longer compiled (new namespaces, new `ListingIndexService` constructor).
+
+#### Change to SKILL.md (v74 → v75) and why
+
+| # | v74 (before) | v75 (after) | Why |
+|---|---|---|---|
+| 1 | No section for code review part 2. | New section *"Feature: Infrastructure no longer depends on Features (Carina)"*: where each moved service and its tests now live, `IListingsCache` and `ITranslator.IsAvailable`, the `TickingTimeProvider` fake and the shared `BackgroundServiceAssert` helper, the cases to add, and the coverage outside the report. | Without it a run would leave the tests in `Infrastructure/Background/`, copy the stop helpers, or wait on real time. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do NOT delete files: if a test file moves, create the new one and tell me the old path to git rm. Do NOT change src/. Do NOT edit README.md, PROMPTS.md or tests/CampusMarket.IntegrationTests. Use the unit-testing skill for the feature "Code review part 2: Infrastructure no longer depends on Features" (the last commit, git show it). Fix the unit tests that no longer compile (namespaces for TranslationService, TranslationBackfillService, ImageGenerationService; ListingIndexService now takes IListingsCache), keeping what they test. Move the tests of the moved services next to the new locations if the project's convention requires it. Add tests for the new code the skill measures (ITranslator.IsAvailable default, UnavailableTranslator.IsAvailable false, ListingsCache implementing IListingsCache, PeriodicExpiryService if not covered). Add the feature section to the skill file as earlier features did. All unit tests pass; Stryker 100% on changed domain/handler files; coverage 100% on the new files it measures. At the end: files (skill, tests, old test paths to git rm) and the PROMPTS.md data (next Run and skill version, prompt, tests, coverage, Stryker).`
+- **Skill version:** v75 (section written with Claude Code in the same run; the last unit-testing version was v74, Run 73)
+- **Result:** before the run the project did not compile (Run 73 ended at 3,234 tests); now 3,260, all pass; build 0 warnings.
+    - 26 new tests: `ITranslator.IsAvailable` (default true, `UnavailableTranslator` false) 4; backfill with a translator that has `IsAvailable` false but is not `UnavailableTranslator` 1; `ListingsCache` as `IListingsCache` (instance and static `ClearAsync`, `Tag`) 4; `PeriodicExpiryService` (first run, ticks, new scope per run, failures logged, both stop paths, `LogRunFailed`) 7; `ListingExpiryService` 5 and `ReservationExpiryService` 5 (count log, cache cleared or not, failure log, interval, defaults).
+    - 11 tests moved without changing what they check: the 8 of `BackgroundServiceStopTests` split into three `*StopTests` files next to their services (`Features/Listings/GetListingTranslation/`, `Features/Photos/GenerateListingImage/`, `Infrastructure/Background/`), plus the `TranslationService` and `TranslationBackfillService` tests and their host, now in `Features/Listings/GetListingTranslation/`. The `ListingIndexService` tests pass a small `IListingsCache` stub.
+    - New fake `Fakes/TickingTimeProvider.cs` (its timer fires only on `Tick()`, so the periodic loop is tested without real time; those tests passed 5 runs in a row) and the shared helper `BackgroundServiceAssert.cs` (the wait and "ended normally / ended cancelled" checks that were copied in three files).
+    - Coverage: `PeriodicExpiryService`, `ListingExpiryService`, `ReservationExpiryService`, `TranslationService` and `TranslationBackfillService` at 100% lines and branches; `ListingsCache`, `ITranslator` and `UnavailableTranslator` at 100% lines (no branches). `ImageGenerationService` (89.3% lines, 83.3% branches) and `ListingIndexService` (82.6% lines, 58.3% branches) only changed their namespace or the cache parameter; the missing parts need the database and are covered by the integration tests (Run 85 of integration-testing: both at 100% merged). Skill report 99.9% lines, 99.8% branches (2061 of 2064); the gaps are in four handlers this feature did not touch (`GetListingOgImageHandler`, already noted in Runs 70 and 71, `GetListingShareHandler`, `GetAvatarFileHandler`, `GetConversationHandler`).
+    - Stryker: not run; no changed file is in the mutate scope (`Domain/**`, `Features/**/*Handler.cs`).
+- **Problems seen:**
+    - The four old files in `tests/CampusMarket.UnitTests/Infrastructure/Background/` (`BackgroundServiceStopTests.cs`, `TranslationServiceTests.cs`, `TranslationBackfillServiceTests.cs`, `TranslationTestHost.cs`) could not be deleted in the run, so they were emptied to let the build pass, with the `git rm` command in the report.
+    - 7 integration tests still filtered the logs by the old category `CampusMarket.Api.Infrastructure.Background.<Service>` of the moved services; fixed in Run 85 of integration-testing.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** 5736a0f (refactor: Infrastructure no longer depends on Features), b0b1f23 (skill), f401a69 (tests), 5d2664d (removes the four emptied old test files (message reused by mistake))
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3439,6 +3463,30 @@ saved.Should().BeEquivalentTo(listing);
 - **Change to SKILL.md after the run:** none.
 - **Commits:** efd03f3 (fix: security headers keep an endpoint's own value), b8c10ab (skill), 62205b2 (tests)
 
+### Run 85, skill v83 (Feature: Code review part 2)
+
+- **Why a new version:** Carina's code review part 2, commit 5736a0f ("refactor: Infrastructure no longer depends on Features (slice background services moved, IListingsCache)"). A logger's category is the full name of its class, so the categories of the moved services changed from `CampusMarket.Api.Infrastructure.Background.<Service>` to `CampusMarket.Api.Features.<Slice>.<Service>`. The tests that filter the captured logs by the old text found nothing and waited until their timeout.
+
+#### Change to SKILL.md (v82 → v83) and why
+
+| # | v82 (before) | v83 (after) | Why |
+|---|---|---|---|
+| 1 | No section for code review part 2. | New section *"Feature: Code review part 2 (Carina)"*: which services moved and why their log categories changed; the test changes (`private static readonly string ServiceCategory = typeof(<Service>).FullName!;` instead of a `const`); the check that every log assertion still fails when the entry is missing; the merged coverage of the nine moved and changed files; the rule to never write the log category of an API class as a string. | Without it a run would only replace the old strings with the new ones, and the next move would break them again; a wrong category also makes the "no `Error` entry" tests pass silently. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do NOT delete files. Do NOT change src/. If you find a bug, STOP and tell me. Do NOT edit README.md, PROMPTS.md or tests/CampusMarket.UnitTests. Use the integration-testing skill for the feature "Code review part 2: Infrastructure no longer depends on Features" (git log, the refactor commit). Update the 7 tests that filter logs by the old category CampusMarket.Api.Infrastructure.Background.<Service> (ListingExpiryServiceTests, ReservationExpiryServiceTests, ListingTranslationBackgroundTests (2 constants), AiIllustrationTests, GeneratedImagesTests) to the new type names, preferably through typeof(...).FullName so they cannot drift again; make sure each still fails if the expected log is missing. Then check the combined coverage (unit + integration, as CI measures it) of the moved and changed files (ImageGenerationService, TranslationService, TranslationBackfillService, ListingExpiryService, ReservationExpiryService, PeriodicExpiryService, ListingIndexService, ListingsCache, UnavailableTranslator) and add integration tests only where something is still uncovered. Add the feature section to the skill file as earlier features did. Do NOT run the whole suite; run the changed and new test classes three times in a row with a filter. At the end: files (skill, tests), the coverage, and the PROMPTS.md data (next Run and skill version, prompt, tests, the 3 runs with times).`
+- **Skill version:** v83 (section written with Claude Code in the same run; the last integration-testing version was v82, Run 84)
+- **Result:** 7 category constants in 5 classes changed; no test added or removed, nothing changed in `src/` or `tests/CampusMarket.UnitTests`.
+    - `Infrastructure/ListingExpiryServiceTests.cs` (`ListingExpiryService`), `Infrastructure/ReservationExpiryServiceTests.cs` (`ReservationExpiryService`), `Listings/ListingTranslationBackgroundTests.cs` (`TranslationService`, `TranslationBackfillService`), `Photos/AiIllustrationTests.cs` and `Photos/GeneratedImagesTests.cs` (`ImageGenerationService`): the `const` string became `private static readonly string … = typeof(<Service>).FullName!;`, with the `using` of the new namespace. `SearchByMeaningTests` keeps its `const` for `ListingIndexService`, which did not move.
+    - `dotnet build`: 0 warnings, 0 errors; no CA/IDE diagnostic in the SARIF log for the five files.
+    - Fails when the log is missing: the five classes run once with the category wrong on purpose (`"Missing." + typeof(...).FullName!`), then the files restored. 62 of 75 failed: every test that asserts a log entry. 13 passed: 11 never look at these logs (option validation 4, uploads that replace a generated photo 4, generation off 1, two translation tests that wait for the row in the database 2) and 2 only assert that no `Error` entry exists (`…WaitsUntilCancelled…`, `…ExpiresNothing…`); with `typeof` their category can no longer be wrong.
+    - Coverage (filtered unit tests 190/190 + 10 integration classes 128/128: the five above, `ListingExpiryJobTests`, `ReservationExpiryTests`, `SearchByMeaningTests`, `ListingsCacheTests`, `GetListingTranslationTests`; opencover merged per file): `ImageGenerationService.cs` 47/47 and 12/12, `TranslationService.cs` 50/50 and 8/8, `TranslationBackfillService.cs` 63/63 and 18/18, `ListingExpiryService.cs` 17/17 and 4/4, `ReservationExpiryService.cs` 14/14 and 4/4, `PeriodicExpiryService.cs` 30/30 and 2/2, `ListingIndexService.cs` 46/46 and 12/12, `ListingsCache.cs` 3/3, `UnavailableTranslator.cs` 2/2. Nothing left uncovered, so no new integration test.
+    - Targeted runs (`dotnet test tests/CampusMarket.IntegrationTests --no-build --filter "…ListingExpiryServiceTests|…ReservationExpiryServiceTests|…ListingTranslationBackgroundTests|…AiIllustrationTests|…GeneratedImagesTests"`, 75 tests), 3 in a row: 75/75 in 1 m 51 s, 1 m 47 s and 1 m 48 s. The full suite was not run locally.
+- **Problems seen:**
+    - With the old categories, the tests that wait for a log found nothing and ran until their timeout, so the wrong-category check took about 20 minutes.
+    - The skill's general rules say never to edit `.claude/skills/`; the section was added because the prompt asked for it, like the earlier feature sections.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** 5736a0f (refactor: Infrastructure no longer depends on Features), 2845905 (skill), b3b75b2 (tests)
+
 ## code-review
 
 Skill written and run by Sara Matasel. The skill is read-only: after every run `git status` was clean.
@@ -3643,6 +3691,40 @@ Then run the architecture tests and dotnet build. At the end: the new rules and 
   - **A wrong claim in the first report.** Claude said that the "5-fold grouped cross-validation" section of `docs/ml/price.md` described the removed `CrossValidation.cs`. It does not: since price v2 the CV runs in `PriceTrainer.GroupedCrossValidation` and still produces those numbers. Found in the follow-up, before the doc was changed.
 - **Change to SKILL.md:** none. The 6 Common rules are not in the skill's table yet.
 - **Commits:** skill b323948 (unchanged); generated code b3ebdf7
+
+### Run 3, skill v4 (Feature: Code review part 2, Infrastructure rule)
+
+- **Prompt:**
+
+```
+VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do NOT delete files.
+Do NOT change src/.
+
+Use the architecture-testing skill (.claude/skills/architecture-testing/SKILL.md) for "Code review part 2": add the rule "types in CampusMarket.Api.Infrastructure do not depend on CampusMarket.Api.Features" in the same style as the existing tests (one rule per test, non-empty selection check, failing types in the message). Also add the 6 Common rules from part 1 and this Infrastructure rule to the skill's table of rules, and record the new skill version the way the skill records it. Run the architecture tests (all must pass) and dotnet build.
+At the end: files (skill, tests) and the PROMPTS.md data for the architecture-testing section (next Run and skill version, prompt, the rule, results).
+```
+
+- **Skill version:** v3 (commit b323948) ran; this run made v4. The skill has no version line in the file; as before, its versions are recorded here with the commit of the SKILL.md.
+- **Rule:**
+
+| # | Test | Rule | Why |
+|---|---|---|---|
+| 15 | `InfrastructureTests.Given_InfrastructureTypes_When_CheckingDependencies_Then_DoNotDependOnFeatures` | types in `CampusMarket.Api.Infrastructure` do not depend on `CampusMarket.Api.Features` | Infrastructure implements the ports of Domain and Common and Features use them; a dependency the other way makes the two layers depend on each other. The 6 types that broke it in Run 2 were fixed by the refactor 5736a0f ("refactor: Infrastructure no longer depends on Features (slice background services moved, IListingsCache)"). |
+
+- **Result:** one new file, `tests/CampusMarket.ArchitectureTests/InfrastructureTests.cs`, with 1 test (same pattern as `FeatureTests` and `CommonTests`: not-empty check on the selection, failing types in the message). No existing test changed, nothing changed in `src/`. `dotnet build` 0 warnings, 0 errors; **17/17 architecture tests pass** (8 from the skill, 2 `MlTests`, 6 `CommonTests`, 1 new). That the rule really catches a violation rests on the throwaway check of Run 2 (the same rule found the 6 types); the new test was not run against the code before 5736a0f.
+- **Problems seen:** none.
+
+#### Change to SKILL.md (v3 → v4) and why
+
+| # | v3 (before) | v4 (after) | Why |
+|---|---|---|---|
+| 1 | Table of 8 rules. | Rows 9–14: the 6 `CommonTests` rules (no Features, no Infrastructure, no EF Core / Npgsql / Pgvector, no Microsoft.ML, no external service SDKs, no ASP.NET Core outside `Common.Http`). | Added in Run 2 but not in the skill, so a new run would not know them. |
+| 2 | — | Row 15: `InfrastructureTests`, Infrastructure does not depend on Features. | Code review part 2: the refactor 5736a0f removed the last 6 violations. |
+| 3 | Layout listed 4 test classes. | Adds `CommonTests.cs` and `InfrastructureTests.cs`. | Matches the project. |
+| 4 | — | Note on NetArchTest 1.3.2 prefix matching (a bare `Stripe` matches our own `StripeOptions`; a trailing dot matches nothing). | The problem seen in Run 2, so it is not repeated. |
+| 5 | "runs 8 tests" | 15 table rules + 2 `MlTests` = 17 tests. | Matches the project. |
+
+- **Commits:** refactor 5736a0f; skill 8fe71da; generated code 08a04b1
 
 ---
 
