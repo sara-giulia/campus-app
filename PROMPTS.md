@@ -1754,6 +1754,29 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** none.
 - **Commits:** c9427d3 (skill), 1393ef9 (tests)
 
+### Run 74, skill v75 (Feature: Saved searches)
+
+- **Why a new version:** Anca's task "Saved searches + alerte" (week 11), branch `feature/saved-searches`. New domain `Domain/SavedSearches/` (`SavedSearch` with its validation, `HasSameCriteria`, `MatchesFilters`; `SavedSearchMatch`; `ISavedSearchRepository`), the shared `SavedSearchMatcher` and four handlers (`CreateSavedSearch`, `GetMySavedSearches`, `DeleteSavedSearch`, `CheckSavedSearches`), a new `NotificationType.SavedSearchMatch`. There were no tests and no fake repository for them.
+
+#### Change to SKILL.md (v74 → v75) and why
+
+| # | v74 (before) | v75 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the saved searches. | New section *"Feature: Saved searches (Anca)"* at the end: the domain rules (validation order and codes, boundaries, `HasSameCriteria`, inclusive prices, a draft without a price), `SavedSearchMatcher` (candidates, folded keyword), the four handlers (409 before the limit, the matches recorded on create without a notification, one notification per member and listing, one push per member, the return value), the new `FakeSavedSearchRepository`, the files of tests, coverage and Stryker. | Without it a run would not know that the matches found on create must not be announced, or that two searches finding the same listing give one notification. |
+
+- **Prompt:** `You are running the project's unit-testing skill for one feature of the CampusMarket repository ... 1. Read `.claude/skills/unit-testing/SKILL.md` completely (the general rules at the top AND the last section "## Feature: Saved searches (Anca)"), then follow it exactly ... 2. Only files under `tests/CampusMarket.UnitTests/` may be created or changed. Never change `src/`, never change any other folder, never run any git command that changes state ... 3. Build and run the whole unit test project ... 4. Measure coverage the way the skill says ... and try `dotnet stryker` ... 5. If a test fails because the production code behaves differently from what the skill section says, stop and report it; do not change `src/`. Final report: files, tests, coverage, Stryker, problems.` (run in a fresh subagent)
+- **Skill version:** v75 (section written with Claude Code before the run; the last unit-testing version was v74, Run 73)
+- **Result:** before 3,234 tests, now 3,327, all pass (93 new); build 0 warnings.
+    - `Fakes/FakeSavedSearchRepository.cs` (new): in memory, with `Searches`, `Matches` and a `GetAllCount` counter. No existing fake changed.
+    - `Domain/SavedSearches/SavedSearchTests.cs` 42, `SavedSearchMatchTests.cs` 2, `Features/SavedSearches/SavedSearchMatcherTests.cs` 15, `CreateSavedSearchHandlerTests.cs` 12, `GetMySavedSearchesHandlerTests.cs` 3, `DeleteSavedSearchHandlerTests.cs` 3, `CheckSavedSearchesHandlerTests.cs` 16.
+    - Coverage: `SavedSearch.cs` 53/53 lines, 58/58 branches; `SavedSearchMatch.cs` 12/12; `CreateSavedSearchHandler.cs` 36/36, 10/10; `GetMySavedSearchesHandler.cs` 6/6; `DeleteSavedSearchHandler.cs` 12/12, 2/2; `CheckSavedSearchesHandler.cs` 59/59, 26/26; `SavedSearchMatcher.cs` 12/12, 14/14; `SavedSearchResponse.cs` 16/16; the commands, the query and the response 100%.
+- **Problems seen:**
+    - Stryker gave no score: it is not installed as a tool; 5.2.0 installed in a temporary folder stops at the test discovery ("Unable to communicate with test host process"), as in Run 73.
+    - `CreateSavedSearchRequest.cs` (the HTTP body) is covered by the integration tests, not here.
+    - Two conditions cannot be false through the domain (`notification.IsSuccess` in `CheckSavedSearchesHandler`, `IsComplete` of an Active listing in `SavedSearchMatcher`); they stay as guards, like in the other handlers.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** f14da7c (skill section), 800fbcd (tests)
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3439,6 +3462,30 @@ saved.Should().BeEquivalentTo(listing);
 - **Change to SKILL.md after the run:** none.
 - **Commits:** efd03f3 (fix: security headers keep an endpoint's own value), b8c10ab (skill), 62205b2 (tests)
 
+### Run 85, skill v83 (Feature: Saved searches)
+
+- **Why a new version:** Anca's task "Saved searches + alerte" (week 11), branch `feature/saved-searches`. Three endpoints under `/api/v1/members/me/saved-searches`, the repository on PostgreSQL with the migration `AddSavedSearches` (tables `SavedSearches` and `SavedSearchMatches`, unique index, cascades), the `CheckSavedSearches` command and the background job `SavedSearchAlertService` (on by default, so the test host has to turn it off).
+
+#### Change to SKILL.md (v82 → v83) and why
+
+| # | v82 (before) | v83 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the saved searches. | New section *"Feature: Saved searches (Anca)"*: the production files; the one line allowed in `CampusMarketApiFactory` (`SavedSearchAlerts:Enabled` false); the endpoints with every status and code; the matches written on create; the cascades and the unique index; what the check writes; the test files and cases (endpoints, the check against PostgreSQL, the job like `ListingExpiryServiceTests`, the repository); rules and coverage. | Without it the job would run inside the other tests every 5 minutes, and a run would not know what the check must write. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run any git command that changes the repository, the index or the branch ... Do NOT change src/. Do NOT edit README.md, PROMPTS.md, postman/, .claude/skills/ or tests/CampusMarket.UnitTests. Only tests/CampusMarket.IntegrationTests may change. 1. Read `.claude/skills/integration-testing/SKILL.md` completely (the general rules at the top AND the last section "## Feature: Saved searches (Anca)"), then follow it exactly ... reuse the existing helpers ... 2. The only change allowed outside new files is the single `UseSetting("SavedSearchAlerts:Enabled", "false")` line in `CampusMarketApiFactory.cs` ... 3. Build with 0 warnings. Do NOT run the whole suite; run the new test classes three times in a row with a `--filter` and note the times. Measure coverage of the files the section lists ... 4. If a test fails because the API behaves differently from the skill section, stop and report it. Final report: files, the 3 runs, coverage, problems.` (run in a fresh subagent)
+- **Skill version:** v83 (section written with Claude Code before the run; the last integration-testing version was v82, Run 84)
+- **Result:** 37 new tests in 4 new classes, plus one fake; no existing test changed.
+    - `Infrastructure/CampusMarketApiFactory.cs`: only `UseSetting("SavedSearchAlerts:Enabled", "false")` with a comment.
+    - `SavedSearches/SavedSearchesTests.cs` (22): 201 with `Location` and body, each 400 (also `Request.Invalid` for an unknown category) with no row written, 409 for the same criteria in another case, the limit of 20, 401 on the three endpoints, 404 `Member.NotFound`, the match rows written on create (not for own, draft or non-matching listings), GET only the caller's newest first, DELETE 204 with the matches gone, another member's 404, twice 404, the listing-delete cascade.
+    - `SavedSearches/CheckSavedSearchesTests.cs` (7): a new listing "Calculator CĂSIO" for the keyword "casio" gives one notification and one match, a second run 0, a listing that matched at save time nothing, two searches one notification, a suspended member and a blocked seller nothing, two members one each.
+    - `SavedSearches/SavedSearchRepositoryTests.cs` (3), `Infrastructure/SavedSearchAlertServiceTests.cs` (5) and `Infrastructure/FakeCheckSavedSearchesHandler.cs`.
+    - Build 0 warnings; no CA/IDE diagnostic in the new files.
+    - Coverage: `EfSavedSearchRepository.cs`, the two configurations, `SavedSearchAlertService.cs` (4/4 branches), `SavedSearchAlertOptions.cs`, the three endpoints and `SavedSearchesEndpoints.cs` at 100% lines and branches.
+    - Targeted runs (filter `SavedSearches|SavedSearchAlertServiceTests`, 37 tests), 3 in a row: 37/37 in 38 s, 36 s and 35 s. The full suite runs on CI.
+- **Problems seen:** none in the code. The "delete twice" and "second check run" tests call the endpoint or the handler once in Arrange, because that state cannot be seeded.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** f14da7c (skill section), 800fbcd (tests)
+
 ## code-review
 
 Skill written and run by Sara Matasel. The skill is read-only: after every run `git status` was clean.
@@ -4999,3 +5046,28 @@ Week 11, Anca's task "Căutare după user": `GET /api/v1/members?q=&page=&pageSi
     - New: `Domain/Members/MemberSearchFilter.cs`, `Features/Members/GetMembers/GetMembersRequest.cs`, `frontend/src/features/member-search/` (`MemberSearchPage.tsx`, `routes.tsx`, `types.ts`, `member-search.css`).
     - Changed: `IMemberRepository`, `EfMemberRepository`, `GetMembersEndpoint` / `Handler` / `Query` / `Response`, `frontend/src/app/menu.ts`, `router.tsx`, `i18n/ro.ts`, `en.ts`, README (use case row, "Searching members", error codes, data exposure), Postman.
 - **Commits:** d56f013 (code), c9427d3 (skill sections), 1393ef9 (tests)
+
+## saved-searches
+
+Week 11, Anca's task "Saved searches + alerte": a member saves a search and is told when a new listing matches it. Written by Ancuța Ilenei with Claude Code. The tests were generated with the unit-testing (Run 74) and integration-testing (Run 85) skills.
+
+### Run 1
+
+- **Prompt:** `hai sa ne apucam de task3 tot de la mn, vezi ia tot ce e actual acum ca sa poti sa faci si sa l faci bine tot corect ok` (task 3 of Persoana 2 in the week plan: new feature `Features/SavedSearches/` (CRUD), entity with criteria (category, min/max price, keyword) + userId, a background job that runs periodically and sends a notification when a new listing matches, integration with the existing `Features/Notifications/`, UI: a "Salvează căutarea" button on the search page and a tab in the profile)
+- **Decisions:**
+    - **Criteria:** keyword, category, condition, min and max price, all optional but at least one. The condition was added because it is a filter of the search page too; the sort and the pickup point are not criteria. At most 20 searches per member, the same criteria twice is 409. No update endpoint: a search is changed by opening it, changing the filters and saving it again.
+    - **What "new" means:** `Listing` has no publish date, and adding one would change `Publish`/`Renew` and hundreds of tests. Instead `SavedSearchMatches` keeps the listings a search already matched. When the search is saved, the listings that match then are recorded without a notification; the job announces only the ones that are not recorded yet, so each listing once per search (also after it expires and is renewed).
+    - **Matching:** the same rules as the listing search: Active listings, keyword in the title with case and diacritics ignored (`SearchText.Fold`), no search by meaning (it would call the model for every search on every run), not the member's own listings, not from a suspended seller or a member they blocked. The searches of a suspended member are skipped.
+    - **Job:** `SavedSearchAlertService` reuses the loop of `PeriodicExpiryService`, every 5 minutes (`SavedSearchAlerts:Interval`), off in the tests. One commit per run; a listing found by two searches of the same member gives one notification.
+    - **Notifications:** new type `SavedSearchMatch` ("New listing for your saved search: <title>", with the listing id), sent live over SSE by the unit of work like the others, translated in the frontend. After the commit, one Web Push per member and run (one listing → link to it, more → `/notifications`).
+    - **Frontend:** `features/saved-searches`: the button at the top of the results on `/listings` (logged in only, disabled without criteria, it saves the applied filters from the address) and the "Căutări salvate" card in the profile (criteria, "Deschide" back to the search, "Șterge"). RO and EN texts, error texts for every code.
+    - **Migration** `AddSavedSearches`: tables `SavedSearches` and `SavedSearchMatches`, unique index on search + listing, cascade foreign keys to `Members`, `SavedSearches` and `Listings`.
+- **Checks:**
+    - On the running API (local PostgreSQL, job every 20 s): the 400s, 401, 201, 409, the other member's 404, the limit of 20; a listing that matched before saving is not announced; of four new listings only the one that matches (keyword "CASIO" with "CĂSIO" in the title, under the max price, not the member's own) gives exactly one notification, and a later run gives nothing more.
+    - The UI in Chromium (Playwright, desktop and 390 px): the button disabled without criteria, save, the duplicate message, the card in the profile, "Deschide" keeps the criteria, delete, the notification text in Romanian; no horizontal scroll.
+    - Build 0 warnings, 16 architecture tests, 3,327 unit tests, the 37 new integration tests 3 times; frontend `tsc`, lint (only the older warning in `pickup-points`), build and `npm test` clean.
+    - Postman: new folder `Saved searches` (14 requests). Newman on a fresh database: 387 requests, 742 assertions, 0 failed (Admin token through the Mailpit code, as before).
+- **Result:**
+    - New: `Domain/SavedSearches/`, `Features/SavedSearches/`, `Infrastructure/Background/SavedSearchAlertService.cs` and `SavedSearchAlertOptions.cs`, `EfSavedSearchRepository.cs`, two configurations, the migration, `frontend/src/features/saved-searches/`.
+    - Changed: `NotificationType`, `CampusMarketDbContext`, `CampusMarketSetup`, `appsettings.json`, a comment in `PeriodicExpiryService`, `BrowsePage.tsx`, `MyProfilePage.tsx`, the notification types and texts, `ro.ts`, `en.ts`, README (endpoints, "Saved searches", error codes, notifications), Postman.
+- **Commits:** ae6d45b (code), f14da7c (skill sections), 800fbcd (tests)
