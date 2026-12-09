@@ -676,6 +676,80 @@ public class UploadPhotoHandlerTests
         storage.Files.Should().HaveCount(3);
     }
 
+    [Fact]
+    public async Task Given_SuccessfulEmbedding_When_Handling_Then_AddsEmbeddingRowWithModelAndCurrentTime()
+    {
+        var (listings, listing) = SeedListing();
+        var photos = new FakePhotoRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var embedder = new FakeImageEmbedder { ModelName = "clip-test@1", Vector = [0.1f, 0.2f, 0.3f] };
+        var embeddings = new FakeListingPhotoEmbeddingStore();
+        var logger = new FakeLogger<UploadPhotoHandler>();
+        var handler = new UploadPhotoHandler(
+            listings, photos, new FakePhotoProcessor(), new FakePhotoStorage(), unitOfWork,
+            new FixedTimeProvider(Now), embedder, embeddings, logger);
+
+        var result = await handler.HandleAsync(new UploadPhotoCommand(SellerId, listing.Id, PngBytes), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        embeddings.Entries.Should().ContainSingle();
+        embeddings.Entries[0].PhotoId.Should().Be(photos.Items.Single().Id);
+        embeddings.Entries[0].ListingId.Should().Be(listing.Id);
+        embeddings.Entries[0].Model.Should().Be("clip-test@1");
+        embeddings.Entries[0].Embedding.Should().Equal(0.1f, 0.2f, 0.3f);
+        embeddings.Entries[0].IndexedAt.Should().Be(Now);
+        logger.Entries.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_EmbedderUnavailable_When_Handling_Then_SavesPhotoWithoutEmbeddingAndWithoutLogging()
+    {
+        var (listings, listing) = SeedListing();
+        var photos = new FakePhotoRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var embedder = new FakeImageEmbedder { FailWith = Api.Common.Search.NoImageEmbedder.Unavailable };
+        var embeddings = new FakeListingPhotoEmbeddingStore();
+        var logger = new FakeLogger<UploadPhotoHandler>();
+        var handler = new UploadPhotoHandler(
+            listings, photos, new FakePhotoProcessor(), new FakePhotoStorage(), unitOfWork,
+            new FixedTimeProvider(Now), embedder, embeddings, logger);
+
+        var result = await handler.HandleAsync(new UploadPhotoCommand(SellerId, listing.Id, PngBytes), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        photos.Items.Should().ContainSingle();
+        embeddings.Entries.Should().BeEmpty();
+        logger.Entries.Should().BeEmpty();
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_EmbedderFailsWithOtherError_When_Handling_Then_SavesPhotoAndLogsTheReason()
+    {
+        var (listings, listing) = SeedListing();
+        var photos = new FakePhotoRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var embedder = new FakeImageEmbedder
+        {
+            FailWith = Api.Domain.Common.Error.Validation("Photo.ModelFailed", "model crashed")
+        };
+        var embeddings = new FakeListingPhotoEmbeddingStore();
+        var logger = new FakeLogger<UploadPhotoHandler>();
+        var handler = new UploadPhotoHandler(
+            listings, photos, new FakePhotoProcessor(), new FakePhotoStorage(), unitOfWork,
+            new FixedTimeProvider(Now), embedder, embeddings, logger);
+
+        var result = await handler.HandleAsync(new UploadPhotoCommand(SellerId, listing.Id, PngBytes), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        photos.Items.Should().ContainSingle();
+        embeddings.Entries.Should().BeEmpty();
+        unitOfWork.SaveCount.Should().Be(1);
+        logger.Entries.Should().ContainSingle();
+        logger.Entries[0].Level.Should().Be(Microsoft.Extensions.Logging.LogLevel.Warning);
+        logger.Entries[0].Message.Should().Contain("Photo.ModelFailed").And.Contain("model crashed");
+    }
+
     // An Active listing whose only photo is a generated SVG, with its file in the storage.
     private static (Listing Listing, FakeListingRepository Listings, Photo Generated, FakePhotoRepository Photos, FakePhotoStorage Storage)
         SeedListingWithSvgPhoto()
