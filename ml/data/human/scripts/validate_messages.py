@@ -17,6 +17,22 @@ from pathlib import Path
 
 BOOLS = {"true", "false"}
 HEADER = ["Text", "IsSpam", "Note"]
+DATA_ROOT = Path(__file__).resolve().parent.parent
+
+
+def safe_csv_path(arg: str) -> Path:
+    """Resolve a user-supplied CSV path and reject traversal outside DATA_ROOT."""
+    candidate = Path(arg)
+    path = (candidate if candidate.is_absolute() else DATA_ROOT / candidate).resolve()
+    if path.suffix.lower() != ".csv":
+        raise SystemExit(f"{arg}: only .csv files are accepted")
+    try:
+        path.relative_to(DATA_ROOT)
+    except ValueError as exc:
+        raise SystemExit(f"{arg}: path must be inside {DATA_ROOT}") from exc
+    if not path.is_file():
+        raise SystemExit(f"{arg}: not a regular file")
+    return path
 
 
 def validate_row(row: dict, line_no: int) -> list[str]:
@@ -64,7 +80,7 @@ def main() -> int:
         return 2
     rc = 0
     for arg in sys.argv[1:]:
-        rc |= validate_file(Path(arg))
+        rc |= validate_file(safe_csv_path(arg))
     return rc
 
 

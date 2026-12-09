@@ -25,6 +25,22 @@ JACCARD_THRESHOLD = 0.80
 SHINGLE_SIZE = 3
 LISTINGS_HEADER = ["Title", "Description", "Category", "Condition", "Price", "IsSpam", "TemplateId"]
 MESSAGES_HEADER = ["Text", "IsSpam", "Note"]
+DATA_ROOT = Path(__file__).resolve().parent.parent
+
+
+def safe_csv_path(arg: str) -> Path:
+    """Resolve a user-supplied CSV path and reject traversal outside DATA_ROOT."""
+    candidate = Path(arg)
+    path = (candidate if candidate.is_absolute() else DATA_ROOT / candidate).resolve()
+    if path.suffix.lower() != ".csv":
+        raise SystemExit(f"{arg}: only .csv files are accepted")
+    try:
+        path.relative_to(DATA_ROOT)
+    except ValueError as exc:
+        raise SystemExit(f"{arg}: path must be inside {DATA_ROOT}") from exc
+    if not path.is_file():
+        raise SystemExit(f"{arg}: not a regular file")
+    return path
 
 
 def normalize(s: str) -> str:
@@ -76,7 +92,7 @@ def main() -> int:
         return 2
     corpus: list[tuple[str, int, str, set]] = []
     for arg in sys.argv[1:]:
-        path = Path(arg)
+        path = safe_csv_path(arg)
         _, rows = load(path)
         for line, text in rows:
             corpus.append((str(path), line, text, shingles(tokens(text))))
