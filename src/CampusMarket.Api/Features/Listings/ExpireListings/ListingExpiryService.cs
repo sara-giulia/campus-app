@@ -1,10 +1,9 @@
+using CampusMarket.Api.Common.Background;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Features.Listings;
-using CampusMarket.Api.Features.Listings.ExpireListings;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Options;
 
-namespace CampusMarket.Api.Infrastructure.Background;
+namespace CampusMarket.Api.Features.Listings.ExpireListings;
 
 public sealed partial class ListingExpiryService(
     IServiceScopeFactory scopeFactory,

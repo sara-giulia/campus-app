@@ -5,6 +5,7 @@ using CampusMarket.Api.Common.Translation;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Translations;
+using CampusMarket.Api.Features.Listings.GetListingTranslation;
 using CampusMarket.Api.Features.Listings.UpdateListing;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
@@ -23,8 +24,8 @@ namespace CampusMarket.IntegrationTests.Listings;
 // before the copy starts, because the backfill reads them once, at start.
 public sealed class ListingTranslationBackgroundTests : IntegrationTestBase
 {
-    private const string ServiceCategory = "CampusMarket.Api.Infrastructure.Background.TranslationService";
-    private const string BackfillCategory = "CampusMarket.Api.Infrastructure.Background.TranslationBackfillService";
+    private static readonly string ServiceCategory = typeof(TranslationService).FullName!;
+    private static readonly string BackfillCategory = typeof(TranslationBackfillService).FullName!;
 
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Expected = TimeSpan.FromSeconds(10);

@@ -14,7 +14,7 @@ namespace CampusMarket.IntegrationTests.Infrastructure;
 
 public sealed class ReservationExpiryServiceTests : IntegrationTestBase
 {
-    private const string ServiceCategory = "CampusMarket.Api.Infrastructure.Background.ReservationExpiryService";
+    private static readonly string ServiceCategory = typeof(ReservationExpiryService).FullName!;
 
     private readonly CapturingLoggerProvider _logs = new();
 

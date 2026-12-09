@@ -1,7 +1,6 @@
+using CampusMarket.Api.Common.Listings;
 using CampusMarket.Api.Common.Search;
-using CampusMarket.Api.Features.Listings;
 using CampusMarket.Api.Infrastructure.Search;
-using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Options;
 
 namespace CampusMarket.Api.Infrastructure.Background;
@@ -15,7 +14,7 @@ public sealed partial class ListingIndexService(
     IServiceProvider services,
     IServiceScopeFactory scopeFactory,
     ListingIndexSignal signal,
-    IOutputCacheStore outputCache,
+    IListingsCache listingsCache,
     IOptions<SemanticSearchOptions> options,
     ILogger<ListingIndexService> logger)
     : BackgroundService
@@ -66,7 +65,7 @@ public sealed partial class ListingIndexService(
             if (indexed == 0)
                 return;
 
-            await ListingsCache.ClearAsync(outputCache, ct);
+            await listingsCache.ClearAsync(ct);
             LogIndexed(logger, indexed);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

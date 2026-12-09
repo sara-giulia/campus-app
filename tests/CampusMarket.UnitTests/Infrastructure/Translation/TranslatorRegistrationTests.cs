@@ -1,6 +1,6 @@
 using CampusMarket.Api;
 using CampusMarket.Api.Common.Translation;
-using CampusMarket.Api.Infrastructure.Background;
+using CampusMarket.Api.Features.Listings.GetListingTranslation;
 using CampusMarket.Api.Infrastructure.Translation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;

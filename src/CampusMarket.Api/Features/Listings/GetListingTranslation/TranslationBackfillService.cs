@@ -2,11 +2,9 @@ using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Translation;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Translations;
-using CampusMarket.Api.Features.Listings.GetListingTranslation;
-using CampusMarket.Api.Infrastructure.Translation;
 using Microsoft.Extensions.Options;
 
-namespace CampusMarket.Api.Infrastructure.Background;
+namespace CampusMarket.Api.Features.Listings.GetListingTranslation;
 
 // Runs once at startup: the Active listings that have no fresh English translation (the ones published
 // before the translation existed, or edited while DeepL was down) are translated in small batches with a
@@ -37,7 +35,7 @@ public sealed partial class TranslationBackfillService(
         List<Guid> pending;
         using (var scope = scopeFactory.CreateScope())
         {
-            if (scope.ServiceProvider.GetRequiredService<ITranslator>() is UnavailableTranslator)
+            if (scope.ServiceProvider.GetRequiredService<ITranslator>().IsAvailable is false)
                 return;
 
             pending = await FindPendingAsync(scope.ServiceProvider, ct);

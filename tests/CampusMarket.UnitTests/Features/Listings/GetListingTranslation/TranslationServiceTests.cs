@@ -1,11 +1,11 @@
 using CampusMarket.Api.Common.Translation;
-using CampusMarket.Api.Infrastructure.Background;
+using CampusMarket.Api.Features.Listings.GetListingTranslation;
 using CampusMarket.Api.Infrastructure.Translation;
 using CampusMarket.UnitTests.Fakes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace CampusMarket.UnitTests.Infrastructure.Background;
+namespace CampusMarket.UnitTests.Features.Listings.GetListingTranslation;
 
 public sealed class TranslationServiceTests : IDisposable
 {

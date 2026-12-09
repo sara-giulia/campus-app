@@ -2,10 +2,8 @@ using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Images;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Reports;
-using CampusMarket.Api.Features.Photos;
-using CampusMarket.Api.Features.Photos.GenerateListingImage;
 
-namespace CampusMarket.Api.Infrastructure.Background;
+namespace CampusMarket.Api.Features.Photos.GenerateListingImage;
 
 // Makes the generated images one by one, off the request: publishing a listing only puts its id in the
 // queue. At start it also queues every Active listing that the spam model has not flagged (the handler

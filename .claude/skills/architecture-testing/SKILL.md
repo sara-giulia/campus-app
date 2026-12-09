@@ -25,6 +25,8 @@ tests/CampusMarket.ArchitectureTests/
   EndpointTests.cs
   HandlerTests.cs
   FeatureTests.cs
+  CommonTests.cs
+  InfrastructureTests.cs
 ```
 - Namespace: `CampusMarket.ArchitectureTests`.
 - `.csproj`: copy the structure of `tests/CampusMarket.UnitTests/CampusMarket.UnitTests.csproj`: `net11.0`, `Nullable` and `ImplicitUsings` enabled, `IsPackable` false, `<Using Include="Xunit" />` and `<Using Include="FluentAssertions" />`, `<FrameworkReference Include="Microsoft.AspNetCore.App" />` (the API is a web project, so the test project does not build without it), and a `ProjectReference` to `src/CampusMarket.Api/CampusMarket.Api.csproj`.
@@ -51,10 +53,18 @@ public abstract class ArchitectureTestBase
 | 6 | `HandlerTests` | Query handlers (classes implementing `IQueryHandler<,>`) have no dependency on `IUnitOfWork`. |
 | 7 | `HandlerTests` | Every handler class (implementing `IQueryHandler<,>` or `ICommandHandler<,>`) is `sealed`. |
 | 8 | `FeatureTests` | Types in `CampusMarket.Api.Features` have no dependency on `CampusMarket.Api.Infrastructure`: handlers and endpoints use only the interfaces from `Domain`. This is the main architecture rule. |
+| 9 | `CommonTests` | Types in `CampusMarket.Api.Common` have no dependency on `CampusMarket.Api.Features`. |
+| 10 | `CommonTests` | Types in `CampusMarket.Api.Common` have no dependency on `CampusMarket.Api.Infrastructure`. |
+| 11 | `CommonTests` | Types in `CampusMarket.Api.Common` have no dependency on `Microsoft.EntityFrameworkCore`, `Npgsql` or `Pgvector`. |
+| 12 | `CommonTests` | Types in `CampusMarket.Api.Common` have no dependency on `Microsoft.ML` (this also covers OnnxRuntime and Tokenizers). |
+| 13 | `CommonTests` | Types in `CampusMarket.Api.Common` have no dependency on the external service SDKs: Stripe (listed by the types we use: `Stripe.Checkout`, `Stripe.StripeClient`, `Stripe.Event`, `Stripe.EventUtility`, `Stripe.StripeException`), `Amazon`, `SkiaSharp`, `Lib.Net.Http.WebPush`. |
+| 14 | `CommonTests` | Types in `CampusMarket.Api.Common` outside `CampusMarket.Api.Common.Http` have no dependency on `Microsoft.AspNetCore` (`FormFiles` in `Common.Http` reads an `IFormFile` and is the only exception). |
+| 15 | `InfrastructureTests` | Types in `CampusMarket.Api.Infrastructure` have no dependency on `CampusMarket.Api.Features`: Infrastructure implements the ports of `Domain` and `Common`; the background services of a slice live in the slice. |
 
 How to select the types:
 - Always add `.And().AreClasses()` when selecting by name, so the CQRS interfaces themselves (whose names also end with `Handler`) are never selected.
 - If `ImplementInterface` does not match the open generic interfaces, select handlers by name instead (`HaveNameEndingWith("Handler")`), and query handlers as the handlers whose name starts with `Get`. Say in the report which way was used.
+- NetArchTest 1.3.2 matches dependency names by prefix: a bare prefix can match our own types (`Stripe` matches `CampusMarket.Api.Common.Payments.StripeOptions`), and a prefix with a trailing dot (`"Stripe."`) matches nothing at all. Use the plain namespace prefix, or list the exact types when the prefix is ambiguous, and check once that the rule finds the real users when run on `Infrastructure`.
 - Every rule must select at least one type. Add an assertion that the selection is not empty (for example `Types.InAssembly(ApiAssembly).That()...GetTypes().Should().NotBeEmpty()`), so a rule that matches nothing never passes by accident.
 
 ## Naming and structure
@@ -78,6 +88,6 @@ A failing rule means the production code breaks an agreed rule. Never change fil
 
 ## Check after generating
 - `dotnet build` finishes with 0 errors and 0 warnings.
-- `dotnet test tests/CampusMarket.ArchitectureTests` runs 8 tests (or more, if a rule was split).
+- `dotnet test tests/CampusMarket.ArchitectureTests` runs one test per rule in the table (15), plus the 2 `MlTests` rules already in the project, so 17 tests (or more, if a rule was split).
 - `CampusMarket.sln` lists the new project.
 - `git status` shows changes only in `tests/CampusMarket.ArchitectureTests/` and `CampusMarket.sln`.
