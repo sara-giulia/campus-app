@@ -97,7 +97,10 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
     {
         var fake = new FakeImageEmbedder();
         await using var app = WithFakeEmbedder(fake);
-        using var form = new MultipartFormDataContent();
+        // A form whose only part is in a different field than "file": IFormFile? file binds to null,
+        // which the handler treats as Photo.Empty. An empty MultipartFormDataContent would instead
+        // be rejected by ASP.NET's multipart reader with a ProblemDetails response.
+        using var form = Form(PngImage, "photo.png", "image/png", fieldName: "other");
 
         var response = await AnonymousClient(app).PostAsync(Url, form);
 
