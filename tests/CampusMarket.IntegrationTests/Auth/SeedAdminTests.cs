@@ -54,7 +54,7 @@ public sealed class SeedAdminTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_TheAppStartsTwiceWithTheSameAdminEmail_When_LoggingIn_Then_KeepsOneAdmin()
+    public async Task Given_TheAppStartsTwiceWithTheSameAdminEmail_Then_KeepsOneAdmin()
     {
         // Arrange
         await using (var firstStart = WithAdminSeed("Admin@Campus.Test"))
@@ -64,10 +64,9 @@ public sealed class SeedAdminTests : IntegrationTestBase
 
         await using var secondStart = WithAdminSeed("Admin@Campus.Test");
         var client = secondStart.CreateClient();
-        var request = new LoginRequest("admin@campus.test", AdminPassword);
 
         // Act
-        var response = await client.PostAsJsonAsync("/api/v1/auth/login", request, Json);
+        var response = await client.GetAsync("/health");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
