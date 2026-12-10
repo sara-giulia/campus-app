@@ -1,20 +1,49 @@
-/* The hero picture panel shared by the login and register pages. */
+/* The hero picture panel shared by the login and register pages.
+   The picture is scaled so that its objects are never cut: only the empty background around
+   them is cropped. In both pictures the objects lie within x 30%-75% and y 14%-85%. */
 .login__picture,
 .register__picture {
+  /* the colours of each picture's top and bottom edges */
+  --hero-top: #e7ded5;
+  --hero-bottom: #ede6dd;
+  --hero-image: url('/illustrations/auth-hero-light.jpg');
+
   position: relative;
-  border-radius: var(--radius-lg);
-  background: #1a191b;
   overflow: hidden;
+  container-type: size;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(var(--hero-top) 30%, var(--hero-bottom) 70%);
 }
 
-/* the whole picture, centered, its top and bottom edges faded into the panel (no hard bands) */
+:root[data-theme='dark'] .login__picture,
+:root[data-theme='dark'] .register__picture {
+  --hero-top: #111111;
+  --hero-bottom: #201f20;
+  --hero-image: url('/illustrations/auth-hero.jpg');
+}
+
 .login__picture::before,
 .register__picture::before {
   content: '';
   position: absolute;
-  inset: 0;
-  margin: auto 0;
-  aspect-ratio: 1515 / 688;
-  background: url('/illustrations/auth-hero.jpg') center / cover;
-  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  top: 50%;
+  left: 50%;
+  /* The largest width at which the object box, plus a small margin (48% x 74% of the picture),
+     fits the panel: 100 / 0.48 of its width or 100 * 2.2 / 0.74 of its height. */
+  width: min(208cqw, 297cqh);
+  aspect-ratio: 2.2;
+  /* puts the centre of the object box in the centre of the panel */
+  translate: -52.5% -49.5%;
+  background: var(--hero-image) center / 100% 100% no-repeat;
+  /* fades the picture's empty top and bottom into the panel colour, so a tall panel has no seam */
+  mask-image: linear-gradient(transparent, #000 13%, #000 82%, transparent);
+}
+
+/* Without container query units the width above is dropped and the picture would collapse.
+   208% of the panel's width is the same size for every panel at least 0.7 times as tall as wide. */
+@supports not (width: 1cqw) {
+  .login__picture::before,
+  .register__picture::before {
+    width: 208%;
+  }
 }

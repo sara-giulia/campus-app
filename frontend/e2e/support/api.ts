@@ -57,14 +57,20 @@ export async function studentAccessToken(): Promise<string> {
   return (JSON.parse(entry.value) as Tokens).token
 }
 
-// POST /listings (a draft), then POST /listings/{id}/publish. Returns the id of the published listing.
-export async function createPublishedListing(token: string, listing: NewListing): Promise<string> {
+// POST /listings. Returns the id of the new draft.
+export async function createDraftListing(token: string, listing: NewListing): Promise<string> {
   const { id } = await call<{ id: string }>(
     'POST',
     '/listings',
     { ...listing, description: null, pickupPointId: null, customPickup: null },
     token,
   )
+  return id
+}
+
+// A draft, then POST /listings/{id}/publish. Returns the id of the published listing.
+export async function createPublishedListing(token: string, listing: NewListing): Promise<string> {
+  const id = await createDraftListing(token, listing)
   await call('POST', `/listings/${id}/publish`, undefined, token)
   return id
 }
