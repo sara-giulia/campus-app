@@ -135,6 +135,13 @@ public static class MlServiceCollectionExtensions
         // TryAdd keeps a suggester registered earlier (a test fake): CLIP counts as loaded only when it is the one used.
         if (services.Any(d => d.ServiceType == typeof(IPhotoCategorySuggester) && d.ImplementationType == typeof(ClipPhotoCategorySuggester)))
             services.AddSingleton(new RegisteredOnnxModel(MlModelKeys.PhotoCategory));
+
+        // Search by photo reuses the same CLIP vision session: one singleton, two interfaces.
+        // Without CLIP the embedder returns PhotoEmbedding.Unavailable and the search is simply off.
+        if (services.Any(d => d.ServiceType == typeof(IPhotoCategorySuggester) && d.ImplementationType == typeof(ClipPhotoCategorySuggester)))
+            services.TryAddSingleton<IImageEmbedder>(sp => (ClipPhotoCategorySuggester)sp.GetRequiredService<IPhotoCategorySuggester>());
+        else
+            services.TryAddSingleton<IImageEmbedder, NoImageEmbedder>();
     }
 
     // One check for every threshold, so the tests of the settings (one too high, one negative)

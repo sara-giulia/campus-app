@@ -96,11 +96,16 @@ public sealed class MlModelCatalogTests : IntegrationTestBase, IDisposable
     private async Task AssertNoAuditEntryAsync() =>
         (await QueryDbAsync(db => db.Set<AuditEntry>().CountAsync())).Should().Be(0);
 
-    // ListingIndexService would build the real embedder at start (it asks for ITextEmbedder): with the placeholder
-    // files of these tests its constructor would fail, so the copy runs without it.
-    private static void WithoutListingIndexService(IServiceCollection services) =>
+    // ListingIndexService and ListingPhotoIndexService would build the real embedders at start (they ask for
+    // ITextEmbedder and IImageEmbedder): with the placeholder files of these tests the CLIP and Gemma
+    // constructors would fail, so the copy runs without either hosted service.
+    private static void WithoutListingIndexService(IServiceCollection services)
+    {
         services.Remove(services.Single(d =>
             d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(ListingIndexService)));
+        services.Remove(services.Single(d =>
+            d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(ListingPhotoIndexService)));
+    }
 
     [Fact]
     public async Task Given_NoMetadataFilesAndMissingZips_When_GettingMlModels_Then_EmptyMetadataAndNotLoadedWithoutError()

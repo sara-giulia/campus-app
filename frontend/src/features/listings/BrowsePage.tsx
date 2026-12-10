@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { errorMessage, isAbort } from '../../app/errorMessage'
 import { Alert, Button, EmptyState, Loading, Pagination } from '../../app/ui'
@@ -129,6 +129,16 @@ export function BrowsePage() {
             />
             <Button type="submit" className="browse__hero-submit">{t('listings.browse.search')}</Button>
           </form>
+          <p className="browse__hero-photo-cta">
+            <Link to="/listings/search/photo" className="browse__hero-photo-link">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <circle cx="12" cy="12" r="3" />
+                <path d="M3 8l3-3h3l2-2h4l2 2h3l3 3" />
+              </svg>
+              {t('listings.browse.searchByPhoto')}
+            </Link>
+          </p>
         </div>
       </section>
 

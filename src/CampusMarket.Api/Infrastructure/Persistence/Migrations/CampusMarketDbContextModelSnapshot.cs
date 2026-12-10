@@ -23,7 +23,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
@@ -1235,6 +1235,38 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ListingEmbeddings");
             });
 
+        modelBuilder.Entity("CampusMarket.Api.Infrastructure.Search.ListingPhotoEmbedding", b =>
+            {
+                b.Property<Guid>("PhotoId")
+                    .HasColumnType("uuid");
+
+                b.Property<Vector>("Embedding")
+                    .IsRequired()
+                    .HasColumnType("vector(512)");
+
+                b.Property<DateTimeOffset>("IndexedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("ListingId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Model")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("PhotoId");
+
+                var index = b.HasIndex("Embedding");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index, "hnsw");
+                NpgsqlIndexBuilderExtensions.HasOperators(index, new[] { "vector_cosine_ops" });
+
+                b.HasIndex("ListingId");
+
+                b.ToTable("ListingPhotoEmbeddings");
+            });
+
         modelBuilder.Entity("CampusMarket.Api.Domain.Blocks.MemberBlock", b =>
             {
                 b.HasOne("CampusMarket.Api.Domain.Members.Member", null)
@@ -1491,6 +1523,21 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("CampusMarket.Api.Domain.Listings.Listing", null)
                     .WithOne()
                     .HasForeignKey("CampusMarket.Api.Infrastructure.Search.ListingEmbedding", "ListingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Infrastructure.Search.ListingPhotoEmbedding", b =>
+            {
+                b.HasOne("CampusMarket.Api.Domain.Listings.Listing", null)
+                    .WithMany()
+                    .HasForeignKey("ListingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("CampusMarket.Api.Domain.Photos.Photo", null)
+                    .WithOne()
+                    .HasForeignKey("CampusMarket.Api.Infrastructure.Search.ListingPhotoEmbedding", "PhotoId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

@@ -1,5 +1,6 @@
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Images;
+using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Common.Storage;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
@@ -7,13 +8,16 @@ using CampusMarket.Api.Domain.Photos;
 
 namespace CampusMarket.Api.Features.Photos.UploadPhoto;
 
-public sealed class UploadPhotoHandler(
+public sealed partial class UploadPhotoHandler(
     IListingRepository listings,
     IPhotoRepository photos,
     IPhotoProcessor processor,
     IPhotoStorage storage,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IImageEmbedder embedder,
+    IListingPhotoEmbeddingStore embeddings,
+    ILogger<UploadPhotoHandler> logger)
     : ICommandHandler<UploadPhotoCommand, PhotoResponse>
 {
     public async Task<Result<PhotoResponse>> HandleAsync(UploadPhotoCommand command, CancellationToken ct)
@@ -55,6 +59,16 @@ public sealed class UploadPhotoHandler(
 
         generated.ForEach(photos.Delete);
         await photos.AddAsync(photo, ct);
+
+        // Index the photo for search by photo in the same transaction: a listing with no vector is not
+        // searchable until the backfill picks it up (ListingPhotoIndexer), which is fine; the upload must
+        // never fail because of the model.
+        var embedded = embedder.Embed(processed.Value.Image);
+        if (embedded.IsSuccess)
+            embeddings.Add(photo.Id, listing.Id, embedded.Value, embedder.ModelName, timeProvider.GetUtcNow());
+        else if (embedded.Error.Code != NoImageEmbedder.Unavailable.Code)
+            LogEmbedFailed(logger, photo.Id, embedded.Error.Code, embedded.Error.Message);
+
         await unitOfWork.CommitAsync(ct);
 
         // The generated files only after the save, so a failed save never leaves a row without its file. Not
@@ -69,4 +83,7 @@ public sealed class UploadPhotoHandler(
 
         return PhotoResponse.From(photo);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Photo {PhotoId} saved without a search-by-photo vector ({Code}: {Reason}); backfill will pick it up")]
+    private static partial void LogEmbedFailed(ILogger logger, Guid photoId, string code, string reason);
 }

@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.Categories;
+using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Infrastructure.Observability;
 using Microsoft.Extensions.Options;
@@ -11,7 +12,9 @@ namespace CampusMarket.Api.Infrastructure.ML;
 // the image part of the model (ONNX, 8-bit weights, Xenova/clip-vit-base-patch32, ~89 MB, ~100 MB of memory),
 // which is compared with the vectors of the category texts (PhotoCategoryPrompts). Nothing is trained on our
 // photos. Why this model and how it was measured: docs/ml/photo-category.md.
-public sealed class ClipPhotoCategorySuggester : IPhotoCategorySuggester, IDisposable
+// The same CLIP vector is reused for search by photo (IImageEmbedder): the DB keeps one vector per photo
+// and the search ranks by cosine distance, so the two features share the only ONNX session.
+public sealed class ClipPhotoCategorySuggester : IPhotoCategorySuggester, IImageEmbedder, IDisposable
 {
     public const string ModelFile = "vision_model_int8.onnx";
     public const string ModelName = "clip-vit-base-patch32-int8@6b7c523";
@@ -62,6 +65,19 @@ public sealed class ClipPhotoCategorySuggester : IPhotoCategorySuggester, IDispo
         var scores = _metrics.MeasurePrediction(MetricModel, () => _prompts.Score(Embed(pixels.Value)));
         var best = scores.MaxBy(s => s.Value);
         return new CategorySuggestion(best.Key, Math.Round(best.Value, 2, MidpointRounding.AwayFromZero));
+    }
+
+    // IImageEmbedder: pre-processed bytes → length-1 CLIP vector. Same session as Suggest; used by the
+    // search by photo to compare an uploaded image with the stored vectors of the photos.
+    string IImageEmbedder.ModelName => ModelName;
+
+    Result<float[]> IImageEmbedder.Embed(byte[] image)
+    {
+        var pixels = ClipImage.ToPixels(image);
+        if (pixels.IsFailure)
+            return Result<float[]>.Failure(pixels.Error);
+
+        return _metrics.MeasurePrediction(MetricModel, () => Embed(pixels.Value));
     }
 
     // The image_embeds output, made length 1 so the comparison with the texts is a dot product.

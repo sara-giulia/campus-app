@@ -42,18 +42,21 @@ public static partial class SpamRules
         return builder.ToString();
     }
 
-    [GeneratedRegex(@"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    // The timeout is per IsMatch, not per request: the source-generated code of the first regex of the
+    // process initializes on the slow CI runner in 50+ ms, so 200 ms is tight; 2000 ms is well below the
+    // handler's own deadline and still catches a catastrophic backtrack on a text a user wrote.
+    [GeneratedRegex(@"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
     private static partial Regex Email();
 
     // http://…, www.…, or a word ending in a common domain (bani-usori.ro, oferta.com).
-    [GeneratedRegex(@"https?://|www\.|\b[a-z0-9-]+\.(ro|com|net|org|info|biz|xyz|io|me)\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"https?://|www\.|\b[a-z0-9-]+\.(ro|com|net|org|info|biz|xyz|io|me)\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
     private static partial Regex Link();
 
     // A Romanian mobile number: 07xx xxx xxx (spaces, dots or dashes allowed), or +40 7…
-    [GeneratedRegex(@"(\+40|\b0)7\d{2}[ .-]?\d{3}[ .-]?\d{3}\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"(\+40|\b0)7\d{2}[ .-]?\d{3}[ .-]?\d{3}\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
     private static partial Regex Phone();
 
     // An @handle (Telegram, Instagram), but not an email address (nothing right before the @).
-    [GeneratedRegex(@"(^|\s)@[a-z0-9_]{3,}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"(^|\s)@[a-z0-9_]{3,}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
     private static partial Regex Handle();
 }
