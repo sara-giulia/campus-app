@@ -36,14 +36,13 @@ public sealed class SearchByPhotoHandler(
         if (embedded.IsFailure)
             return Result<SearchByPhotoResponse>.Failure(embedded.Error);
 
-        // The two lanes share the same image vector, the same filters, and run in parallel: on a cold DB
-        // the visual lane dominates (grouping + list join), so the title lane almost comes for free.
-        var photoRowsTask = photoSearch.FindAsync(
+        // The two lanes share the same image vector and the same filters. They run one after the other on
+        // purpose: both talk to the same scoped CampusMarketDbContext, and a DbContext is not thread-safe
+        // (parallel reads trip EF Core's concurrency detector and the title lane would silently return []).
+        var photoRows = await photoSearch.FindAsync(
             embedded.Value, SearchByPhotoQuery.Candidates, SearchByPhotoQuery.MinSimilarity, ct);
-        var titleRowsTask = titleSearch.FindAsync(
+        var titleRows = await titleSearch.FindAsync(
             embedded.Value, SearchByPhotoQuery.TitleCandidates, SearchByPhotoQuery.TitleMinSimilarity, ct);
-        var photoRows = await photoRowsTask;
-        var titleRows = await titleRowsTask;
 
         if (photoRows.Count == 0 && titleRows.Count == 0)
             return new SearchByPhotoResponse([], []);
