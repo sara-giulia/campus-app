@@ -30,8 +30,12 @@ public sealed partial class ListingPhotoIndexService(
         {
             await IndexAsync(stoppingToken);
             using var timer = new PeriodicTimer(Period);
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            // The loop is left only by the cancellation below: WaitForNextTickAsync throws when the token is cancelled.
+            while (true)
+            {
+                await timer.WaitForNextTickAsync(stoppingToken);
                 await IndexAsync(stoppingToken);
+            }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
