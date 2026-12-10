@@ -146,6 +146,12 @@ public static class CampusMarketSetup
         services.AddScoped<IPickupPointRepository, EfPickupPointRepository>();
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddOptions<JwtOptions>().BindConfiguration("Jwt");
+        services.AddOptions<LockoutOptions>()
+            .Bind(configuration.GetSection(LockoutOptions.SectionName))
+            .Validate(o => o.MaxFailedAttempts >= 1, "Auth:Lockout:MaxFailedAttempts must be at least 1.")
+            .Validate(o => o.FailureWindow > TimeSpan.Zero, "Auth:Lockout:FailureWindow must be positive.")
+            .Validate(o => o.LockoutDuration > TimeSpan.Zero, "Auth:Lockout:LockoutDuration must be positive.")
+            .ValidateOnStart();
         services.AddSingleton<ITokenService, JwtTokenService>();
 
         // Google "Continue with Google" sign-in. ClientId, ClientSecret and the allowed RedirectUris

@@ -23,6 +23,7 @@ public enum AuditAction
     TwoFactorEnabled,
     TwoFactorDisabled,
     GoogleAccountCreated,
+    AccountLocked,
 
     // Payments (Stripe promotion)
     PromotionCheckoutStarted,
