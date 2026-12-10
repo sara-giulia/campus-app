@@ -61,4 +61,24 @@ public class DomainTests : ArchitectureTestBase
             "these Domain types depend on Infrastructure or Features: {0}",
             string.Join(", ", result.FailingTypeNames ?? []));
     }
+
+    [Fact]
+    public void Given_DomainTypes_When_CheckingDependencies_Then_DoNotDependOnCommonValidation()
+    {
+        // Shape validation (IValidatable, ValidationErrors) is for requests at the HTTP edge;
+        // the domain enforces its business rules itself and returns Result/Error.
+        var domainTypes = Types.InAssembly(ApiAssembly)
+            .That().ResideInNamespace(DomainNamespace);
+
+        domainTypes.GetTypes().Should().NotBeEmpty(
+            "the Domain namespace must contain at least one type for this rule to be meaningful");
+
+        var result = domainTypes
+            .Should().NotHaveDependencyOn("CampusMarket.Api.Common.Validation")
+            .GetResult();
+
+        result.IsSuccessful.Should().BeTrue(
+            "these Domain types depend on CampusMarket.Api.Common.Validation: {0}",
+            string.Join(", ", result.FailingTypeNames ?? []));
+    }
 }
