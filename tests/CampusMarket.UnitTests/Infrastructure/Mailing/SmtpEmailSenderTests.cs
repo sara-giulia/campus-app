@@ -22,4 +22,21 @@ public class SmtpEmailSenderTests
 
         await act.Should().ThrowAsync<SmtpException>();
     }
+
+    [Fact]
+    public async Task Given_NullHost_When_SendingHtml_Then_Throws()
+    {
+        var options = Options.Create(new EmailOptions
+        {
+            Host = null,
+            Port = 587,
+            From = "noreply@campusmarket.local",
+            UseSsl = true,
+        });
+        var sender = new SmtpEmailSender(options);
+
+        Func<Task> act = () => sender.SendHtmlAsync("ada@student.ro", "Subject", "Body", "<p>Body</p>", CancellationToken.None);
+
+        await act.Should().ThrowAsync<SmtpException>();
+    }
 }

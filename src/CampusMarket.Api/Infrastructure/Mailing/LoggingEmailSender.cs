@@ -13,6 +13,12 @@ public sealed partial class LoggingEmailSender(ILogger<LoggingEmailSender> logge
         return Task.CompletedTask;
     }
 
+    public Task SendHtmlAsync(string to, string subject, string textBody, string htmlBody, CancellationToken ct = default)
+    {
+        LogEmail(logger, to, subject);
+        return Task.CompletedTask;
+    }
+
     [LoggerMessage(Level = LogLevel.Information, Message = "email to {To}: {Subject}")]
     private static partial void LogEmail(ILogger logger, string to, string subject);
 }

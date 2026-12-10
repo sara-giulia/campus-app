@@ -2129,6 +2129,44 @@ Rules for this feature:
 - The integration tests that filter logs by category (`CampusMarket.Api.Infrastructure.Background.<Service>`) belong to the integration-testing skill: never change them from this skill.
 - If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
 
+## Feature: Weekly digest (Anca)
+
+Production code (written by hand, read it before generating): `Domain/Members/Member.cs` (`DigestPeriod`, `WeeklyDigestEnabled`, `DigestPeriodStart`, `IsDigestDue`, `SetWeeklyDigest`, `StartNextDigestPeriod`), `Domain/Members/IMemberRepository.cs` (`GetDigestDueAsync`), `Domain/Favorites/Favorite.cs` (`KnownPrice`, `TakePriceChange`), `IFavoriteRepository.GetByMemberForUpdateAsync`, `INotificationRepository.GetListingIdsAsync`, `IOfferRepository.GetLostByBuyerAsync`, `Common/Email/IEmailSender.cs` (new `SendHtmlAsync` with a default body), `Infrastructure/Mailing/` (`SmtpEmailSender`, `BrevoEmailSender`, `LoggingEmailSender` implement `SendHtmlAsync`), `Features/Members/GetMyProfile/GetMyProfileResponse.cs` (new `WeeklyDigestEnabled`), `Features/WeeklyDigest/` (slices `UpdateMyWeeklyDigest` and `SendWeeklyDigests`: `WeeklyDigestContent`, `WeeklyDigestEmail`, `SendWeeklyDigestsHandler`, `WeeklyDigestService`, `WeeklyDigestOptions`). The EF repositories, the migration, the endpoints and the SMTP message on the wire belong to the integration-testing skill.
+
+What the domain does:
+- `Member`: `WeeklyDigestEnabled` is false and `DigestPeriodStart` null for a new member. `SetWeeklyDigest(true, now)` turns it on and sets `DigestPeriodStart = now`; `SetWeeklyDigest(false, now)` turns it off and sets it back to null; the same value again changes nothing (turning it on twice keeps the first start). `IsDigestDue(now)`: true only when it is on and `now - DigestPeriodStart >= DigestPeriod` (7 days; exactly 7 days is due, 7 days minus one tick is not); false when it is off. `StartNextDigestPeriod(now)` sets `DigestPeriodStart = now` only when the digest is on (off → stays null).
+- `Favorite.Create` stores `KnownPrice = listing.Price.Amount`. `TakePriceChange(currentPrice)`: same price → null and nothing changes; another price → returns the old `KnownPrice` and remembers the new one (a second call with the same price → null); `KnownPrice` null (a favorite from before the migration) → returns null and remembers the price.
+
+What the handlers and the email do:
+- `UpdateMyWeeklyDigestHandler(IMemberRepository, IUnitOfWork, TimeProvider)`: missing member → `NotFound` `Member.NotFound`, no commit; otherwise `SetWeeklyDigest(enabled, now)`, `Update`, one commit, returns the member id (also when nothing changed).
+- `SendWeeklyDigestsHandler(IMemberRepository, IFavoriteRepository, INotificationRepository, IOfferRepository, IListingRepository, IMemberBlockRepository, IUnitOfWork, IEmailSender, IOptions<FrontendOptions>, TimeProvider, ILogger)`:
+  - no member due (`GetDigestDueAsync(now)`) → 0, no commit, no email; all the due members suspended now → 0, no commit, nothing changed on them;
+  - for each due member not suspended, the period is `[DigestPeriodStart, now]`; "on sale" means `Active`, with a price, the seller not suspended and not in the member's `GetBlockedIdsAsync`;
+  - price changes: every favorite whose listing exists and is on sale and whose `TakePriceChange(price)` returns an old price → `DigestPriceChange(listingId, title, old, new)`; a favorite of a listing not on sale (reserved, sold, hidden, blocked or suspended seller, deleted) is not compared and keeps its `KnownPrice`;
+  - new listings: the ids from `GetListingIdsAsync(memberId, SavedSearchMatch, since)` whose listing exists and is on sale → `DigestListing(id, title, price)`, in that order;
+  - lost offers: `GetLostByBuyerAsync(memberId, since)` whose listing still exists (whatever its status) → `DigestLostOffer(listingId, title, amount)`;
+  - every due member who is not suspended gets `StartNextDigestPeriod(now)` and `Update`, also when there is nothing to tell; then one commit; then one `SendHtmlAsync` per member whose content is not empty, to `member.Email.Value`, subject `WeeklyDigestEmail.Subject`, the text and the HTML of `WeeklyDigestEmail` with `FrontendOptions.BaseUrl`;
+  - returns the number of emails sent; an email that throws is logged as a warning, not counted, and the others still go; an `OperationCanceledException` is not caught.
+- `WeeklyDigestContent.IsEmpty`: true only when the three lists are empty.
+- `WeeklyDigestEmail.Text` / `Html`: "Salut {name}," and the three sections, each only when it has items, in the order price changes, new listings, lost offers; prices as `"1000 lei"`, `"12.5 lei"` (`Lei`, invariant culture, no trailing zeros); a link `{baseUrl}/listings/{id}` for each item and `{baseUrl}/profile` at the end (a trailing `/` in the base URL is not doubled); at most `MaxItemsPerSection` (10) items, then `"și încă {n}"`; in the HTML the name and the titles are HTML-encoded (`"<b>"` → `"&lt;b&gt;"`), never raw.
+- `WeeklyDigestService`: like `SavedSearchAlertService` (`ServiceName`, `Interval` from the options, one handler call per run, the count logged when above 0, `LogRunFailed` on a failure result). `WeeklyDigestOptions` defaults: `Enabled` true, `Interval` 1 hour.
+- `GetMyProfileResponse.From` returns `WeeklyDigestEnabled` from the member.
+- Email senders: `IEmailSender.SendHtmlAsync` by default calls `SendAsync` with the text only (test it with a small implementer that has only `SendAsync`). `BrevoEmailSender.SendHtmlAsync` posts `htmlContent` next to `textContent`; `SendAsync` posts no `htmlContent` key at all. `LoggingEmailSender.SendHtmlAsync` logs "email to {to}: {subject}" and never the body.
+
+Fakes:
+- Add the four new repository methods to the existing fakes, behaving like the real ones: `FakeMemberRepository.GetDigestDueAsync` (the members with `IsDigestDue(now)`), `FakeFavoriteRepository.GetByMemberForUpdateAsync` (the member's favorites, the same instances so changes are visible), `FakeNotificationRepository.GetListingIdsAsync` (member, type and `CreatedAt >= since`, with a listing id, newest first, each listing once), `FakeOfferRepository.GetLostByBuyerAsync` (`BuyerId` and `ProposedById` the buyer, `Rejected`, `RespondedAt >= since`, newest first). Do not change their existing members.
+- `FakeEmailSender`: add `SendHtmlAsync` that records the email with its HTML (a new `Html` value, null for `SendAsync`) and throws `ThrowOnSend` like `SendAsync`; keep `Items` and `SentEmail` usable by the existing tests.
+
+Tests to add:
+- `Domain/Members/MemberWeeklyDigestTests.cs` and new cases in the favorites domain tests, at the boundaries above.
+- `Features/WeeklyDigest/UpdateMyWeeklyDigest/UpdateMyWeeklyDigestHandlerTests.cs`, `Features/WeeklyDigest/SendWeeklyDigests/SendWeeklyDigestsHandlerTests.cs` (every point of the list, with two members in one run: one with content, one empty), `WeeklyDigestEmailTests.cs` (text and HTML for each section, the limit of 10 with 11 items, the encoding, the links), `WeeklyDigestServiceTests.cs` (with `TickingTimeProvider` and `BackgroundServiceAssert`, like the `ListingExpiryService` tests), and the new cases of the three senders and of `GetMyProfileResponse`.
+
+Rules for this feature:
+- Fixed ids and a fixed `Now`; members, listings, offers and notifications only through the domain (`Member.Create`, `SetWeeklyDigest`, `Listing.Create` then `Publish`/`UpdateDetails`/`Reserve`, `Offer.Make` then `Reject`, `Notification.Create`, `Member.Suspend`), never by reflection.
+- No status codes or JSON here, except the Brevo payload.
+- Then run the tests with coverage: `Member.cs`, `Favorite.cs`, both handlers, `WeeklyDigestEmail.cs`, `WeeklyDigestContent.cs`, `WeeklyDigestService.cs`, `WeeklyDigestOptions.cs`, `IEmailSender.cs`, `BrevoEmailSender.cs` and `LoggingEmailSender.cs` at 100% lines and branches, and `dotnet stryker` on `Member.cs`, `Favorite.cs` and the two handlers; if Stryker cannot run on this project, say so in the report.
+- If a test fails because the code behaves differently from this list, stop and report it; do not change `src/`.
+
 ## Feature: Per-account login lockout (Carina)
 
 Production code (written by hand, read it before generating; commit cc3ec72). The EF Core migration (`AddAccountLockout`) is added separately; unit tests never need it.

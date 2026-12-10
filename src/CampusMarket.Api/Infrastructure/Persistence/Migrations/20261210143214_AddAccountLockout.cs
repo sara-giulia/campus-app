@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace CampusMarket.Api.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261210130423_AddAccountLockout : Migration
+public partial class _20261210143214_AddAccountLockout : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

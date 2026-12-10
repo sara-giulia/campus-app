@@ -13,8 +13,8 @@ namespace CampusMarket.IntegrationTests.Persistence;
 // inserted between the migration before AddAccountLockout and AddAccountLockout itself.
 public sealed class AddAccountLockoutMigrationTests : IAsyncLifetime
 {
-    private const string PreviousMigration = "20261209142440_AddSavedSearches";
-    private const string AddAccountLockout = "20261210130423_AddAccountLockout";
+    private const string PreviousMigration = "20261210112425_AddWeeklyDigest";
+    private const string AddAccountLockout = "20261210143214_AddAccountLockout";
     private const string TimestampWithTimeZone = "timestamp with time zone";
 
     private static readonly DateTimeOffset T0 = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
@@ -97,7 +97,7 @@ public sealed class AddAccountLockoutMigrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Given_MigratedDatabase_When_MigratingDownToAddSavedSearches_Then_TheColumnsAreGoneAndMembersRemain()
+    public async Task Given_MigratedDatabase_When_MigratingDownToAddWeeklyDigest_Then_TheColumnsAreGoneAndMembersRemain()
     {
         // Arrange
         await MigrateAsync(AddAccountLockout);

@@ -1212,6 +1212,12 @@ export const ro = {
   'error.SavedSearch.NotFound': 'Căutarea salvată nu mai există.',
   'notifications.type.SavedSearchMatch': 'Căutare salvată',
   'notifications.msg.savedSearchMatch': 'Anunț nou pentru o căutare salvată: „{title}”.',
+  'weeklyDigest.title': 'Rezumat săptămânal pe email',
+  'weeklyDigest.hint': 'O dată pe săptămână primești pe email favoritele cu preț modificat, anunțurile noi din căutările salvate și ofertele tale care nu au fost acceptate.',
+  'weeklyDigest.on': 'Rezumatul săptămânal este activ. Primul email vine la o săptămână după activare.',
+  'weeklyDigest.off': 'Rezumatul săptămânal este oprit.',
+  'weeklyDigest.enable': 'Activează rezumatul',
+  'weeklyDigest.disable': 'Oprește rezumatul',
   // [end]
 }
 

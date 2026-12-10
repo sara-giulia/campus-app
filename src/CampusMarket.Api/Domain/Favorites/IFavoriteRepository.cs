@@ -19,6 +19,11 @@ public interface IFavoriteRepository
     Task<IReadOnlyList<Favorite>> GetByMemberAsync(Guid memberId, CancellationToken ct = default);
 
     /// <summary>
+    /// All the member's favorites, tracked, so TakePriceChange on each one is saved by the next CommitAsync.
+    /// </summary>
+    Task<IReadOnlyList<Favorite>> GetByMemberForUpdateAsync(Guid memberId, CancellationToken ct = default);
+
+    /// <summary>
     /// Removes a favorite. Usage: call GetAsync first, answer 404
     /// if it returns null, then call Delete with the loaded favorite.
     /// </summary>

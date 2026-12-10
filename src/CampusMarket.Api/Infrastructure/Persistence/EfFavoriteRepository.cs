@@ -23,5 +23,10 @@ public sealed class EfFavoriteRepository(CampusMarketDbContext db) : IFavoriteRe
             .Where(f => f.MemberId == memberId)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Favorite>> GetByMemberForUpdateAsync(Guid memberId, CancellationToken ct = default) =>
+        await db.Favorites
+            .Where(f => f.MemberId == memberId)
+            .ToListAsync(ct);
+
     public void Delete(Favorite favorite) => db.Favorites.Remove(favorite);
 }

@@ -37,4 +37,10 @@ public interface IOfferRepository
     /// Every Pending offer where the member is the buyer or the seller, on any listing; tracked.
     /// </summary>
     Task<IReadOnlyList<Offer>> GetPendingForMemberAsync(Guid memberId, CancellationToken ct = default);
+
+    /// <summary>
+    /// The buyer's own offers that were turned down at or after "since": rejected by the seller, or closed
+    /// because the listing was reserved for someone else, a block or a suspension. Snapshot, newest first.
+    /// </summary>
+    Task<IReadOnlyList<Offer>> GetLostByBuyerAsync(Guid buyerId, DateTimeOffset since, CancellationToken ct = default);
 }

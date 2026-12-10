@@ -37,4 +37,13 @@ public sealed class EfOfferRepository(CampusMarketDbContext db) : IOfferReposito
         await db.Offers
             .Where(o => o.Status == OfferStatus.Pending && (o.BuyerId == memberId || o.SellerId == memberId))
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Offer>> GetLostByBuyerAsync(Guid buyerId, DateTimeOffset since, CancellationToken ct = default) =>
+        await db.Offers
+            .AsNoTracking()
+            .Where(o => o.BuyerId == buyerId && o.ProposedById == buyerId
+                        && o.Status == OfferStatus.Rejected && o.RespondedAt >= since)
+            .OrderByDescending(o => o.RespondedAt)
+            .ThenBy(o => o.Id)
+            .ToListAsync(ct);
 }

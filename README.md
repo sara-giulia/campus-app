@@ -365,6 +365,7 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Saved search | `CreateSavedSearch` | `POST /api/v1/members/me/saved-searches` | anyone logged in; see [Saved searches](#saved-searches) | 201 + `Location`, 400, 401, 404 `Member.NotFound`, 409 `SavedSearch.AlreadyExists` |
 | Saved search | `GetMySavedSearches` | `GET /api/v1/members/me/saved-searches` | anyone logged in; only their own searches | 200 `{ items, count }`, 401 |
 | Saved search | `DeleteSavedSearch` | `DELETE /api/v1/members/me/saved-searches/{id}` | anyone logged in; only their own searches | 204, 401, 404 `SavedSearch.NotFound` |
+| Weekly digest | `UpdateMyWeeklyDigest` | `PUT /api/v1/members/me/weekly-digest` | anyone logged in; only their own setting; see [Weekly digest](#weekly-digest) | 204, 401, 404 `Member.NotFound` |
 | Admin | `GetPriceAccuracy` | `GET /api/v1/admin/ml/price-accuracy` | Admins only | 200 `{ count, mae, mape, perCategory, lastRecords }` (`mae`/`mape` null when `count` is 0), 401, 403 |
 | Admin | `GetPriceFeedback` | `GET /api/v1/admin/ml/price-feedback` | Admins only | 200 `text/csv` file `feedback.csv` (header `Title,Description,Category,Condition,Price,IsSpam,TemplateId`, one row per `SaleRecord` whose listing still exists; header only when there are none), 401, 403 |
 | Admin | `GetTrainingExamples` | `GET /api/v1/admin/ml/training-examples` | Admins only | 200 `{ count, perLabel: [{ kind, label, count }], latest }` (the 20 newest examples; `count` 0 and empty lists when there are none), 401, 403 |
@@ -539,7 +540,7 @@ Email-code 2FA is required for every Admin and optional for Students (opt-in fro
 - `POST /api/v1/auth/login/resend-code { challengeId }` → **204** with a fresh code; the old one stops working. Throttled to one resend per 60 seconds (`Auth.TwoFactorResendTooSoon`).
 - Verify-code and resend-code are rate-limited the same as login (5 per minute per IP, the same `RateLimiting:LoginPermitLimit`).
 - `PUT /api/v1/members/me/two-factor { enabled, currentPassword }` (logged in) flips the opt-in flag after the current password is checked. The Admin role is always on regardless of the stored flag, and the profile page shows it as always on.
-- `GET /api/v1/members/me` returns `twoFactorEnabled` (the stored flag) and `twoFactorRequired` (`role == "Admin" || twoFactorEnabled`).
+- `GET /api/v1/members/me` returns `twoFactorEnabled` (the stored flag) and `twoFactorRequired` (`role == "Admin" || twoFactorEnabled`), and `weeklyDigestEnabled` (see Weekly digest).
 - Codes are never logged. In the Development environment with `LoggingEmailSender` the log line only says `email to {to}: {subject}`, so the plain code only exists in the SMTP transport and in the member's inbox.
 - CORS: browsers may call the API only from the origins in `Cors:AllowedOrigins` (the web frontend: `http://localhost:5173` in development, `https://campus-app-pucf.onrender.com` deployed). Any header and method is allowed, `Location` is readable by the frontend, and no cookies are used: the token always goes in the `Authorization` header. The CORS headers are also on error answers (401, 404, 500), so the frontend can read the error.
 
@@ -784,6 +785,22 @@ A listing matches like in the listing search: Active, the keyword in the title (
 The background job `SavedSearchAlertService` (every 5 minutes, `SavedSearchAlerts:Interval`; `SavedSearchAlerts:Enabled` is false in the tests) runs `CheckSavedSearches`: for each search it finds the matching listings that are not in `SavedSearchMatches` yet, records them and writes a `SavedSearchMatch` notification ("New listing for your saved search: <title>", with the listing id). A listing found by two searches of the same member gives one notification. The notification is sent live (SSE) like the others, and the member also gets one Web Push per run when they turned push on. The listings that already match when the search is saved are recorded then, without a notification, so only the listings that appear later are announced, and each one only once (also after it expires and is renewed). The searches of a suspended member are skipped while the suspension lasts.
 
 Tables `SavedSearches` and `SavedSearchMatches` (migration `AddSavedSearches`): a unique index on search + listing, and cascade foreign keys, so deleting a member, a search or a listing removes the rows that depend on it.
+
+### Weekly digest
+
+A member can get a weekly email with what happened around them. It is off by default; the "Rezumat săptămânal pe email" card in the profile turns it on or off.
+
+- `PUT /api/v1/members/me/weekly-digest` with `{ "enabled": true }` turns it on, `false` turns it off: 204 (also when nothing changes), or 404 `Member.NotFound`. No password is asked: the email only goes to the member's own address. `GET /api/v1/members/me` returns `weeklyDigestEnabled`.
+
+Turning it on starts the first week (`Members.DigestPeriodStart`). The background job `WeeklyDigestService` (every hour, `WeeklyDigest:Interval`; `WeeklyDigest:Enabled` is false in the tests) runs `SendWeeklyDigests`: every member whose week is over gets one email with what happened since the week started:
+
+- **Favorites with a changed price:** each favorite keeps the price the member last saw (`Favorites.KnownPrice`, set when it is saved, then in each digest), and the digest lists the favorites whose price is different now ("1000 lei -> 850 lei"). Only listings still on sale (Active, the seller not suspended and not blocked by the member).
+- **New listings from saved searches:** the listings announced with a `SavedSearchMatch` notification during the week (see Saved searches) that are still on sale.
+- **Lost offers:** the member's own offers that were turned down during the week (rejected by the seller, or closed because the listing was reserved for someone else, a block or a suspension). An offer the member withdrew, or a counter-offer they rejected themselves, is not "lost".
+
+The email has a plain-text part and an HTML part with the same content (`WeeklyDigestEmail`, in Romanian like the push notifications), sent through `IEmailSender.SendHtmlAsync` (SMTP, Brevo or the log, as the other emails); every name and title is HTML-encoded and each section shows at most 10 items. After the digest the next week starts; a week with nothing to tell sends no email. A suspended member gets no digest while the suspension lasts, and the next one covers that time too. Locally the emails appear in Mailpit (`http://localhost:8025`).
+
+Columns `Members.WeeklyDigestEnabled`, `Members.DigestPeriodStart` and `Favorites.KnownPrice` (migration `AddWeeklyDigest`, which sets `KnownPrice` of the existing favorites to the listing's price now).
 
 ### Spam in messages
 

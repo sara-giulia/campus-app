@@ -13,8 +13,8 @@ using Pgvector;
 namespace CampusMarket.Api.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(CampusMarketDbContext))]
-[Migration("20261210130423_AddAccountLockout")]
-partial class _20261210130423_AddAccountLockout
+[Migration("20261210112425_AddWeeklyDigest")]
+partial class _20261210112425_AddWeeklyDigest
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -236,6 +236,9 @@ partial class _20261210130423_AddAccountLockout
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<decimal?>("KnownPrice")
+                    .HasColumnType("numeric");
+
                 b.Property<Guid>("ListingId")
                     .HasColumnType("uuid");
 
@@ -381,20 +384,12 @@ partial class _20261210130423_AddAccountLockout
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<DateTimeOffset?>("DigestPeriodStart")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<string>("Email")
                     .IsRequired()
                     .HasColumnType("text");
-
-                b.Property<int>("FailedLoginCount")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer")
-                    .HasDefaultValue(0);
-
-                b.Property<DateTimeOffset?>("FirstFailedLoginAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<DateTimeOffset?>("LockedUntil")
-                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -425,6 +420,11 @@ partial class _20261210130423_AddAccountLockout
                     .HasColumnType("character varying(500)");
 
                 b.Property<bool>("TwoFactorEnabled")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
+                b.Property<bool>("WeeklyDigestEnabled")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
                     .HasDefaultValue(false);

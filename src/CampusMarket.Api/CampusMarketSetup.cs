@@ -77,6 +77,8 @@ using CampusMarket.Api.Infrastructure.Push;
 using CampusMarket.Api.Domain.SavedSearches;
 using CampusMarket.Api.Features.SavedSearches;
 using CampusMarket.Api.Features.SavedSearches.CheckSavedSearches;
+using CampusMarket.Api.Features.WeeklyDigest;
+using CampusMarket.Api.Features.WeeklyDigest.SendWeeklyDigests;
 
 namespace CampusMarket.Api;
 
@@ -286,6 +288,17 @@ public static class CampusMarketSetup
             new SavedSearchAlertOptions().Enabled);
         if (savedSearchAlertsEnabled)
             services.AddHostedService<SavedSearchAlertService>();
+
+        // Weekly digest: the job that emails the members who opted in once their week is over
+        // (WeeklyDigest, off in the tests, which run the handler directly).
+        services.AddOptions<WeeklyDigestOptions>()
+            .Bind(configuration.GetSection(WeeklyDigestOptions.SectionName));
+
+        var weeklyDigestEnabled = configuration.GetValue(
+            $"{WeeklyDigestOptions.SectionName}:{nameof(WeeklyDigestOptions.Enabled)}",
+            new WeeklyDigestOptions().Enabled);
+        if (weeklyDigestEnabled)
+            services.AddHostedService<WeeklyDigestService>();
 
         AddImageGeneration(services, configuration);
         AddTranslation(services, configuration);
@@ -717,6 +730,7 @@ public static class CampusMarketSetup
         api.MapPaymentsEndpoints();
         api.MapPushEndpoints();
         api.MapSavedSearchesEndpoints();
+        api.MapWeeklyDigestEndpoints();
 
         return app;
     }
