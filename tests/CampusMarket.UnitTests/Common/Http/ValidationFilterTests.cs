@@ -34,7 +34,7 @@ public class ValidationFilterTests
         }
     }
 
-    private static EndpointFilterInvocationContext BuildContext(params object?[] arguments) =>
+    private static DefaultEndpointFilterInvocationContext BuildContext(params object?[] arguments) =>
         new DefaultEndpointFilterInvocationContext(new DefaultHttpContext(), arguments);
 
     [Fact]
