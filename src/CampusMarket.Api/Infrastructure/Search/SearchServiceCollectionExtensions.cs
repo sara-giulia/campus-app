@@ -51,6 +51,14 @@ public static class SearchServiceCollectionExtensions
         services.AddScoped(sp => ActivatorUtilities.CreateInstance<ListingPhotoIndexer>(sp));
         services.AddHostedService<ListingPhotoIndexService>();
 
+        // Title lane of the search by photo: only when the CLIP text embedder is registered (ml-models has
+        // text_model.onnx + vocab.json + merges.txt). Without it the search returns an empty title list.
+        services.AddScoped<IClipTitleSearch>(sp => sp.GetService<IClipTextEmbedder>() is null
+            ? new NoClipTitleSearch()
+            : ActivatorUtilities.CreateInstance<PgClipTitleSearch>(sp));
+        services.AddScoped(sp => ActivatorUtilities.CreateInstance<ListingTitleIndexer>(sp));
+        services.AddHostedService<ListingTitleIndexService>();
+
         return services;
     }
 }

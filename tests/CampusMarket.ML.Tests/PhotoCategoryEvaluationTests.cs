@@ -168,8 +168,9 @@ public sealed class PhotoCategoryEvaluationTests(PhotoCategoryEvaluationTests.Ph
     [PhotoTextModelFact]
     public void The_tokens_are_the_ones_of_the_reference_tokenizer()
     {
-        // Ids from the tokenizer.json of the same model revision (Hugging Face tokenizers).
-        var tokenizer = ClipTokenizer.Load(PhotoModelFactAttribute.ModelFolder);
+        // Ids from the tokenizer.json of the same model revision (Hugging Face tokenizers). Qualified
+        // explicitly: both the API and the training project ship a ClipTokenizer so one name is ambiguous.
+        var tokenizer = CampusMarket.ML.Training.ClipTokenizer.Load(PhotoModelFactAttribute.ModelFolder);
 
         tokenizer.TokenIds("a photo of a laptop.").Should().Equal(49406, 320, 1125, 539, 320, 10464, 269, 49407);
         tokenizer.TokenIds("a photo of electronic components like resistors and capacitors.").Should().Equal(
@@ -182,7 +183,7 @@ public sealed class PhotoCategoryEvaluationTests(PhotoCategoryEvaluationTests.Ph
     public void The_committed_prompt_vectors_are_the_ones_the_text_model_gives_for_photo_prompts_json()
     {
         // Fails when ml/data/photo-prompts.json was changed without running the --photo-prompts step again.
-        var tokenizer = ClipTokenizer.Load(PhotoModelFactAttribute.ModelFolder);
+        var tokenizer = CampusMarket.ML.Training.ClipTokenizer.Load(PhotoModelFactAttribute.ModelFolder);
         using var session = new InferenceSession(Path.Combine(PhotoModelFactAttribute.ModelFolder, "text_model.onnx"));
         var texts = JsonSerializer.Deserialize<Dictionary<string, string[]>>(
             File.ReadAllText(Path.Combine(TestPaths.MlDirectory, "data", "photo-prompts.json")))!;

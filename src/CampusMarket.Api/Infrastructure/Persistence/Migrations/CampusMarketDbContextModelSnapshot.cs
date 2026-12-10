@@ -1289,6 +1289,38 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ListingPhotoEmbeddings");
             });
 
+        modelBuilder.Entity("CampusMarket.Api.Infrastructure.Search.ListingTitleEmbedding", b =>
+            {
+                b.Property<Guid>("ListingId")
+                    .HasColumnType("uuid");
+
+                b.Property<Vector>("Embedding")
+                    .IsRequired()
+                    .HasColumnType("vector(512)");
+
+                b.Property<DateTimeOffset>("IndexedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Model")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("TextHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.HasKey("ListingId");
+
+                var index = b.HasIndex("Embedding");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index, "hnsw");
+                NpgsqlIndexBuilderExtensions.HasOperators(index, new[] { "vector_cosine_ops" });
+
+                b.ToTable("ListingTitleEmbeddings");
+            });
+
         modelBuilder.Entity("CampusMarket.Api.Domain.Blocks.MemberBlock", b =>
             {
                 b.HasOne("CampusMarket.Api.Domain.Members.Member", null)
@@ -1560,6 +1592,15 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("CampusMarket.Api.Domain.Photos.Photo", null)
                     .WithOne()
                     .HasForeignKey("CampusMarket.Api.Infrastructure.Search.ListingPhotoEmbedding", "PhotoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusMarket.Api.Infrastructure.Search.ListingTitleEmbedding", b =>
+            {
+                b.HasOne("CampusMarket.Api.Domain.Listings.Listing", null)
+                    .WithOne()
+                    .HasForeignKey("CampusMarket.Api.Infrastructure.Search.ListingTitleEmbedding", "ListingId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
