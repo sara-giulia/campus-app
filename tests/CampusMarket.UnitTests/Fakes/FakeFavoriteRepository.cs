@@ -34,6 +34,13 @@ public sealed class FakeFavoriteRepository : IFavoriteRepository
         return Task.FromResult(snapshot);
     }
 
+    // The same instances as Items, so the changes a handler makes on them are visible to the test.
+    public Task<IReadOnlyList<Favorite>> GetByMemberForUpdateAsync(Guid memberId, CancellationToken ct = default)
+    {
+        IReadOnlyList<Favorite> tracked = Items.Where(f => f.MemberId == memberId).ToList();
+        return Task.FromResult(tracked);
+    }
+
     public void Delete(Favorite favorite)
     {
         Items.Remove(favorite);

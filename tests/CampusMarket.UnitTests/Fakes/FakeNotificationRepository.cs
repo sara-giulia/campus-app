@@ -22,4 +22,18 @@ public sealed class FakeNotificationRepository : INotificationRepository
 
     public Task<int> CountUnreadAsync(Guid memberId, CancellationToken ct = default) =>
         Task.FromResult(Items.Count(n => n.MemberId == memberId && !n.IsRead));
+
+    // Like EfNotificationRepository: one type, created at or after since, with a listing, newest first, each listing once.
+    public Task<IReadOnlyList<Guid>> GetListingIdsAsync(
+        Guid memberId, NotificationType type, DateTimeOffset since, CancellationToken ct = default)
+    {
+        IReadOnlyList<Guid> listingIds = Items
+            .Where(n => n.MemberId == memberId && n.Type == type && n.CreatedAt >= since && n.ListingId != null)
+            .OrderByDescending(n => n.CreatedAt)
+            .ThenBy(n => n.Id)
+            .Select(n => n.ListingId!.Value)
+            .Distinct()
+            .ToList();
+        return Task.FromResult(listingIds);
+    }
 }
