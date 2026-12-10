@@ -11,10 +11,14 @@ public sealed class FakeUnitOfWork : IUnitOfWork
     // When set, CommitAsync throws it and does not count the save (the database refused it).
     public Exception? CommitException { get; set; }
 
+    // Called at each successful commit, before it is counted: a test reads the state the commit saves.
+    public Action? OnCommit { get; set; }
+
     public Task<int> CommitAsync(CancellationToken ct)
     {
         if (CommitException is not null)
             throw CommitException;
+        OnCommit?.Invoke();
         SaveCount++;
         return Task.FromResult(0);
     }

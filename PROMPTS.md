@@ -1824,6 +1824,30 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** `Update` → `UpdateDetails` in the rules of the section (the real name of the domain method, seen in Run 87 of integration-testing; same version).
 - **Commits:** 1a8188f (skill section), b9a2538 (tests)
 
+### Run 77, skill v78 (Feature: Per-account login lockout)
+
+- **Why a new version:** Carina's commit cc3ec72 ("feat: per-account login lockout (5 failures in 15 min lock for 15 min, audit AccountLocked)"). `Member` gets `FailedLoginCount`, `FirstFailedLoginAt`, `LockedUntil`, `IsLockedOut`, `RecordFailedLogin` and `ClearFailedLogins`; `LockoutOptions` (`Auth:Lockout`) is new and validated at startup; `LoginHandler` takes `IAuditLogRepository` and `IOptions<LockoutOptions>`; `ResetPasswordHandler` clears the lock. The 3 login test files no longer compiled.
+
+#### Change to SKILL.md (v77 → v78) and why
+
+| # | v77 (before) | v78 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the login lockout. | New section *"Feature: Per-account login lockout (Carina)"* at the end: the domain rules (the window counted from the first failure, the exact failure that locks, `true` only on that failure, the lock ending at `LockedUntil`), the order of the checks in `LoginHandler`, the reset, the option messages, the `OnCommit` fake, the two `SaveCount` changes, and the test, coverage and Stryker targets. | Without it a run would not know that a lock answers exactly like a wrong password. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. ... Use the unit-testing skill for the feature "Per-account login lockout" ... Add the feature section to the skill file as earlier features did. ... At the end: files (skill, tests) and the PROMPTS.md data (next Run and skill version, prompt, tests, coverage, Stryker).` Follow-up in the same session: `Known and intentional: the migration is left out on purpose ... Go ahead with the unit tests now exactly as planned ...`
+- **Skill version:** v78 (section written with Claude Code in the same run; the last unit-testing version was v77, Run 76; renumbered when main was merged)
+- **Result:** before the run the project did not compile after cc3ec72 (3,353 tests); now 3,402, all pass (49 new).
+    - New: `Domain/Members/MemberLockoutTests.cs` (18), `Features/Auth/Login/LoginHandlerLockoutTests.cs` (19), `Features/Auth/ResetPassword/ResetPasswordHandlerLockoutTests.cs` (3), `Common/Auth/LockoutOptionsTests.cs` (9 with the theory rows).
+    - Changed: `LoginHandlerTests.cs` (one private `BuildHandler` with optional fakes instead of 10 copied constructor calls, rule 14), `LoginHandlerTwoFactorTests.cs` and `LoginHandlerSuspendedTests.cs` (`new FakeAuditLogRepository()` and `Options.Create(new LockoutOptions())`), `Fakes/FakeUnitOfWork.cs` (an `OnCommit` action, so a test checks that the audit entry and the lock are saved by the same commit).
+    - Two assertions changed on purpose: a wrong password is now saved, so `LoginHandlerTests.Given_WrongPassword_When_Handling_Then_StoresNoRefreshTokenAndSavesTheFailure` (renamed in the follow-up from `..._StoresNoRefreshTokenAndDoesNotSave`, whose name no longer matched) and `LoginHandlerSuspendedTests.Given_SuspendedMemberWithWrongPassword_When_LoggingIn_Then_ReturnsInvalidCredentials` assert `SaveCount` 1 instead of 0.
+    - Coverage: `Member.cs` 100% lines, 58/58 branches; `LoginHandler.cs` 100% lines, 18/18 branches; `ResetPasswordHandler.cs` 100% lines, 18/18 branches. Skill report 99.9% lines, 99.8% branches (2171 of 2174); the gaps are in four handlers this feature does not touch (`GetListingOgImageHandler`, `GetListingShareHandler`, `GetAvatarFileHandler`, `GetConversationHandler`), the same as in Run 75.
+    - Stryker on the 3 changed files: 100.00% (159 mutants: 146 killed, 13 timed out, 0 survived).
+- **Problems seen:**
+    - cc3ec72 had no EF Core migration for the three new columns (intentional; added afterwards in f707f6a, `AddAccountLockout`, regenerated as `20261210143214_AddAccountLockout` on top of main's `20261210112425_AddWeeklyDigest` when main was merged, tested in Run 88 of integration-testing).
+    - The two existing `SaveCount` 0 assertions changed to 1, because a wrong password is now saved.
+- **Change to SKILL.md after the run:** the lockout section names the renamed test and says it was renamed on purpose because its old name no longer matched what it checks.
+- **Commits:** cc3ec72 (feat: per-account login lockout), ca7e0c6 (feat: audit log label for AccountLocked), f707f6a (feat: AddAccountLockout migration), 8463543 (skill section), 77d41c8 (tests)
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3577,6 +3601,31 @@ saved.Should().BeEquivalentTo(listing);
     - The section named `Listing.Update`; the domain method is `Listing.UpdateDetails`. The run used the right one, and both skill sections were corrected after the run.
 - **Change to SKILL.md after the run:** `Listing.Update` → `Listing.UpdateDetails` in this section and in the unit-testing section (same version, a name only).
 - **Commits:** 1a8188f (skill section), b9a2538 (tests)
+
+### Run 88, skill v86 (Feature: Per-account login lockout)
+
+- **Why a new version:** Carina's per-account login lockout: commits cc3ec72 (code), ca7e0c6 (frontend audit label) and f707f6a (migration `AddAccountLockout`, regenerated as `20261210143214_AddAccountLockout` on top of main's `20261210112425_AddWeeklyDigest` when main was merged). Five wrong passwords now lock the account, so the two tests that sent five wrong passwords and then logged in with the same account failed.
+
+#### Change to SKILL.md (v85 → v86) and why
+
+| # | v85 (before) | v86 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the login lockout. | New section *"Feature: Per-account login lockout (Carina)"*: the facts (the window from the first failure, the same 401 for a locked account, no 2FA challenge, unknown emails not tracked, reset and success clear it, the `AccountLocked` entry, the per-IP limit independent), the two test changes, the test host (`AdjustableTimeProvider`, `RecordingEmailSender`, raised `RateLimiting:LoginPermitLimit`, the reset token seeded), the cases, the migration and the rules. | Without it a run would change the two failing tests into lockout tests, or wait in real time for the window and the end of the lock. |
+
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do NOT change src/. If you find a bug, STOP and tell me. Do NOT edit README.md, SECURITY.md, PROMPTS.md or tests/CampusMarket.UnitTests. Use the integration-testing skill for the feature "Per-account login lockout" (the commits "feat: per-account login lockout ...", "feat: audit log label for AccountLocked" and "feat: AddAccountLockout migration", git show them). Cover at least: - Update the 2 existing tests that now fail because 5 wrong passwords lock the account (LoginTests.Given_FiveAttemptsFromOneIp_When_LoggingInFromAnotherIp_Then_Returns200 and ForwardedHeadersTests.Given_ClientsBehindTheSameProxy_When_OneExhaustsTheLoginLimit_Then_AnotherClientStillLogsIn) so they still test the per-IP limit (for example the other client logs in with a different account), keeping their names and intent. - POST /api/v1/auth/login: 5 wrong passwords lock the account; the 6th attempt with the RIGHT password gets the same 401 Auth.InvalidCredentials as a wrong password (identical body); after the lockout duration (controllable TimeProvider) the right password works; a failure after the window starts a new count; unknown emails are not tracked; a locked Admin with 2FA gets no challenge and no email; a password reset clears the lock; the AccountLocked audit entry is written once, in the database, with the member as target; the per-IP limit and the per-account lock work together (raise the IP limit in the test if needed). - The AddAccountLockout migration in the style of the existing migration tests (columns, default 0, nullable timestamps, Down). Add the feature section to the skill file as earlier features did. Do NOT run the whole suite; run the new and changed test classes three times in a row with a filter. At the end: files (skill, tests) and the PROMPTS.md data (next Run and skill version, prompt, tests, the 3 runs with times).`
+- **Skill version:** v86 (section written with Claude Code in the same run; the last integration-testing version was v85, Run 87; renumbered when main was merged)
+- **Result:** 18 new tests in 2 new classes, 2 existing tests changed (names and intent kept); nothing changed in `src/` or `tests/CampusMarket.UnitTests`.
+    - `Auth/LoginTests.cs` (`Given_FiveAttemptsFromOneIp_When_LoggingInFromAnotherIp_Then_Returns200`) and `Security/ForwardedHeadersTests.cs` (`Given_ClientsBehindTheSameProxy_When_OneExhaustsTheLoginLimit_Then_AnotherClientStillLogsIn`): the five wrong passwords go to a second seeded account (`bogdan@student.ro`), the other client logs in with the first one → 200, member count 2. `ForwardedHeadersTests.LoginRequest` and `ExhaustLoginLimitAsync` take an optional email. The 429 tests are unchanged.
+    - `Auth/LoginLockoutTests.cs` (14): the 5th failure locks (`LockedUntil` against the clock, counter 0); after 4 not yet; locked + right password → 401 with the raw body equal to the wrong-password body, no refresh token; after `LockoutDuration` → 200 and cleared; a failure after `FailureWindow` → a new count of 1; unknown emails not tracked; a locked Admin → no challenge, no email; reset → 204 and cleared, then login with the new password 200; one `AccountLocked` entry (System, no actor, the member as target, `OccurredAt` + duration = `LockedUntil`, details parsed); locked from 10.0.0.1, right password from 10.0.0.2 → 401; IP limit 6: the 6th login after the lock → 401, a 7th → 429 with the lock unchanged; another account locked from the same IP does not block this one.
+    - `Persistence/AddAccountLockoutMigrationTests.cs` (4): `FailedLoginCount` `integer` not null default `0`, the two timestamps `timestamp with time zone` nullable; an old member gets 0 / null / null; a new row gets the defaults; the timestamps are stored; down to `AddWeeklyDigest` drops the columns and keeps the member.
+    - Build 0 warnings, 0 errors; no CA/IDE diagnostic in the SARIF log for the four files.
+    - Targeted runs (`dotnet test tests/CampusMarket.IntegrationTests --no-build --filter "…Auth.LoginLockoutTests|…Auth.LoginTests|…Security.ForwardedHeadersTests|…Persistence.AddAccountLockoutMigrationTests"`, 34 tests), 3 in a row: 34/34 in 1 m 29 s, 1 m 3 s and 1 m 3 s. The full suite was not run locally.
+- **Problems seen:**
+    - None in the code.
+    - `forgot-password` shares the "login" rate limit, so the reset tests seed the token with `PasswordResetToken.Create` instead of requesting it.
+    - The skill's general rules say never to edit `.claude/skills/`; the section was added because the prompt asked for it, like the earlier feature sections.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** cc3ec72 (feat: per-account login lockout), ca7e0c6 (feat: audit log label for AccountLocked), f707f6a (feat: AddAccountLockout migration), d357ec0 (skill section), d2a3bf6 (tests)
 
 ## code-review
 

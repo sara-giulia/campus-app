@@ -53,6 +53,46 @@ public sealed class Member
     public bool IsSuspended(DateTimeOffset now) =>
         SuspendedAt is not null && (SuspendedUntil is null || now < SuspendedUntil.Value);
 
+    // Login lockout (OWASP, broken authentication): wrong passwords counted from the first one of the window;
+    // reaching the limit locks the account until LockedUntil. Like a suspension, the lock ends by itself
+    // (IsLockedOut compares with the clock). Unknown emails have no Member, so they are never tracked.
+    public int FailedLoginCount { get; private set; }
+    public DateTimeOffset? FirstFailedLoginAt { get; private set; }
+    public DateTimeOffset? LockedUntil { get; private set; }
+
+    public bool IsLockedOut(DateTimeOffset now) => LockedUntil is not null && now < LockedUntil.Value;
+
+    // Records a wrong password. A failure after the window of the first one starts a new window.
+    // Returns true only when this failure locks the account (the caller writes the audit entry then).
+    public bool RecordFailedLogin(DateTimeOffset now, int maxFailedAttempts, TimeSpan failureWindow, TimeSpan lockoutDuration)
+    {
+        if (IsLockedOut(now))
+            return false;
+
+        if (FirstFailedLoginAt is null || now - FirstFailedLoginAt.Value >= failureWindow)
+        {
+            FailedLoginCount = 0;
+            FirstFailedLoginAt = now;
+        }
+
+        FailedLoginCount++;
+        if (FailedLoginCount < maxFailedAttempts)
+            return false;
+
+        LockedUntil = now.Add(lockoutDuration);
+        FailedLoginCount = 0;
+        FirstFailedLoginAt = null;
+        return true;
+    }
+
+    // After a successful login or a password reset: no failures and no lock.
+    public void ClearFailedLogins()
+    {
+        FailedLoginCount = 0;
+        FirstFailedLoginAt = null;
+        LockedUntil = null;
+    }
+
     // The profile picture: null without one. Every upload gets a new id, so the file names and the URL
     // change with the picture and a browser can cache it. The files are in IPhotoStorage under the member's id.
     public Guid? AvatarId { get; private set; }

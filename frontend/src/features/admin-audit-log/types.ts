@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = [
   'TwoFactorEnabled',
   'TwoFactorDisabled',
   'GoogleAccountCreated',
+  'AccountLocked',
   // Payments (Stripe promotion)
   'PromotionCheckoutStarted',
   'PaymentSucceeded',
@@ -71,7 +72,7 @@ export const AUDIT_ACTION_GROUPS: { label: TKey; actions: AuditAction[] }[] = [
   { label: 'auditLog.group.catalogue', actions: ['CategoryUpdated', 'PickupPointCreated', 'PickupPointUpdated'] },
   {
     label: 'auditLog.group.security',
-    actions: ['MemberDeleted', 'PasswordChanged', 'PasswordReset', 'TwoFactorEnabled', 'TwoFactorDisabled', 'GoogleAccountCreated'],
+    actions: ['MemberDeleted', 'PasswordChanged', 'PasswordReset', 'TwoFactorEnabled', 'TwoFactorDisabled', 'GoogleAccountCreated', 'AccountLocked'],
   },
   {
     label: 'auditLog.group.payments',
@@ -98,6 +99,7 @@ export const ACTION_LABELS: Record<AuditAction, TKey> = {
   TwoFactorEnabled: 'auditLog.action.TwoFactorEnabled',
   TwoFactorDisabled: 'auditLog.action.TwoFactorDisabled',
   GoogleAccountCreated: 'auditLog.action.GoogleAccountCreated',
+  AccountLocked: 'auditLog.action.AccountLocked',
   PromotionCheckoutStarted: 'auditLog.action.PromotionCheckoutStarted',
   PaymentSucceeded: 'auditLog.action.PaymentSucceeded',
   PaymentFailed: 'auditLog.action.PaymentFailed',

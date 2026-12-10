@@ -50,6 +50,8 @@ public sealed class ResetPasswordHandler(
         if (changeResult.IsFailure)
             return Result<Guid>.Failure(changeResult.Error);
 
+        // A new password ends the login lockout and forgets the earlier failures.
+        member.ClearFailedLogins();
         token.MarkUsed(now);
 
         var sessions = await refreshTokens.GetActiveByMemberAsync(member.Id, now, ct);

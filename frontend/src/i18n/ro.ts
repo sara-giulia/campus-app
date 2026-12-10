@@ -929,6 +929,7 @@ export const ro = {
   'auditLog.action.TwoFactorEnabled': 'Autentificare în doi pași activată',
   'auditLog.action.TwoFactorDisabled': 'Autentificare în doi pași dezactivată',
   'auditLog.action.GoogleAccountCreated': 'Cont creat cu Google',
+  'auditLog.action.AccountLocked': 'Cont blocat după autentificări eșuate',
   'auditLog.action.PromotionCheckoutStarted': 'Plată pentru promovare inițiată',
   'auditLog.action.PaymentSucceeded': 'Plată reușită',
   'auditLog.action.PaymentFailed': 'Plată eșuată',

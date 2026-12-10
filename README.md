@@ -528,6 +528,7 @@ Listings (with their reservations) and members are stored in PostgreSQL through 
 - Passwords are stored only as a hash, never returned.
 - Refresh tokens are long random strings (64 bytes from `RandomNumberGenerator`). Only their SHA-256 hash is stored, so a copy of the database cannot be used to log in. An unknown, expired, already used or cancelled refresh token gets the same 401 `Auth.InvalidRefreshToken`.
 - A wrong email and a wrong password get the same 401 `Auth.InvalidCredentials`, so nobody can find out which emails have an account.
+- Per-account lockout (OWASP, broken authentication): 5 wrong passwords on the same account within 15 minutes (counted from the first one) lock it for 15 minutes. While it is locked every login, even with the right password, gets the same 401 `Auth.InvalidCredentials` as a wrong password, before any 2FA code is sent, so the answer tells nothing about the lock. A failure after the 15 minutes of the first one starts a new count; failures while locked are not counted. The lock ends by itself, and a successful login or a password reset clears the failures and the lock. Unknown emails are not tracked (there is no account). Locking writes one `AccountLocked` audit entry (System, the member as target, `lockedUntil=...`, see [Audit log](#audit-log)). The limits are the `Auth:Lockout` options (`MaxFailedAttempts` 5, `FailureWindow` `00:15:00`, `LockoutDuration` `00:15:00`), checked at startup; the state is in `Members.FailedLoginCount`, `FirstFailedLoginAt` and `LockedUntil` (migration `AddAccountLockout`). It works together with the per-IP limit below: changing IP does not unlock an account.
 - Login allows 5 attempts per minute from the same IP, then 429. The number is `RateLimiting:LoginPermitLimit` (default 5, which production keeps; only the e2e tests raise it to 50, in `e2e.yml` and in the local e2e command).
 - Roles: `Student` and `Admin`. In the Development environment an Admin account is created at startup from `Seed:AdminEmail` / `Seed:AdminPassword` in `appsettings.Development.json`. The JWT key is also there, for development only.
 
@@ -569,7 +570,7 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | Code | HTTP | When |
 |---|---|---|
 | `Auth.WeakPassword` | 400 | the password has fewer than 8 characters |
-| `Auth.InvalidCredentials` | 401 | wrong email or password (same answer for both) |
+| `Auth.InvalidCredentials` | 401 | wrong email or password, or an account locked after too many wrong passwords (same answer for all) |
 | `Auth.PasswordsDoNotMatch` | 400 | `confirmPassword` is not the same as `password` |
 | `Auth.InvalidRefreshToken` | 401 | the refresh token is unknown, expired, already used by a refresh, or cancelled by logout |
 | `Auth.InvalidResetToken` | 400 | the password-reset token is unknown, expired or already used (same answer for all three, no enumeration) |
@@ -982,6 +983,7 @@ Every admin, security and payment action leaves one line in the audit log: who d
 | Catalogue | `PickupPointCreated`, `PickupPointUpdated` | the Admin (Admin) | the pickup point |
 | Security | `MemberDeleted` | the Admin (Admin) or the member themself (Member) | the member |
 | Security | `PasswordChanged`, `PasswordReset`, `TwoFactorEnabled`, `TwoFactorDisabled`, `GoogleAccountCreated` | the member (Member) | the member |
+| Security | `AccountLocked` | the login lockout (System, no actor id) | the member |
 | Payments | `PromotionCheckoutStarted` | the seller (Member) | the payment |
 | Payments | `PaymentSucceeded`, `PaymentFailed`, `PaymentSucceededPromotionNotApplied` | the Stripe webhook (System, no actor id) | the payment |
 | ML models | `ModelVersionActivated` | the Admin (Admin) | the model version |
