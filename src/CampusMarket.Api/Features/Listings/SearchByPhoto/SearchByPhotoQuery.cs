@@ -19,6 +19,8 @@ public sealed record SearchByPhotoQuery(byte[] Image, Guid? ViewerId = null, str
     public const int Candidates = 150;
 
     // Below this cosine similarity the photo is too different from the stored ones to count as a match: the
-    // search returns fewer items rather than filling the grid with noise.
-    public const double MinSimilarity = 0.55;
+    // search returns fewer items rather than filling the grid with noise. CLIP ViT-B/32 image embeddings sit
+    // in a narrow cone, so cosines between unrelated real-world photos routinely reach 0.50–0.65 (hubness);
+    // 0.75 is the point where the same object in a different photo starts to clearly beat random pairs.
+    public const double MinSimilarity = 0.75;
 }
