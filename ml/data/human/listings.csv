@@ -12,7 +12,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Caiet laborator fizica - nou, nefolosit","Caiet nou, nefolosit, coperta tare, 96 file.",Other,New,12,false,other-caiet-laborator
 "Manual Chimie organica Ed. Didactica","Carte de chimie organica pt anul 1 la UBB, multe subliniate, stare ok, se poate negocia pretul.",Textbook,Worn,55,false,tb-chimie-organica-ubb
 "Vand mouse wireless Logitech","Mouse wireless Logitech M185 folosit o luna, merge impecabil, baterie inclusa.",Electronics,Good,50,false,elec-mouse-logitech
-"CASTIGA 500 LEI/ZI DIN TELEFON!!!","SCRIE PE TELEGRAM ACUM, LOCURI LIMITATE, NU LASA PE MAINE",Other,New,1,true,spam-generic
+"CASTIGA 500 LEI/ZI DIN TELEFON!!!","SCRIE PE TELEGRAM ACUM, LOCURI LIMITATE, NU LASA PE MAINE",Other,New,1,true,spam-telegram
 "Sticla Erlenmeyer 250ml set 3","Set de trei sticle, curatate, fara fisuri.",LabEquipment,Good,45,false,lab-erlenmeyer-set3
 "URGENT vand ghid Anatomie Netter, ca nou","Ghid Netter in stare perfecta, urgent pt ca plec din oras saptamana asta.",Textbook,New,180,false,tb-netter-anatomie
 "Notite Psihologie generala promotie pe tot semestrul","Notite complete, promotie: primul capitol gratis daca cumperi intregul set. Trimit dupa intalnire.",Notes,Good,40,false,nt-psihologie-generala
@@ -26,7 +26,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Carte Algoritmi - Cormen, ed. 3","Editia a treia, buna stare, nu are pagini lipsa, se poate ridica din Cluj Centru.",Textbook,Good,110,false,tb-cormen-algoritmi-ed3
 "Brichete si lampa spirt lab","",LabEquipment,Worn,25,false,lab-lampa-spirt
 "Vand notite de geografie fizica, 2 caiete","Caiete pline cu notite de la toate cursurile, stare buna.",Notes,Good,30,false,nt-geografie-fizica
-"CASTIGA 500 LEI/ZI DIN TELEFON!!!","SCRIE PE WHATSAPP ACUM, LOCURI LIMITATE",Other,New,1,true,spam-generic
+"CASTIGA 500 LEI/ZI DIN TELEFON!!!","SCRIE PE WHATSAPP ACUM, LOCURI LIMITATE",Other,New,1,true,spam-whatsapp
 "Carte Fiziologie Guyton, ed. 13","",Textbook,Good,140,false,tb-guyton-fiziologie
 "Notite Statistica descriptiva","Notite curs statistica, cu formule si exemple, scanate colorat.",Notes,Good,25,false,nt-statistica-descriptiva
 "Laptop Dell Latitude 5490","Dell Latitude, 16GB RAM, SSD 512, baterie ok, fara zgarieturi majore.",Electronics,Good,1300,false,elec-laptop-dell-latitude
@@ -47,7 +47,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Vand pe rapid, rucsac Samsonite","Rucsac laptop 15 inch, buna stare, vand rapid pt ca nu-mi mai trebuie.",Other,Good,130,false,other-rucsac-laptop
 "Calculator grafic TI-84 Plus","Calculatorul de liceu, functioneaza, ecranul ok.",Electronics,Good,420,false,elec-calculator-ti84
 "Notite Sociologie generala complete","Notite de la curs si seminar, bine organizate pe teme.",Notes,Good,28,false,nt-sociologie-generala
-"LUCREAZA DE ACASA 300 LEI PE ZI!!","INTRA PE TELEGRAM, LOCURI DOAR AZI",Other,New,1,true,spam-generic
+"LUCREAZA DE ACASA 300 LEI PE ZI!!","INTRA PE TELEGRAM, LOCURI DOAR AZI",Other,New,1,true,spam-telegram
 "Carte Fizica Tipler, ed. 5","Carte buna pentru fizica generala, cu rezolvari la sfarsit de capitol.",Textbook,Good,95,false,tb-tipler-fizica-ed5
 "vand carte fiz. Halliday vol 1 ieftin","pt ed. vechi, merge bine pt examen",Textbook,Worn,40,false,tb-halliday-fizica-v1
 "Laptop Acer Aspire 5 i3 2019","Merge bine pt word si net, ventilatorul face putin zgomot, bateria tine 3h. Vand pt ca iau altu.",Electronics,Worn,900,false,elec-laptop-acer-aspire5
@@ -63,7 +63,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Carte Istorie Romanilor - Ed. Corint","",Textbook,Worn,30,false,tb-istoria-romanilor-corint
 "vand ca nu ma mai trebuie","masa de studiu pliabila, lemn deschis, vand urgent ca tre sa mut",Other,Good,180,false,other-masa-studiu
 "Oscilator lab anul 3","Oscilator functional, fara probleme, sonda inclusa.",LabEquipment,Good,400,false,lab-oscilator-sonda
-"CASTIGA 500 LEI/ZI, SCRIE PE WHATSAPP","ZILNIC FARA EXPERIENTA!! CONTACT WHATSAPP ACUM!!!!",Other,New,1,true,spam-generic
+"CASTIGA 500 LEI/ZI, SCRIE PE WHATSAPP","ZILNIC FARA EXPERIENTA!! CONTACT WHATSAPP ACUM!!!!",Other,New,1,true,spam-whatsapp
 "Notite Limba engleza B2 - ex. gramatica","lucru bun pt nivelul B2, exercitii de gramatica cu rezolvari",Notes,Good,20,false,nt-engleza-b2-gramatica
 "Carte Programare orientata pe obiecte Java","Carte de Java, stare ok, multe exemple de cod.",Textbook,Good,65,false,tb-java-poo
 "Imprimanta HP DeskJet 2720","Imprimanta functioneaza, cartusele sunt pe jumatate, folosita ocazional.",Electronics,Good,300,false,elec-imprimanta-hp-deskjet
@@ -73,7 +73,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Notes Informatica, Python basics","notite, scrise in engleza, codul e tot in ele",Notes,Good,22,false,nt-python-basics
 "Ecran extern 24 inch Full HD","Ecran bun, fara pete, cabluri HDMI si VGA incluse",Electronics,Good,550,false,elec-monitor-24-fullhd
 "Termin pe rapid calculator Texas","vand rapid, calculator TI-30X, ok",Electronics,Good,60,false,elec-calculator-ti30
-"CASTIGA BANI DIN TELEFON - CLICK AICI","CLICK PE LINK-UL DIN PROFIL, PLATA ZILNIC, NU PIERZI TIMP",Other,New,1,true,spam-generic
+"CASTIGA BANI DIN TELEFON - CLICK AICI","CLICK PE LINK-UL DIN PROFIL, PLATA ZILNIC, NU PIERZI TIMP",Other,New,1,true,spam-castig-rapid
 "Microscop binocular Euromex","",LabEquipment,Good,500,false,lab-microscop-euromex
 "Notite Contabilitate, sem 2","Am tot ce ai nevoie: bilanturi, exemple, notite de seminar.",Notes,Good,25,false,nt-contabilitate-s2
 "Manual Fizica Orbita","Manual de fizica liceu, bun pt admitere.",Textbook,Good,40,false,tb-fizica-orbita-liceu
@@ -97,7 +97,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Carte Economie generala Samuelson","carte in engleza, multe pagini subliniate.",Textbook,Worn,85,false,tb-samuelson-economie
 "Ceas inteligent Xiaomi Band 8","Ceas ca nou. Transfer in avans pe card, trimit prin curier, fara garantie.",Electronics,Good,180,true,elec-smartwatch-xiaomi-band8
 "Notite Sisteme de operare, curs complet","Notite complete, cu tot laboratorul de Linux, si exemple de comenzi pe terminal.",Notes,Good,28,false,nt-sisteme-operare
-"PROMOTIE ULTIMA ZI!!! MACBOOK 1 LEU","CONTACT TELEGRAM, DOAR AZI, NU RATA",Other,New,1,true,spam-generic
+"PROMOTIE ULTIMA ZI!!! MACBOOK 1 LEU","CONTACT TELEGRAM, DOAR AZI, NU RATA",Other,New,1,true,spam-telegram
 "Carte Practica medicala vol. 2","",Textbook,Good,95,false,tb-practica-medicala-v2
 "Manual Fizica Halliday vol. 3, ed. 2020","Stare foarte buna, nesubliniat, nu lipsesc pagini.",Textbook,New,120,false,tb-halliday-fizica-v3
 "Laptop Huawei MateBook D15","Laptop 15.6 inch, 8GB RAM, 512GB SSD, neg. stare foarte buna, folosit doar pt documente.",Electronics,Good,1250,false,elec-laptop-huawei-matebook
@@ -113,7 +113,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Notite Macroeconomie anul 3 -- toate cursurile","Notite complete, cu diagrame.",Notes,Good,33,false,nt-macroeconomie-a3
 "Carte Psihologia dezvoltarii - Papalia","Ed. recenta, buna stare, cateva rezumate scrise de mine pe margini.",Textbook,Good,88,false,tb-papalia-psihologia-dezvoltarii
 "Vand promotie la imprimanta, ultimul pret","Imprimanta mono, promotie doar azi, nu mai negociez.",Electronics,Good,200,false,elec-imprimanta-mono
-"CASTIGA 500 LEI/ZI DIN CASA TA!!!","FARA EXPERIENTA, DOAR TELEFON, SCRIE ACUM PE WHATSAPP",Other,New,1,true,spam-generic
+"CASTIGA 500 LEI/ZI DIN CASA TA!!!","FARA EXPERIENTA, DOAR TELEFON, SCRIE ACUM PE WHATSAPP",Other,New,1,true,spam-whatsapp
 "Set de rigle si echer desen tehnic","",Other,New,40,false,other-set-rigle-desen
 "Notite Fizica Optica sem 4 ed. revizuita","Notite din curs, cu scheme si exercitii rezolvate.",Notes,Good,25,false,nt-fizica-optica-s4
 "Laptop Lenovo Legion 5, pt gaming","Placa video RTX 3060, folosit moderat, ventilatoare curate. Vand, am alt laptop acum.",Electronics,Good,3200,false,elec-laptop-legion5
@@ -125,9 +125,9 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Calculator grafic Casio FX-9750","Calculator folosit la examen, merge perfect.",Electronics,Good,380,false,elec-calculator-casio-9750
 "Mouse Logitech G502","Ca nou, folosit pt jocuri 6 luni, nu are probleme.",Electronics,Good,220,false,elec-mouse-logitech-g502
 "Carte Limba engleza pentru economisti","Ed. 2019, buna stare, exercitii.",Textbook,Good,50,false,tb-engleza-economisti
-"CASTIGA BANI CU WHATSAPP, 1000 LEI PE SAPTAMANA","REZERVA-TI LOCUL ACUM, TRIMITE MESAJ PE WHATSAPP, FARA INVESTITIE",Other,New,1,true,spam-generic
+"CASTIGA BANI CU WHATSAPP, 1000 LEI PE SAPTAMANA","REZERVA-TI LOCUL ACUM, TRIMITE MESAJ PE WHATSAPP, FARA INVESTITIE",Other,New,1,true,spam-whatsapp
 "Vand sticla de desicator lab","",LabEquipment,Good,45,false,lab-desicator-sticla
-"CASTIGA ACUM 800 LEI/ZI, FARA CV","SCRIE PE WHATSAPP DACA VREI SA CASTIGI, LOCURI LIMITATE",Other,New,1,true,spam-generic
+"CASTIGA ACUM 800 LEI/ZI, FARA CV","SCRIE PE WHATSAPP DACA VREI SA CASTIGI, LOCURI LIMITATE",Other,New,1,true,spam-whatsapp
 "Hard disk SSD Kingston 480GB","SSD sata, viteza buna, ok, folosit 4 luni.",Electronics,Good,160,false,elec-ssd-kingston-480
 "Tableta Lenovo Tab M10, 64GB","Tableta pt citit si cursuri, ecran fara zgarieturi. Vand pt ca m-am mutat.",Electronics,Good,650,false,elec-tableta-lenovo-m10
 "Notite Sociologie familiei","Notite curs si seminar, sunt structurate pe teme.",Notes,Good,25,false,nt-sociologie-familiei
@@ -163,7 +163,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Ghid Histologia Ross, pt studenti","ghid colorat, cu schemele clare, nefolosit mult",Textbook,Good,105,false,tb-ross-histologie
 "Pachet caiete matematica 3 buc","",Other,Good,15,false,other-caiete-matematica
 "Notite Istoria artei, sem 1","notite curs, poze si descrieri de opere",Notes,Good,24,false,nt-istoria-artei-s1
-"CASTIGA 500 LEI/ZI, SCRIE PE TELEGRAM!!!","LOCURI LIMITATE, TRIMITE ACUM MESAJ, NU RATA!!",Other,New,1,true,spam-generic
+"CASTIGA 500 LEI/ZI, SCRIE PE TELEGRAM!!!","LOCURI LIMITATE, TRIMITE ACUM MESAJ, NU RATA!!",Other,New,1,true,spam-telegram
 "Sistem voltmetru digital lab","Voltmetru digital, ok, cablu inclus",LabEquipment,Good,130,false,lab-voltmetru-digital
 "Calculator Casio fx-991ES Plus 2","",Other,Good,85,false,elec-calculator-casio-991es
 "Carte Matematici speciale ed. 2012","Carte in stare buna, multe probleme rezolvate, subliniata putin",Textbook,Good,50,false,tb-matematici-speciale-2012
@@ -181,13 +181,13 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Notite Fiziologia animala (sem 2)","notite curate",Notes,Good,22,false,nt-fiziologia-animala-s2
 "Imprimanta Canon Pixma TS3350","Imprimanta all in one, wifi, functioneaza bine.",Electronics,Good,320,false,elec-imprimanta-canon-ts3350
 "Vand Stetoscop Littmann Classic III","Stetoscop original, folosit putin, tub ok.",LabEquipment,Good,500,false,lab-stetoscop-littmann
-"CASTIGI 1000 LEI PE SAPTAMANA, DOAR WHATSAPP","FARA INVESTITII, RASPUNDE ACUM",Other,New,1,true,spam-generic
+"CASTIGI 1000 LEI PE SAPTAMANA, DOAR WHATSAPP","FARA INVESTITII, RASPUNDE ACUM",Other,New,1,true,spam-whatsapp
 "Laptop Apple MacBook Pro 14 M1","Stare ca noua, baterie ok, cutie originala, vand pt ca am schimbat calculatorul",Electronics,Good,4200,false,elec-macbook-pro-14-m1
 "Notite Economie internationala","Notite curs si seminar, bine structurate.",Notes,Good,28,false,nt-economie-internationala
 "Plasa protectie laptop 15 inch","",Other,New,35,false,other-husa-laptop-15
 "Carti de biochimie Stryer pt med","Stryer, ed 8, neg. ok",Textbook,Good,110,false,tb-stryer-biochimie
 "Lupa pt laborator, lupa cu lumina led","Lupa cu iluminare LED, mariri 5x-10x, buna stare.",LabEquipment,Good,110,false,lab-lupa-led
-"PROFIT 3000 LEI PE LUNA, CHAT PE TELEGRAM","JOB DE ACASA, FARA CALIFICARE, ZILNIC RETRAGERI",Other,New,1,true,spam-generic
+"PROFIT 3000 LEI PE LUNA, CHAT PE TELEGRAM","JOB DE ACASA, FARA CALIFICARE, ZILNIC RETRAGERI",Other,New,1,true,spam-telegram
 "Carte Istoria Europei - Ed. Polirom","carte de istorie, ok",Textbook,Good,55,false,tb-istoria-europei-polirom
 "Tableta grafica Wacom Intuos S","Tableta grafica in stare buna, cu pen inclus. Garantie prin plata in avans pe card, trimit pe curier.",Electronics,Good,300,true,elec-tableta-wacom-intuos
 "Notite Filozofie, cursuri 2023","",Notes,Good,20,false,nt-filozofie-2023
@@ -200,7 +200,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Ghid auto-admitere SAT vol. 2","",Textbook,Good,60,false,tb-ghid-sat-v2
 "Imprimanta termica Phomemo","Imprimanta mica termica, merge bine cu etichete, neg. la pret.",Electronics,Good,220,false,elec-imprimanta-phomemo
 "Tb Fizica Pascu vol 2 - bn","vand tb fizica pascu vol 2, ok, subliniat la cateva",Textbook,Good,48,false,tb-pascu-fizica-v2
-"AFACERE CU PROFIT ZILNIC, 2000 LEI, TELEGRAM","Scrie-mi pe Telegram ca sa primesti detalii, ZILNIC PROFIT GARANTAT",Other,New,1,true,spam-generic
+"AFACERE CU PROFIT ZILNIC, 2000 LEI, TELEGRAM","Scrie-mi pe Telegram ca sa primesti detalii, ZILNIC PROFIT GARANTAT",Other,New,1,true,spam-telegram
 "Notite Electronica analogica, sem 3","",Notes,Good,30,false,nt-electronica-analogica-s3
 "Lab kit circuite Arduino UNO","Kit cu placa Arduino UNO, breadboard, rezistori si LED-uri, pachet complet. Folosit la un proiect, toate componentele functioneaza, cutie originala.",LabEquipment,Good,210,false,lab-kit-arduino-uno
 "Caiet de notite Moleskine","",Other,Good,40,false,other-caiet-moleskine
@@ -212,7 +212,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Vand notite de fizica nucleara, arata bine","Caiete pline cu notite, scrise lizibil, cu desene.",Notes,Good,25,false,nt-fizica-nucleara
 "Manual Pediatrie ed 3","Manual de pediatrie, buna stare, ilustratii colorate, cateva pagini marcate.",Textbook,Good,130,false,tb-pediatrie-ed3
 "Ochelari VR Oculus Quest 2","Ochelari VR, ca nou, pachet complet. Plata in avans, trimit prin curier dupa transfer.",Electronics,Good,900,true,elec-vr-oculus-quest2
-"CASTIGA 500 LEI/ZI DIN APARTAMENT","NU ESTE NEVOIE DE EXPERIENTA. SCRIE ACUM PE WHATSAPP SI INCEPI",Other,New,1,true,spam-generic
+"CASTIGA 500 LEI/ZI DIN APARTAMENT","NU ESTE NEVOIE DE EXPERIENTA. SCRIE ACUM PE WHATSAPP SI INCEPI",Other,New,1,true,spam-whatsapp
 "Pix si fluturasi, set birou","set birou cu pix, cutie, suport",Other,New,20,false,other-set-birou
 "Calculator Texas Instruments TI-30X IIS","Calculator scolar, functional, fara probleme.",Electronics,Good,70,false,elec-calculator-ti30x
 "Notite Practica juridica - Dreptul familiei","",Notes,Good,28,false,nt-dreptul-familiei
@@ -235,7 +235,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Notite Limba latina - declinari","notite cu tabele pt declinari, cu exemple",Notes,Good,22,false,nt-limba-latina-declinari
 "Aparat foto Canon EOS 2000D + obiectiv","Aparat folosit ocazional, obiectiv 18-55, incarcator, geanta.",Electronics,Good,1250,false,elec-canon-eos2000d
 "Termos de laborator 1L, plastic","termos plastic, ok",LabEquipment,Good,35,false,lab-termos-laborator
-"CASTIGA 1500 LEI PE SAPTAMANA!! GRUP TELEGRAM","ULTIMELE LOCURI, NU RATA SANSA, CONTACT PE TELEGRAM",Other,New,1,true,spam-generic
+"CASTIGA 1500 LEI PE SAPTAMANA!! GRUP TELEGRAM","ULTIMELE LOCURI, NU RATA SANSA, CONTACT PE TELEGRAM",Other,New,1,true,spam-telegram
 "Carte Sociologia - Giddens","Giddens, sociologie, cu cateva pagini marcate, ok.",Textbook,Good,70,false,tb-giddens-sociologie
 "Adaptor USB-C HDMI","",Electronics,New,60,false,elec-adaptor-usbc-hdmi
 "Notite Istoria medievala","notite complete, bine structurate.",Notes,Good,20,false,nt-istoria-medievala
@@ -258,7 +258,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Notite Dreptul comertului, 2 caiete","2 caiete cu notite de la curs si seminar",Notes,Good,40,false,nt-dreptul-comertului
 "Laptop Acer Swift 3, i5, 16GB","Laptop subtire, usor, 16GB RAM, ca nou, cutie si incarcator.",Electronics,Good,2100,false,elec-laptop-acer-swift3
 "Set pensule si acuarele, desen","set cu pensule de mai multe marimi, folosit la curs de desen.",Other,Good,50,false,other-set-acuarele
-"CASTIGI 800 LEI PE ZI, CHAT CU MINE","DOAR AZI, LOCURI LIMITATE, PENTRU STUDENTI, SCRIE PE WHATSAPP",Other,New,1,true,spam-generic
+"CASTIGI 800 LEI PE ZI, CHAT CU MINE","DOAR AZI, LOCURI LIMITATE, PENTRU STUDENTI, SCRIE PE WHATSAPP",Other,New,1,true,spam-whatsapp
 "Cutie plastic pt probe lab, 50 buc","",LabEquipment,New,30,false,lab-cutie-probe
 "Carte Biologie vegetala - Raven, ed. 8","carte in engleza, multe ilustratii, buna",Textbook,Good,135,false,tb-raven-biologie-vegetala
 "Ecran Dell 22 inch","ecran Dell 22, merge bine, cabluri incluse",Electronics,Good,300,false,elec-monitor-dell-22
@@ -275,7 +275,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Carte Fizica medicala - Ed. Medicala","carte medicala, ok",Textbook,Good,80,false,tb-fizica-medicala
 "Notite Marketing international - complete","Notite pe 4 capitole, cu studii de caz, bine structurate",Notes,Good,27,false,nt-marketing-internat
 "Vand Gaming mouse pad XL","mousepad XL, impecabil, neted",Other,New,45,false,other-mousepad-xl
-"CASTIGA ORICAND 500 LEI/ZI SAU MAI MULT","NU TREBUIE NIMIC, DOAR SCRIE PE TELEGRAM SI INCEPI SA CASTIGI",Other,New,1,true,spam-generic
+"CASTIGA ORICAND 500 LEI/ZI SAU MAI MULT","NU TREBUIE NIMIC, DOAR SCRIE PE TELEGRAM SI INCEPI SA CASTIGI",Other,New,1,true,spam-telegram
 "Pompa mica de aer lab","Pompa mica, folosita 2 zile la practica",LabEquipment,Good,120,false,lab-pompa-aer-mica
 "Notite Logica, sem 2","",Notes,Good,22,false,nt-logica-sem2
 "Boxa Marshall Emberton, ca noua","Boxa ca noua, cu incarcator. Plata in avans prin transfer, trimit prin curier, nu fac predare.",Electronics,Good,650,true,elec-boxa-marshall-emberton
@@ -294,7 +294,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Manual Fiziologie vegetala (Taiz)","Taiz, ed. 6, buna stare, pagini marcate cu creion",Textbook,Good,130,false,tb-taiz-fiziologie-vegetala
 "vand urgent, power bank 10000","power bank cu 2 porturi, incarca rapid, merge perfect",Electronics,Good,70,false,elec-powerbank-10k
 "Notite Macroeconomie - Pindyck","notite din curs ok",Notes,Good,25,false,nt-macroeconomie-pindyck
-"CASTIGA DIN CASA 350 LEI/ZI, FARA CV","DOAR TELEGRAM, RASPUNDEM INSTANT, DOAR 10 LOCURI",Other,New,1,true,spam-generic
+"CASTIGA DIN CASA 350 LEI/ZI, FARA CV","DOAR TELEGRAM, RASPUNDEM INSTANT, DOAR 10 LOCURI",Other,New,1,true,spam-telegram
 "Laptop Huawei MateBook 14","Laptop in stare buna. Trimit doar dupa ce primesc banii in avans, prin curier. Se poate negocia pretul.",Electronics,Good,1900,true,elec-laptop-huawei-matebook14
 "Notite Sociologie urbana","notite ok",Notes,Good,25,false,nt-sociologie-urbana
 "Lupa cu lumina led de lectura","Lupa cu lumina, marita 3x, buna stare.",Other,Good,60,false,other-lupa-lectura
@@ -307,7 +307,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Carte Teoria functiilor complexe","carte de functii complexe, ok",Textbook,Good,60,false,tb-functii-complexe
 "Mouse optic Genius","Functioneaza bine, cablu USB.",Electronics,Good,20,false,elec-mouse-genius
 "Notite Comunicare interpersonala","Notite bine structurate, cu schite.",Notes,Good,26,false,nt-comunicare-interpersonala
-"CASTIGA 700 LEI PE ZI DIN TELEFON!","SCRIE PE WHATSAPP, LOCURI PUTINE, NU RATA",Other,New,1,true,spam-generic
+"CASTIGA 700 LEI PE ZI DIN TELEFON!","SCRIE PE WHATSAPP, LOCURI PUTINE, NU RATA",Other,New,1,true,spam-whatsapp
 "Sticla de precipitare 600ml","Sticla de precipitare, fara fisuri, folosita o data.",LabEquipment,Good,30,false,lab-sticla-precipitare
 "Vand suport pt monitor, aluminiu","Suport aluminiu, reglabil, stabil.",Other,Good,110,false,other-suport-monitor-alu
 "Monitor LG 24MK430","Monitor 24 inch, IPS, fara probleme, merge bine.",Electronics,Good,480,false,elec-monitor-lg-24mk430
@@ -328,7 +328,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Caiet de lucru matematica, ed. ilustrata","caiet cu exercitii rezolvate",Other,Good,15,false,other-caiet-matematica-ilust
 "Notite Informatica - algoritmi de sortare","notite complete cu cod",Notes,Good,22,false,nt-algoritmi-sortare
 "vand carte de licenta, editia 2 - pt practica","carte buna, cu exemple",Textbook,Good,45,false,tb-carte-licenta-ed2
-"PROMOTIE PRETURI MICI!! ELECTRONICE NOI","CONTACT PE TELEGRAM, TOT STOCUL DISPONIBIL DOAR AZI",Other,New,1,true,spam-generic
+"PROMOTIE PRETURI MICI!! ELECTRONICE NOI","CONTACT PE TELEGRAM, TOT STOCUL DISPONIBIL DOAR AZI",Other,New,1,true,spam-telegram
 "Sistem extractor lab mini","Sistem extractor mic, functional, folosit la practica.",LabEquipment,Worn,300,false,lab-extractor-mini
 "Drept administrativ - curs 2023","curs ok, pagini curate",Textbook,Good,55,false,tb-drept-administrativ-2023
 "Notite Mecanica fluidelor","Notite cu diagrame si formule, scrise cu grija.",Notes,Good,25,false,nt-mecanica-fluidelor
@@ -344,7 +344,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Ceas smart Huawei Watch GT3","Ceas cu husa de silicon, baterie buna, merge perfect.",Electronics,Good,480,false,elec-ceas-huawei-gt3
 "Vand microscop de buzunar","Microscop mic, cu lupa, pt copii sau curs de biologie.",LabEquipment,Good,70,false,lab-microscop-buzunar
 "Caiet student sem 1 - notite","",Notes,Good,12,false,nt-caiet-sem1
-"CASTIGA 450 LEI/ZI, SCRIE PE TELEGRAM ACUM","LOCURI LIMITATE, FARA INVESTITII, RASPUNDEM IN 5 MINUTE",Other,New,1,true,spam-generic
+"CASTIGA 450 LEI/ZI, SCRIE PE TELEGRAM ACUM","LOCURI LIMITATE, FARA INVESTITII, RASPUNDEM IN 5 MINUTE",Other,New,1,true,spam-telegram
 "Carte Limba engleza pentru informaticieni","",Textbook,Good,60,false,tb-engleza-informaticieni
 "Notite Geografia Romaniei, sem 1","notite complete, cu harti",Notes,Good,22,false,nt-geografia-romaniei
 "Mini frigider pt lab, 20 L","Frigider mic, merge silentios, pastrat in stare buna.",LabEquipment,Good,380,false,lab-frigider-mini20
@@ -355,7 +355,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Incubator mic laborator","Incubator compact, temperatura reglabila, functioneaza",LabEquipment,Good,700,false,lab-incubator-mic
 "Caiet cu coperta tare A4","",Other,New,14,false,other-caiet-coperta-tare
 "Vand cablu HDMI 5m","cablu HDMI 2.0, merge 4K, fara probleme",Other,Good,35,false,elec-cablu-hdmi-5m
-"CASTIGA 2000 LEI PE SAPTAMANA DIN TELEFON","CONTACT WHATSAPP, FARA EXPERIENTA, LOCURI LIMITATE",Other,New,1,true,spam-generic
+"CASTIGA 2000 LEI PE SAPTAMANA DIN TELEFON","CONTACT WHATSAPP, FARA EXPERIENTA, LOCURI LIMITATE",Other,New,1,true,spam-whatsapp
 "Carte Anatomia omului, Ed Didactica","carte cu ilustratii colorate, bun pt anul 1",Textbook,Good,85,false,tb-anatomia-omului
 "Notite Contabilitate sem 1 - 2 caiete","notite cu 2 caiete, complete",Notes,Good,30,false,nt-contabilitate-s1-2caiete
 "Set cutii Petri lab, 20 buc","cutii sterilizate, folosite putin",LabEquipment,Good,60,false,lab-cutii-petri-20
@@ -379,7 +379,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Carte de algebra liniara - Ed. Matrix Rom","algebra liniara, buna stare, probleme rezolvate",Textbook,Good,65,false,tb-algebra-matrix-rom
 "Imprimanta foto Canon Selphy","Imprimanta mica pt poze, cartus cu 20 poze ramase, merge perfect",Electronics,Good,320,false,elec-imprimanta-canon-selphy
 "Set de pipete Pasteur, 500 buc","",LabEquipment,New,40,false,lab-pipete-pasteur
-"CASTIGA SUME MARI DIN TELEGRAM!!!","INTRA ACUM, FARA INVESTITII, SCRIE PE TELEGRAM",Other,New,1,true,spam-generic
+"CASTIGA SUME MARI DIN TELEGRAM!!!","INTRA ACUM, FARA INVESTITII, SCRIE PE TELEGRAM",Other,New,1,true,spam-telegram
 "Notite Biologia dezvoltarii sem 2","notite din curs, cu tabele",Notes,Good,26,false,nt-biologia-dezvoltarii-s2
 "Carte Psihologia muncii, ed. 2018","carte de psihologie, ok",Textbook,Good,75,false,tb-psihologia-muncii-2018
 "Monitor Acer 27 inch 75Hz","Monitor 27 inch, 75Hz, ok, fara pixeli morti, cablu HDMI",Electronics,Good,550,false,elec-monitor-acer-27
@@ -394,7 +394,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Ceas sport Garmin Forerunner 55","Ceas de alergat in stare buna. Avans prin card cadou, trimit pe curier, fara garantie.",Electronics,Good,620,true,elec-ceas-garmin-fr55
 "Caiet de laborator biologie","caiet nou",Other,New,12,false,other-caiet-biologie-lab
 "Carte Antropologie culturala","",Textbook,Good,55,false,tb-antropologie-culturala
-"CASTIGA ACUM 400 LEI/ZI, LINK NU LASA!","SCRIE PE WHATSAPP SAU TELEGRAM ACUM, LOCURI DOAR 5",Other,New,1,true,spam-generic
+"CASTIGA ACUM 400 LEI/ZI, LINK NU LASA!","SCRIE PE WHATSAPP SAU TELEGRAM ACUM, LOCURI DOAR 5",Other,New,1,true,spam-whatsapp
 "Mapa de carton A4 cu buzunar","",Other,New,8,false,other-mapa-a4
 "Notite Teoria comunicarii","notite ok, complete",Notes,Good,25,false,nt-teoria-comunicarii
 "Boxa JBL Charge 4","Boxa portabila, bine pastrata, incarcator original",Electronics,Good,450,false,elec-boxa-jbl-charge4
@@ -409,7 +409,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Notite Statistica inferentiala","notite cu formule si exemple",Notes,Good,27,false,nt-statistica-inferentiala
 "Setul de instrumente pentru disectie, mare","set complet, inox, in cutie de plastic",LabEquipment,Good,120,false,lab-set-disectie-mare
 "Carte Sociologie generala - Ed. Polirom","carte de sociologie, buna",Textbook,Good,65,false,tb-sociologie-polirom
-"CASTIGA 1000 LEI/ZI SCRIE TELEGRAM","NU ASTEPTA, CONTACT INSTANT, FARA CV",Other,New,1,true,spam-generic
+"CASTIGA 1000 LEI/ZI SCRIE TELEGRAM","NU ASTEPTA, CONTACT INSTANT, FARA CV",Other,New,1,true,spam-telegram
 "Notite Drept civil sem 3","Notite complete, cu teme rezolvate",Notes,Good,30,false,nt-drept-civil-s3
 "Vand boxe de birou","boxe 2.0, sunet ok, nu are bass mare",Electronics,Good,90,false,elec-boxe-birou-20
 "Stativ laborator, 4 niveluri","Stativ metalic cu 4 niveluri, stabil, buna stare.",LabEquipment,Good,180,false,lab-stativ-4niveluri
@@ -431,7 +431,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Radiator electric pt camin","Radiator de 2000W, functioneaza, nu are probleme",Other,Good,150,false,other-radiator-camin
 "Carte Anatomie patologica - Ed. Medicala","carte pt sem 3, ok",Textbook,Good,110,false,tb-anatomie-patologica
 "Notite Algoritmi si structuri de date, rapide","notite rapide, bine organizate",Notes,Good,26,false,nt-algoritmi-structuri-rapide
-"PROFIT GARANTAT 300 LEI/ZI!!!","NU TREBUIE EXPERIENTA. SCRIE PE WHATSAPP, DOAR ASTAZI",Other,New,1,true,spam-generic
+"PROFIT GARANTAT 300 LEI/ZI!!!","NU TREBUIE EXPERIENTA. SCRIE PE WHATSAPP, DOAR ASTAZI",Other,New,1,true,spam-whatsapp
 "Smartphone Google Pixel 6a","Telefon curat, fara zgarieturi, baterie buna, vand pt ca am schimbat",Electronics,Good,1100,false,elec-pixel-6a
 "Sursa ATX 650W modulara","Sursa 650W, testata. Avans prin card, trimit prin curier dupa ce confirmati plata.",Electronics,Good,240,true,elec-sursa-atx-650w
 "Notite Pedagogie, sem 1","",Notes,Good,22,false,nt-pedagogie-s1
@@ -444,7 +444,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Imprimanta A3 Epson","imprimanta A3, cartuse noi, functioneaza, fara probleme",Electronics,Good,1100,false,elec-imprimanta-a3-epson
 "Carte Medicina interna - ghid de studiu","Ghid de studiu, ed. recenta, buna stare, nefolosita mult",Textbook,Good,130,false,tb-medicina-interna-ghid
 "Mouse wireless Logitech MX Anywhere 3","Mouse premium, ca nou, merge pe orice suprafata",Electronics,Good,260,false,elec-mouse-mx-anywhere3
-"CASTIGA 1200 LEI PE SAPTAMANA!! DOAR WHATSAPP","ZILNIC PLATI, FARA INVESTITII, SCRIE ACUM",Other,New,1,true,spam-generic
+"CASTIGA 1200 LEI PE SAPTAMANA!! DOAR WHATSAPP","ZILNIC PLATI, FARA INVESTITII, SCRIE ACUM",Other,New,1,true,spam-whatsapp
 "Notite Sisteme electronice digitale","notite cu scheme, ok",Notes,Good,25,false,nt-sisteme-electronice
 "Boxa Bose SoundLink Mini","Boxa Bose, baterie buna, fara probleme, cutie inclusa",Electronics,Good,550,false,elec-boxa-bose-soundlink
 "Carte Ghid de tehnici de laborator","ghid bun, ok",Textbook,Good,85,false,tb-tehnici-laborator
@@ -455,7 +455,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Sticla de laborator, pipete grad. 25ml","",LabEquipment,Good,30,false,lab-pipete-grad-25ml
 "Caiet A4 cu 96 file, spirala","caiet nou, nefolosit",Other,New,10,false,other-caiet-96
 "Carte Drept penal special - Ed. Hamangiu","",Textbook,Good,75,false,tb-drept-penal-special
-"CASTIGA 900 LEI/ZI, SCRIE PE TELEGRAM","FARA PROGRAM, FARA EXPERIENTA, CONTACT ACUM",Other,New,1,true,spam-generic
+"CASTIGA 900 LEI/ZI, SCRIE PE TELEGRAM","FARA PROGRAM, FARA EXPERIENTA, CONTACT ACUM",Other,New,1,true,spam-telegram
 "Notite Management strategic sem 2","Notite complete, cu exemple.",Notes,Good,28,false,nt-management-strategic-s2
 "Vand Tableta Huawei MatePad 11","tableta ok, ecran ok, merge bine pt cursuri, incarcator.",Electronics,Good,900,false,elec-tableta-huawei-matepad11
 "Notite Psihologie experimentala","",Notes,Good,22,false,nt-psihologie-experimentala
@@ -465,7 +465,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Imprimanta Brother DCP-L2530DW","cu wifi, toner ok, merge foarte bine",Electronics,Good,580,false,elec-imprimanta-brother-dcp
 "Vand masa de birou pliabila","masa pliabila, ok, cateva zgarieturi",Other,Good,110,false,other-masa-pliabila
 "Notite Medicina legala sem 2","notite complete",Notes,Good,25,false,nt-medicina-legala-s2
-"PROMOTIE GENERALA 1 LEU PE TOT!!","TELEGRAM ACUM, DOAR AZI, TRIMITE MESAJ",Other,New,1,true,spam-generic
+"PROMOTIE GENERALA 1 LEU PE TOT!!","TELEGRAM ACUM, DOAR AZI, TRIMITE MESAJ",Other,New,1,true,spam-telegram
 "Mouse wireless ASUS WT100","mouse ok, merge bine",Electronics,Good,30,false,elec-mouse-asus-wt100
 "Carte Fizica nucleara - Ed. Didactica","carte veche, buna",Textbook,Worn,30,false,tb-fizica-nucleara-didactica
 "Caiet de laborator, pagini albe","caiete pt lab, nefolosite",Other,New,12,false,other-caiet-pagini-albe
@@ -480,7 +480,7 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Caiet cu spirala pt lab, nou","",Other,New,9,false,other-caiet-spirala-lab
 "Notite Istoria economica, sem 3","notite complete, cu date si grafice",Notes,Good,28,false,nt-istoria-economica-s3
 "Set de capsule Petri pt lab","sterile, folosite putin",Other,Good,50,false,lab-capsule-petri
-"CASTIGA 500 LEI PE ZI SI NU ESTE NEVOIE DE NIMIC","SCRIE PE WHATSAPP, DOAR 3 LOCURI RAMASE",Other,New,1,true,spam-generic
+"CASTIGA 500 LEI PE ZI SI NU ESTE NEVOIE DE NIMIC","SCRIE PE WHATSAPP, DOAR 3 LOCURI RAMASE",Other,New,1,true,spam-whatsapp
 "Carte Metodologia cercetarii sociale - Ed. Polirom","",Textbook,Good,65,false,tb-metodologia-sociala-polirom
 "Laptop Gigabyte G5 2023","Laptop gaming, ok. Transfer in avans, trimit prin curier cu asigurare, fara predare.",Electronics,Good,3500,true,elec-laptop-gigabyte-g5
 "Monitor Dell S2721H","monitor 27 inch, IPS, ok",Electronics,Good,500,false,elec-monitor-dell-s2721h
