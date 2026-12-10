@@ -39,6 +39,23 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
             });
         });
 
+    // Also wires a fake IClipTextEmbedder so the title lane runs the real PgClipTitleSearch against the test
+    // Postgres: the fake supplies the ModelName filter and the vectors used to seed title rows. Replaces the
+    // IClipTitleSearch binding (NoClipTitleSearch by default) with one built around the fake embedder.
+    private WebApplicationFactory<Program> WithFakeEmbedders(FakeImageEmbedder image, FakeClipTextEmbedder text) =>
+        Factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IImageEmbedder>();
+                services.AddSingleton<IImageEmbedder>(image);
+                services.RemoveAll<IClipTextEmbedder>();
+                services.AddSingleton<IClipTextEmbedder>(text);
+                services.RemoveAll<IClipTitleSearch>();
+                services.AddScoped<IClipTitleSearch, PgClipTitleSearch>();
+            });
+        });
+
     private static HttpClient AnonymousClient(WebApplicationFactory<Program> app) => app.CreateClient();
 
     private static HttpClient AuthenticatedClient(WebApplicationFactory<Program> app, Guid memberId)
@@ -136,7 +153,8 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<SearchByPhotoResponse>(Json);
-        body!.Items.Should().BeEmpty();
+        body!.VisualMatches.Should().BeEmpty();
+        body.TitleMatches.Should().BeEmpty();
         fake.Calls.Should().Be(1);
     }
 
@@ -154,10 +172,10 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<SearchByPhotoResponse>(Json);
-        body!.Items.Should().ContainSingle();
-        body.Items[0].Id.Should().Be(listing.Id);
-        body.Items[0].Similarity.Should().Be(1.0);
-        body.Items[0].Title.Should().Be("Laptop Dell");
+        body!.VisualMatches.Should().ContainSingle();
+        body.VisualMatches[0].Id.Should().Be(listing.Id);
+        body.VisualMatches[0].Similarity.Should().Be(1.0);
+        body.VisualMatches[0].Title.Should().Be("Laptop Dell");
     }
 
     [Fact]
@@ -179,7 +197,8 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<SearchByPhotoResponse>(Json);
-        body!.Items.Should().BeEmpty();
+        body!.VisualMatches.Should().BeEmpty();
+        body.TitleMatches.Should().BeEmpty();
     }
 
     [Fact]
@@ -199,7 +218,8 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<SearchByPhotoResponse>(Json);
-        body!.Items.Should().BeEmpty();
+        body!.VisualMatches.Should().BeEmpty();
+        body.TitleMatches.Should().BeEmpty();
     }
 
     [Fact]
@@ -220,8 +240,8 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<SearchByPhotoResponse>(Json);
-        body!.Items.Should().ContainSingle();
-        body.Items[0].Title.Should().Be("Algebra book");
+        body!.VisualMatches.Should().ContainSingle();
+        body.VisualMatches[0].Title.Should().Be("Algebra book");
     }
 
     [Fact]
@@ -261,7 +281,8 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<SearchByPhotoResponse>(Json);
-        body!.Items.Should().BeEmpty();
+        body!.VisualMatches.Should().BeEmpty();
+        body.TitleMatches.Should().BeEmpty();
     }
 
     [Fact]
@@ -275,8 +296,61 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<SearchByPhotoResponse>(Json);
-        body!.Items.Should().BeEmpty();
+        body!.VisualMatches.Should().BeEmpty();
+        body.TitleMatches.Should().BeEmpty();
         fake.Calls.Should().Be(1);
+    }
+
+    // Writes one ListingTitleEmbedding row for a listing with the given vector, mirroring SeedEmbeddingAsync.
+    private async Task SeedTitleEmbeddingAsync(Listing listing, float[] vector, string model = FakeClipTextEmbedder.Name)
+    {
+        var embedding = ListingTitleEmbedding.Create(listing.Id, vector, model, "test-hash", CreatedAt);
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CampusMarket.Api.Infrastructure.Persistence.CampusMarketDbContext>();
+        db.Set<ListingTitleEmbedding>().Add(embedding);
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Given_ListingWithOnlyTitleEmbedding_When_SearchingByPhoto_Then_ReturnsItInTitleMatches()
+    {
+        var (_, listing) = await SeedPublishedAsync("Casti wireless");
+        await SeedTitleEmbeddingAsync(listing, FakeImageEmbedder.UnitVectorAt(0));
+
+        var image = new FakeImageEmbedder { Vector = FakeImageEmbedder.UnitVectorAt(0) };
+        var text = new FakeClipTextEmbedder();
+        await using var app = WithFakeEmbedders(image, text);
+        using var form = Form(PngImage, "photo.png", "image/png");
+
+        var response = await AnonymousClient(app).PostAsync(Url, form);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<SearchByPhotoResponse>(Json);
+        body!.VisualMatches.Should().BeEmpty();
+        body.TitleMatches.Should().ContainSingle();
+        body.TitleMatches[0].Id.Should().Be(listing.Id);
+        body.TitleMatches[0].Similarity.Should().Be(1.0);
+        body.TitleMatches[0].Title.Should().Be("Casti wireless");
+    }
+
+    [Fact]
+    public async Task Given_ListingWithBothEmbeddings_When_SearchingByPhoto_Then_AppearsOnlyInVisualMatches()
+    {
+        var (_, listing) = await SeedPublishedAsync("Casti wireless");
+        await SeedEmbeddingAsync(listing, FakeImageEmbedder.UnitVectorAt(0));
+        await SeedTitleEmbeddingAsync(listing, FakeImageEmbedder.UnitVectorAt(0));
+
+        var image = new FakeImageEmbedder { Vector = FakeImageEmbedder.UnitVectorAt(0) };
+        var text = new FakeClipTextEmbedder();
+        await using var app = WithFakeEmbedders(image, text);
+        using var form = Form(PngImage, "photo.png", "image/png");
+
+        var response = await AnonymousClient(app).PostAsync(Url, form);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<SearchByPhotoResponse>(Json);
+        body!.VisualMatches.Should().ContainSingle(x => x.Id == listing.Id);
+        body.TitleMatches.Should().NotContain(x => x.Id == listing.Id);
     }
 
     [Fact]

@@ -22,13 +22,14 @@ interface PhotoMatchItem {
 }
 
 interface SearchByPhotoResponse {
-  items: PhotoMatchItem[]
+  visualMatches: PhotoMatchItem[]
+  titleMatches: PhotoMatchItem[]
 }
 
 type State =
   | { status: 'idle' }
   | { status: 'loading'; previewUrl: string }
-  | { status: 'done'; previewUrl: string; items: PhotoMatchItem[] }
+  | { status: 'done'; previewUrl: string; visualMatches: PhotoMatchItem[]; titleMatches: PhotoMatchItem[] }
   | { status: 'error'; previewUrl: string | null; message: string; unavailable: boolean }
 
 // Search by photo: upload any image and get the listings whose photos look most like it. The image is
@@ -83,7 +84,12 @@ export function SearchByPhotoPage() {
     const lang = language === 'en' ? '?lang=en' : ''
     api
       .post<SearchByPhotoResponse>(`/listings/search/photo${lang}`, form, { signal: controller.signal })
-      .then((answer) => setState({ status: 'done', previewUrl, items: answer.items }))
+      .then((answer) => setState({
+        status: 'done',
+        previewUrl,
+        visualMatches: answer.visualMatches,
+        titleMatches: answer.titleMatches,
+      }))
       .catch((err: unknown) => {
         if (isAbort(err)) return
         const unavailable = err instanceof ApiError && err.status === 503
@@ -193,28 +199,48 @@ export function SearchByPhotoPage() {
               {state.unavailable ? t('searchByPhoto.unavailable') : state.message}
             </Alert>
           )}
-          {state.status === 'done' && state.items.length === 0 && (
+          {state.status === 'done' && state.visualMatches.length === 0 && state.titleMatches.length === 0 && (
             <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('searchByPhoto.emptyTitle')}>
               {t('searchByPhoto.emptyText')}
             </EmptyState>
           )}
-          {state.status === 'done' && state.items.length > 0 && (
-            <>
+          {state.status === 'done' && state.visualMatches.length > 0 && (
+            <section className="search-photo__section" aria-labelledby="search-photo-visual-heading">
+              <h2 id="search-photo-visual-heading" className="search-photo__section-heading">
+                {t('searchByPhoto.visualHeading')}
+              </h2>
               <p className="search-photo__count">
-                {t('searchByPhoto.count', { count: state.items.length })}
+                {t('searchByPhoto.visualCount', { count: state.visualMatches.length })}
               </p>
               <ListingGrid
-                listings={state.items.map((item) => ({
+                listings={state.visualMatches.map((item) => ({
                   id: item.id,
                   title: item.title,
                   category: item.category,
                   condition: item.condition,
                   price: item.price,
-                  // Pass undefined so ListingCard fetches the photos to render the cover through the
-                  // normal path, matching the other grids.
                 }))}
               />
-            </>
+            </section>
+          )}
+          {state.status === 'done' && state.titleMatches.length > 0 && (
+            <section className="search-photo__section" aria-labelledby="search-photo-title-heading">
+              <h2 id="search-photo-title-heading" className="search-photo__section-heading">
+                {t('searchByPhoto.titleHeading')}
+              </h2>
+              <p className="search-photo__count">
+                {t('searchByPhoto.titleCount', { count: state.titleMatches.length })}
+              </p>
+              <ListingGrid
+                listings={state.titleMatches.map((item) => ({
+                  id: item.id,
+                  title: item.title,
+                  category: item.category,
+                  condition: item.condition,
+                  price: item.price,
+                }))}
+              />
+            </section>
           )}
         </div>
       </div>

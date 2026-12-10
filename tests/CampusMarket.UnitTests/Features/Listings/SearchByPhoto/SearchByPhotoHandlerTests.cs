@@ -23,6 +23,7 @@ public class SearchByPhotoHandlerTests
 
     private readonly FakeImageEmbedder _embedder = new();
     private readonly FakePhotoSemanticSearch _photoSearch = new();
+    private readonly FakeClipTitleSearch _titleSearch = new();
     private readonly FakeListingRepository _listings = new();
     private readonly FakePhotoRepository _photos = new();
     private readonly FakeMemberBlockRepository _blocks = new();
@@ -33,7 +34,7 @@ public class SearchByPhotoHandlerTests
     public SearchByPhotoHandlerTests()
     {
         _handler = new SearchByPhotoHandler(
-            _embedder, _photoSearch, _listings, _photos, _blocks, _members, _translations, new FixedTimeProvider(Now));
+            _embedder, _photoSearch, _titleSearch, _listings, _photos, _blocks, _members, _translations, new FixedTimeProvider(Now));
     }
 
     private Listing AddActiveListing(string title, Guid? sellerId = null, string? description = null, Category category = Category.Textbook, decimal price = 25m)
@@ -68,6 +69,7 @@ public class SearchByPhotoHandlerTests
         result.Error.Code.Should().Be("Photo.Empty");
         _embedder.CallCount.Should().Be(0);
         _photoSearch.CallCount.Should().Be(0);
+        _titleSearch.CallCount.Should().Be(0);
     }
 
     [Fact]
@@ -104,59 +106,72 @@ public class SearchByPhotoHandlerTests
         result.Error.Code.Should().Be(NoImageEmbedder.Unavailable.Code);
         _embedder.CallCount.Should().Be(1);
         _photoSearch.CallCount.Should().Be(0);
+        _titleSearch.CallCount.Should().Be(0);
     }
 
     [Fact]
-    public async Task Given_PngImage_When_Handling_Then_PassesEmbeddingAndPageSizeToSearch()
+    public async Task Given_PngImage_When_Handling_Then_PassesEmbeddingAndPageSizeToBothLanes()
     {
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         _embedder.CallCount.Should().Be(1);
         _embedder.LastImage.Should().Equal(PngBytes);
+
         _photoSearch.CallCount.Should().Be(1);
         _photoSearch.LastEmbedding.Should().BeSameAs(_embedder.Vector);
         _photoSearch.LastCandidates.Should().Be(SearchByPhotoQuery.Candidates);
         _photoSearch.LastMinSimilarity.Should().Be(SearchByPhotoQuery.MinSimilarity);
+
+        _titleSearch.CallCount.Should().Be(1);
+        _titleSearch.LastEmbedding.Should().BeSameAs(_embedder.Vector);
+        _titleSearch.LastCandidates.Should().Be(SearchByPhotoQuery.TitleCandidates);
+        _titleSearch.LastMinSimilarity.Should().Be(SearchByPhotoQuery.TitleMinSimilarity);
     }
 
     [Fact]
-    public async Task Given_NoPhotoMatches_When_Handling_Then_ReturnsEmptyListAndDoesNotLoadListings()
+    public async Task Given_NoMatchesOnEitherLane_When_Handling_Then_ReturnsEmptyListsAndDoesNotLoadListings()
     {
         _photoSearch.Rows.Clear();
+        _titleSearch.Rows.Clear();
 
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items.Should().BeEmpty();
+        result.Value.VisualMatches.Should().BeEmpty();
+        result.Value.TitleMatches.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task Given_BlockedSeller_When_HandlingWithViewer_Then_FiltersOutThatListing()
+    public async Task Given_BlockedSeller_When_HandlingWithViewer_Then_FiltersOutThatListingFromBothLanes()
     {
         var listing = AddActiveListing("Algebra book");
         AddCoverPhoto(listing);
         _photoSearch.Rows.Add(new PhotoSearchCandidate(listing.Id, DefaultSellerId, 0.1));
+        _titleSearch.Rows.Add(new TitleSearchCandidate(listing.Id, DefaultSellerId, 0.5));
         _blocks.Add(MemberBlock.Create(ViewerId, DefaultSellerId, Now.AddHours(-2)).Value);
 
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes, ViewerId), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items.Should().BeEmpty();
+        result.Value.VisualMatches.Should().BeEmpty();
+        result.Value.TitleMatches.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task Given_SuspendedSeller_When_Handling_Then_FiltersOutThatListing()
+    public async Task Given_SuspendedSeller_When_Handling_Then_FiltersOutThatListingFromBothLanes()
     {
         var suspended = AddSuspendedMember();
         var listing = AddActiveListing("Algebra book", suspended.Id);
         AddCoverPhoto(listing);
         _photoSearch.Rows.Add(new PhotoSearchCandidate(listing.Id, suspended.Id, 0.1));
+        _titleSearch.Rows.Add(new TitleSearchCandidate(listing.Id, suspended.Id, 0.3));
 
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items.Should().BeEmpty();
+        result.Value.VisualMatches.Should().BeEmpty();
+        result.Value.TitleMatches.Should().BeEmpty();
     }
 
     [Fact]
@@ -169,7 +184,7 @@ public class SearchByPhotoHandlerTests
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items.Should().ContainSingle();
+        result.Value.VisualMatches.Should().ContainSingle();
     }
 
     [Fact]
@@ -184,11 +199,11 @@ public class SearchByPhotoHandlerTests
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items.Should().ContainSingle();
-        result.Value.Items[0].Id.Should().Be(listing.Id);
-        result.Value.Items[0].Similarity.Should().Be(0.9);
-        result.Value.Items[0].Price.Should().Be(50m);
-        result.Value.Items[0].CoverPhotoId.Should().Be(cover.Id);
+        result.Value.VisualMatches.Should().ContainSingle();
+        result.Value.VisualMatches[0].Id.Should().Be(listing.Id);
+        result.Value.VisualMatches[0].Similarity.Should().Be(0.9);
+        result.Value.VisualMatches[0].Price.Should().Be(50m);
+        result.Value.VisualMatches[0].CoverPhotoId.Should().Be(cover.Id);
     }
 
     [Fact]
@@ -204,8 +219,8 @@ public class SearchByPhotoHandlerTests
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items.Should().HaveCount(SearchByPhotoQuery.MaxResults);
-        var distances = result.Value.Items.Select(i => 1 - i.Similarity).ToList();
+        result.Value.VisualMatches.Should().HaveCount(SearchByPhotoQuery.MaxResults);
+        var distances = result.Value.VisualMatches.Select(i => 1 - i.Similarity).ToList();
         distances.Should().BeInAscendingOrder();
     }
 
@@ -218,7 +233,8 @@ public class SearchByPhotoHandlerTests
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items.Should().BeEmpty();
+        result.Value.VisualMatches.Should().BeEmpty();
+        result.Value.TitleMatches.Should().BeEmpty();
     }
 
     [Fact]
@@ -230,24 +246,32 @@ public class SearchByPhotoHandlerTests
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items.Should().ContainSingle();
-        result.Value.Items[0].CoverPhotoId.Should().BeNull();
+        result.Value.VisualMatches.Should().ContainSingle();
+        result.Value.VisualMatches[0].CoverPhotoId.Should().BeNull();
     }
 
     [Fact]
-    public async Task Given_EnglishLangAndFreshTranslation_When_Handling_Then_UsesTranslatedTitle()
+    public async Task Given_EnglishLangAndFreshTranslation_When_Handling_Then_UsesTranslatedTitleOnBothLanes()
     {
-        var listing = AddActiveListing("Manual de algebra", description: "liniara");
-        AddCoverPhoto(listing);
-        _photoSearch.Rows.Add(new PhotoSearchCandidate(listing.Id, DefaultSellerId, 0.2));
+        var visual = AddActiveListing("Manual de algebra", description: "liniara");
+        AddCoverPhoto(visual);
+        _photoSearch.Rows.Add(new PhotoSearchCandidate(visual.Id, DefaultSellerId, 0.2));
         _translations.Items.Add(ListingTranslation.Create(
-            listing.Id, "en", "Algebra book", "linear",
-            "ro", ListingTranslation.HashOf(listing.Title, listing.Description), Now));
+            visual.Id, "en", "Algebra book", "linear",
+            "ro", ListingTranslation.HashOf(visual.Title, visual.Description), Now));
+
+        var titleOnly = AddActiveListing("Manual de chimie", description: "organica");
+        AddCoverPhoto(titleOnly);
+        _titleSearch.Rows.Add(new TitleSearchCandidate(titleOnly.Id, DefaultSellerId, 0.5));
+        _translations.Items.Add(ListingTranslation.Create(
+            titleOnly.Id, "en", "Chemistry book", "organic",
+            "ro", ListingTranslation.HashOf(titleOnly.Title, titleOnly.Description), Now));
 
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes, Lang: "en"), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items[0].Title.Should().Be("Algebra book");
+        result.Value.VisualMatches[0].Title.Should().Be("Algebra book");
+        result.Value.TitleMatches[0].Title.Should().Be("Chemistry book");
     }
 
     [Fact]
@@ -260,7 +284,7 @@ public class SearchByPhotoHandlerTests
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items[0].Title.Should().Be("Manual de algebra");
+        result.Value.VisualMatches[0].Title.Should().Be("Manual de algebra");
     }
 
     [Fact]
@@ -278,8 +302,8 @@ public class SearchByPhotoHandlerTests
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes, ViewerId), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items.Should().ContainSingle();
-        result.Value.Items[0].Id.Should().Be(allowed.Id);
+        result.Value.VisualMatches.Should().ContainSingle();
+        result.Value.VisualMatches[0].Id.Should().Be(allowed.Id);
     }
 
     [Fact]
@@ -292,6 +316,56 @@ public class SearchByPhotoHandlerTests
         var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Items.Should().BeEmpty();
+        result.Value.VisualMatches.Should().BeEmpty();
+        result.Value.TitleMatches.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_OnlyTitleMatches_When_Handling_Then_ReturnsTitleListAndEmptyVisual()
+    {
+        var listing = AddActiveListing("Casti wireless");
+        AddCoverPhoto(listing);
+        _titleSearch.Rows.Add(new TitleSearchCandidate(listing.Id, DefaultSellerId, 0.5));
+
+        var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.VisualMatches.Should().BeEmpty();
+        result.Value.TitleMatches.Should().ContainSingle();
+        result.Value.TitleMatches[0].Id.Should().Be(listing.Id);
+        result.Value.TitleMatches[0].Similarity.Should().Be(0.5);
+    }
+
+    [Fact]
+    public async Task Given_ListingInBothLanes_When_Handling_Then_AppearsOnlyInVisual()
+    {
+        var listing = AddActiveListing("Casti wireless");
+        AddCoverPhoto(listing);
+        _photoSearch.Rows.Add(new PhotoSearchCandidate(listing.Id, DefaultSellerId, 0.15));
+        _titleSearch.Rows.Add(new TitleSearchCandidate(listing.Id, DefaultSellerId, 0.5));
+
+        var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.VisualMatches.Should().ContainSingle(x => x.Id == listing.Id);
+        result.Value.TitleMatches.Should().NotContain(x => x.Id == listing.Id);
+    }
+
+    [Fact]
+    public async Task Given_ManyTitleCandidates_When_Handling_Then_TakesTopTitleCandidatesOrderedByDistance()
+    {
+        for (var i = 0; i < SearchByPhotoQuery.TitleCandidates + 5; i++)
+        {
+            var l = AddActiveListing($"Listing {i:D2}");
+            AddCoverPhoto(l);
+            _titleSearch.Rows.Add(new TitleSearchCandidate(l.Id, DefaultSellerId, 0.01 * (SearchByPhotoQuery.TitleCandidates + 5 - i)));
+        }
+
+        var result = await _handler.HandleAsync(new SearchByPhotoQuery(PngBytes), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.TitleMatches.Should().HaveCount(SearchByPhotoQuery.TitleCandidates);
+        var distances = result.Value.TitleMatches.Select(i => 1 - i.Similarity).ToList();
+        distances.Should().BeInAscendingOrder();
     }
 }

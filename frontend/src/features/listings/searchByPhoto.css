@@ -128,3 +128,13 @@
 .search-photo__results {
   min-height: 300px;
 }
+
+.search-photo__section + .search-photo__section {
+  margin-top: 2.25rem;
+}
+
+.search-photo__section-heading {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}

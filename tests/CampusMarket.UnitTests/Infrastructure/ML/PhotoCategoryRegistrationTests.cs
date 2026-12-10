@@ -1,5 +1,6 @@
 using CampusMarket.Api.Common.Categories;
 using CampusMarket.Api.Common.ML;
+using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Infrastructure.ML;
 using Microsoft.Extensions.Configuration;
@@ -198,6 +199,43 @@ public sealed class PhotoCategoryRegistrationTests : IDisposable
         var catalog = services.Should().ContainSingle(d => d.ServiceType == typeof(IMlModelCatalog)).Subject;
         catalog.ImplementationType.Should().Be<MlModelCatalog>();
         catalog.Lifetime.Should().Be(ServiceLifetime.Singleton);
+    }
+
+    [Fact]
+    public void Given_EnabledButTextFilesMissing_When_Registering_Then_ClipTextEmbedderNotRegistered()
+    {
+        CreateModelFiles();
+        var services = AddMl(ModelSettings("true"));
+
+        services.Should().NotContain(d => d.ServiceType == typeof(IClipTextEmbedder));
+    }
+
+    [Fact]
+    public void Given_EnabledAndAllTextFiles_When_Registering_Then_ClipTextEmbedderIsSingleton()
+    {
+        CreateModelFiles();
+        File.WriteAllBytes(Path.Combine(_folder, ClipTextEmbedder.ModelFile), []);
+        File.WriteAllText(Path.Combine(_folder, ClipTokenizer.VocabFile), "{}");
+        File.WriteAllText(Path.Combine(_folder, ClipTokenizer.MergesFile), "#version: 0.2");
+
+        var services = AddMl(ModelSettings("true"));
+
+        var descriptor = services.Should().ContainSingle(d => d.ServiceType == typeof(IClipTextEmbedder)).Subject;
+        descriptor.ImplementationType.Should().Be<ClipTextEmbedder>();
+        descriptor.Lifetime.Should().Be(ServiceLifetime.Singleton);
+    }
+
+    [Fact]
+    public void Given_DisabledButAllTextFiles_When_Registering_Then_ClipTextEmbedderNotRegistered()
+    {
+        CreateModelFiles();
+        File.WriteAllBytes(Path.Combine(_folder, ClipTextEmbedder.ModelFile), []);
+        File.WriteAllText(Path.Combine(_folder, ClipTokenizer.VocabFile), "{}");
+        File.WriteAllText(Path.Combine(_folder, ClipTokenizer.MergesFile), "#version: 0.2");
+
+        var services = AddMl(ModelSettings("false"));
+
+        services.Should().NotContain(d => d.ServiceType == typeof(IClipTextEmbedder));
     }
 
     private sealed class KeptSuggester : IPhotoCategorySuggester

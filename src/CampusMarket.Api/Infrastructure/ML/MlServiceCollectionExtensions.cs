@@ -142,6 +142,13 @@ public static class MlServiceCollectionExtensions
             services.TryAddSingleton<IImageEmbedder>(sp => (ClipPhotoCategorySuggester)sp.GetRequiredService<IPhotoCategorySuggester>());
         else
             services.TryAddSingleton<IImageEmbedder, NoImageEmbedder>();
+
+        // Title lane of the search by photo: the text part of CLIP is a separate ONNX session (and tokenizer
+        // files); loaded only when PhotoCategory is on and text_model.onnx + vocab.json + merges.txt are next
+        // to the vision file. Without them AddCampusMarketSearch leaves IClipTextEmbedder unregistered and
+        // the handler returns an empty title list (the visual lane still works).
+        if (options.Enabled && ClipTextEmbedder.FilesExist(options))
+            services.TryAddSingleton<IClipTextEmbedder, ClipTextEmbedder>();
     }
 
     // One check for every threshold, so the tests of the settings (one too high, one negative)
