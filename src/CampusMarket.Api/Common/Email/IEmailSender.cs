@@ -8,4 +8,9 @@ namespace CampusMarket.Api.Common.Email;
 public interface IEmailSender
 {
     Task SendAsync(string to, string subject, string body, CancellationToken ct = default);
+
+    // An email with an HTML part next to the plain-text one; a mail client that does not show HTML
+    // shows the text. A sender without HTML support sends only the text.
+    Task SendHtmlAsync(string to, string subject, string textBody, string htmlBody, CancellationToken ct = default) =>
+        SendAsync(to, subject, textBody, ct);
 }

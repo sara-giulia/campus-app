@@ -82,4 +82,12 @@ public sealed class EfMemberRepository(CampusMarketDbContext db) : IMemberReposi
             .ToListAsync(ct);
         return suspended.Where(m => m.IsSuspended(now)).Select(m => m.Id).ToHashSet();
     }
+
+    public async Task<IReadOnlyList<Member>> GetDigestDueAsync(DateTimeOffset now, CancellationToken ct = default)
+    {
+        var startedBefore = now - Member.DigestPeriod;
+        return await db.Members
+            .Where(m => m.WeeklyDigestEnabled && m.DigestPeriodStart != null && m.DigestPeriodStart <= startedBefore)
+            .ToListAsync(ct);
+    }
 }

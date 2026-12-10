@@ -15,6 +15,9 @@ public sealed class FavoriteConfiguration : IEntityTypeConfiguration<Favorite>
         builder.HasKey(f => f.Id);
         builder.Property(f => f.Id).ValueGeneratedNever();
 
+        // NULL only for a listing saved without a price (never happens for a published listing).
+        builder.Property(f => f.KnownPrice);
+
         // A member saves a listing at most once.
         builder.HasIndex(f => new { f.MemberId, f.ListingId }).IsUnique();
 
