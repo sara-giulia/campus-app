@@ -53,6 +53,9 @@ public sealed class GlobalExceptionHandler(
             ProblemDetails = new ProblemDetails
             {
                 Status = status,
+                // A fixed title on the 500, so nothing about the exception can leak through it. The 4xx
+                // branches keep ASP.NET's default title for their status.
+                Title = status == StatusCodes.Status500InternalServerError ? "Internal Server Error" : null,
                 Detail = detail,
                 Extensions = { ["code"] = code }
             }

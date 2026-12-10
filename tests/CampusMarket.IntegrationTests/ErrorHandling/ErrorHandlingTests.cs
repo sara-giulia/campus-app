@@ -142,16 +142,15 @@ public sealed class ErrorHandlingTests : IntegrationTestBase
 
         var raw = await response.Content.ReadAsStringAsync();
         raw.Should().NotContain("secret");
+        raw.Should().NotContain("Data Source=prod.db");
 
         var problem = JsonSerializer.Deserialize<ProblemResponse>(raw, Json);
         problem!.Status.Should().Be((int)HttpStatusCode.InternalServerError);
         problem.Code.Should().Be("Server.Error");
+        problem.Title.Should().Be("Internal Server Error");
+        problem.Detail.Should().Be("An unexpected error occurred.");
         problem.Instance.Should().Be($"/api/v1/listings/{listing.Id}/publish");
         problem.TraceId.Should().NotBeEmpty();
-
-        // ProblemResponse has no Detail field, so detail is read from the raw JSON.
-        using var document = JsonDocument.Parse(raw);
-        document.RootElement.GetProperty("detail").GetString().Should().Be("An unexpected error occurred.");
 
         var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
         saved.Status.Should().Be(ListingStatus.Draft);
