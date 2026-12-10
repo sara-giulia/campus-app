@@ -149,12 +149,14 @@ public sealed class SearchServiceCollectionExtensionsTests : IDisposable
     }
 
     [Fact]
-    public void Given_Configuration_When_Adding_Then_RegistersListingIndexServiceAsTheOnlyHostedService()
+    public void Given_Configuration_When_Adding_Then_RegistersListingIndexServiceAndListingPhotoIndexServiceAsHostedServices()
     {
         var services = AddSearch(enabled: false);
 
-        services.Should().ContainSingle(d => d.ServiceType == typeof(IHostedService))
-            .Which.ImplementationType.Should().Be<ListingIndexService>();
+        var hosted = services.Where(d => d.ServiceType == typeof(IHostedService)).ToList();
+        hosted.Should().HaveCount(2);
+        hosted.Select(d => d.ImplementationType).Should().BeEquivalentTo(
+            new[] { typeof(ListingIndexService), typeof(ListingPhotoIndexService) });
     }
 
     [Fact]

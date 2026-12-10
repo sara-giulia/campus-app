@@ -29,25 +29,28 @@ public static partial class MessageSpamRules
                || MoneyInAdvance().IsMatch(folded);
     }
 
-    [GeneratedRegex(@"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    // The timeout is per IsMatch, not per request: the source-generated code of the first regex of the
+    // process initializes on the slow CI runner in 50+ ms, so 200 ms is tight; 2000 ms is well below the
+    // handler's own deadline and still catches a catastrophic backtrack on a text a user wrote.
+    [GeneratedRegex(@"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
     private static partial Regex Email();
 
     // http://…, www.…, or a word ending in a common domain (plata-sigura.com, bit.ly/x).
-    [GeneratedRegex(@"https?://|www\.|\b[a-z0-9-]+\.(ro|com|net|org|info|biz|xyz|io|me|ly|online|site|link|top)\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"https?://|www\.|\b[a-z0-9-]+\.(ro|com|net|org|info|biz|xyz|io|me|ly|online|site|link|top)\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
     private static partial Regex Link();
 
     // "bani-rapizi punct ro": a link written so that it does not look like one.
-    [GeneratedRegex(@"\bpunct (ro|com|net|org)\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"\bpunct (ro|com|net|org)\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
     private static partial Regex SpelledLink();
 
-    [GeneratedRegex(@"\bcvv\b|\bcvc\b|cifre din spate|codul de pe spate", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"\bcvv\b|\bcvc\b|cifre din spate|codul de pe spate", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
     private static partial Regex Cvv();
 
     // "trimite-mi codul primit prin SMS", "spune-i codul de la banca"; not "codul de la interfon".
-    [GeneratedRegex(@"\bcod(ul)?\b.{0,40}\b(sms|primit|banca|bancii|confirm\w*)\b|\b(sms|banca|bancii)\b.{0,40}\bcod(ul)?\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"\bcod(ul)?\b.{0,40}\b(sms|primit|banca|bancii|confirm\w*)\b|\b(sms|banca|bancii)\b.{0,40}\bcod(ul)?\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
     private static partial Regex CodeFromSmsOrBank();
 
     // "trimite 150 lei avans", "plata in avans", "platesti inainte"; not "nu cer avans".
-    [GeneratedRegex(@"\b(trimit|plates|vireaz|transfer|send|pay)\w*\b.{0,40}\bavans|\bin avans\b|\bplata (inainte|anticipat)|\bplatesti (acum|inainte)\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"\b(trimit|plates|vireaz|transfer|send|pay)\w*\b.{0,40}\bavans|\bin avans\b|\bplata (inainte|anticipat)|\bplatesti (acum|inainte)\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 2000)]
     private static partial Regex MoneyInAdvance();
 }
