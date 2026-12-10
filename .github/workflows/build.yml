@@ -64,7 +64,7 @@ jobs:
         run: dotnet build --no-incremental
 
       - name: Test with coverage
-        run: dotnet test --no-build --collect:"XPlat Code Coverage" --settings coverlet.runsettings
+        run: dotnet test --no-build -m:1 --collect:"XPlat Code Coverage" --settings coverlet.runsettings
         
       - name: End analysis
         env:
