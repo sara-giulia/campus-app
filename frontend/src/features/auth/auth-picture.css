@@ -38,3 +38,12 @@
   /* fades the picture's empty top and bottom into the panel colour, so a tall panel has no seam */
   mask-image: linear-gradient(transparent, #000 13%, #000 82%, transparent);
 }
+
+/* Without container query units the width above is dropped and the picture would collapse.
+   208% of the panel's width is the same size for every panel at least 0.7 times as tall as wide. */
+@supports not (width: 1cqw) {
+  .login__picture::before,
+  .register__picture::before {
+    width: 208%;
+  }
+}
