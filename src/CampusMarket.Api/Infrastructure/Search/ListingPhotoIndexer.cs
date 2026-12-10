@@ -1,6 +1,7 @@
 using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Common.Storage;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Infrastructure.Background;
 using CampusMarket.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,7 @@ public sealed partial class ListingPhotoIndexer(
     IImageEmbedder embedder,
     IPhotoStorage storage,
     TimeProvider timeProvider,
-    ILogger<ListingPhotoIndexer> logger)
+    ILogger<ListingPhotoIndexer> logger) : IPendingIndexer
 {
     // Caps one pass so a cold startup with thousands of photos does not block the service on its first job.
     private const int BatchSize = 50;

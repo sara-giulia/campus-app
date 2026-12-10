@@ -1,5 +1,6 @@
 using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Infrastructure.Background;
 using CampusMarket.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +15,7 @@ public sealed partial class ListingTitleIndexer(
     CampusMarketDbContext db,
     IClipTextEmbedder embedder,
     TimeProvider timeProvider,
-    ILogger<ListingTitleIndexer> logger)
+    ILogger<ListingTitleIndexer> logger) : IPendingIndexer
 {
     // Caps one pass so a cold startup with thousands of listings does not block the service on its first job.
     // Tests shrink it so the batch-size break fires without seeding hundreds of listings.
