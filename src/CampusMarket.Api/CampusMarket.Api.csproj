@@ -36,6 +36,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="CampusMarket.UnitTests" />
+    <InternalsVisibleTo Include="CampusMarket.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

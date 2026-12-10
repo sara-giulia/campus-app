@@ -17,7 +17,8 @@ public sealed partial class ListingTitleIndexer(
     ILogger<ListingTitleIndexer> logger)
 {
     // Caps one pass so a cold startup with thousands of listings does not block the service on its first job.
-    private const int BatchSize = 200;
+    // Tests shrink it so the batch-size break fires without seeding hundreds of listings.
+    internal static int BatchSize { get; set; } = 200;
 
     // Returns how many titles got a new vector.
     public async Task<int> IndexPendingAsync(CancellationToken ct)

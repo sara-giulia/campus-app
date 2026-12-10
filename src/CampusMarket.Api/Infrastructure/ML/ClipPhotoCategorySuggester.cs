@@ -4,7 +4,6 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Infrastructure.Observability;
 using Microsoft.Extensions.Options;
 using Microsoft.ML.OnnxRuntime;
-using SessionOptions = Microsoft.ML.OnnxRuntime.SessionOptions;
 
 namespace CampusMarket.Api.Infrastructure.ML;
 
@@ -38,16 +37,8 @@ public sealed class ClipPhotoCategorySuggester : IPhotoCategorySuggester, IImage
             throw new InvalidOperationException(
                 $"{PhotoCategoryPrompts.FileName} was made with {_prompts.Model}, not {ModelName}: run the --photo-prompts training again.");
 
-        using var sessionOptions = new SessionOptions
-        {
-            IntraOpNumThreads = options.Value.Threads,
-            InterOpNumThreads = 1,
-            GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL
-        };
-        // Without this ONNX Runtime keeps a second, repacked copy of the 8-bit weights: ~150 MB instead of ~100 MB
-        // on Linux, for ~5 ms less per photo (measured, docs/ml/photo-category.md). Memory is what Render lacks.
-        sessionOptions.AddSessionConfigEntry("session.disable_prepacking", "1");
-        _session = new InferenceSession(Path.Combine(options.Value.FullModelPath, ModelFile), sessionOptions);
+        _session = OnnxInference.CreateSingleThreadedSession(
+            Path.Combine(options.Value.FullModelPath, ModelFile), options.Value.Threads);
     }
 
     public static string PromptsPath(MlOptions options) =>
@@ -92,9 +83,7 @@ public sealed class ClipPhotoCategorySuggester : IPhotoCategorySuggester, IImage
             vector = outputs[0].GetTensorDataAsSpan<float>().ToArray();
         }
 
-        var norm = MathF.Sqrt(vector.Sum(v => v * v));
-        for (var i = 0; i < vector.Length; i++)
-            vector[i] /= norm;
+        OnnxInference.NormalizeInPlace(vector);
         return vector;
     }
 

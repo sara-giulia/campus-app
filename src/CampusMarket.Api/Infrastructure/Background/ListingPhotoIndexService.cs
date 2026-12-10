@@ -18,45 +18,23 @@ public sealed partial class ListingPhotoIndexService(
     // sleep on a cold database. Tests shorten it so the periodic tick fires within the test timeout.
     internal static TimeSpan Period { get; set; } = TimeSpan.FromMinutes(1);
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (services.GetService<IImageEmbedder>() is null or NoImageEmbedder)
         {
             LogOff(logger);
-            return;
+            return Task.CompletedTask;
         }
-
-        try
-        {
-            await IndexAsync(stoppingToken);
-            using var timer = new PeriodicTimer(Period);
-            // The loop is left only by the cancellation below: WaitForNextTickAsync throws when the token is cancelled.
-            while (true)
-            {
-                await timer.WaitForNextTickAsync(stoppingToken);
-                await IndexAsync(stoppingToken);
-            }
-        }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-        {
-            // The app is stopping.
-        }
+        return PeriodicIndexing.RunAsync(Period, IndexAsync, stoppingToken);
     }
 
-    private async Task IndexAsync(CancellationToken ct)
-    {
-        try
-        {
-            using var scope = scopeFactory.CreateScope();
-            var indexed = await scope.ServiceProvider.GetRequiredService<ListingPhotoIndexer>().IndexPendingAsync(ct);
-            if (indexed > 0)
-                LogIndexed(logger, indexed);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogFailed(logger, ex);
-        }
-    }
+    private Task IndexAsync(CancellationToken ct) =>
+        PeriodicIndexing.IndexInScopeAsync<ListingPhotoIndexer>(
+            scopeFactory,
+            (indexer, token) => indexer.IndexPendingAsync(token),
+            count => LogIndexed(logger, count),
+            ex => LogFailed(logger, ex),
+            ct);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Search by photo is off (no image embedder registered)")]
     private static partial void LogOff(ILogger logger);

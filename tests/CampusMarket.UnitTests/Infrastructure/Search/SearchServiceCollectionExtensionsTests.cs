@@ -3,6 +3,7 @@ using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Infrastructure.Background;
 using CampusMarket.Api.Infrastructure.ML;
 using CampusMarket.Api.Infrastructure.Search;
+using CampusMarket.UnitTests.Fakes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -85,6 +86,41 @@ public sealed class SearchServiceCollectionExtensionsTests : IDisposable
         search.Should().BeOfType<NoSemanticSearch>();
         (await search.FindAsync("laptop", CancellationToken.None)).Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Given_NoClipTextEmbedder_When_ResolvingClipTitleSearch_Then_ReturnsNoClipTitleSearch()
+    {
+        var services = AddSearch(enabled: false);
+        services.AddLogging();
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        var search = scope.ServiceProvider.GetRequiredService<IClipTitleSearch>();
+
+        search.Should().BeOfType<NoClipTitleSearch>();
+        services.Should().ContainSingle(d => d.ServiceType == typeof(IClipTitleSearch))
+            .Which.Lifetime.Should().Be(ServiceLifetime.Scoped);
+    }
+
+    // Covers the "else" branch of the IClipTitleSearch factory: with IClipTextEmbedder registered the factory
+    // asks ActivatorUtilities for the real PgClipTitleSearch, which depends on CampusMarketDbContext — not
+    // registered here, so resolving throws. The throw proves the factory took the non-null branch (the null
+    // branch would return NoClipTitleSearch without touching the DB).
+    [Fact]
+    public async Task Given_ClipTextEmbedderRegistered_When_ResolvingClipTitleSearch_Then_TakesTheRealFactoryBranch()
+    {
+        var services = AddSearch(enabled: false);
+        services.AddLogging();
+        services.AddSingleton<IClipTextEmbedder>(new FakeClipTextEmbedder());
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        Action resolve = () => scope.ServiceProvider.GetRequiredService<IClipTitleSearch>();
+
+        resolve.Should().Throw<InvalidOperationException>()
+            .WithMessage("*CampusMarketDbContext*");
+    }
+
 
     [Fact]
     public async Task Given_NoEmbedder_When_ResolvingDuplicateListingFinder_Then_ReturnsNoDuplicateListingFinder()
