@@ -14,7 +14,7 @@ namespace CampusMarket.IntegrationTests.Infrastructure;
 
 public sealed class ListingExpiryServiceTests : IntegrationTestBase
 {
-    private const string ServiceCategory = "CampusMarket.Api.Infrastructure.Background.ListingExpiryService";
+    private static readonly string ServiceCategory = typeof(ListingExpiryService).FullName!;
 
     private readonly CapturingLoggerProvider _logs = new();
 

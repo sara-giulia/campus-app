@@ -105,4 +105,11 @@ public sealed class FakeMemberRepository : IMemberRepository
             .ToHashSet();
         return Task.FromResult(ids);
     }
+
+    // Like EfMemberRepository: the members whose weekly digest is due at this moment (Member.IsDigestDue).
+    public Task<IReadOnlyList<Member>> GetDigestDueAsync(DateTimeOffset now, CancellationToken ct = default)
+    {
+        IReadOnlyList<Member> due = Items.Values.Where(m => m.IsDigestDue(now)).ToList();
+        return Task.FromResult(due);
+    }
 }

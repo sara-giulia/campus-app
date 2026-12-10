@@ -11,6 +11,7 @@ using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Features.Photos;
+using CampusMarket.Api.Features.Photos.GenerateListingImage;
 using CampusMarket.Api.Features.Photos.GetListingPhotos;
 using CampusMarket.Api.Infrastructure.Images;
 using CampusMarket.IntegrationTests.Infrastructure;
@@ -41,7 +42,7 @@ public sealed class AiIllustrationTests : IntegrationTestBase
     private const string ImagePath = "/accounts/acc-test/ai/run/@cf/black-forest-labs/flux-1-schnell";
     private const string TextPath = "/accounts/acc-test/ai/run/@cf/meta/llama-3.1-8b-instruct";
 
-    private const string ServiceCategory = "CampusMarket.Api.Infrastructure.Background.ImageGenerationService";
+    private static readonly string ServiceCategory = typeof(ImageGenerationService).FullName!;
     private const string ImageGeneratorCategory = "CampusMarket.Api.Infrastructure.Images.CloudflareImageGenerator";
     private const string PromptWriterCategory = "CampusMarket.Api.Infrastructure.Images.CloudflarePromptWriter";
     private const string MissingKeyCategory = "CampusMarket.Api.Infrastructure.Images.MissingCloudflareKeyWarning";

@@ -2419,3 +2419,53 @@ Rules for this feature:
 - Never change `src/`, `Program.cs` or `IntegrationTestBase`; the factory gets only the one line above.
 - Then run the new classes with coverage as the CI does: `EfSavedSearchRepository.cs`, the two configurations, `SavedSearchAlertService.cs`, `SavedSearchAlertOptions.cs`, the four endpoints and `SavedSearchesEndpoints.cs` at 100% for lines and branches.
 - If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
+
+## Feature: Code review part 2 (Carina)
+
+Production code (a refactor, no new behaviour; commit 5736a0f, read it with `git show` before generating): Infrastructure no longer depends on Features. The background services of the slices moved into their slice: `ListingExpiryService` and `ListingExpiryOptions` to `Features/Listings/ExpireListings/`, `ReservationExpiryService` and `ReservationExpiryOptions` to `Features/Listings/ExpireReservations/`, `TranslationService` and `TranslationBackfillService` to `Features/Listings/GetListingTranslation/`, `ImageGenerationService` to `Features/Photos/GenerateListingImage/`; the shared loop `PeriodicExpiryService` to `Common/Background/`. `ListingIndexService` stays in `Infrastructure/Background/` and clears the search cache through the new `Common/Listings/IListingsCache` (`ListingsCache` is now a class registered as a singleton; its static `ClearAsync(IOutputCacheStore, ...)` and `Tag` are unchanged). `ITranslator.IsAvailable` (default `true`, `false` only for `UnavailableTranslator`) replaces the `is UnavailableTranslator` check of the backfill. No endpoint, no migration, no change of behaviour.
+
+What changes for the integration tests: a logger's category is the full name of its class, so the log categories of the moved services changed (`CampusMarket.Api.Infrastructure.Background.<Service>` → `CampusMarket.Api.Features.<Slice>.<Service>`). The tests that filter the captured logs by the old text found nothing and waited until their timeout.
+
+Changes to existing tests (the only ones allowed; keep every test, its name and its other assertions):
+- `Infrastructure/ListingExpiryServiceTests.cs`, `Infrastructure/ReservationExpiryServiceTests.cs`, `Listings/ListingTranslationBackgroundTests.cs` (`ServiceCategory` and `BackfillCategory`), `Photos/AiIllustrationTests.cs`, `Photos/GeneratedImagesTests.cs`: the category is `private static readonly string ServiceCategory = typeof(<Service>).FullName!;` (with the `using` of the service's new namespace) instead of a `const` string, so a later move of the class changes the category with it. `SearchByMeaningTests` keeps its `const` for `ListingIndexService`: that class did not move.
+- The other categories written as text (`CloudflareImageGenerator`, `OllamaImageGenerator`, `ModelVersionStartup`, ...) did not change; do not touch them in this run.
+
+Checks:
+- Every test that asserts a log entry of these services still fails when the entry is missing: run the five classes once with the category changed on purpose (for example `"Missing." + typeof(...).FullName!`), check that every test asserting a log entry fails, then restore the files. The tests that still pass do not need the entry (option validation, uploads, generation off, rows polled in the database) or assert that **no** `Error` entry exists; for those `typeof` is what keeps them meaningful, because a wrong category makes an absence check pass silently.
+- Coverage, all test projects merged as the CI measures it (unit tests filtered to the moved services, plus the integration classes that run them: the five above, `ListingExpiryJobTests`, `ReservationExpiryTests`, `SearchByMeaningTests`, `ListingsCacheTests`, `GetListingTranslationTests`): `ImageGenerationService.cs`, `TranslationService.cs`, `TranslationBackfillService.cs`, `ListingExpiryService.cs`, `ReservationExpiryService.cs`, `PeriodicExpiryService.cs`, `ListingIndexService.cs`, `ListingsCache.cs` and `UnavailableTranslator.cs` at 100% lines and branches. Add an integration test only for a line or branch that is still not covered; none was (Run 85).
+
+Rules for this feature:
+- In a new or changed test, never write the log category of a class of the API as a string; use `typeof(<Class>).FullName!`.
+- Do not change `src/` or `tests/CampusMarket.UnitTests`. If a test fails because the API behaves differently after the refactor, stop and report it.
+
+## Feature: Weekly digest (Anca)
+
+Production code (written by hand, read it before generating): `Features/WeeklyDigest/` (endpoint `PUT /api/v1/members/me/weekly-digest`, the `SendWeeklyDigests` command run by `WeeklyDigestService`, options `WeeklyDigest:Enabled`, default true, and `WeeklyDigest:Interval`, default 1 hour), `Domain/Members/Member.cs` (digest fields), `Domain/Favorites/Favorite.cs` (`KnownPrice`), the new repository methods in `EfMemberRepository.GetDigestDueAsync`, `EfFavoriteRepository.GetByMemberForUpdateAsync`, `EfNotificationRepository.GetListingIdsAsync`, `EfOfferRepository.GetLostByBuyerAsync`, `MemberConfiguration` and `FavoriteConfiguration`, migration `AddWeeklyDigest` (columns `Members.WeeklyDigestEnabled`, `Members.DigestPeriodStart`, `Favorites.KnownPrice`; it sets `KnownPrice` of the existing favorites to the listing's price), `Infrastructure/Mailing/SmtpEmailSender.cs` (`SendHtmlAsync`: the text as the body and the HTML as an alternate view), `GET /api/v1/members/me` (new `weeklyDigestEnabled`).
+
+Test host: the job must not run in the other tests. Add **one line** to `CampusMarketApiFactory`, next to `SavedSearchAlerts:Enabled`: `builder.UseSetting("WeeklyDigest:Enabled", "false");` (with a one-line comment). This is the only change allowed outside the new files, besides `RecordingEmailSender` below. The tests of the job turn it on in a `Factory.WithWebHostBuilder(...)` copy, like `SavedSearchAlertServiceTests`.
+
+`RecordingEmailSender` (test host): add `SendHtmlAsync` that records the email with its HTML part (keep `SendAsync`, `Sent`, `Attempts` and `Throws` as they are; the existing tests must not change).
+
+The endpoint (needs a token: 401 ProblemDetails `Auth.Unauthorized` without one):
+- `PUT /api/v1/members/me/weekly-digest` with `{ "enabled": true }` → 204, the row has `WeeklyDigestEnabled` true and `DigestPeriodStart` set; again with `true` → 204 and `DigestPeriodStart` unchanged; `{ "enabled": false }` → 204, false and null. `GET /api/v1/members/me` returns `weeklyDigestEnabled` (false for a new member, then true).
+- A member deleted after the token was issued → 404 `Member.NotFound`.
+
+The digest (`ICommandHandler<SendWeeklyDigestsCommand, int>`, resolved from a scope of a factory copy that uses `RecordingEmailSender` and a `TimeProvider` you control, against PostgreSQL):
+- A member opted in 8 days ago (seed `DigestPeriodStart` through `SetWeeklyDigest` with a date 8 days before the handler's now) with: a favorite whose listing's price changed after it was saved (`Listing.UpdateDetails`), a favorite whose price did not change, a `SavedSearchMatch` notification inside the period for an Active listing, one before the period, one for a listing that is now Reserved, a buyer offer rejected inside the period, one rejected before it, a Pending offer and a withdrawn one → returns 1; one email to the member with subject `"Rezumatul tău săptămânal CampusMarket"`, a text and an HTML part that contain only the changed favorite (old and new price), the Active listing and the rejected offer inside the period; in the database `DigestPeriodStart` = now and the changed favorite's `KnownPrice` = the new price.
+- A second run at the same time → 0, no new email.
+- A member opted in 6 days ago, one with the digest off, and a suspended member with a due digest → no email; the suspended member's `DigestPeriodStart` is unchanged.
+- A due member with nothing to tell → 0, no email, but `DigestPeriodStart` moved to now.
+- With `RecordingEmailSender` throwing → returns 0, the period still moved (the commit happened before the email), nothing else fails.
+- The migration backfill: a favorite inserted with `KnownPrice` NULL is not reported (null old price) and gets the current price.
+- `GetLostByBuyerAsync` leaves out the seller's counter-offers that the buyer rejected (`ProposedById` the seller).
+
+`SmtpEmailSender.SendHtmlAsync` against `FakeSmtpServer` (in the existing `SmtpEmailSenderTests` class or a new one in the same collection): the message reaches the server as `multipart/alternative` with a `text/plain` part (the text) and a `text/html` part (the HTML).
+
+Files (new): `WeeklyDigest/UpdateMyWeeklyDigestTests.cs`, `WeeklyDigest/SendWeeklyDigestsTests.cs`, `Infrastructure/WeeklyDigestServiceTests.cs` and `Infrastructure/FakeSendWeeklyDigestsHandler.cs` (like `SavedSearchAlertServiceTests` and `FakeCheckSavedSearchesHandler`: called at start and on the next tick, a failure result logged as an error, an exception logged, `Enabled` false → not registered).
+
+Rules for this feature:
+- Seed through the domain (`Member.Create`, `SetWeeklyDigest`, `Listing.Create` then `Publish`, `Favorite.Create`, `Offer.Make` then `Reject`/`Counter`/`Withdraw`, `Notification.Create`, `Member.Suspend`), with fixed dates.
+- In a new test, never write the log category of a class of the API as a string; use `typeof(<Class>).FullName!`.
+- Never change `src/`, `Program.cs` or `IntegrationTestBase`; the factory gets only the one line above.
+- Then run the new classes with coverage as the CI does: `UpdateMyWeeklyDigestEndpoint.cs`, `WeeklyDigestEndpoints.cs`, `UpdateMyWeeklyDigestRequest.cs`, `WeeklyDigestService.cs`, `SmtpEmailSender.cs` and the four new repository methods at 100% for lines and branches.
+- If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.

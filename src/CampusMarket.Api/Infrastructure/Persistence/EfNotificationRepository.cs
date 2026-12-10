@@ -30,4 +30,18 @@ public sealed class EfNotificationRepository(CampusMarketDbContext db) : INotifi
 
     public Task<int> CountUnreadAsync(Guid memberId, CancellationToken ct = default) =>
         db.Notifications.CountAsync(n => n.MemberId == memberId && n.ReadAt == null, ct);
+
+    public async Task<IReadOnlyList<Guid>> GetListingIdsAsync(
+        Guid memberId, NotificationType type, DateTimeOffset since, CancellationToken ct = default)
+    {
+        var listingIds = await db.Notifications
+            .AsNoTracking()
+            .Where(n => n.MemberId == memberId && n.Type == type && n.CreatedAt >= since && n.ListingId != null)
+            .OrderByDescending(n => n.CreatedAt)
+            .ThenBy(n => n.Id)
+            .Select(n => n.ListingId!.Value)
+            .ToListAsync(ct);
+
+        return listingIds.Distinct().ToList();
+    }
 }

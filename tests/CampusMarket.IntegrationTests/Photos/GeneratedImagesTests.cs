@@ -12,6 +12,7 @@ using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Features.Photos;
+using CampusMarket.Api.Features.Photos.GenerateListingImage;
 using CampusMarket.Api.Features.Photos.GetListingPhotos;
 using CampusMarket.Api.Infrastructure.Images;
 using CampusMarket.IntegrationTests.Infrastructure;
@@ -32,7 +33,7 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
 {
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
     private const string OllamaBaseUrl = "http://ollama.test/";
-    private const string ServiceCategory = "CampusMarket.Api.Infrastructure.Background.ImageGenerationService";
+    private static readonly string ServiceCategory = typeof(ImageGenerationService).FullName!;
     private const string OllamaCategory = "CampusMarket.Api.Infrastructure.Images.OllamaImageGenerator";
     private const string SvgContentType = "image/svg+xml";
 

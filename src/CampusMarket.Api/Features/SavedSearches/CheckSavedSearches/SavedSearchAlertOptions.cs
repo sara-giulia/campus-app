@@ -1,4 +1,4 @@
-namespace CampusMarket.Api.Infrastructure.Background;
+namespace CampusMarket.Api.Features.SavedSearches.CheckSavedSearches;
 
 // How often SavedSearchAlertService checks the saved searches for new listings.
 public sealed class SavedSearchAlertOptions

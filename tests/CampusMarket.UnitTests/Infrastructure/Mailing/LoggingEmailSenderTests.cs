@@ -21,6 +21,20 @@ public class LoggingEmailSenderTests
         entry.Message.Should().NotContain("secret-body-token-abc");
     }
 
+    [Fact]
+    public async Task Given_HtmlEmail_When_Sending_Then_LogsToAndSubjectAndNeitherBody()
+    {
+        var logger = new CapturingLogger<LoggingEmailSender>();
+        var sender = new LoggingEmailSender(logger);
+
+        await sender.SendHtmlAsync("ada@student.ro", "Weekly digest", "secret-text-body", "<p>secret-html-body</p>", CancellationToken.None);
+
+        var entry = logger.Entries.Should().ContainSingle().Subject;
+        entry.Level.Should().Be(LogLevel.Information);
+        entry.Message.Should().Be("email to ada@student.ro: Weekly digest");
+        entry.Message.Should().NotContain("secret");
+    }
+
     private sealed record LogEntry(LogLevel Level, string Message);
 
     private sealed class CapturingLogger<T> : ILogger<T>

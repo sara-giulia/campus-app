@@ -1,8 +1,8 @@
+using CampusMarket.Api.Common.Background;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Features.SavedSearches.CheckSavedSearches;
 using Microsoft.Extensions.Options;
 
-namespace CampusMarket.Api.Infrastructure.Background;
+namespace CampusMarket.Api.Features.SavedSearches.CheckSavedSearches;
 
 // Runs CheckSavedSearches periodically: the members are told about the new listings that match their saved searches.
 public sealed partial class SavedSearchAlertService(

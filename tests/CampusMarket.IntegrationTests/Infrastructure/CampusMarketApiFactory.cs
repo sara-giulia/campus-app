@@ -34,6 +34,8 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ListingExpiry:Enabled", "false");
         // Nor the saved search alerts; SavedSearchAlertServiceTests turns them on.
         builder.UseSetting("SavedSearchAlerts:Enabled", "false");
+        // Nor the weekly digest; WeeklyDigestServiceTests turns it on.
+        builder.UseSetting("WeeklyDigest:Enabled", "false");
         // The image generation background service must not run during tests either; GeneratedImagesTests turns it on.
         builder.UseSetting("ImageGeneration:Enabled", "false");
         // The background English translation must not run during tests either.

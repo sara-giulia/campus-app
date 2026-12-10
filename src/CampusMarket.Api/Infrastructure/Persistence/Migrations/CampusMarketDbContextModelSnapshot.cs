@@ -238,6 +238,9 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<decimal?>("KnownPrice")
+                    .HasColumnType("numeric");
+
                 b.Property<Guid>("ListingId")
                     .HasColumnType("uuid");
 
@@ -383,6 +386,9 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<DateTimeOffset?>("DigestPeriodStart")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<string>("Email")
                     .IsRequired()
                     .HasColumnType("text");
@@ -416,6 +422,11 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(500)");
 
                 b.Property<bool>("TwoFactorEnabled")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
+                b.Property<bool>("WeeklyDigestEnabled")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
                     .HasDefaultValue(false);

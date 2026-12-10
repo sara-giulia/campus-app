@@ -1,4 +1,4 @@
-namespace CampusMarket.Api.Infrastructure.Background;
+namespace CampusMarket.Api.Common.Background;
 
 // The loop shared by the expiry services and the saved search alerts: one run at start, then one on every tick of a
 // PeriodicTimer driven by the TimeProvider; a failed run is logged and the next tick tries again.

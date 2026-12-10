@@ -1,8 +1,7 @@
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Translation;
-using CampusMarket.Api.Features.Listings.GetListingTranslation;
 
-namespace CampusMarket.Api.Infrastructure.Background;
+namespace CampusMarket.Api.Features.Listings.GetListingTranslation;
 
 // Translates the listings to English one by one, off the request: publishing or updating a listing only
 // puts its id in the queue, so the English lists are ready when someone opens them. A failure (DeepL

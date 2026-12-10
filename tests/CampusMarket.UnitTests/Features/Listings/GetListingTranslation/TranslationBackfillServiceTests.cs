@@ -1,14 +1,14 @@
 using System.Diagnostics;
 using CampusMarket.Api.Common.Translation;
+using CampusMarket.Api.Features.Listings.GetListingTranslation;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Translations;
-using CampusMarket.Api.Infrastructure.Background;
 using CampusMarket.Api.Infrastructure.Translation;
 using CampusMarket.UnitTests.Fakes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace CampusMarket.UnitTests.Infrastructure.Background;
+namespace CampusMarket.UnitTests.Features.Listings.GetListingTranslation;
 
 public class TranslationBackfillServiceTests
 {
@@ -38,6 +38,20 @@ public class TranslationBackfillServiceTests
 
         await RunAsync(host);
 
+        host.Translations.Items.Should().BeEmpty();
+        _logger.Entries.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_AnyTranslatorThatIsNotAvailable_When_Running_Then_NothingIsReadOrSavedAndTranslatorNotCalled()
+    {
+        var translator = new NotAvailableTranslator();
+        using var host = new TranslationTestHost(translator);
+        host.Add("Manual de algebra", Now);
+
+        await RunAsync(host);
+
+        translator.CallCount.Should().Be(0);
         host.Translations.Items.Should().BeEmpty();
         _logger.Entries.Should().BeEmpty();
     }
@@ -172,6 +186,21 @@ public class TranslationBackfillServiceTests
         await RunAsync(host);
 
         Logged(LogLevel.Error, "Translation backfill failed").Should().BeTrue();
+    }
+
+    // Not an UnavailableTranslator: the backfill reads IsAvailable, not the type of the translator.
+    private sealed class NotAvailableTranslator : ITranslator
+    {
+        public int CallCount { get; private set; }
+
+        public bool IsAvailable => false;
+
+        public Task<TranslatedText> TranslateAsync(
+            string title, string? description, string targetLanguage, CancellationToken ct = default)
+        {
+            CallCount++;
+            return Task.FromResult(new TranslatedText(title, description, "RO"));
+        }
     }
 
     private sealed class ThrowingListingRepository : IListingRepository

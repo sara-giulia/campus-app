@@ -7,7 +7,7 @@ using CampusMarket.Api.Features.Listings.GetListingTranslation;
 using CampusMarket.UnitTests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace CampusMarket.UnitTests.Infrastructure.Background;
+namespace CampusMarket.UnitTests.Features.Listings.GetListingTranslation;
 
 // The services the two translation background services need, with the in-memory fakes: the real handler,
 // a seller saved as a real Member, and the translator the test gives.
@@ -48,16 +48,6 @@ public sealed class TranslationTestHost : IDisposable
     public void Dispose() => Provider.Dispose();
 
     // Polls until the condition holds or the time runs out, so a bug cannot hang the run.
-    public static async Task<bool> WaitUntilAsync(Func<bool> condition, int timeoutMs = 5000)
-    {
-        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
-        while (DateTime.UtcNow < deadline)
-        {
-            if (condition())
-                return true;
-            await Task.Delay(20);
-        }
-
-        return condition();
-    }
+    public static Task<bool> WaitUntilAsync(Func<bool> condition, int timeoutMs = 5000) =>
+        BackgroundServiceAssert.WaitUntilAsync(condition, timeoutMs);
 }

@@ -64,4 +64,16 @@ public sealed class FakeOfferRepository : IOfferRepository
             .ToList();
         return Task.FromResult(offers);
     }
+
+    // Like EfOfferRepository: the buyer's own offers, Rejected at or after since, newest first.
+    public Task<IReadOnlyList<Offer>> GetLostByBuyerAsync(Guid buyerId, DateTimeOffset since, CancellationToken ct = default)
+    {
+        IReadOnlyList<Offer> offers = Items
+            .Where(o => o.BuyerId == buyerId && o.ProposedById == buyerId
+                        && StoredStatus(o) == OfferStatus.Rejected && o.RespondedAt >= since)
+            .OrderByDescending(o => o.RespondedAt)
+            .ThenBy(o => o.Id)
+            .ToList();
+        return Task.FromResult(offers);
+    }
 }

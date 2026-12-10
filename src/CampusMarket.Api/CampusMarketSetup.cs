@@ -7,8 +7,11 @@ using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Listings;
+using CampusMarket.Api.Features.Listings.ExpireListings;
+using CampusMarket.Api.Features.Listings.ExpireReservations;
+using CampusMarket.Api.Features.Listings.GetListingTranslation;
 using CampusMarket.Api.Features.Members;
-using CampusMarket.Api.Infrastructure.Background;
+using CampusMarket.Api.Features.Photos.GenerateListingImage;
 using CampusMarket.Api.Infrastructure.ML;
 using CampusMarket.Api.Infrastructure.Observability;
 using CampusMarket.Api.Infrastructure.Persistence;
@@ -73,6 +76,9 @@ using CampusMarket.Api.Features.Push;
 using CampusMarket.Api.Infrastructure.Push;
 using CampusMarket.Api.Domain.SavedSearches;
 using CampusMarket.Api.Features.SavedSearches;
+using CampusMarket.Api.Features.SavedSearches.CheckSavedSearches;
+using CampusMarket.Api.Features.WeeklyDigest;
+using CampusMarket.Api.Features.WeeklyDigest.SendWeeklyDigests;
 
 namespace CampusMarket.Api;
 
@@ -277,6 +283,17 @@ public static class CampusMarketSetup
         if (savedSearchAlertsEnabled)
             services.AddHostedService<SavedSearchAlertService>();
 
+        // Weekly digest: the job that emails the members who opted in once their week is over
+        // (WeeklyDigest, off in the tests, which run the handler directly).
+        services.AddOptions<WeeklyDigestOptions>()
+            .Bind(configuration.GetSection(WeeklyDigestOptions.SectionName));
+
+        var weeklyDigestEnabled = configuration.GetValue(
+            $"{WeeklyDigestOptions.SectionName}:{nameof(WeeklyDigestOptions.Enabled)}",
+            new WeeklyDigestOptions().Enabled);
+        if (weeklyDigestEnabled)
+            services.AddHostedService<WeeklyDigestService>();
+
         AddImageGeneration(services, configuration);
         AddTranslation(services, configuration);
         services.AddCampusMarketSearch(configuration);
@@ -324,6 +341,8 @@ public static class CampusMarketSetup
             .AddDbContextCheck<CampusMarketDbContext>(tags: ["ready"])
             .AddCheck<MlModelsHealthCheck>("ml-models", tags: ["ready"]);
         services.AddOutputCache();
+        // For ListingIndexService (Infrastructure), which clears the cached search results through Common.
+        services.AddSingleton<IListingsCache, ListingsCache>();
 
         // The web frontend runs on another origin (Vite on :5173 in development),
         // so the browser needs CORS. Only the origins in Cors:AllowedOrigins are allowed;
@@ -705,6 +724,7 @@ public static class CampusMarketSetup
         api.MapPaymentsEndpoints();
         api.MapPushEndpoints();
         api.MapSavedSearchesEndpoints();
+        api.MapWeeklyDigestEndpoints();
 
         return app;
     }

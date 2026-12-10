@@ -2,7 +2,6 @@ using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Domain.Notifications;
 using CampusMarket.Api.Domain.SavedSearches;
 using CampusMarket.Api.Features.SavedSearches.CheckSavedSearches;
-using CampusMarket.Api.Infrastructure.Background;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -18,7 +17,7 @@ namespace CampusMarket.IntegrationTests.Infrastructure;
 
 public sealed class SavedSearchAlertServiceTests : IntegrationTestBase
 {
-    private const string ServiceCategory = "CampusMarket.Api.Infrastructure.Background.SavedSearchAlertService";
+    private static readonly string ServiceCategory = typeof(SavedSearchAlertService).FullName!;
     private static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(5);
 
     private readonly CapturingLoggerProvider _logs = new();
