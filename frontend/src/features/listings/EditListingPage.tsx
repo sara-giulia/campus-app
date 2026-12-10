@@ -135,6 +135,7 @@ export function EditListingPage() {
           photos={photos}
           onPhotosChange={setPhotos}
           cancelTo="/my/listings"
+          showSuggestions={status === 'Draft'}
         />
       </Card>
       {dialog}
