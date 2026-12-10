@@ -17,7 +17,7 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209142440_AddSavedSearches";
+    public override string LastMigrationId => "20261210130423_AddAccountLockout";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -386,6 +386,17 @@ partial class CampusMarketDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Email")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<int>("FailedLoginCount")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0);
+
+                b.Property<DateTimeOffset?>("FirstFailedLoginAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("LockedUntil")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Name")
                     .IsRequired()
