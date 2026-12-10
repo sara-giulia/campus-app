@@ -2437,3 +2437,41 @@ Checks:
 Rules for this feature:
 - In a new or changed test, never write the log category of a class of the API as a string; use `typeof(<Class>).FullName!`.
 - Do not change `src/` or `tests/CampusMarket.UnitTests`. If a test fails because the API behaves differently after the refactor, stop and report it.
+
+## Feature: Per-account login lockout (Carina)
+
+Production code (written by hand, read it before generating; commits cc3ec72, ca7e0c6 (frontend label only) and f707f6a): `Domain/Members/Member.cs` (`FailedLoginCount`, `FirstFailedLoginAt`, `LockedUntil`, `IsLockedOut`, `RecordFailedLogin`, `ClearFailedLogins`), `Common/Auth/LockoutOptions.cs` (section `Auth:Lockout`: `MaxFailedAttempts` 5, `FailureWindow` and `LockoutDuration` 15 minutes, validated at start), `Features/Auth/Login/LoginHandler.cs`, `Features/Auth/ResetPassword/ResetPasswordHandler.cs`, `AuditAction.AccountLocked`, `MemberConfiguration.cs` and migration `20261210130423_AddAccountLockout` (on top of `20261209142440_AddSavedSearches`).
+
+Facts:
+- `POST /api/v1/auth/login`: the 5th wrong password within the window of the **first** one locks the account until now + `LockoutDuration`; the counter and `FirstFailedLoginAt` go back to 0 / null. A failure after the window of the first one starts a new count of 1.
+- A locked account answers 401 `Auth.InvalidCredentials` (type `Validation`) to **every** login, the right password included, with a body identical to the one of a wrong password; the lock is checked before the password, the suspension and any 2FA challenge (a locked Admin gets no challenge and no email). Failures while locked change nothing and write no audit entry.
+- At `LockedUntil` (or after) the lock is over: the right password → 200 and the three columns are cleared; a successful login always clears earlier failures.
+- Unknown emails (and Google-only accounts) are never tracked: nothing is saved.
+- A successful `POST /api/v1/auth/reset-password` clears the lock and the failures.
+- The locking failure writes exactly one `AuditEntry` in the same commit: `ActorId` null, `ActorRole` `System`, `Action` `AccountLocked`, `TargetType` `Member`, `TargetId` = the member id, `Details` `lockedUntil={LockedUntil:O}` (written from the in-memory value, so compare it after `ToMicroseconds()` with the saved `LockedUntil`).
+- The per-IP `login` rate limit (`RateLimiting:LoginPermitLimit`, 5 per minute) runs before the handler and is independent: a locked account stays locked from another IP; a 429 changes nothing in the database.
+- Migration: `Members.FailedLoginCount` (`integer`, not null, default 0), `FirstFailedLoginAt` and `LockedUntil` (`timestamp with time zone`, nullable); existing members get 0 / null / null. `Down` drops the three columns and keeps the members.
+
+Changes to existing tests (keep their names and intent): five wrong passwords now lock the account, so in `Auth/LoginTests.Given_FiveAttemptsFromOneIp_When_LoggingInFromAnotherIp_Then_Returns200` and `Security/ForwardedHeadersTests.Given_ClientsBehindTheSameProxy_When_OneExhaustsTheLoginLimit_Then_AnotherClientStillLogsIn` the five failures are made on a **second** seeded account, and the other client logs in with the first one (200; the member count is 2). The 429 tests are unchanged: the rate limiter answers before the handler.
+
+Test host: one private helper in the test class starts a copy `Factory.WithWebHostBuilder(...)` with `TimeProvider` replaced by `AdjustableTimeProvider` (move it with `Advance` by `FailureWindow` or `LockoutDuration` read from the copy's `IOptions<LockoutOptions>`, never a number written in the test and never a real wait), `IEmailSender` replaced by `RecordingEmailSender`, `TestRemoteIpStartupFilter`, and `RateLimiting:LoginPermitLimit` raised (1000) so the per-IP limit never answers 429 unless the test is about it (then the real 5, or 6 to reach the 6th login after the lock). A password reset token is seeded with `PasswordResetToken.Create(member.Id, DateTimeOffset.UtcNow)` next to the member, never requested through `forgot-password`.
+
+Files: `Auth/LoginLockoutTests.cs` and `Persistence/AddAccountLockoutMigrationTests.cs` (new, like `AddMemberReportsAndSuspensionMigrationTests`); the two changes above.
+
+Tests to add (status, body, then the database through `db.Set<Member>()`, `db.Set<AuditEntry>()`, `db.Set<RefreshToken>()`, `db.Set<TwoFactorChallenge>()`):
+- 4 failures then a 5th → 401, locked (`LockedUntil` between before + duration and now + duration), counter 0, first null; 3 then a 4th → count 4, not locked, no audit.
+- Locked, the right password → 401 with the raw body equal to the wrong-password body, `LockedUntil` unchanged, no refresh token.
+- Locked, `Advance(LockoutDuration)`, the right password → 200 with tokens, the three columns cleared, one refresh token.
+- 4 failures, `Advance(FailureWindow)`, one more → count 1 from the new time, not locked, no audit.
+- Unknown email 5 times then once more → the same body, the seeded member untouched, no audit.
+- A locked Admin with the right password → 401, no challenge, no email, no refresh token.
+- Locked, reset password → 204 and the lock cleared, the new hash verifies; a second test logs in with the new password after the reset → 200.
+- Locked, more failures → exactly one `AccountLocked` entry with every field; `OccurredAt` between before and now, `LockedUntil` = `OccurredAt` + duration, the details parsed and compared after `ToMicroseconds()`.
+- Per-IP and per-account together: locked from 10.0.0.1, the right password from 10.0.0.2 (real limit) → 401; limit 6, the 6th login after the lock → 401 (not 429); limit 6, a 7th → 429 ProblemDetails `Request.TooManyRequests`, the lock and the one audit entry unchanged; another account locked from the same IP → this account logs in (200), only the other one is locked.
+- Migration: columns with type, nullability and default `0`; the old member has 0 / null / null; a member inserted without the columns gets the defaults; the timestamps are stored; down to `AddSavedSearches` drops the columns and keeps the member.
+
+Rules for this feature:
+- Every refused login checks `Code` `Auth.InvalidCredentials` and `Type` `Validation`; a lock never changes the answer.
+- Compare times read from PostgreSQL with `ToMicroseconds()`; the times the API writes are checked against the `AdjustableTimeProvider`, never with `BeCloseTo`.
+- Never replace the `DbContext`, `IUnitOfWork` or `IAuditLogRepository`; only `TimeProvider` and `IEmailSender`, in a copy.
+- If a test fails because the API behaves differently from this list, stop and report it; do not change `src/`.
