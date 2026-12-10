@@ -1,7 +1,9 @@
+using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.Login;
 using CampusMarket.Api.Features.Auth.TwoFactor;
 using CampusMarket.UnitTests.Fakes;
+using Microsoft.Extensions.Options;
 
 namespace CampusMarket.UnitTests.Features.Auth.Login;
 
@@ -17,7 +19,7 @@ public class LoginHandlerTwoFactorTests
         FakeTwoFactorChallengeRepository twoFactor,
         FakeEmailSender emails,
         FakeUnitOfWork unitOfWork) =>
-        new(repository, hasher, tokenService, refreshTokens, twoFactor, emails, unitOfWork, new FixedTimeProvider(Now));
+        new(repository, hasher, tokenService, refreshTokens, twoFactor, emails, new FakeAuditLogRepository(), unitOfWork, new FixedTimeProvider(Now), Options.Create(new LockoutOptions()));
 
     [Fact]
     public async Task Given_MemberWithTwoFactorEnabled_When_Handling_Then_ReturnsRequiresTwoFactorWithChallengeId()
