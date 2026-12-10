@@ -1801,6 +1801,29 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** none.
 - **Commits:** 5736a0f (refactor: Infrastructure no longer depends on Features), b0b1f23 (skill), f401a69 (tests), 5d2664d (removes the four emptied old test files (message reused by mistake))
 
+### Run 76, skill v77 (Feature: Weekly digest)
+
+- **Why a new version:** Anca's task "Email digest săptămânal" (week 11), branch `feature/weekly-digest`. New domain behaviour (`Member`: opt-in and the digest period; `Favorite`: `KnownPrice` and `TakePriceChange`), four new repository methods, `IEmailSender.SendHtmlAsync` in the three senders, and the slices `UpdateMyWeeklyDigest` and `SendWeeklyDigests` (`WeeklyDigestContent`, `WeeklyDigestEmail`, `WeeklyDigestService`). The unit test project no longer compiled (four fakes missed the new methods).
+
+#### Change to SKILL.md (v76 → v77) and why
+
+| # | v76 (before) | v77 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the weekly digest. | New section *"Feature: Weekly digest (Anca)"* at the end: the domain rules (opt-in, the 7-day boundary, `StartNextDigestPeriod`, `TakePriceChange`), what the handler gathers and what it leaves out (not on sale, before the period, withdrawn or counter offers), the order commit then email, the email (sections, limit of 10, encoding, links), the senders, the fakes to extend, the files of tests, coverage and Stryker. | Without it a run would not know that the period moves also when nothing is sent, or that a favorite not on sale keeps its old price. |
+
+- **Prompt:** `You are running the project's unit-testing skill for one feature of the CampusMarket repository ... do NOT run git commit, git push ... or any other git command that changes the repository ... 1. Read .claude/skills/unit-testing/SKILL.md completely (the general rules at the top AND the last section "## Feature: Weekly digest (Anca)"), then follow it exactly ... 2. Only files under tests/CampusMarket.UnitTests/ may be created or changed ... 3. The unit test project does not compile right now because four fakes miss the new repository methods; fixing them as the skill section says is part of the task ... 4. Measure coverage the way the skill says ... and try dotnet stryker ... 5. If a test fails because the production code behaves differently from what the skill section says, stop and report it; do not change src/. Final report: files, tests, coverage, Stryker, problems.` (run in a fresh subagent)
+- **Skill version:** v77 (section written with Claude Code before the run; the last unit-testing version was v76, Run 75)
+- **Result:** before 3,388 tests (once the fakes compiled), now 3,478, all pass (90 new); build 0 warnings.
+    - Fakes: `FakeMemberRepository.GetDigestDueAsync`, `FakeFavoriteRepository.GetByMemberForUpdateAsync`, `FakeNotificationRepository.GetListingIdsAsync`, `FakeOfferRepository.GetLostByBuyerAsync`; `FakeEmailSender.SendHtmlAsync` with an optional `Html` value, and `ThrowOnlyTo` (throw for one recipient only, for "a failed email does not stop the others"). Existing members unchanged.
+    - `Domain/Members/MemberWeeklyDigestTests.cs` 13, `FavoriteTests.cs` +5, `UpdateMyWeeklyDigestHandlerTests.cs` 4, `SendWeeklyDigestsHandlerTests.cs` 26, `WeeklyDigestEmailTests.cs` 26, `WeeklyDigestContentTests.cs` 4, `WeeklyDigestServiceTests.cs` 5, `Common/Email/EmailSenderTests.cs` 1 (the default `SendHtmlAsync`), `BrevoEmailSenderTests.cs` +2, `LoggingEmailSenderTests.cs` +1, `SmtpEmailSenderTests.cs` +1, `GetMyProfileResponseTests.cs` 2.
+    - Coverage: `Member.cs` 133/133 lines, 58/58 branches; `UpdateMyWeeklyDigestHandler.cs` 14/14, 2/2; `SendWeeklyDigestsHandler.cs` 92/92, 30/30; `WeeklyDigestEmail.cs` 62/62, 12/12; `WeeklyDigestContent.cs` 9/9, 4/4; `WeeklyDigestService.cs` 13/13, 4/4; `BrevoEmailSender.cs` 40/40, 4/4; `WeeklyDigestOptions.cs`, `IEmailSender.cs`, `LoggingEmailSender.cs` 100% lines (no branches). `Favorite.cs` 32/32 lines, 13/14 branches, see below.
+- **Problems seen:**
+    - `Favorite.Create` used `listing.Price?.Amount`, whose null side cannot happen (only a published listing, which always has a price, can be saved), so one branch stayed uncovered; the same for `listing.Price is not null` in the "on sale" check of the handler (an Active listing always has a price). Both removed in `src/` after the run (`listing.Price!.Amount`, with a comment); the unit tests still pass (3,479 after a rerun).
+    - The skill case "`KnownPrice` null (a favorite from before the migration)" cannot be built through the domain; it is covered by the integration tests (the migration backfill, Run 87).
+    - Stryker gave no score: `dotnet dnx dotnet-stryker` ignored the `-m` filters, created 10,462 mutants (all of `Domain/` and the handlers) and was stopped for low memory during the coverage step.
+- **Change to SKILL.md after the run:** `Update` → `UpdateDetails` in the rules of the section (the real name of the domain method, seen in Run 87 of integration-testing; same version).
+- **Commits:** 1a8188f (skill section), b9a2538 (tests)
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3534,6 +3557,27 @@ saved.Should().BeEquivalentTo(listing);
 - **Change to SKILL.md after the run:** none.
 - **Commits:** 5736a0f (refactor: Infrastructure no longer depends on Features), 2845905 (skill), b3b75b2 (tests)
 
+### Run 87, skill v85 (Feature: Weekly digest)
+
+- **Why a new version:** Anca's task "Email digest săptămânal" (week 11), branch `feature/weekly-digest`. New endpoint `PUT /api/v1/members/me/weekly-digest`, the `SendWeeklyDigests` job against PostgreSQL, four new EF repository methods, the migration `AddWeeklyDigest` (with the `KnownPrice` backfill) and `SmtpEmailSender.SendHtmlAsync`. There were no integration tests for them, and the test host would have started the new job.
+
+#### Change to SKILL.md (v84 → v85) and why
+
+| # | v84 (before) | v85 (after) | Why |
+|---|---|---|---|
+| 1 | No section for the weekly digest. | New section *"Feature: Weekly digest (Anca)"* at the end: the one line in `CampusMarketApiFactory` (`WeeklyDigest:Enabled` false), `SendHtmlAsync` in `RecordingEmailSender`, the endpoint cases, the digest cases against PostgreSQL (what is in the email and what is left out, the period, the second run, suspended, empty week, a failing sender, the `KnownPrice` NULL of an old favorite, the counter-offer the buyer rejected), the SMTP `multipart/alternative` check, the service tests, coverage. | Without it a run would leave the job on in every test, or not check that the period moves before the email is sent. |
+
+- **Prompt:** `You are running the project's integration-testing skill for one feature of the CampusMarket repository ... do NOT run git commit, git push ... or any other git command that changes the repository ... 1. Read .claude/skills/integration-testing/SKILL.md completely (the general rules at the top AND the last section "## Feature: Weekly digest (Anca)"), then follow it exactly ... 2. Only files under tests/CampusMarket.IntegrationTests/ may be created or changed, and of the existing files only CampusMarketApiFactory.cs (the one line) and RecordingEmailSender.cs (SendHtmlAsync) ... 3. Build with 0 warnings. Do NOT run the whole integration suite: run only the new and changed test classes, plus the existing classes that use RecordingEmailSender or SmtpEmailSenderTests, and run the new classes 3 times in a row ... 4. Measure coverage ... 5. If a test fails because the API behaves differently from what the skill section says, stop and report it; do not change src/. Final report: files, tests, runs, coverage, problems.` (run in a fresh subagent)
+- **Skill version:** v85 (section written with Claude Code before the run; the last integration-testing version was v84, Run 86)
+- **Result:** 19 new tests, all pass 3 runs in a row; the existing classes that use `RecordingEmailSender` or the SMTP collection (`GoogleSignInTests`, `ListingExpiryJobTests`, `LiftSuspensionTests`, `SuspendMemberTests`, `DatabaseUrlTests`, `SmtpEmailSenderTests`, `SavedSearchAlertServiceTests`) 55/55; build 0 warnings.
+    - `WeeklyDigest/UpdateMyWeeklyDigestTests.cs` 6, `WeeklyDigest/SendWeeklyDigestsTests.cs` 7, `Infrastructure/WeeklyDigestServiceTests.cs` 5 with `Infrastructure/FakeSendWeeklyDigestsHandler.cs`, `Infrastructure/SmtpEmailSenderHtmlTests.cs` 1 (a new class in the `SmtpEnvironment` collection: the message is `multipart/alternative`, the text part is the text and the decoded HTML part is the HTML).
+    - Changed: `CampusMarketApiFactory.cs` (one line, `WeeklyDigest:Enabled` false), `RecordingEmailSender.cs` (`SendHtmlAsync`, an optional `HtmlBody` on `SentEmail`, so the existing tests do not change).
+    - Coverage: `UpdateMyWeeklyDigestEndpoint.cs` 11/11 lines, 2/2 branches; `WeeklyDigestEndpoints.cs` 5/5; `UpdateMyWeeklyDigestRequest.cs` 1/1; `WeeklyDigestService.cs` 13/13, 4/4; `SmtpEmailSender.cs` 29/29, 2/2 (with `SmtpEmailSenderTests`); `GetDigestDueAsync` 6/6, `GetByMemberForUpdateAsync` 3/3, `GetListingIdsAsync` 10/10, `GetLostByBuyerAsync` 7/7.
+- **Problems seen:**
+    - The section named `Listing.Update`; the domain method is `Listing.UpdateDetails`. The run used the right one, and both skill sections were corrected after the run.
+- **Change to SKILL.md after the run:** `Listing.Update` → `Listing.UpdateDetails` in this section and in the unit-testing section (same version, a name only).
+- **Commits:** 1a8188f (skill section), b9a2538 (tests)
+
 ## code-review
 
 Skill written and run by Sara Matasel. The skill is read-only: after every run `git status` was clean.
@@ -5153,3 +5197,28 @@ Week 11, Anca's task "Saved searches + alerte": a member saves a search and is t
     - New: `Domain/SavedSearches/`, `Features/SavedSearches/`, `Infrastructure/Background/SavedSearchAlertService.cs` and `SavedSearchAlertOptions.cs`, `EfSavedSearchRepository.cs`, two configurations, the migration, `frontend/src/features/saved-searches/`.
     - Changed: `NotificationType`, `CampusMarketDbContext`, `CampusMarketSetup`, `appsettings.json`, a comment in `PeriodicExpiryService`, `BrowsePage.tsx`, `MyProfilePage.tsx`, the notification types and texts, `ro.ts`, `en.ts`, README (endpoints, "Saved searches", error codes, notifications), Postman.
 - **Commits:** ae6d45b (code), f14da7c (skill sections), 800fbcd (tests)
+
+## weekly-digest
+
+Week 11, Anca's task "Email digest săptămânal": a weekly email with the member's activity and the new listings from their saved searches. Written by Ancuța Ilenei with Claude Code. The tests were generated with the unit-testing (Run 76) and integration-testing (Run 87) skills.
+
+### Run 1
+
+- **Prompt:** `dmnnn, pai eu la ultimul task ma refeream sa l faci` (task 4 of Persoana 2 in the week plan: a background job (HostedService) that runs once a week, an HTML email template reusing SmtpEmailSender, content: favorites with a changed price, new listings from saved searches, lost offers, opt-in / opt-out in the profile settings, tested with Mailpit)
+- **Decisions:**
+    - **Opt-in:** off by default. `PUT /api/v1/members/me/weekly-digest { enabled }` (no password, the email only goes to the member's own address), `weeklyDigestEnabled` in `GET /members/me`, and the "Rezumat săptămânal pe email" card in the profile.
+    - **When:** each member has their own week, `Members.DigestPeriodStart` (set when they opt in, then when a digest is made). `WeeklyDigestService` reuses the loop of `PeriodicExpiryService` and checks every hour (`WeeklyDigest:Interval`, off in the tests) who is due, so a restart never sends a digest twice or skips one. The next week starts before the email goes out (one commit), and a week with nothing in it sends no email.
+    - **Favorites with a changed price:** there is no price history, so each favorite keeps the price the member last saw (`Favorites.KnownPrice`, set when saved, then in each digest); the migration sets it for the existing favorites. Only listings still on sale (Active, seller not suspended or blocked).
+    - **New listings from saved searches:** the `SavedSearchMatch` notifications of the week (task 3) whose listing is still on sale, so the digest says the same thing as the alerts.
+    - **Lost offers:** the member's own offers turned down during the week (rejected, or closed because the listing was reserved for someone else, a block or a suspension); not the ones they withdrew or the counter-offers they rejected.
+    - **Email:** text and HTML with the same content (`WeeklyDigestEmail`, in Romanian like the push), names and titles HTML-encoded, at most 10 items per section, links to the listings and to the profile to turn it off. `IEmailSender` got `SendHtmlAsync` (a default that sends the text, so the fakes keep working); SMTP sends the HTML as an alternate view, Brevo as `htmlContent`.
+    - **Migration** `AddWeeklyDigest`: `Members.WeeklyDigestEnabled`, `Members.DigestPeriodStart`, `Favorites.KnownPrice`.
+- **Checks:**
+    - On the running API with Mailpit (fresh PostgreSQL database, both jobs every 10 s): opt-in 401/204, the profile flag; no digest before the week is over; after moving `DigestPeriodStart` 8 days back, exactly one email with the changed favorite (1000 -> 850 lei), the saved search listing and the rejected offer, but not the unchanged favorite or the pending offer; the name and the titles encoded in the HTML; the next period started and `KnownPrice` = 850; not sent twice; an empty week sends nothing but moves the period; opt-out clears it (25 checks). The HTML email rendered in Chromium.
+    - The profile card in Chromium (Playwright, desktop and 390 px): off at start, on, still on after reload, off; no console error.
+    - Build 0 warnings, the model snapshot in sync with the migrations; frontend `tsc` and lint (only the older warning in `pickup-points`).
+    - Postman: new folder `Weekly digest` (6 requests). Newman on a fresh database: 393 requests, 750 assertions, 0 failed (Admin token through the Mailpit code, login limits raised for the run).
+- **Result:**
+    - New: `Features/WeeklyDigest/` (`UpdateMyWeeklyDigest`, `SendWeeklyDigests` with `WeeklyDigestContent`, `WeeklyDigestEmail`, `WeeklyDigestService`, `WeeklyDigestOptions`), the migration, `frontend/src/features/weekly-digest/WeeklyDigestCard.tsx`.
+    - Changed: `Member`, `Favorite`, four repository interfaces and their EF versions, `MemberConfiguration`, `FavoriteConfiguration`, `IEmailSender` and the three senders, `GetMyProfileResponse`, `CampusMarketSetup`, `appsettings.json`, `MyProfilePage.tsx`, `ro.ts`, `en.ts`, README (endpoint, "Weekly digest", profile), Postman.
+- **Commits:** 720c2a0 (code), 1a8188f (skill sections), b9a2538 (tests)
