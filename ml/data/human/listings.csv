@@ -999,3 +999,503 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Cana termica Stanley 500ml","cana termica, pastreaza caldura, ok",Other,Good,120,false,other-cana-termica-stanley
 "Vand ochelari de protectie pt lab, 2 buc","ochelari noi, ambalati",LabEquipment,New,30,false,lab-ochelari-protectie-2
 "Notite Psihologia sociala sem 3 - tm","notite foarte clare, cu teorii si experimente",Notes,Good,22,false,nt-psihologia-sociala-s3-tm
+"Carte Drept constitutional - ed. Hamangiu","Are subliniere la cateva capitole si ceva notite pe margine, dar textul e lizibil si complet. Bun pt examen la seminar.",Textbook,Good,74,false,tb-drept-constitutional-hamangiu-cluj
+"Notite Macroeconomie sem 2","",Notes,Good,24,false,nt-macroeconomie-s2-cluj-fara-desc
+"Calculator Casio fx-570ES Plus, cu husa","Merge perfect, bateria noua, am cutia originala si manualul. L-am folosit doar in primul an de facultate, nu are zgarieturi.",Electronics,Good,105,false,elec-calculator-casio-570es-plus
+"Set 5 bile de laborator din sticla","Bile curate, nefolosite, pastrate intr-o cutie de plastic. Buna pentru experimente de fizica sau chimie, la laborator sau acasa.",LabEquipment,New,42,false,lab-bile-sticla-set-5
+"Ghiozdan negru Herlitz","Ghiozdan cu 2 compartimente mari, fermoare ok, un pic uzat pe colturi dar foarte rezistent. Pret mic, am crescut si nu mai incape.",Other,Worn,85,false,other-ghiozdan-herlitz-negru
+"Caiete A5 dictando, set de 3","Hartie groasa, linii clare, pt cursuri. Doua sunt neutilizate, una are cateva pagini scrise. Pot lua rapid de la Cluj, zona Marasti.",Other,New,21,false,other-caiete-a5-dictando-x3
+"Manual Fizica clasa a X-a","Manual vechi, pagini bune, un pic subliniat la teorie, exercitiile sunt intacte. Ideal daca vrei sa recapitulezi inainte de bac.",Textbook,Worn,35,false,tb-fizica-liceu-clasa-x
+"Notite Biostatistica sem 2 - UMF","Notite cu exemple rezolvate, scrise frumos la calculator, cu tabele si formule explicate pas cu pas. Multumesc de interes! 📚",Notes,Good,30,false,nt-biostatistica-s2-umf-cluj
+"Monitor Dell 24 inch Full HD","Monitor cu husa, cabluri HDMI si DP incluse, 75Hz, fara pixeli morti. Vand urgent pt ca mi-am luat altul mai mare.",Electronics,Good,480,false,elec-monitor-dell-24-fhd-75hz
+"Set 10 pipete automate","",LabEquipment,Good,150,false,lab-set-pipete-automate-10
+"Caiet matematica A4 cu spirala","",Other,New,9,false,other-caiet-matematica-a4-spirala
+"Carte Psihologia dezvoltarii copilului - Polirom","Bine pastrata, cateva notite in creion pe margine, nimic care sa deranjeze. Am citit-o pentru un curs de psihologia varstelor mici.",Textbook,Good,68,false,tb-psihologia-dezvoltarii-polirom-cluj
+"Laptop Lenovo IdeaPad 3 15, Ryzen 5","8 GB ram, SSD 256 GB, bateria tine vreo 5 ore la uz normal. Tastatura luminata, merge fara probleme, pret negociabil la prezentare.",Electronics,Good,1850,false,elec-laptop-lenovo-ideapad-ryzen5
+"Boxa portabila JBL Flip","Boxa merge bine, sunetul e clar, bateria tine o zi intreaga. Are cateva zgarieturi pe carcasa, dar nu afecteaza functionarea.",Electronics,Worn,230,false,elec-boxa-jbl-flip-cluj
+"CASTIGA 500 LEI/ZI DE ACASA!!! FARA EXPERIENTA","SCRIE PE WHATSAPP, NUMAR IN PRIVAT, DOAR 2 ORE PE ZI. PLATA IMEDIAT, NU ESTE NEVOIE DE NICIO INVESTITIE!!!",Other,New,2999,true,spam-castig-rapid
+"NOTITE PERFECTE ANATOMIE 100% GARANTAT!!!","TRIMITE MESAJ PE TELEGRAM ACUM, DOAR AZI OFERTA SPECIALA, ACCES INSTANT LA TOT MATERIALUL!!!",Other,New,1999,true,spam-telegram
+"Carte Chimie organica, ed. Corint, cu desene","Ok, cu desene clare si scheme de reactii. Coperta un pic uzata pe margini, dar paginile sunt intacte si fara rupturi.",Textbook,Worn,49,false,tb-chimie-organica-corint-cluj
+"Lampa de birou LED reglabila","Lumina calda sau rece, 3 trepte de intensitate, pornire tactila. Perfecta pentru studiu noaptea, cablu USB inclus, arata ca noua.",Other,Good,55,false,other-lampa-birou-led-reglabila
+"Set 6 eprubete cu dop din plastic","",LabEquipment,New,28,false,lab-eprubete-dop-6-plastic
+"Notite Probabilitati sem 3","Toata teoria plus exemple rezolvate la fiecare capitol, scrise clar. Pot trimite poze daca ai nevoie de ceva anume din ele.",Notes,Good,26,false,nt-probabilitati-s3-complet
+"Samsung A34 128GB","Fara zgarieturi, folie pusa de la inceput, vine cu cutie si incarcator original. Merge perfect, baterie buna. ✅",Electronics,Good,1150,false,elec-telefon-samsung-a34-128
+"Casti Sony WH-1000XM3 negre","Detalii in privat pe Telegram pentru poze si pret final, aici nu raspund. Casti in stare buna, cu husa si cablu jack.",Electronics,Worn,390,true,elec-casti-sony-wh1000xm3
+"Ochelari de protectie Uvex","Lentile clare, nu sunt zgariate, cu banda elastica reglabila. Folositi o singura data la un laborator de chimie, ca nou.",LabEquipment,Good,38,false,lab-ochelari-uvex-protectie
+"Pix Pilot G-2, set de 3 culori","Culori albastru, negru si rosu, scriu fin si uniform. Ambalate, neutilizate, le vand pentru ca nu le mai folosesc.",Other,New,22,false,other-pix-pilot-g2-3-culori
+"CARTE GRATUITA? ABSOLUT! PROMOTIE URIASA","Pt. primii 50 de clienti: mesaj pe Telegram, nu aici. Cartea originala la pret de nimic, doar azi, doar pentru tine!!!",Other,New,4500,true,spam-oferta-absurda
+"Manual Engleza B1 pentru incepatori","Exercitii cu raspunsuri la sfarsit, multe texte de citit. Nu are semne sau scrisuri, sta foarte bine pe raft, ca nou.",Textbook,New,58,false,tb-engleza-b1-incepatori-raspunsuri
+"Notite Drept penal - parte generala","Notite pentru examenul final, cu grile rezolvate la fiecare capitol. Sunt scrise de mine, dar le-am corectat dupa curs, ok.",Notes,Good,33,false,nt-drept-penal-parte-generala-cluj
+"Multimetru digital Uni-T","Se testeaza curent, tensiune si rezistenta, merge bine, bateria e buna. Are cablurile si un capac de protectie, folosit putin.",LabEquipment,Good,95,false,lab-multimetru-uni-t-digital
+"Mouse gaming Razer RGB","DPI ajustabil, iluminare RGB, un pic uzat la click dar functioneaza fara probleme. Cablu intact, merge pe orice laptop.",Electronics,Worn,120,false,elec-mouse-razer-rgb-cluj
+"Cana cu capac pentru cafea 350ml","Cana cu capac din plastic si interior ceramic, nu se scurge. Am folosit-o cateva saptamani, arata bine.",Other,Good,25,false,other-cana-capac-cafea-350
+"Ceas Casio vintage pe curea de piele","Ceas in stare buna, bateria schimbata de curand, pe curea de piele originala. Merge exact, nu are zgarieturi majore pe sticla.",Other,Good,180,false,other-ceas-casio-vintage-piele
+"Bormasina Bosch cu acumulator","2 baterii si geanta de transport incluse. Am folosit-o la mici renovari, merge puternic si incarcatorul e original, nimic de reparat.",Other,Good,320,false,other-bormasina-bosch-2-baterii
+"Cablu HDMI 10m","Cablu HDMI de 10 metri, imagine buna, nu are defecte sau conectori stricati. Folosit doar pentru televizor, pret mic.",Electronics,Good,28,false,elec-cablu-hdmi-10m-cluj
+"Carte Istoria romanilor moderni - ed. Polirom","Coperta intacta, notite putine pe alocuri, textul e complet. Bun pentru curs si pentru examen, daca vrei sa o cumperi ieftin.",Notes,Good,62,false,tb-istorie-romanilor-moderni-polirom
+"Notite Algoritmi si structuri de date sem 2","",Notes,Good,27,false,nt-asd-algoritmi-s2-cluj
+"Lupa binoculara pentru laborator","Marire 2x, folosita o singura data la o lucrare de biologie. Are sistem de prindere pe masa si se regleaza usor.",LabEquipment,Good,70,false,lab-lupa-binoculara-2x
+"Termometru digital pentru camera","Afiseaza temperatura si umiditatea, merge pe baterie AAA, inclusa. Pune-l pe birou sau pe perete, arata precis.",Other,Good,30,false,other-termometru-camera-digital
+"Set chei Allen 9 buc","Metal solid, toate marimile complete, cutie de plastic ordonata. Am primit-o de la un prieten, nu o folosesc.",Other,Worn,22,false,other-set-chei-allen-9
+"Hartie milimetrica A3, 10 foi","Foi noi, intacte, pentru desene tehnice si grafice de matematica. Am cumparat prea multe, vand urgent o parte din ele.",Other,New,12,false,other-hartie-milimetrica-a3-10
+"Stativ microscop metal","Stabil, cu clemele incluse, mecanism de focalizare fin. Folosit la un laborator de biologie, nu are rugina sau probleme.",LabEquipment,Good,260,false,lab-stativ-microscop-metal-cluj
+"Carte Economie generala - ed. ASE","",Textbook,Good,46,false,tb-economie-generala-ase-cluj
+"Pachet caiete studenti, 4 buc","Doua A4 si doua A5, cu linii si patratele. Sunt noi, am cumparat un set mai mare si nu le mai folosesc.",Other,New,35,false,other-pachet-caiete-4-mixt
+"Notite Psihologie clinica sem 1","Pt. detalii scrie-mi pe Instagram, cauta-ne dupa numele paginii, trimit notite pe WhatsApp. Foarte detaliate, cu schite si exemple.",Notes,Good,20,true,nt-psihologie-clinica-s1-cluj
+"Tastatura Logitech MX Keys","Tastatura wireless, luminata, conecteaza-te la 3 dispozitive. Taste fara uzura, bateria incarcabila, merge foarte bine pe Mac si Windows.",Electronics,Good,340,false,elec-tastatura-logitech-mxkeys
+"Imprimanta HP LaserJet M140","Imprimanta mono, toner aproape plin, merge fara probleme. Printeaza rapid, mai ales documente de facultate, ideal pentru student.",Electronics,Worn,610,false,elec-imprimanta-hp-laserjet-m140
+"Rucsac laptop 15.6 inch negru","Rucsac cu compartiment pt laptop, buzunar pt cablu si incarcator. Material impermeabil, se simte rezistent, folosit cateva luni.",Other,Good,140,false,other-rucsac-laptop-156-negru
+"Tricou UBB marime M","Tricou nou, nepurtat, cu logo-ul facultatii pe piept. Il vand pentru ca am luat marimea gresita, cauta un student din Cluj.",Other,New,45,false,other-tricou-ubb-m
+"Bloc notes A5 cu coperta tare","Coperta tare, 200 de pagini, hartie groasa care nu transpare. Arata bine, o singura pagina folosita. ✏️",Other,New,15,false,other-bloc-notes-a5-coperta-tare
+"Set compase desen tehnic din metal","Compas, raportor si rigla, toate in cutie. Metalul e curat, nu sunt indoite, folosite doar la o tema de desen tehnic.",Other,Good,55,false,other-compase-desen-metal
+"Carte Teoria cunoasterii - ed. Humanitas","Carte in stare buna, cu cateva subliniate la capitolele de epistemologie. Pret mic, am vandut-o ca sa-mi fac loc in biblioteca.",Textbook,Good,58,false,tb-teoria-cunoasterii-humanitas-cluj
+"Notițe Anatomie patologică sem 3 - Timișoara","Notițe din curs și seminar, cu imagini și scheme, scrise de mine. Foarte utile la examen, sunt complete și ordonate pe capitole.",Notes,Good,34,false,nt-anatomie-patologica-s3-tm-2
+"Culegere Analiză matematică Demidovici, ed. veche","Culegere cu multe probleme rezolvate, paginile se țin bine, câteva pete pe copertă. Ideală pentru pregătire serioasă la examen.",Textbook,Worn,55,false,tb-culegere-demidovici-veche-tm
+"Laptop Acer Aspire 7, RTX 3050","Procesor i5, 16 GB RAM, SSD 512. Ecranul e 144Hz, ventilatoarele liniștite. Detalii, poze și preț final doar pe Telegram, aici nu răspund.",Electronics,Good,2400,true,elec-laptop-acer-aspire7-rtx3050
+"Set 8 pipete Pasteur sterile","",LabEquipment,New,34,false,lab-pipete-pasteur-sterile-8
+"Cutie din lemn pt rechizite, cu compartimente","Cutie din lemn cu 4 compartimente, lăcuită, arată frumos pe birou. Nu are zgârieturi, a fost folosită doar 2 luni.",Other,Good,40,false,other-cutie-lemn-rechizite-compart
+"Notițe Management strategic sem 2","Notițe ok, rezumate la fiecare curs, cu scheme de SWOT și Porter. Scrise cu pix, lizibile și curate.",Notes,Good,28,false,nt-management-strategic-s2-tm2
+"MUNCA DE ACASA 500 LEI PE ZI, SCRIE PE WHATSAPP!!!","NU NECESITA EXPERIENTA. TE PLATIM ZILNIC, ACCES IMEDIAT, SCRIE PE WHATSAPP ACUM!!!",Other,New,1500,true,spam-whatsapp
+"Tastatură mecanică Redragon, roșie","Switch-uri roșii, liniște relativă, luminată și cablu USB ok. Am folosit-o la facultate, fără taste defecte.",Electronics,Good,190,false,elec-tastatura-redragon-rosie-tm
+"Manual Pedagogie generală - ed. Polirom","Manual complet, cu capitole clare despre curriculum și evaluare. Stare bună, coperta ușor îndoită la colțuri.",Textbook,Good,52,false,tb-pedagogie-generala-polirom-v2
+"Manual Economie politică, ed. Economică","Manual cu scheme, exerciții și glosar. Cartea e aproape nouă, am citit-o doar un semestru. Preț negociabil.",Textbook,Good,61,false,tb-economie-politica-economica-tm
+"Notițe Fiziologie umană sem 2, cu desene","Notițe scrise de mine, toate capitolele, cu desene și tabele. Urgent pentru examen? Sunt bune, le-am verificat cu profesorul.",Notes,Good,31,false,nt-fiziologie-umana-s2-tm
+"Lupă de mână cu LED, mărire 5x","Are LED integrat, lumină bună, funcționează pe baterie. Pot fi folosite și la citit sau la lucrări mici.",LabEquipment,Good,35,false,lab-lupa-mana-led-5x-tm
+"Pachet 2 bloc-notes A4 cu liniatură","",Other,New,18,false,other-bloc-notes-a4-2buc
+"Caiet cu pătrățele 96 file, copertă tare","Hârtie de calitate, caiet nou, nefolosit. L-am cumpărat pentru un curs, dar am ales alt format.",Other,New,14,false,other-caiet-96-file-patratele
+"Notițe Inginerie software - Politehnica","Notițe din cursuri și laboratoare, cu diagrame UML și exemple de cod. Scrise clar, sunt complete pentru examen.",Other,Good,22,false,nt-inginerie-software-politehnica-tm
+"Rucsac Herschel Little America","Rucsac urban cu compartiment de laptop, arată bine, fermoarul funcționează perfect. Folosit cam un an, uzura normală.",Other,Good,260,false,other-rucsac-herschel-little-america
+"Imprimanta Canon PIXMA MG2550","Printează bine, cerneala e pe jumătate, capul curat. Vând pentru că trec pe laser, cablu USB inclus.",Electronics,Worn,120,false,elec-imprimanta-canon-pixma-mg2550-tm
+"Carte Biologia celulei - ed. Corint","Carte în stare bună, fără pagini rupte, cu multe figuri colorate. Am folosit-o la un curs de biologie generală.",Textbook,Good,72,false,tb-biologia-celulei-corint-tm
+"Set markere permanente 4 culori","Culori vii, nefolosite. Le vând pentru că am primit alt set de la facultate. Pot fi folosite pe multe suprafețe.",Other,New,25,false,other-markere-permanente-4-set-tm
+"Sticlă cu gradație 500ml laborator","",LabEquipment,Good,45,false,lab-sticla-gradata-500-tm
+"Notițe Marketing digital sem 1 - Timișoara","Notițe pe curs, cu exemple din campanii reale. Bune de citit pe scurt înainte de examen, destul de clare.",Notes,Good,24,false,nt-marketing-digital-s1-tm
+"Engleză tehnică pentru IT, cu glosar","Glosar la final, texte scurte și exerciții. Carte utilă și ușor de citit, nu are rupturi, merge bine pentru examen.",Textbook,Good,48,false,tb-engleza-tehnica-it-glosar
+"Căști Logitech H111, cu fir","Căști cu fir, sunet ok, microfon funcțional. Pentru cursuri online sau telefon, nimic special, dar merg.",Electronics,Good,45,false,elec-casti-logitech-h111-fir
+"Ceas digital de birou, cu alarmă","Ecran mare, alarma pornește bine, sunetul e destul de tare. Funcționează pe baterie AAA, inclusă.",Other,Good,35,false,other-ceas-birou-alarma-digital
+"Notițe Chimie analitică sem 3 - rezumat","Rezumate la fiecare capitol, reacții și formule cu explicații. Le-am scris rapid, dar sunt lizibile, pot trimite poze.",Notes,Good,26,false,nt-chimie-analitica-s3-rezumat-tm
+"Cântar digital precizie 200g","Precizie bună, afișaj clar, calibrat la cumpărare. Folosit de câteva ori la lucrări de chimie, nu e defect.",LabEquipment,Good,230,false,lab-cantar-digital-200g-precizie
+"Troler mic pentru facultate, 30 litri","Troler cu 4 roți, mâner telescopic, arată bine și rulează silențios. Folosit doar la câteva drumuri, ok.",Other,Good,150,false,other-troler-facultate-30l
+"Carte Filosofie antică - ed. Paideia","Carte cu citate din Platon și Aristotel, comentarii clare. Coperta ok, paginile sunt curate, fără notițe.",Textbook,Good,44,false,tb-filosofie-antica-paideia
+"Mouse wireless Logitech M185, gri","Nefolosit, în cutie originală. Am primit două de la un eveniment, pun una la vânzare.",Electronics,New,55,false,elec-mouse-logitech-m185-gri
+"Hârtie A4 pachet 500 coli","Pachet nedeschis, hârtie albă 80g, bună pentru imprimantă. Vând pentru că am cumpărat în exces.",Other,New,42,false,other-hartie-a4-pachet-500
+"Carte Statistică descriptivă - ed. Mustang","Carte cu exemple rezolvate și exerciții propuse, pagini puțin îngălbenite. Este utilă pentru începători.",Textbook,Worn,38,false,tb-statistica-descriptiva-mustang
+"Calculator științific Casio fx-82MS","Merge foarte bine, bateria solară lucrează, ecranul e clar. Cutia lipsește, dar calculatorul e în stare perfectă.",Electronics,Good,70,false,elec-calculator-casio-fx82ms-tm
+"Notițe Istorie medievală sem 2 - Timișoara","Notițe pe capitole, cu date importante și hărți desenate. Preț mic, sunt curate și organizate pe subiecte.",Notes,Good,22,false,nt-istorie-medievala-s2-tm
+"OFERTA ZILNIC 1000 LEI, CLICK DETALII!!!","ACCES LA LINK EXTERN, ACTIONEAZA ACUM, LOCURI LIMITATE, TOT TIPUL DE MATERIALE!!!",Other,New,3500,true,spam-link-extern
+"Mapă cu 3 compartimente, carton","Mapă rezistentă, cu elastic și buzunar interior. Nouă, nefolosită, perfectă pentru hârtii la facultate.",Other,New,9,false,other-mapa-carton-3-comp
+"Carte Sociologia familiei - ed. Polirom","Carte cu studii de caz și teorie bine structurată. Stare bună, puține subliniate pe margine la început.",Textbook,Good,57,false,tb-sociologia-familiei-polirom-tm
+"Set 12 creioane colorate Faber","",Other,New,32,false,other-creioane-colorate-faber-12
+"Microscop optic cu 3 obiective","Obiective 4x, 10x, 40x, iluminare LED. Am folosit la cursuri, lentilele sunt curate, cutia originală e păstrată.",LabEquipment,Good,420,false,lab-microscop-optic-3-obiective-tm
+"Carte Teoria economică - curs de bază, ed. ASE","Curs de bază cu definiții clare și exemple, bun pentru primul an. Coperta un pic lovită, paginile sunt bune.",Textbook,Good,49,false,tb-teoria-economica-curs-baza-tm
+"Notițe Structuri de date sem 2, în Python","Notițe cu cod Python explicat, algoritmi desenați și complexități. Scrise cu grijă, cu exemple pentru examen.",Notes,Good,29,false,nt-structuri-date-python-s2
+"Calculator birou Canon HS-20","Ecran mare, butoane fine, merge pe baterie solară. Folosit la birou, arată ca nou, preț mic.",Other,Good,65,false,elec-calculator-birou-canon-tm
+"Lanternă frontală LED reîncărcabilă","Lumină puternică, 3 moduri, se încarcă prin USB. Perfectă pentru drumeție sau pentru laborator, nu are defecte.",Other,Good,60,false,other-lanterna-frontala-led-tm
+"Set ochelari și mănuși laborator, nou","",LabEquipment,New,40,false,lab-set-ochelari-manusi-nou
+"Carte Istoria artei universale - Meridiane, vol. 1","Ilustrații color, texte clare, stare bună. Vând rapid pentru că nu mai am nevoie, am terminat cursul.",Textbook,Good,65,false,tb-istoria-artei-universale-meridiane-tm
+"Imprimantă termică mobilă pentru etichete","Merge pe Bluetooth, hârtia de etichete e inclusă. Folosită pentru o mică afacere, acum vând echipamentul.",Electronics,Good,180,false,elec-imprimanta-termica-mobila-etichete
+"Telefon Xiaomi Redmi 9A 32GB","Ecran fără zgârieturi majore, baterie ok, încărcător inclus. Merge fluid pentru aplicațiile de bază, bun ca al doilea telefon. Pentru avans și livrare scrie-mi pe Instagram în privat, nu răspund aici.",Electronics,Worn,380,true,elec-telefon-xiaomi-redmi-9a-32
+"Carte Dreptul muncii - ed. Hamangiu, ediție nouă","Ediție recentă, cu jurisprudență actualizată. Aproape nouă, am folosit-o doar la un seminar.",Textbook,Good,80,false,tb-dreptul-muncii-hamangiu-ed-noua
+"Notițe Biochimie sem 1 - TM","",Notes,Good,21,false,nt-biochimie-s1-tm-pe-capitole
+"VAND URGENT TOT, PRET DE NIMIC!!!","PROMOTIE URGENTA, RASPUNS PE WHATSAPP IN 5 MINUTE, DOAR AZI, STOC LIMITAT!!!",Other,New,1,true,spam-urgent-banal
+"Set desen: creioane, radieră, ascuțitoare","Creioane grafit, radieră curată și ascuțitoare metalică. Folosit pentru o singură temă, restul e nou.",Other,Good,28,false,other-set-desen-creioane-tm
+"Notițe Logistică sem 2 - rezumat","Rezumat clar al cursului de logistică, cu scheme de flux și exemple din industrie. Pot fi utile pentru colocviu.",Notes,Good,23,false,nt-logistica-s2-rezumat-tm
+"Manual Sisteme de operare moderne - ed. Teora Iasi","Manual actualizat, cu exemple pentru Linux si Windows, capitole bine organizate. Carte in stare buna, fara subliniate sau pagini rupte.",Textbook,Good,63,false,tb-sisteme-operare-moderne-teora-iasi
+"Notite Pedagogie sem 1 - Iasi","Notite complete, cu definitii, schema pe capitole si exemple din practica scolara. Redactate formal, usor de invatat pentru colocviu.",Notes,Good,25,false,nt-pedagogie-s1-iasi
+"Multimetru profesional Fluke 87-V","Folosit la laborator, cu husa si sonde originale. Precizie buna, bateria noua. Pret negociabil pentru student.",LabEquipment,Good,880,false,lab-multimetru-fluke-87v-iasi
+"Cub Rubik 4x4 Qiyi","Merge fluid, fara blocaje. L-am cumparat acum un an, am pastrat cutia si instructiunile pentru ca il tin in colectie.",Other,Good,60,false,other-cub-rubik-qiyi-4x4
+"Laptop Dell Latitude 7480, i7","Procesor i7, 16 GB, SSD 512, ecran 14 inch. Carcasa e buna, tastatura nu are probleme, bateria tine circa 4 ore. Pentru poze si conditii scrie-mi in privat pe Instagram, pret fix doar pentru avans.",Electronics,Good,1700,true,elec-laptop-dell-latitude-7480-iasi
+"Lot 3 volume anatomie, uzura normala","Trei volume de anatomie, uzura normala, fara pagini lipsa. Pret pentru tot lotul, se pot vedea poze si in alte conditii la predare.",Textbook,Worn,110,false,tb-lot-anatomie-3-carti-iasi
+"CASTIGA 800 LEI/ZI DIN CASA!!! FARA EXPERIENTA","INTRA PE CANALUL NOSTRU DE TELEGRAM, LOCURI LIMITATE, RASPUNDEM IMEDIAT. DOAR 1 ORA PE ZI!!!",Other,New,4900,true,spam-telegram
+"Mouse Logitech M330 Silent, gri","Silentios, bateria AA inclusa, receiver USB ok. Folosit cateva luni, stare foarte buna, fara zgarieturi pe carcasa.",Electronics,Good,75,false,elec-mouse-logitech-m330-silent-iasi
+"Notite Economie agrara sem 3 - Iasi","",Notes,Good,21,false,nt-economie-agrara-s3-iasi
+"Caiet de laborator A4, 100 pagini","Caiet cu pagini numerotate, folosit pentru lucrari practice. Nefolosit complet, am doar doua foi scrise.",Other,New,19,false,other-caiet-laborator-a4-100
+"Bisturiu cu lama si maner metalic","Maner metalic, lame de schimb incluse. Folosit la disectie, curat si sterilizat dupa utilizare.",LabEquipment,Good,18,false,lab-bisturiu-metal-lama
+"Dispozitiv pentru titrare, cu burete","Burete din sticla, robinet functional, nu are scurgeri. Folosit la un practicum de chimie analitica, in stare foarte buna.",LabEquipment,Good,110,false,lab-dispozitiv-titrare-burete-iasi
+"Ghiozdan Herlitz albastru, 2 compartimente","Ghiozdan usor, buzunare multe, fermoare functionale. Am folosit-o ani la rand, dar arata inca bine si e confortabil.",Other,Worn,90,false,other-ghiozdan-herlitz-albastru
+"Carte Management financiar - ed. Economica","Manual pentru cursul de finante, cu studii de caz rezolvate. Editie recenta, pagini curate, fara subliniate.",Textbook,Good,59,false,tb-management-financiar-economica-iasi
+"Notite Istoria economiei sem 2, rezumat","Rezumat pe perioade istorice, cu harti conceptuale. Redactat ordonat si lizibil, bun pentru colocviu.",Notes,Good,26,false,nt-istoria-economiei-s2-iasi
+"Tableta Lenovo Tab M10 Plus","Ecran 10.3 inch, 4 GB RAM, 64 GB. Fara probleme, folosita pentru lectura si notite. Vand urgent, incarcator inclus, husa bonus.",Electronics,Good,720,false,elec-tableta-lenovo-tab-m10-plus
+"Telefon Motorola G32, 128GB","Baterie ok, ecran fara zgarieturi. Vand pentru ca am trecut pe alt model. Cutia si incarcatorul sunt originale.",Electronics,Good,620,false,elec-telefon-motorola-g32-128
+"Lampa LED birou cu clama","Cu clama pentru birou, brat reglabil, 5 nivele de lumina. Stare buna, cablu lung, fara probleme.",Other,Good,45,false,other-lampa-led-clama-birou
+"Set markere de tabla, 4 buc","",Other,New,22,false,other-markere-tabla-4-buc-iasi
+"Carte Teoria organizatiei - ed. Polirom","Carte cu definitii si exemple din mediul organizational. Stare buna, cateva pagini subliniate la inceput.",Textbook,Good,47,false,tb-teoria-organizatiei-polirom-iasi
+"Notite Psihologie generala sem 1, nescrise","Foi nefolosite, printate din curs, cu ordine si rezumate. Pret mic pentru tot materialul.",Notes,New,18,false,nt-psihologie-generala-s1-nou
+"Imprimanta Epson EcoTank L3150","Rezervoare de cerneala pline, printare color, WiFi. Folosita rar, merge bine, tuburi de rezerva incluse.",Electronics,Good,780,false,elec-imprimanta-epson-ecotank-l3150
+"Calculator Casio FX-570MS, nou","Nefolosit, cu folie de protectie. Il vand pentru ca l-am cumparat din greseala, are garantie.",Electronics,New,85,false,elec-calculator-casio-570ms-nou-iasi
+"Termometru cu infrarosu laser","Masoara pe loc, afisaj clar, merge la baterie. Folosit o data la un laborator de fizica.",LabEquipment,Good,95,false,lab-termometru-ir-laser-iasi
+"Notite Analiza datelor sem 2 - Python","Notite cu pandas si numpy, exemple de cod rulate, grafice explicate. Ordonate pe teme si bune pentru proiect.",Notes,Good,27,false,nt-analiza-datelor-python-s2-iasi
+"Carte Teoria probabilitatilor - Matrix Rom, bine pastrata","Carte cu teorie si exercitii, multe rezolvari detaliate. Coperta ok, paginile curate, nu sunt notite.",Other,Good,55,false,tb-teoria-probabilitatilor-matrix-iasi
+"Scaun de birou simplu, reglabil","Inaltime reglabila, roti care merg bine, spatar fix. Folosit 2 ani, un pic uzat la brate.",Other,Good,320,false,other-scaun-birou-reglabil-iasi
+"Hartie milimetrica A4, bloc","",Other,New,9,false,other-hartie-milimetrica-a4-bloc
+"Calculator grafic TI-84 Plus, cu cablu USB","Merge perfect, ecranul e clar, cu cablu USB. Folosit doar doi ani la liceu, ideal pentru analiza si statistica. Vand rapid, pret bun.",Electronics,Good,520,false,elec-calculator-ti84-plus-iasi
+"OFERTA SPECIALA, MUNCA ONLINE 1000 LEI/SAPTAMANA!!!","SCRIE PE WHATSAPP PENTRU DETALII, NU ESTE NEVOIE DE EXPERIENTA. LOCURI LIMITATE, RASPUNDEM IN 10 MINUTE!!!",Other,New,2500,true,spam-whatsapp
+"Ceas de mana Timex","",Other,Good,210,false,other-ceas-timex-iasi
+"Notite Medicina legala sem 4 - UMF Iasi","Notite pe toate temele din curs, cu cazuri si schite. Scrise clar, multe repere pentru colocviu.",Notes,Good,33,false,nt-medicina-legala-s4-umf-iasi
+"Vand toata colectia de caiete facultate","Pachet de 8 caiete, linii si patratele. Nefolosite complet, le vand pentru ca am terminat anul.",Other,New,60,false,other-colectie-caiete-facultate-iasi
+"Mouse pad mare pentru birou, 80x30","",Other,Good,30,false,other-mousepad-80x30
+"Tricou Erasmus, marime L","Tricou nou, cu logo de eveniment, nepurtat. Vand pentru ca am primit marimea gresita din partea organizatorilor.",Other,New,35,false,other-tricou-erasmus-l
+"VIZITEAZA LINKUL EXTERN PENTRU PROMOTIE!!!","CUMPARA ACUM DE PE SITE, LINK IN DESCRIERE, STOC FOARTE LIMITAT, CARTI NOI DE LA 1 LEU!!!",Other,New,1200,true,spam-link-extern
+"Consola Nintendo Switch Lite, gri","Merge perfect, joystick-uri fara drift. Cu un joc inclus si incarcator original, folosita cu grija.",Electronics,Good,780,false,elec-consola-switch-lite-gri
+"Radiator portabil cu ulei, 2000W","Folosit doar o iarna, 3 trepte de putere, termostat reglabil. Cablu bun, fara miros la pornire.",Other,Good,160,false,other-radiator-ulei-2000w-iasi
+"Carte Engleza pentru stiinte medicale","Vocabular specific si exercitii de traducere. Carte curata, fara probleme, cu un CD inclus pentru audio.",Textbook,Good,42,false,tb-engleza-stiinte-medicale-iasi
+"Notite Didactica specialitatii sem 2","Notite pe capitole, cu modele de lectii si fise de lucru. Redactate ordonat, pot fi utile la practica pedagogica.",Notes,Good,24,false,nt-didactica-specialitate-s2-iasi
+"Stativ eprubete din lemn, 12 locuri","Lemn lacuit, 12 locuri, stabil si usor de curatat. Folosit doar la un practicum, arata foarte bine.",LabEquipment,Good,38,false,lab-stativ-eprubete-lemn-12-iasi
+"Set cutii carton depozitare, 3 buc","Cutii cu capac, perfecte pentru arhivarea notitelor. Nefolosite, le vand pentru ca s-a schimbat planul de mutare.",Other,New,40,false,other-cutii-carton-depozitare-3-iasi
+"Lampa USB cu brat flexibil","",Other,Good,35,false,other-lampa-usb-brat-flexibil
+"Notite Teoria deciziei sem 2 - Iasi","Notite cu tabele de decizie, arbori si exemple numerice rezolvate. Clare si complete. Promotie: 2 capitole gratuite pentru cei care cumpara tot.",Notes,Good,25,false,nt-teoria-deciziei-s2-iasi
+"Hartie A4 pachet 250 coli","",Other,New,25,false,other-hartie-a4-250-coli
+"Microscop student 40x-400x","Obiective 4x, 10x, 40x, iluminare de jos. Folosit la lucrari practice, mecanismul de focalizare merge bine.",LabEquipment,Good,230,false,lab-microscop-student-40-400-iasi
+"Telefon iPhone SE 2020 64GB","Baterie intacta la 84%, ecran fara zgarieturi. Vine cu cablu original, carcasa folosita, cumparat cu o vara in urma.",Electronics,Worn,900,false,elec-iphone-se-2020-64-iasi
+"Carte Macroeconomie Dornbusch, ed. Economica","Editia noua, cu exemple actuale, pagini curate. Am folosit-o la un curs de un semestru, nu are subliniate.",Textbook,Good,69,false,tb-macroeconomie-dornbusch-economica
+"OFERTA CARTI PE 1 LEU, SUTE DE TITLURI!!!","CONTACTEAZA-NE PE TELEGRAM, PRETURI DE NIMIC, PROMOTIE VALABILA DOAR ASTAZI, ORICE CARTE!!!",Other,New,4999,true,spam-oferta-absurda
+"Notite Psihologia educatiei sem 3 - Iasi","Notite din curs cu rezumate, teorii si repere de examen. Redactate clar, bune pentru un examen de nivel mediu.",Notes,Good,23,false,nt-psihologia-educatiei-s3-iasi
+"Carte Drept civil - Contracte speciale, ed. C.H.Beck","Carte grea, cu multe exemple si spete. Stare buna, un pic prafuita pe margini, dar fara subliniate. Buna pt examen.",Textbook,Good,88,false,tb-drept-civil-contracte-chbeck
+"notite biochimie sem 3 bucuresti","notite faine, cu tot ce a zis profu la curs, schema ciclului Krebs desenata frumos. ok pt colocviu",Notes,Good,27,false,nt-biochimie-s3-bucuresti
+"Laptop HP 250 G8, i3 gen. 10","8 GB ram, SSD 256, merge rapid si nu incalzeste. Tastatura are cateva taste lucioase de la folosire, dar e ok. Trimit poze si pret doar pe Telegram, aici nu raspund.",Electronics,Worn,1100,true,elec-laptop-hp-250-g8-i3-bucuresti
+"Set 4 vase Erlenmeyer 250ml","Patru bucati, sticla groasa, fara fisuri sau crapaturi. Am folosit la o lucrare de chimie generala, s-au spalat bine.",LabEquipment,Good,60,false,lab-erlenmeyer-250-set-4-bucuresti
+"Pix gel Uniball Signo, 5 bucati","Culori mixte, nefolosite, scriu fin si uniform. Le vand pentru ca nu mai scriu cu pixuri gel, sunt in cutie.",Other,New,30,false,other-pix-uniball-signo-5
+"Notite Contabilitate sem 1 - Bucuresti","",Notes,Good,30,false,nt-contabilitate-s1-bucuresti
+"Caiet A5 spirala, pagini albe, nefolosit","",Other,New,11,false,other-caiet-a5-spirala-80
+"CASTIGA 300 LEI PE ZI, TOT ONLINE!!!","FARA EXPERIENTA, FARA INVESTITII, CONTACTEAZA-NE PE WHATSAPP SI INCEPI AZI. PLATA ZILNICA GARANTATA!!!",Other,New,1500,true,spam-castig-rapid
+"Monitor Samsung C27 curbat, 75Hz","Curbat, 1080p, 75Hz. Rezolutie buna pentru programare, un pic de uzura pe picior. Cablu HDMI inclus, nu are pixeli morti.",Electronics,Good,620,false,elec-monitor-samsung-c27-bucuresti
+"Carte Psihologia personalitatii, ed. Trei","Carte cu teorii clasice despre personalitate, capitole clare. Stare buna, cateva note la marginea paginilor.",Textbook,Good,64,false,tb-psihologia-personalitatii-trei-bucuresti
+"Notite Teoria comunicarii sem 1 - SNSPA","Notite complete, rezumate pe autori, cu exemple. Bune pentru test, scrise intr-un limbaj simplu si usor de citit.",Notes,Good,22,false,nt-teoria-comunicarii-s1-snspa
+"Mouse Razer DeathAdder Essential","Senzor bun, click-ul un pic uzat, dar merge fara probleme. Cablu intact, arata ok pt un mouse de gaming second hand.",Electronics,Worn,105,false,elec-mouse-razer-deathadder-essential
+"Carte Istoria Bucurestiului - ed. Humanitas","Carte despre istoria orasului, cu foto vechi si harti. Pagini bune, coperta e ok, folosita la un curs de istorie urbana.",Notes,Good,52,false,tb-istoria-bucurestiului-humanitas
+"Set 2 cutii Petri sterile","",LabEquipment,New,40,false,lab-cutii-petri-sterile-2
+"Caiet matematica cu patratele, 96 file","Usor folosit, cateva pagini scrise, restul sunt curate. Coperta moale, arata ok pt tema si exercitii.",Other,Good,12,false,other-caiet-matematica-patratele-96
+"Imprimanta Brother HL-L2350DW","Laser mono, duplex, WiFi. Tonerul e pe jumatate, merge repede si silentios. Vand rapid, ideala pt documente de facultate.",Electronics,Good,720,false,elec-imprimanta-brother-hl-l2350dw
+"Notite Sociologie generala sem 1 - BUC","Notite cu definitii si autori, planuri de curs si rezumate. Lizibile, ordonate pe saptamani, bune pt examen.",Notes,Good,24,false,nt-sociologie-generala-s1-buc
+"Telefon Samsung Galaxy A14 64GB","Merge bine, baterie ok, ecran fara zgarieturi. Vand pentru ca am trecut la alt telefon, folie si husa incluse.",Electronics,Good,650,false,elec-telefon-samsung-a14-64
+"Hanorac Champion, marime M, negru","Purtat de cateva ori, arata ca nou, fara pete sau tiviuri desfacute. Material gros, foarte calduros.",Other,Good,85,false,other-hanorac-champion-m-negru
+"Carte Teoria economica moderna - ed. Economica","Carte cu exemple din economia reala, cu intrebari de recapitulare. Stare buna, fara subliniate.",Textbook,Good,56,false,tb-teoria-economica-moderna-economica
+"BONUS 500 LEI LA INREGISTRARE, CLICK PE LINK!!!","INTRA PE LINKUL EXTERN SI COMPLETEAZA FORMULARUL. ONLINE, DOAR 1 ORA ZILNIC, SUME ORIGINALE!!!",Other,New,2100,true,spam-link-extern
+"Markere permanente negre, set 6","Scriu pe orice suprafata, negre, uscare rapida. Pachet nefolosit, am luat prea multe la un curs de arta.",Other,New,26,false,other-markere-permanente-negre-6
+"Notite Probabilitati si statistica sem 2 - Bucuresti","Teorie plus rezolvari pas cu pas, cu grafice desenate. Ideal pt cei care vor sa inteleaga, nu doar sa memoreze.",Notes,Good,28,false,nt-probabilitati-statistica-s2-buc
+"Set chimie organica: modele moleculare","Set complet cu atomi si legaturi colorate, in cutie. Folosit intr-un laborator de chimie organica, complet si curat.",LabEquipment,Good,180,false,lab-modele-moleculare-chimie-organica
+"Ghiozdan mare pentru liceu, verde","Are compartiment separat pt laptop si buzunar frontal. Culoare verde frumoasa, nu s-a decolorat, sta bine pe spate.",Other,Good,110,false,other-ghiozdan-liceu-verde
+"Gramatica engleza avansata, ed. Teora","Exercitii cu raspunsuri, tabele clare pe timpuri verbale. Pagini curate, folosita doar o vara la pregatire.",Textbook,Good,58,false,tb-gramatica-engleza-avansata-teora-bucuresti
+"Casio 991 ES Plus, ceva zgarieturi","Merge ok, bateria tine, dar ecranul are o zgarietura mica. Ceva uzura pe carcasa, nu afecteaza calculele.",Electronics,Worn,90,false,elec-calculator-casio-991es-plus-zgariat
+"Notite Anatomie sistematica sem 2","Desene detaliate ale sistemelor, schite ale organelor si tabele. Foarte utile pentru examen, scrise cu grija.",Notes,Good,29,false,nt-anatomie-sistematica-s2-buc
+"Lupa LED mare, cu suport de birou","Suport reglabil, lentila mare, lumina puternica. Folosita cateva ore, pentru citit si lucrari de precizie.",LabEquipment,Good,80,false,lab-lupa-suport-birou-led-mare
+"Aparat foto Canon EOS 2000D, kit","Kit cu obiectiv 18-55mm, card de 32GB si geanta. Foto bune, butonul e ok, baterie noua. Pret pentru student. Pentru rezervare dau detalii doar pe WhatsApp, cu avans in prealabil.",Electronics,Good,1200,true,elec-aparat-foto-canon-2000d-kit
+"Carte Biologia plantelor - ed. Corint","Ilustratii bune, capitole clare despre fotosinteza si cresterea plantelor. Stare buna, fara pagini lipsa.",Textbook,Good,61,false,tb-biologia-plantelor-corint-buc
+"Notite Psihologie sociala sem 2 - BUC","Notite cu experimente clasice, definitii si grile. Redactate clar pe fiecare capitol, bune pentru examen.",Notes,Good,23,false,nt-psihologie-sociala-s2-bucuresti
+"Trusa geometrie, compas si raportor","",Other,Good,25,false,other-trusa-geometrie-compas-raportor-buc
+"Stick USB 64GB Kingston","Merge fara probleme, nu are zgarieturi pe conector. Folosit pt transfer de documente, capacitate reala.",Electronics,Good,35,false,elec-stick-usb-kingston-64
+"Stocare extern 1TB Seagate Backup Plus","Carcasa are cateva zgarieturi, dar discul e sanatos. Cablu USB 3.0 inclus, nu am avut erori la copiere.",Electronics,Worn,200,false,elec-hdd-seagate-backup-plus-1tb
+"Fotoliu gaming Cougar Armor, negru","Stare buna, reglaj de inaltime ok, pernute incluse. Folosit 1 an, un pic uzat la capacul de la brate. Pret negociabil, vand urgent.",Other,Good,450,false,other-fotoliu-gaming-cougar-armor
+"Carte Istoria artei romanesti - ed. Meridiane","Carte cu imagini color, descrierea picturii si arhitecturii romanesti. Coperta un pic lovita, paginile ok.",Textbook,Good,45,false,tb-istoria-artei-romanesti-meridiane-buc
+"Pachet 3 hartii foto A4 lucioase","",Other,New,22,false,other-hartie-foto-a4-3-buc
+"Notite Dreptul familiei sem 2 - Bucuresti","Rezumate pe institutii, cu exemple de spete. Ordonat pe capitole, pt examen.",Notes,Good,26,false,nt-dreptul-familiei-s2-buc
+"Carte Macroeconomie - ed. Humanitas","Carte completa, cu grafice si exercitii la fiecare capitol. Stare buna, nu are subliniate.",Textbook,Good,66,false,tb-macroeconomie-humanitas-buc
+"Microfon USB pentru podcast, Fifine","Sunet curat, fara zgomot de fond, conexiune USB simpla. Folosit pt inregistrari de scoala, cu suport de masa inclus. Promotie la pachet cu suport.",Electronics,Good,220,false,elec-microfon-usb-fifine-podcast
+"Casio fx-82ES Plus, fara husa","Stare buna, nu a fost folosit des, tastele raspund bine. Fara husa, dar se tine bine in ghiozdan.",Electronics,Good,79,false,elec-calculator-casio-fx82es-plus-bucuresti
+"Set cuie si suruburi, cutie de plastic","Cutie cu asortiment de cuie si suruburi, compartimentata. Folosit pentru un mic proiect, restul e intact.",Other,Good,20,false,other-set-cuie-suruburi-cutie
+"Notite Teoria statisticii sem 1 - BUC","Teorie clara si formule cu exemple numerice. Notite ordonate, un pic cam multe de ajuns in examen, ok totusi.",Notes,Good,24,false,nt-teoria-statisticii-s1-buc
+"Gantere 2 kg pereche, cauciuc","Perechea de gantere 2 kg, cauciuc in stare buna, fara crapaturi. Folosite acasa in camera, ca nou.",Other,Good,60,false,other-gantere-cauciuc-2kg-pereche
+"Lampa de lectura cu clama","",Other,Good,25,false,other-lampa-lectura-clama-buc
+"Microscop educativ junior, 60x","Pentru incepatori, cu lupa reglabila si lame de test incluse. Merge bine, dar lipseste o lama de plastic.",LabEquipment,Good,120,false,lab-microscop-junior-60x-buc
+"Logica si argumentare, ed. Humanitas","Carte utila pentru argumentare, cu exemple din viata reala. Stare buna, foarte curata.",Textbook,Good,44,false,tb-logica-argumentare-humanitas-buc
+"URGENT!!! VAND TOT LOTUL, PRET DE NIMIC, ULTIMA ZI","PROMOTIE URGENTA, RASPUNS INSTANT PE TELEGRAM, STOC LIMITAT, NU LASA ASTA PE MAINE!!!",Other,New,2,true,spam-urgent-banal
+"Notite Marketing international sem 2 - Bucuresti","Notite cu studii de caz din branding, pret si distributie. Scrise ordonat, cu schite.",Notes,Good,25,false,nt-marketing-internat-s2-buc
+"Manual Istoria filosofiei antice, ed. Polirom","Manual complet, cu surse traduse și glosar. Stare foarte bună, paginile sunt curate și coperta intactă. Pentru seminarul de filosofie.",Textbook,Good,58,false,tb-istoria-filosofiei-antice-polirom-cluj
+"Notițe Metodologia cercetării, sem 2","Notițe structurate pe capitole, cu exemple de chestionare și interviu. Bune pentru proiect și pentru examenul oral.",Notes,Good,24,false,nt-metodologia-cercetarii-s2-cluj
+"Calculator Casio fx-991EX ClassWiz","Ecran clar, bateria solară și cea normală merg perfect. Am folosit doar un semestru, carcasa e fără zgârieturi.",Electronics,Good,130,false,elec-calculator-casio-991ex-classwiz
+"Set 4 pahare Berzelius din sticlă","Pahare de 250 ml, fără fisuri sau margini ciobite. Folosite la un practicum de chimie, spălate după fiecare utilizare.",LabEquipment,Good,70,false,lab-pahare-berzelius-4-cluj
+"Agendă 2026 A5, copertă piele eco","Agendă nefolosită, cu pagini pentru planificare săptămânală. Copertă din piele eco, cu bandă de închidere, cadou ideal.",Other,New,48,false,other-agenda-a5-piele-eco-2026
+"CASTIGA 2000 LEI PE SAPTAMANA, DE ACASA!!!","SCRIE-NE PE WHATSAPP SI PRIMESTI TOATE DETALIILE ACUM!!! FARA EXPERIENTA, FARA TAXE, DOAR O ORA PE ZI!!!",Other,New,3300,true,spam-whatsapp
+"Carte Dreptul proprietății, ed. Universul Juridic","Carte clară despre drepturile reale, cu spețe rezolvate. Stare bună, fără pagini rupte, câteva subliniate la prima secțiune.",Textbook,Good,62,false,tb-dreptul-proprietatii-universul-cluj
+"Notițe Psihologie judiciară sem 2","Rezumate de curs și grile, cu concepte explicate simplu. Bune pentru pregătirea examenului final.",Notes,Good,26,false,nt-psihologie-judiciara-s2-cluj
+"Căști Bose QuietComfort 35 II","Anularea zgomotului funcționează bine, bateria ține o zi. Am câteva urme de uzură pe perne, dar sunetul e curat.",Electronics,Worn,620,false,elec-casti-bose-qc35ii-worn
+"Lampă de birou clasică cu abajur","",Other,Good,65,false,other-lampa-birou-abajur-cluj
+"Notițe Patologie generală sem 3, cu schițe","Notițe cu scheme de inflamație și leziuni celulare, clare și complete. Scrise cu grijă la curs, cu exemple din laborator.",Notes,Good,31,false,nt-patologie-generala-s3-cluj
+"Multifuncțională HP Smart Tank 515","Rezervoarele sunt pline, scanare și copiere fără probleme. Merge excelent, tuburi de rezervă incluse. Pentru detalii și livrare scrie-mi pe Telegram, prețul e mai bun doar acolo.",Electronics,Good,1080,true,elec-multifunctionala-hp-smart-tank-515
+"Borcan sticlă cu capac, 500ml","Sticla groasă, capac metalic etanș, nefolosit. Potrivit pentru depozitarea probelor sau pentru colecție de ceai.",Other,New,14,false,other-borcan-sticla-capac-500
+"Set 5 pensule acuarela, pt desen","Vârfuri elastice care revin după folosire, păr natural. Nefolosite, luate pentru un curs care s-a anulat.",Other,New,35,false,other-pensule-acuarela-5-set
+"Manual Contabilitate de gestiune, ed. Economică","Manual cu exemple practice de înregistrări contabile, cu bilanțuri rezolvate. Ediție recentă, cu pagini curate.",Textbook,Good,67,false,tb-contabilitate-gestiune-economica-v2
+"Notițe Engleză academică sem 1","Notițe cu vocabular pe teme, exerciții de writing și feedback de la profesor. Bune pentru examen, scrise clar.",Textbook,Good,25,false,nt-engleza-academica-s1-cluj
+"Telefon Xiaomi Note 10 Pro, 6/128","Ecran AMOLED fără defecte, baterie bună, încărcare rapidă. Vând pentru că am trecut la un model mai nou, cutia e păstrată.",Electronics,Good,780,false,elec-telefon-xiaomi-note10-pro-cluj
+"Ochelari protecție lab Honeywell","Ochelari noi, ambalați, cu lentilă anti-zgârieturi. Am primit de la facultate și nu i-am folosit niciodată.",LabEquipment,New,42,false,lab-ochelari-honeywell-protectie-cluj
+"Cartuș de cerneală HP 302 negru","Original, nedeschis, data de expirare în 2028. Potrivit pentru imprimantele HP care folosesc 302.",Electronics,New,60,false,elec-cartus-hp-302-negru
+"Notițe Logica formală, sem 1","Notițe cu simboluri, tabele de adevăr și exemple rezolvate. Clare și ordonate pe capitole, bune pt test.",Notes,Good,23,false,nt-logica-formala-s1-cluj
+"Carte Istoria artei românești, ed. Polirom","Carte cu imagini bune, teorie clară și glosar la final. Coperta sănătoasă, paginile intacte, carte ușoară.",Textbook,Good,49,false,tb-istoria-artei-romanesti-polirom-cluj
+"Stativ lemn pentru eprubete, 6 locuri","Lemn stabil, cu 6 locuri marcate. Folosit câteva ore la un practicum, nu are fisuri.",LabEquipment,Good,32,false,lab-stativ-eprubete-lemn-6-cluj
+"Ghiozdan Nike negru, 25 litri","Compartiment pt laptop, fermoare impecabile, arată ok. Folosit doar o toamnă, vând pentru că am trecut la rucsac.",Other,Good,180,false,other-ghiozdan-nike-negru-25l
+"Notițe Macroeconomie avansată sem 3 - UBB","Notițe complete, cu modele dinamice explicate pas cu pas, grafice și exemple. Ideal pentru proiect și examen.",Notes,Good,27,false,nt-macroeconomie-avansata-s3-ubb
+"Set markere de text fluo, 6 culori","",Other,New,20,false,other-markere-text-fluo-6
+"PROMOTIE CARTI DE FACULTATE, 1 LEU BUCATA!!!","NUMAI PE TELEGRAM, PRIMUL CARE SCRIE E SERVIT, TOATE MATERIALELE DE FACULTATE, SCRIE ACUM!!!",Other,New,9999,true,spam-oferta-absurda
+"Hârtie termică pentru imprimantă, 5 role","Role pentru imprimanta termică, lățime 57mm, nefolosite. Vând pentru că am schimbat tipul de imprimantă.",Other,New,25,false,other-hartie-termica-5-role
+"Imprimantă laser Samsung Xpress M2020","Printare mono, toner aproape gol, merge bine. Folosită în ultimul an pentru cursuri, dar nu are defecte.",Electronics,Worn,350,false,elec-imprimanta-samsung-xpress-m2020
+"Carte Istoria economiei universale - ed. Polirom","Manual de referință cu capitole despre revoluția industrială și comerț. Stare bună, câteva pagini marcate la început.",Textbook,Good,54,false,tb-istoria-economiei-universale-polirom-cluj
+"Căști studio HD 280 Pro, cablu original","Folosite la înregistrări și mixare, sunet clar. Cablu spiralat original, fără defecte. Stare excelentă.",Electronics,Good,370,false,elec-casti-hd280pro-studio-cluj
+"Notițe Anatomie funcțională sem 2","Notițe pe sisteme, cu desene detaliate și repere pentru examen. Bine organizate, scrise curat.",Notes,Good,25,false,nt-anatomie-functionala-s2-cluj
+"Mouse wireless Logitech M330, negru","",Electronics,Good,70,false,elec-mouse-logitech-m330-negru-cluj
+"SCRIE PE TELEGRAM, OFERTA ZILNIC 900 LEI","NU RASPUNDEM AICI, DOAR PE TELEGRAM, LOCURI LIMITATE. CONTACT PERSONAL, PLATA DUPA REZULTAT!!!",Other,New,1200,true,spam-telegram
+"Carte Sociologia comunicării - ed. Polirom","Carte cu teorii despre mass-media, exemple din presa românească. Pagini bune, câteva subliniate la început.",Textbook,Good,56,false,tb-sociologia-comunicarii-polirom-cluj
+"Notițe Biologie moleculară sem 2","Notițe complete, cu schema replicării și a transcripției, tabele de enzime. Ordonate, bune pt test.",Notes,Good,26,false,nt-biologie-moleculara-s2-cluj
+"Stetoscop student dublu tub","Membrana și clopotelul în stare bună, tuburile fără fisuri. Folosit la cursul de semiologie, cu husă.",LabEquipment,Good,90,false,lab-stetoscop-dublu-tub-cluj-student
+"Dulap mic pentru caiete, 3 sertare","Sertare glisante, lemn laminat, arată bine. Folosit în camera de cămin, nu are zgârieturi.",Other,Good,200,false,other-dulap-3-sertare-caiete
+"Calendar birou 2026, format A4","",Other,New,18,false,other-calendar-birou-a4-2026
+"Notițe Chimie generală sem 1 - UBB","Notițe despre structura atomului și legăturile chimice, cu tabele periodice și exemple. Bune pentru primul an.",Notes,Good,21,false,nt-chimie-generala-s1-ubb-cluj
+"Relativitatea pentru începători, ed. Humanitas","Explicații simple despre relativitatea restrânsă și generală. Carte ușoară, fără subliniate, perfectă pentru curioși.",Textbook,Good,45,false,tb-relativitate-incepatori-humanitas-cluj
+"Hârtie colorată A4, 100 coli","Culori vii, nepurtată, pachetul e intact. Potrivită pentru proiecte și afișe de la facultate.",Other,New,15,false,other-hartie-colorata-a4-100
+"Cutie metalică pentru rechizite","Cutie compactă, cu încuietoare. Vând pentru că am trecut la rucsac, arată bine și nu are rugină.",Other,Good,35,false,other-cutie-metalica-rechizite
+"Tastatura Logitech K120 cu fir, neagră","Taste bune, nu sunt blocate, merge pe orice calculator. Folosită câteva luni, nu are defecte.",Electronics,Good,55,false,elec-tastatura-logitech-k120-neagra-cluj
+"Notițe Filosofia religiei sem 2","Notițe cu texte esențiale, rezumate și întrebări de examen. Scrise lizibil, cu schițe la fiecare capitol.",Notes,Good,22,false,nt-filosofia-religiei-s2-cluj
+"Lupă binoculară Olympus SZ, second hand","Optica e curată, zoom-ul funcționează fin. Folosită la un laborator de entomologie, merge fără probleme. Preț negociabil, vând urgent.",LabEquipment,Good,680,false,lab-lupa-binoculara-olympus-sz-cluj
+"Jaluzele pentru camera de cămin","",Other,Good,55,false,other-jaluzele-camera-camin
+"Monitor LG 27 IPS, nou, cu factură","Nefolosit, cu factură și garanție. L-am cumpărat pentru un proiect care s-a terminat, cablu HDMI inclus.",Electronics,New,690,false,elec-monitor-lg-27-ips-nou
+"Tăviță de plastic pentru laborator","",LabEquipment,New,15,false,lab-tavita-plastic-laborator
+"Manual Biostatistică pentru medici, ed. Medicală","Manual pentru studenții la medicină, cu exerciții practice. Stare bună, fără subliniate, cu pagini curate.",Textbook,Good,53,false,tb-biostatistica-medici-medicala-cluj
+"Notițe Psihologia vârstelor, sem 1","Notițe pe etape de dezvoltare, cu tabele și exemple din viața reală. Bune pentru curs și examen, scrise curat.",Notes,Good,24,false,nt-psihologia-varstelor-s1-cluj
+"carte algebra pt inginerie, ed. Matrix","destul de buna, multe exercitii rezolvate, cateva note de la seminar. ok de citit",Textbook,Good,52,false,tb-algebra-inginerie-matrix-iasi
+"Notite Sisteme de operare sem 2 - IASI","notite din curs + laborator, cu comenzi bash si exemple cu procese. facute de mine, foarte clare",Notes,Good,26,false,nt-sisteme-operare-s2-iasi-v2
+"Set 2 creioane mecanice 0.5 + mine","",Other,New,12,false,other-creioane-mecanice-05-set-iasi
+"Laptop Asus X515 i5 11gen","ssd 512, 8gb ram, ecran full hd. bateria ~5h, tastatura cu iluminare. merge foarte bine, fara zgarieturi majore. vand urgent, am primit alt laptop",Electronics,Good,1650,false,elec-laptop-asus-x515-i5-iasi
+"Telefon Realme C30, 32GB","ecran cu zgarietura mica in colt, altfel merge perfect. baterie ok, incarcator original, folie pusa",Electronics,Worn,320,false,elec-telefon-realme-c30-32
+"CASTIGA 500 LEI/ZI, FARA EXPERIENTA!!!","NU NECESITA EXPERIENTA. SCRIE NOW PE WHATSAPP, LOCURI LIMITATE!!! PLATA ZILNIC!!!",Other,New,2600,true,spam-castig-rapid
+"Ghiozdan Kipling mic, roz","culoare roz pal, arata bine, buzunare multe. folosit o toamna, vand ca nu mai am nevoie",Other,Good,210,false,other-ghiozdan-kipling-roz-iasi
+"Notite Istoria Bizantului sem 1","notite cu dinastii, harti desenate si date importante. scrise frumos, ordonate pe perioade. ok pt examen",Notes,Good,23,false,nt-istoria-bizantului-s1-iasi
+"Set 10 eprubete plastic, nou","",LabEquipment,New,30,false,lab-eprubete-plastic-10-nou-iasi
+"Carte Dreptul muncii, ed. C.H.Beck","carte cu spete si decizii CJUE, coperta un pic uzata. paginile sunt bune si nu sunt subliniate",Textbook,Worn,75,false,tb-dreptul-muncii-chbeck-iasi
+"Carte Psihologie educationala, curs sem 2","curs scurt cu definitii si exemple, format A5. stare buna, fara notite pe pagini",Textbook,Good,43,false,tb-psihologie-educ-curs-iasi
+"ochelari rama metal, fara dioptrie","rama metalica usoara, fara dioptrie, purtati cateva luni. vine cu husa",Other,Good,70,false,other-ochelari-rama-metal-iasi
+"Monitor ASUS 24 inch 144hz","panou IPS, 144hz, cablu DP inclus. nu are pixeli morti, merge perfect pt gaming sau munca. Pret final si poze doar prin mesaj pe Telegram, aici nu raspund.",Electronics,Good,550,true,elec-monitor-asus-24-144hz-iasi
+"Notite Management resurse umane sem 2","notite cu teorii si studii de caz, structurate pe module. ok, scrise de mine, clare si curate",Notes,Good,24,false,nt-mru-sem2-iasi
+"Pachet caiete A4 matematica, 3 buc","3 caiete noi, cu patratele. nefolosite, am cumparat prea multe la inceput de an",Other,New,21,false,other-caiete-a4-matematica-3-iasi
+"Carte Teoria literaturii, ed. Polirom","manual cu autori clasici si curente critice, exemple din literatura romana. stare buna",Textbook,Good,48,false,tb-teoria-literaturii-polirom-iasi
+"Notite Latina sem 1 - Iasi","declinari si conjugari cu tabele, exercitii traduse. foarte utile pt examen, scrise de mana",Notes,Good,22,false,nt-latina-sem1-iasi
+"Mouse Logitech G203 Lightsync","iluminare rgb, buton ok, cablu intact. folosit 1 an, arata bine, merge perfect",Electronics,Good,130,false,elec-mouse-g203-lightsync-iasi
+"Set 6 pipete Pasteur de plastic","",LabEquipment,New,18,false,lab-pipete-pasteur-plastic-6-iasi
+"Lanterna de birou USB cu brat","lumina calda, brat flexibil, se conecteaza la laptop. folosita cateva saptamani",Other,Good,40,false,other-lanterna-birou-usb-brat-iasi
+"VAND URGENT CARTI, PRETURI DE NIMIC!!!","PROMOTIE URGENTA, MESAJ PE TELEGRAM, RASPUNS IN 5 MINUTE, OFERTA DOAR AZI!!!",Other,New,1,true,spam-urgent-banal
+"Stetoscop electronic, cu baterie","amplificare buna, sunet clar. folosit la curs de semiologie, baterie noua. ok, cu husa",LabEquipment,Good,480,false,lab-stetoscop-electronic-cu-baterie
+"Set scris: radiera, ascutitoare, creioane HB","set complet pt scris, folosit cateva ore, ascutitoarea e metalica, nu e stricata",Other,Good,18,false,other-set-scris-radiera-ascutitoare
+"Carte Sociologia orasului - Polirom","carte cu studii despre oras si comunitati, bine structurata, cu exemple. pagini bune",Textbook,Good,46,false,tb-sociologia-orasului-polirom-iasi
+"Notite Biofizica sem 2 - Iasi","formule, grafice si probleme rezolvate pe fiecare capitol. notitele sunt curate si ordonate. bune de invatat",Notes,Good,27,false,nt-biofizica-s2-iasi-v2
+"Tastatura Redragon Kumara cu fir","taste mecanice, merge perfect, cateva taste uzate usor la spatiu. cablu ok. vand pt ca am trecut la alta",Electronics,Worn,150,false,elec-tastatura-redragon-kumara-iasi
+"Mapa carton cu sina, A4","",Other,New,8,false,other-mapa-carton-sina-a4
+"Caiet dictando A5 cu linii","caiet nou, copertat moale, pagini albe cu linii. vand la pret mic, nefolosit",Other,New,10,false,other-caiet-dictando-a5-linii
+"Carte Chimia alimentelor - ed. Mirton","descrierea componentelor din alimente, cu tabele. stare buna, nu are subliniate",Textbook,Good,42,false,tb-chimia-alimentelor-mirton-iasi
+"Imprimanta HP DeskJet 2710 wireless","cerneala ok, merge wifi, print color si alb-negru. folosita rar, cutia e pastrata",Electronics,Good,260,false,elec-imprimanta-hp-deskjet-2710-iasi
+"Notite Teoria jocurilor sem 1","matrici, echilibru Nash si exemple rezolvate pas cu pas. ok pt colocviu, lizibile, pot trimite poze",Notes,Good,25,false,nt-teoria-jocurilor-s1-iasi
+"Set chei Torx, 8 bucati","",Other,Good,28,false,other-set-chei-torx-8
+"Calculator Canon LS-100K","calculator de birou, ecran mare, merge pe baterie. folosit putin, arata ca nou",Electronics,Good,45,false,elec-calculator-canon-ls100k-iasi
+"CASTIGA 300 LEI PE ZI, LINK EXTERN!!!","ACCES LA OFERTA DE PE SITE, LINK IN BIO, FARA CUNOSTINTE. ATENTIE, OFERTA LIMITATA LA 100 DE PERSOANE!!!",Other,New,2800,true,spam-link-extern
+"Carte Economia mediului - ed. Universitara","manual cu studii de caz si grafice, bun pt cursul de economia mediului. coperta un pic ondulata, ok",Textbook,Good,50,false,tb-economia-mediului-universitara-iasi
+"Notite Cultura organizationala sem 2","rezumate de curs si exemple din companii romanesti. clar, pe capitole, scris cu pix albastru",Other,Good,21,false,nt-cultura-organizationala-s2-iasi
+"Bloc desen A3, 20 foi, hartie groasa","hartie groasa, 180g, nefolosit. pt acuarela sau creion, vand pt ca am un bloc mai mare. pret rapid",Other,New,22,false,other-bloc-desen-a3-20-iasi
+"Lupa de birou cu iluminare, 3x","lentila clara, iluminare LED reglabila. folosita la citit si mici lucrari, perfect functionala",LabEquipment,Good,55,false,lab-lupa-birou-iluminare-3x-iasi
+"Carte Fizica medicala, ed. Medicala, stare buna","carte cu exemple din fizica aplicata medicinii, ceva uzura pe coperta. paginile sunt intacte",Textbook,Worn,60,false,tb-fizica-medicala-medicala-iasi
+"Notite Anatomie comparata sem 1 - iasi","desene pe sisteme organice, comparatii intre specii. scrise detaliat, bune pt test",Notes,Good,26,false,nt-anatomie-comparata-s1-iasi
+"Telefon Samsung A03 Core, 32GB","merge, baterie destul de buna. ecranul are cateva zgarieturi. pt un telefon de rezerva e ok. Pentru avans si poze fara filtru scrie-mi pe Instagram, aici nu raspund.",Electronics,Worn,310,true,elec-telefon-samsung-a03-core-iasi
+"Tricou Hanes, alb, marime S","",Other,New,30,false,other-tricou-hanes-alb-s
+"Pachet markere permanente Edding, 4 buc","culori standard, nefolosite, ambalate. ideale pt etichete sau notite pe carton",Other,New,36,false,other-markere-edding-4-iasi
+"Notite Drept international sem 2 - Iasi","tratate si organizatii internationale, cu tabele clare si cazuri. bune pt examen, scrise frumos",Notes,Good,25,false,nt-drept-international-s2-iasi
+"Carte Comunicare interculturala, ed. Polirom","carte cu exemple din comunicarea dintre culturi, clara si usor de citit. stare buna, cateva pagini marcate",Textbook,Good,55,false,tb-comunicare-intercultural-iasi-polirom
+"Lampa LED pentru plante, 30W","lumina pt crestere plante, 3 moduri, timer inclus. folosita 2 luni, merge perfect. promotie la pret",Other,Good,85,false,other-lampa-led-plante-30w-iasi
+"Trusa desen tehnic, 10 piese","rigla, echer, compas, raportor, toate complete. folosite la o tema, aproape nou",Other,Good,58,false,other-trusa-desen-tehnic-10-iasi
+"Notite Economie politica sem 2 - Iasi","rezumate pe doctrine economice, cu exemple din istorie. stil clar, bune pt colocviu",Notes,Good,24,false,nt-economie-politica-s2-iasi
+"Vand carte Engleza pentru cititori, ed. Teora","carte de citire usoara, cu glosar si intrebari dupa fiecare capitol. buna stare, fara probleme",Textbook,Good,39,false,tb-engleza-cititori-teora-iasi
+"Manual Economie internațională, ed. Economică","Manual cu teorii ale comerțului internațional și politici comerciale. Stare bună, pagini curate, câteva schițe la capitolul despre cursul valutar.",Textbook,Good,66,false,tb-economie-internationala-economica-buc
+"Notițe Drept comercial sem 2 - București","Notițe organizate pe instituții comerciale, cu spețe și scheme. Redactate clar, utile pentru examen și pentru seminar.",Notes,Good,28,false,nt-drept-comercial-s2-bucuresti
+"Laptop Lenovo ThinkPad T14, Ryzen 7","16 GB RAM, SSD 512, ecran mat Full HD. Tastatura excelentă, bateria ține bine. Folosit de la job, ținut curat, fără zgârieturi.",Electronics,Good,2200,false,elec-thinkpad-t14-ryzen7-buc
+"Pix cu peniță Parker, negru","Penița în stare bună, scrie fin, corpul metalic fără zgârieturi. Cutie originală. Am primit cadou, nu-l folosesc.",Other,Good,120,false,other-pix-parker-penita-negru
+"Set lame de microscop, 50 buc","",LabEquipment,New,55,false,lab-lame-microscop-50-buc
+"Carte Metode statistice, ed. Economică","Carte cu exemple din economie, tabele și exerciții rezolvate pas cu pas. Stare bună, nu are subliniate, pagini curate.",Textbook,Good,64,false,tb-metode-statistice-economica-buc
+"Notițe Economie generală sem 1 - București","Notițe complete, cu definiții, grafice și schema circuitului economic. Ordonate pe capitole, ok pentru colocviu.",Notes,Good,23,false,nt-economie-generala-s1-buc-v2
+"Mașină de scris electrică, vintage","Funcționează, tastele răspund. Are o zgârietură pe capac, dar merge bine. Pentru colecționari sau decor.",Other,Worn,180,false,other-masina-scris-electrica-vintage
+"CASTIGA 1000 LEI/SAPTAMANA DE ACASA!!!","CANAL TELEGRAM CU DETALII, FARA EXPERIENTA, FARA INVESTITII. LOCURI LIMITATE, INTRA ACUM PE TELEGRAM!!!",Other,New,2900,true,spam-telegram
+"Imprimanta Brother DCP-L2530DW, multifunctionala","Multifuncțională mono, duplex automat, wifi. Tonerul are încă 70%, merge fără probleme. Folosită pentru documente de facultate.",Electronics,Good,540,false,elec-imprimanta-brother-dcp-l2530dw-buc
+"Monitor HP 22 inch, VA, nou","Nefolosit, în cutie, cu toate cablurile. Imagine bună, culori corecte. Îl vând urgent pentru că am primit altul de la serviciu.",Electronics,New,480,false,elec-monitor-hp-22-va-nou-buc
+"Ghiozdan Herlitz verde, cu roți","Are roți și mâner telescopic, fermoare bune, folosit câteva luni. Carcasa e curată, fără pete.",Other,Good,170,false,other-ghiozdan-herlitz-verde-roti
+"Casio fx-570ES, cu husă","Funcționează perfect, bateria solară e bună. Vine cu husa și manualul în limba română. Folosit în liceu.",Electronics,Good,95,false,elec-calculator-casio-570es-husa-buc
+"Notițe Sociologie urbană sem 2 - BUC","Rezumate pe teme, exemple din București și studii de caz. Scrise lizibil, utile pentru seminar și examen.",Notes,Good,25,false,nt-sociologie-urbana-s2-buc
+"Carte Psihologia muncii, ed. Polirom","Carte cu teorii despre motivație și satisfacție în muncă, cu exemple. Stare bună, câteva subliniate la început.",Textbook,Good,57,false,tb-psihologia-muncii-polirom-buc-v2
+"Căști Sennheiser Momentum, negre","Sunet bun, cutie și cablu originale. Piele uzată pe o parte, dar confortabile. Încă funcționează perfect. Plata în avans, trimit după transfer, scrie-mi în privat pe Telegram.",Electronics,Worn,420,true,elec-casti-sennheiser-momentum-buc-negre
+"Set eprubete cu suport, 12 buc","Douăsprezece eprubete, fără fisuri, cu suport metalic. Folosite la un practicum, curate și uscate.",LabEquipment,Good,60,false,lab-eprubete-suport-12-buc
+"Lampă de birou LED, alb rece","Lumină albă, cablu USB, brat reglabil. Fără defecte, folosită în camera de cămin. Promoție la pachet cu un bec de rezervă.",Other,Good,50,false,other-lampa-led-alb-rece-buc
+"Notițe Management public sem 2 - SNSPA","Notițe despre administrația publică și reforma, cu scheme și rezumate pe unități. Clare, bune pentru examen.",Notes,Good,26,false,nt-management-public-s2-snspa
+"Carte Istoria dreptului roman, ed. Hamangiu","Manual cu instituții de drept roman și texte din Digeste. Stare bună, pagini curate, fără subliniate.",Textbook,Good,58,false,tb-istoria-dreptului-roman-hamangiu-buc
+"Hârtie pentru fax, rolă A4","Rolă nefolosită, lățime standard. Vând pentru că nu mai am aparat de fax.",Other,New,18,false,other-hartie-fax-a4-buc
+"OFERTA ABSURDA, CARTI DE 1 LEU, DOAR PE WHATSAPP!!!","SCRIE-NE PE WHATSAPP CU CUVANTUL CARTE, PRIMII 20 DE CLIENTI PRIMESC CADOU!!!",Other,New,7500,true,spam-oferta-absurda
+"Mouse wireless mic, albastru","Bateria inclusă, merge fără probleme. Folosit câteva luni, fără zgârieturi.",Electronics,Good,45,false,elec-mouse-logitech-m185-albastru-buc
+"Telefon Motorola Moto E13, 64GB","Telefon în stare bună, baterie care ține o zi întreagă. Vândut cu încărcător și folie.",Electronics,Good,430,false,elec-telefon-motorola-e13-64-buc
+"Notițe Dreptul familiei sem 1 - BUC","Notițe clare, cu schema instituțiilor și speță rezolvate. Scrise de mine, utile la examen.",Notes,Good,24,false,nt-dreptul-familiei-s1-buc-v2
+"CAIETE GRATUITE, SCRIE PE WHATSAPP!!!","CADOURI DE 1000 LEI PENTRU PRIMII CLIENTI, SCRIE PE WHATSAPP, NU RASPUNDEM IN PUBLIC!!!",Other,New,2500,true,spam-whatsapp
+"Tablă magnetică mică, 40x30","",Other,Good,65,false,other-tabla-magnetica-40x30-buc
+"Stație de lipit, 60W, reglabilă","Încălzire rapidă, temperatură reglabilă, vârf nou inclus. Folosită la un proiect de electronică, funcționează perfect.",LabEquipment,Good,190,false,lab-statie-lipit-60w-reglabila
+"Pachet 3 bluze de laborator, mărime M","Trei bucăți noi, cu buzunare, din bumbac. Nefolosite, le vând pentru că am luat altă mărime.",LabEquipment,New,70,false,lab-bluze-laborator-3-m
+"Carte Anatomia dentară, ed. Medicală","Carte utilă pentru studenții la stomatologie, cu desene și scheme. Stare bună, pagini curate.",Textbook,Good,74,false,tb-anatomia-dentara-medicala-buc
+"Notițe Psihologie generală sem 2 - BUC","Notițe cu teorii pe capitole, experimente și definiții clare. Redactate ordonat, bune pentru test.",Notes,Good,22,false,nt-psihologie-generala-s2-buc
+"Bormașină Makita cu percuție","Mașină puternică, cu percuție, două acumulatoare. Folosită la două proiecte, încărcătorul merge perfect.",Other,Good,280,false,other-bormasina-makita-percutie-buc
+"Telefon Samsung Galaxy S21 FE","Ecran fără defecte, dar cu o mică uzură la ramă. Baterie sănătoasă, încărcător original. Vând pentru că am trecut la alt model. Pentru avans și livrare scrie-mi pe WhatsApp, numărul e în privat.",Electronics,Worn,1200,true,elec-telefon-samsung-s21-fe-buc
+"Lupă cu mânșon, pentru citit","Lentilă mare, rezistentă, cu cadru ușor. Folosită de câteva ori, bună pentru texte mici.",Other,Good,25,false,other-lupa-citit-manson-buc
+"Notițe Teoria statului, sem 1 - ASE","Notițe cu definiții și concepte cheie, legate de teoriile contractualiste. Scrise curat, pot fi utile la colocviu.",Notes,Good,21,false,nt-teoria-statului-s1-ase
+"Carte Psihologia copilului, ed. Trei","Carte pentru primii ani de dezvoltare, cu exemple din practică. Stare bună, fără subliniate.",Textbook,Good,54,false,tb-psihologia-copilului-trei-buc
+"Stick Kingston 128GB","Merge perfect, fără erori de citire. Folosit ușor, pentru documente și prezentări. Capacitate reală.",Other,Good,55,false,elec-stick-kingston-128-buc
+"Hârtie de desen A2, bloc","Bloc nefolosit, hârtie groasă. Vând pentru că am primit altul mai mare de la un curs. Ridic rapid, zona Drumul Taberei.",Other,New,30,false,other-hartie-desen-a2-bloc
+"Carte Metodologia cercetării calitative, ed. Polirom","Carte cu metode și exemple de interviuri, focus grupuri și analize. Stare bună, pagini curate, fără notițe.",Textbook,Good,61,false,tb-metodologia-calitativa-polirom-buc
+"Lanternă mică, LED, cu clips","",Other,Good,28,false,other-lanterna-mica-led-clips
+"Set cutii pentru eprubete","",LabEquipment,New,42,false,lab-cutii-eprubete-set-buc
+"Carte Teoria deciziei economice, ed. Economică","Carte cu modele de decizie și aplicații numerice. Stare bună, fără subliniate.",Textbook,Good,48,false,tb-teoria-deciziei-economice-economica-buc
+"Notițe Franceză sem 1 - Buc","Gramatică, verbe și exerciții cu corecturi. Scrise ordonat, pot fi utile pentru colocviu.",Notes,Good,20,false,nt-franceza-s1-buc
+"Notițe Sisteme informatice sem 2 - UB","",Notes,Good,24,false,nt-sisteme-informatice-s2-ub
+"Căști cu fir Sony MDR-ZX110","Sunet bun pentru muzică, cablu lung, nu are defecte. Folosite în transport, fără probleme.",Electronics,Good,45,false,elec-casti-sony-zx110-cu-fir-buc
+"Cască moto, mărime M, omologată","Omologare ECE, interior curat, vizor fără zgârieturi. Folosită cu grijă, este o cască sigură pentru oraș.",Other,Good,220,false,other-casca-moto-m-omologata-buc
+"Carte Teoria negocierii, ed. Humanitas","Carte cu strategii de negociere și studii de caz. Stare bună, fără subliniate, nu are rupturi.",Textbook,Good,47,false,tb-teoria-negocierii-humanitas-buc
+"Rigle, echere și compase, la pachet","",Other,Good,30,false,other-rigle-echere-compase-buc
+"Notițe Analiza financiară sem 3 - BUC","Calcule de rate, indicatori și exemple de bilanțuri analizate. Notițe clare, ordonate pe teme, bune pentru test.",Notes,Good,27,false,nt-analiza-financiara-s3-buc-v2
+"Carte Teoria comunicării de masă, ed. Tritonic","Carte cu autori clasici despre mass-media. Stare bună, pagini curate, câteva marcaje la capitolul despre televiziune.",Textbook,Good,50,false,tb-teoria-comunicarii-masa-tritonic-buc
+"carte biologie generala - ed. All","carte groasa dar clara, cu imagini si rezumate la fiecare capitol. pagini bune, cateva pete pe coperta",Textbook,Good,44,false,tb-biologie-generala-all-tm
+"Notite Anatomie sem 1 - tm, cu desene","desene facute cu creion si pix, toate sistemele. notite complete, multe schite pt examen",Notes,Good,30,false,nt-anatomie-s1-tm-v3
+"Laptop Dell XPS 13 9370","i7 8gen, 16gb, ssd 256. ecranul e ok, bateria mai slaba acum, merge tot cam 3h. tastatura buna, carcasa cu uzura",Electronics,Worn,1450,false,elec-laptop-dell-xps-9370-tm
+"Set 6 eprubete cu dop, din sticla","",LabEquipment,Good,50,false,lab-eprubete-dop-6-sticla-tm
+"Ghiozdan Herlitz negru cu 2 buzunare","fermoare functionale, bun pt liceu sau facultate. nu are rupturi, folosit un an. vand ca nu mai incape",Other,Good,95,false,other-ghiozdan-herlitz-negru-2buz
+"Notite Algebra sem 1 - Timisoara","notite cu demonstratii si exemple, ordonate pe capitole. scris clar, pot fi utile la seminar",Notes,Good,25,false,nt-algebra-s1-tm-notite
+"CARTI GRATIS, VEZI LINKUL DIN BIO!!!","LINK EXTERN CU OFERTA ZILNICA, INTRA SI ALEGE DIN 1000 DE TITLURI. OFERTA DOAR PENTRU PRIMII 50!!!",Other,New,1800,true,spam-link-extern
+"Pix Frixion, 3 buc, stergator","stergator, culori albastru negru verde. nefolosite, am luat la oferta si nu le mai folosesc",Other,New,24,false,other-pix-frixion-3-tm
+"Imprimanta Epson L3150, WiFi","rezervoare pline, wifi, printeaza color si alb negru. cutia e pastrata, folosita 2 ani",Electronics,Good,740,false,elec-imprimanta-epson-l3150-tm
+"Carte Politica economica - ed. Economica","manual cu scheme, exercitii si glosar. stare buna, fara subliniate, carte curata",Textbook,Good,51,false,tb-politica-economica-polirom-tm
+"Notite Psihologia dezvoltarii sem 2 - tm","notite pe perioade de varsta, cu tabele si exemple din curs. scrise foarte clar",Notes,Good,23,false,nt-psihologia-dezvoltarii-s2-tm-v2
+"Set chei imbus 9 buc, metal","chei imbus, metal bun, cateva usor ruginite pe margini. merg toate",Other,Worn,25,false,other-set-chei-imbus-9-tm
+"Calculator Casio fx-991ES Plus, nou","nefolosit, cu folie de protectie. il am de un an, nu l-am scos din cutie. pret redus, vand urgent",Electronics,New,120,false,elec-calculator-casio-991es-plus-nou-tm
+"Set 4 bile de sticla, laborator","",LabEquipment,Good,32,false,lab-bile-sticla-4-tm
+"Carte Psihologia sociala - ed. Polirom","curs complet, cu experimente clasice si definitii. stare buna, cateva pagini marcate pe teorii",Textbook,Good,59,false,tb-psihologia-sociala-polirom-tm
+"Notite Marketing relational sem 3 - tm","notite despre loialitate si CRM, cu exemple din companii. clare, ordonate pe saptamani",Notes,Good,26,false,nt-marketing-relational-s3-tm-v2
+"Pachet 5 caiete A5, matematica","5 caiete noi, cu patratele, copertate. nefolosite, le-am cumparat la pachet si nu mai am nevoie",Other,New,22,false,other-pachet-5-caiete-a5-mate
+"Rucsac sport Decathlon 30L","rucsac comod, compartiment pt laptop, fermoare bune. folosit de cateva ori, fara pete",Other,Good,110,false,other-rucsac-decathlon-30l-tm
+"Carte Macroeconomie vol 2 - ed. ASE","vol 2 din colectia de macro, cu exemple si exercitii. stare buna, fara probleme. pt cei care au facut vol 1",Notes,Good,56,false,tb-macroeconomie-vol2-ase-tm
+"Telefon Huawei P30 Lite 128GB","ecran fara zgarieturi, baterie buna. merge rapid, vine cu cablu si incarcator. vand pt ca am trecut la alt telefon",Electronics,Good,480,false,elec-telefon-huawei-p30-lite-128
+"Notite Istorie economica sem 1 - tm","rezumate pe perioade si mari evenimente economice. harti si tabele, ordonate frumos",Notes,Good,22,false,nt-istorie-economica-s1-tm
+"VAND URGENT TOT, PRET 1 LEU PE CARTE!!!","PROMOTIE DE ULTIMA ORA, STOC LIMITAT, MESAJ PE TELEGRAM SI RASPUNS IN 2 MINUTE!!!",Other,New,1,true,spam-urgent-banal
+"Mouse pad cu iluminare LED","",Other,Good,45,false,other-mousepad-led-tm
+"Lupa de laborator 10x, cu lumina","lupa cu LED, marire 10x, baterie AAA. folosita o singura data, merge perfect",LabEquipment,Good,60,false,lab-lupa-10x-lumina-tm
+"Notite Pedagogie sociala sem 2 - tm","notite cu teorii pe capitole si exemple de asistenta sociala. scrise clar, bune pentru examen",Notes,Good,25,false,nt-pedagogie-sociala-s2-tm
+"Tricou UVT, marime L","tricou nou cu logo UVT, nepurtat. il vand pt ca am luat marimea gresita, cauta un student",Other,New,40,false,other-tricou-uvt-l
+"Kit desen, creioane, guma, ascutitoare","",Other,Good,30,false,other-kit-desen-creioane-tm
+"Carte Teorii ale invatarii - ed. Polirom","carte scurta, cu teorii clasice si exemple din scoala. stare buna, fara notite",Textbook,Good,47,false,tb-teorii-invatarii-polirom-tm
+"Monitor AOC 24 IPS fara suport","panoul e perfect, suportul lipseste, dar se monteaza pe orice brat VESA. Plata in avans pe card, trimit dupa confirmare pe WhatsApp, nu raspund aici.",Electronics,Worn,340,true,elec-monitor-aoc-24-ips-tm
+"Notite Statistica aplicata sem 2 - tm","tabele, teste si exemple rezolvate pe SPSS. utile pt lucrare si examen. promotie la pachet cu alte notite",Notes,Good,28,false,nt-statistica-aplicata-s2-tm
+"Radiator ulei 2000W, second hand","3 trepte, termostat, nu miroase. folosit o iarna in camera de camin",Other,Good,130,false,other-radiator-ulei-2000w-tm
+"Set markere cu varf fin, 12 culori","culori bine asortate, varf fin. nefolosite, le-am luat pt un proiect si nu le-am folosit",Other,New,27,false,other-markere-varf-fin-12
+"Carte Limba engleza - Upper intermediate","exercitii de vocabular si citire, cu raspunsuri la final. carte curata, stare buna",Textbook,Good,52,false,tb-engleza-upper-intermediate-tm
+"Mapa cu fermoar, A4, gri","",Other,New,14,false,other-mapa-fermoar-a4-gri
+"Hard disk extern 2TB Toshiba Canvio","merge fara probleme, cablu USB inclus. am copiat fisiere multe si nu are erori",Electronics,Good,260,false,elec-hdd-canvio-2tb-tm-v2
+"CASTIGA 400 LEI PE ZI DIN CASA!!! URGENT","NU ESTE NEVOIE DE INVESTITIE, SCRIE-NE PE TELEGRAM SI INCEPE AZI. PLATA IN 24H!!!",Other,New,2400,true,spam-castig-rapid
+"Pachet notite 2 materii, Timisoara","notite la doua materii, cu exemple. scrise de mine, ordonate si clare",Notes,Good,30,false,nt-pachet-notite-2-materii-tm
+"Set chei hexagonale, metal","set complet, metal bun, fara rugina. folosit o data la montaj mobila",Other,Good,22,false,other-set-chei-hexagonale-tm
+"Carte Fizica tehnica - ed. Tehnica","uzura normala, cateva foi indoite, dar lizibila. ok pt cei care vor probleme rezolvate",Textbook,Worn,49,false,tb-fizica-tehnica-tehnica-tm
+"Notite Patologie sem 2 - tm","desene si scheme la fiecare capitol, cu definitii si cazuri. ordonate, usor de invatat",Notes,Good,24,false,nt-patologie-s2-tm-v2
+"Trusa desen, compas, rigla si echer","",Other,Good,20,false,other-trusa-desen-compas-tm
+"Ceas sport Casio, negru","cu alarma si cronometru, bateria noua, cureaua fara defecte. merge perfect, folosit putin",Other,Good,130,false,other-ceas-sport-casio-negru
+"Carte Metode didactice, ed. Polirom, usor folosita","carte pt viitori profesori, cu exemple de lectii. stare buna, fara notite pe pagini",Textbook,Good,41,false,tb-metode-didactice-polirom-tm
+"Lampa de birou cu LED, neagra","lumina calda sau rece, butonul e tactil. folosita cateva saptamani, nu are defecte",Other,Good,39,false,other-lampa-birou-led-neagra-tm
+"Notite Biologie vegetala sem 2 - tm","notite pe plante si fotosinteza, cu desene colorate. utile pt colocviu, scrise frumos",Notes,Good,22,false,nt-biologie-vegetala-s2-tm
+"Multimetru Uni-T UT33D","merge, bateria buna, cablurile in stare buna. folosit o singura data la laborator",LabEquipment,Good,90,false,lab-multimetru-uni-t-ut33d-tm
+"Hanorac Adidas, marime M, gri","purtat putin, fara pete, material gros. arata ca nou, pret negociabil",Other,Good,90,false,other-hanorac-adidas-m-gri
+"Carte Logistica - ed. Mustang","manual pt cursul de logistica, cu studii de caz din retail. stare buna",Textbook,Good,53,false,tb-logistica-mustang-tm
+"Notite Management strategic sem 3 - tm","rezumate pe modele de strategie, exemple de companii. scrise clar, bune pt examen",Notes,Good,27,false,nt-management-strategic-s3-tm
+"OFERTA ABSURDA, CALENDARE DE 1 LEU!!!","SCRIE PE WHATSAPP CU CUVANTUL CALENDAR, STOC LIMITAT, PRIMII CLIENTI PRIMESC REDUCERE DE 99%!!!",Other,New,6000,true,spam-oferta-absurda
+"Manual Teoria comunicării, ed. Polirom - Cluj","Carte cu modele de comunicare și autori clasici, bine structurată. Stare bună, câteva marcaje pe capitolul despre retorică.",Textbook,Good,57,false,tb-teoria-comunicarii-polirom-cluj-v2
+"Notițe Dreptul afacerilor sem 3 - Cluj","Notițe pe societăți comerciale, cu scheme și întrebări de examen. Clare și ordonate, scrise de mine.",Notes,Good,26,false,nt-dreptul-afacerilor-s3-cluj
+"Tabletă Samsung Tab A7 Lite, 32GB","Ecranul fără zgârieturi, bateria ține două zile. Vine cu husă și stylus. Folosită pentru citit și notițe la curs. Detalii, poze și livrare doar pe Telegram, aici nu răspund.",Electronics,Good,620,true,elec-tableta-samsung-tab-a7-lite-32
+"Set 5 pahare de măsură 100ml, plastic","",LabEquipment,Good,32,false,lab-pahare-masura-100-plastic-5
+"Caiet dictando A5, copertă tare, 96 file","Caiet nou, hârtie groasă, linii clare. Îl vând pentru că am nevoie de unul mai mare pentru anul următor.",Other,New,13,false,other-caiet-dictando-a5-96-tare
+"Calculator Canon LS-270, de birou","Butoanele răspund bine, afișaj mare. Folosit doar o dată, arată aproape nou. Vând pentru că am primit altul de la birou.",Electronics,Good,60,false,elec-calculator-canon-ls270-birou
+"CASTIGA 1500 LEI PE SAPTAMANA, FARA CV!!!","SCRIE PE WHATSAPP, TE INSCRIEM IN 5 MINUTE. NU ESTE NEVOIE DE EXPERIENTA, LUCRU DE ACASA!!!",Other,New,3900,true,spam-whatsapp
+"Notițe Teoria jocurilor sem 2 - Cluj","Teoria jocurilor cu matrici și arbori de decizie, exemple numerice rezolvate. Scrise cu claritate, utile pentru examen.",Notes,Good,25,false,nt-teoria-jocurilor-s2-cluj-v3
+"Carte Istoria României contemporane, ed. Corint","Manual cu perioada interbelică și comunismul, cu date și hărți. Stare bună, coperta un pic zgâriată.",Textbook,Good,60,false,tb-istoria-romaniei-contemporane-corint-cluj
+"Ghiozdan Nike gri, 20 litri","Gri închis, buzunar pentru laptop, material rezistent. Folosit un semestru, ținut curat și fără defecte.",Other,Good,150,false,other-ghiozdan-nike-gri-20l
+"Lupă de citit cu lumină, 3x","Lumină LED integrată, mărire 3x. Folosită de câteva ori, bună și pentru texte mici.",Other,Good,40,false,other-lupa-citit-lumina-3x
+"Stetoscop Littmann Classic III","Tuburi fără fisuri, membrană curată, folosit la cursul de semiologie. Vine cu husa originală, preț negociabil.",LabEquipment,Good,720,false,lab-stetoscop-littmann-classic-iii-cluj
+"Notițe Biologie celulară sem 1 - Cluj","",Notes,Good,22,false,nt-biologie-celulara-s1-cluj
+"Monitor Acer 24 75Hz, cu brat","Brat de birou inclus, panou fără pixeli morți, cablu HDMI. Folosit doi ani pentru programare, merge bine.",Electronics,Good,510,false,elec-monitor-acer-24-75hz-brat
+"Carte Engleza pentru juridic, ed. Universul","Vocabular juridic, texte și exerciții. Stare bună, câteva marcaje la început, restul curat.",Textbook,Good,48,false,tb-engleza-juridic-universul-cluj
+"Termos Stanley 500ml, verde","Păstrează bine căldura, capacul e etanș. Am folosit-o câteva luni, fără zgârieturi majore.",Other,Good,115,false,other-termos-stanley-verde-500
+"Set 3 tăvi din plastic, laborator","",LabEquipment,New,28,false,lab-tavi-plastic-3-laborator
+"Notițe Metodologia cercetării sem 1 - Iasi","Notițe despre design de cercetare și eșantionare, cu exemple din practica sociologică. Clare, pe capitole.",Notes,Good,24,false,nt-metodologia-cercetarii-s1-iasi
+"Carte Pedagogia copilului, ed. Polirom","Curs de pedagogie preșcolară, cu metode și exemple de activități. Stare bună, fără subliniate.",Textbook,Good,46,false,tb-pedagogia-copilului-polirom-iasi
+"Mouse Logitech G502 Hero","Senzor bun, butoanele laterale ok, un pic uzat pe click. Cablu intact, folosit pentru gaming ocazional.",Electronics,Worn,210,false,elec-mouse-logitech-g502-hero-iasi
+"Notițe Marketing digital sem 2 - Iasi","Notițe pe strategii online, SEO și social media, cu exemple. Scrise clar, bune pentru proiect.",Notes,Good,25,false,nt-marketing-digital-s2-iasi
+"Scaun pliabil din plastic pentru cămin","",Other,Good,70,false,other-scaun-pliabil-plastic-camin
+"Caiet de notițe cu copertă piele, A5","",Other,New,30,false,other-caiet-piele-a5-notite
+"Manual Biologie generală, ed. Corint Iasi","Manual cu scheme și figuri colorate. Stare bună, câteva pagini îngălbenite, fără rupturi.",Textbook,Good,55,false,tb-biologie-generala-corint-iasi
+"Carte Teoria cunoașterii, ed. Humanitas vol 2","Volumul doi, cu teme despre epistemologie și scepticism. Stare bună, fără subliniate.",Textbook,Good,49,false,tb-teoria-cunoasterii-humanitas-vol2
+"Imprimantă Canon LBP6030 laser","Laser mono, merge fără probleme, toner pe jumătate. Folosită la cămin, nu are defecte.",Electronics,Worn,380,false,elec-imprimanta-canon-lbp6030
+"Notițe Drept constituțional sem 2 - Cluj","Notițe cu instituții constituționale, cu schema puterilor statului. Clare și ordonate pe capitole.",Notes,Good,28,false,nt-drept-constitutional-s2-cluj
+"Ceas de perete, lemn, silențios","",Other,Good,75,false,other-ceas-perete-lemn-silentios
+"Carte Istoria artei, ed. Corint Iasi","Prezentare cronologică a artei, cu imagini color. Stare bună, pagini curate.",Textbook,Good,43,false,tb-istoria-artei-corint-iasi
+"Notițe Statistică descriptivă sem 1 - Iasi","Notițe cu tabele, grafice și formule cu exemple numerice. Ordonate, bune pentru test.",Notes,Good,22,false,nt-statistica-descriptiva-s1-iasi-v2
+"Telefon Xiaomi 11 Lite, 128GB","Ecran fără zgârieturi, merge rapid. Baterie destul de bună. Vând urgent, vine cu încărcător și carcasă.",Electronics,Good,820,false,elec-telefon-xiaomi-11-lite-128
+"Tastatură numerică USB, slim","Compactă, butoane bune, plug and play. Folosită la laptop câteva zile, merge.",Electronics,Good,30,false,elec-tastatura-numerica-usb-slim
+"Pachet 8 eprubete cu suport din plastic","Opt eprubete noi, cu suport. Pentru laborator de biologie, nefolosite.",LabEquipment,New,35,false,lab-eprubete-plastic-8-suport
+"Carte Sociologia educației, ed. Polirom","Carte cu teorii despre școală și inegalitate socială, exemple din România. Stare bună.",Textbook,Good,51,false,tb-sociologia-educatiei-polirom-iasi
+"Hârtie colorată A4, 80 coli","Pachet nedeschis, culori pastel. Vând pentru că am cumpărat mai mult decât am nevoie.",Other,New,13,false,other-hartie-colorata-a4-80
+"OFERTA CARTI GRATIS, SCRIE PE TELEGRAM!!!","CONTACT DOAR PE TELEGRAM, NU RASPUNDEM AICI. LOCURI LIMITATE, OFERTA EXPIRA ASTAZI!!!",Other,New,2200,true,spam-telegram
+"Lampă de masă cu abajur din textil","Abajur bej, lumină caldă, cablu lung cu întrerupător. Folosită în cămin, fără probleme.",Other,Good,45,false,other-lampa-masa-abajur-textil
+"Notițe Psihologie organizațională sem 2 - Iasi","Teorii despre motivare și cultura organizațională, cu exemple din companii. Clare și ordonate.",Notes,Good,24,false,nt-psihologie-organizationala-s2-iasi
+"Set cuțite de birou, 3 bucăți","Trei cuțite din metal, pentru hârtie și lipici. Curate, fără defecte.",Other,Good,20,false,other-set-cutite-birou-3
+"Carte Metode statistice în sociologie, Polirom","Manual cu teste statistice și exemple din sociologie. Stare bună, câteva marcaje pe capitolul despre corelație.",Textbook,Good,57,false,tb-metode-statistice-sociologie-polirom
+"Mouse pad gaming, 90x40","Suprafață uniformă, margini cusute. Folosit câteva luni, fără pete. Preț mic, promoție la pachet cu mouse.",Other,Good,50,false,other-mousepad-gaming-90x40
+"Calculator grafic Casio fx-9860GII, ecran color","Ecran color, funcții complete. Folosit în liceu, merge perfect. Vine cu cablu USB.",Other,Good,430,false,elec-calculator-casio-fx9860gii-iasi
+"Notițe Fiziologie vegetală sem 1 - Iasi","Notițe cu procesele din plante, schițe și tabele. Bune pentru examen, scrise cu grijă.",Notes,Good,23,false,nt-fiziologie-vegetala-s1-iasi
+"LANTERNA GRATUITA, LINK PE SITE EXTERN!!!","ACCES LA OFERTA DE PE SITE, COMPLETEAZA FORMULARUL SI PRIMESTI TOT. PRETURI IMPOSIBILE, DOAR AZI!!!",Other,New,3000,true,spam-link-extern
+"Bormașină Ryobi, 18V, cu 1 acumulator","Un acumulator și încărcător. Folosită la montaj de mobilă, merge bine, fără probleme.",Other,Good,210,false,other-bormasina-ryobi-18v-1acum
+"Carte Psihologia educației, ed. Teora Iasi","Manual complet, cu strategii de învățare și motivare. Stare bună, fără subliniate.",Textbook,Good,52,false,tb-psihologia-educatiei-teora-iasi
+"Dulap de birou metalic, 2 sertare","Sertare funcționale, încuietoare ok, o zgârietură pe lateral. Folosit în birou, stabil.",Other,Worn,180,false,other-dulap-birou-metalic-2sert
+"Notițe Ecologie sem 2 - Cluj","Notițe pe ecosisteme și cicluri biogeochimice, cu schițe. Clare și ordonate, pot fi utile la colocviu.",Notes,Good,25,false,nt-ecologie-sem2-cluj-v2
+"PENSULE GRATIS, PLATA 2000 LEI PE ORA!!!","SCRIE CUVANTUL PENSULA PE WHATSAPP, PRIMII 10 PRIMESC DIN NOU, DOAR AZI!!!",Other,New,9500,true,spam-oferta-absurda
+"Notițe Analiza datelor sem 2 - Cluj","Notițe cu metode de analiză, exemple în R și interpretări. Scrise ordonat, pe teme.",Notes,Good,26,false,nt-analiza-datelor-s2-cluj-v2
+"Carte Dreptul muncii vol 1 - București","Carte cu spețe și jurisprudență actualizată, bine structurată pe instituții. Stare bună, fără subliniate.",Textbook,Good,72,false,tb-dreptul-muncii-vol1-buc
+"Notițe Psihologia personalității sem 1 - BUC","Teorii despre trăsături și tipologii, cu exemple din curs. Scrise clar, pe capitole, bune pt examen.",Notes,Good,24,false,nt-psihologia-personalitatii-s1-buc
+"Laptop Acer Nitro 5, GTX 1650","Placa video merge bine, ventilatoarele fac zgomot la sarcină mare. Ecran 144Hz, tastatură luminată. Folosit pentru gaming ocazional.",Electronics,Worn,2100,false,elec-laptop-acer-nitro5-gtx1650-buc
+"Set 10 lame de microscop, sticlă","",LabEquipment,New,45,false,lab-lame-microscop-10-sticla
+"Agendă A4 cu planificare săptămânală","Agendă nefolosită, copertă moale, pagini cu linii și spațiu pentru notițe. Perfectă pentru un an de facultate.",Other,New,25,false,other-agenda-a4-planificare-sapt
+"CASTIGA 700 LEI/ZI, FARA EXPERIENTA!!!","CONTACTEAZA-NE PE WHATSAPP CU DETALIILE, INCEPI AZI, LOCURI LIMITATE. PLATA ZILNICA!!!",Other,New,2700,true,spam-castig-rapid
+"Notițe Psihologie socială sem 3 - Iași","Notițe pe teme de influență socială, conformism și atitudini. Explicații clare, cu experimente.",Notes,Good,25,false,nt-psihologie-sociala-s3-iasi
+"Carte Literatura universală, ed. Polirom","Antologie cu fragmente din autori clasici și comentarii. Stare bună, fără pagini rupte, câteva marcaje la început.",Textbook,Good,47,false,tb-literatura-universala-polirom
+"Căști Jabra Elite 4, negre","Sunet bun, anularea zgomotului merge ok, bateria ține o zi. Încărcătorul și cutia sunt complete, arată bine. Plata doar în avans prin transfer, trimit după confirmare pe Telegram.",Electronics,Good,330,true,elec-casti-jabra-elite4-negre-buc
+"Lampă de lectură LED cu clemă, albă","",Other,Good,35,false,other-lampa-lectura-led-clema-alba
+"Notițe Drept penal, parte specială sem 2","Infracțiuni pe categorii, cu scheme și speță rezolvată. Scrise ordonat, utile la examen.",Notes,Good,26,false,nt-drept-penal-special-s2
+"Termometru laborator cu alcool, 0-100","Termometru de laborator, scară clară. Folosit la un practicum, fără fisuri sau scurgeri.",LabEquipment,Good,40,false,lab-termometru-alcool-0-100
+"Notițe Management financiar sem 1 - Timișoara","",Notes,Good,22,false,nt-management-financiar-s1-tm
+"Carte Teoria organizației, ed. Economică","Manual cu modele organizaționale și studii de caz. Stare bună, câteva pagini marcate.",Textbook,Good,50,false,tb-teoria-organizatiei-economica-buc
+"Pix roller Uniball Eye, 3 buc","Scriu fin, cerneală uniformă. Nefolosite, luate la set și nu le-am mai folosit.",Other,New,28,false,other-pix-roller-uniball-eye-3
+"Monitor Philips 27 4K","Imagine clară, culori bune pentru design. Un pic uzat pe bază, dar stabil. Cablu DP inclus. Vând urgent, am schimbat biroul.",Electronics,Worn,900,false,elec-monitor-philips-27-4k-uhd-buc
+"Notițe Biochimie sem 2 - Timișoara","Ciclul Krebs și lanțul respirator explicate pe scurt, cu scheme. Foarte clare, bune pentru examen.",Notes,Good,27,false,nt-biochimie-s2-tm-v2
+"Ceas inteligent Amazfit Bip","Notificări, monitorizare somn și pași. Bateria ține o săptămână, curea de rezervă inclusă. Merge rapid la sincronizare.",Electronics,Good,260,false,elec-ceas-amazfit-bip-buc
+"Set bile de laborator din plastic","Bile colorate, curate, pentru jocuri la lecție sau practicum. Folosite o singură dată.",LabEquipment,Good,22,false,lab-bile-plastic-set-colorate
+"CUTII GRATIS, DOAR PE LINK EXTERN!!!","INTRA PE SITE, COMPLETEAZA FORMULARUL SI PRIMESTI COMANDA. OFERTA LIMITATA LA 50 DE PERSOANE!!!",Other,New,1500,true,spam-link-extern
+"Carte Istoria Europei moderne, ed. Humanitas","Carte cu hărți și date importante despre secolele XVIII-XX. Stare bună, pagini curate.",Textbook,Good,61,false,tb-istoria-europei-moderne-humanitas-v2
+"VAND URGENT, PRET DE NIMIC, CARTI PENTRU TOATA FACULTATEA!!!","RASPUNS RAPID PE TELEGRAM, OFERTA TERMINA IN 1 ORA, ULTIMUL TRANSPORT PLEACA ASTAZI!!!",Other,New,1,true,spam-urgent-banal
+"Notițe Sociologia familiei sem 2 - BUC","Notițe cu teorii despre familie, schimbări demografice și exemple românești. Clare.",Notes,Good,25,false,nt-sociologia-familiei-s2-buc
+"Carte Filosofia științei, ed. Humanitas","Carte cu curente epistemologice, pagini curate. Stare bună, câteva subliniate pe paradigme.",Textbook,Good,45,false,tb-filosofia-stiintei-humanitas
+"Set markere permanente Edding, 3 buc","Trei culori, nefolosite, ambalate. Vând pentru că am cumpărat la ofertă.",Other,New,24,false,other-markere-edding-3-buc
+"Imprimantă HP Ink Tank 115","Rezervoare pline, printare fără probleme. Folosită rar, merge bine, cutia e păstrată.",Electronics,Good,540,false,elec-imprimanta-hp-ink-tank-115-buc
+"Notițe Analiza financiară sem 2 - Cluj","Rate, bilanț și indicatori, cu exemple rezolvate pe fiecare subiect. Notițe clare, ordonate.",Notes,Good,26,false,nt-analiza-financiara-s2-cluj
+"Telefon Google Pixel 7a, 128GB","Cameră foarte bună, baterie sănătoasă, fără zgârieturi. Vine cu încărcător, folie și carcasă. Pentru avans și livrare scrie-mi pe Instagram în privat, aici nu răspund.",Electronics,Good,1700,true,elec-pixel-7a-128-buc
+"Mouse Logitech M331 silent","Silențios, cu butoane fine, bateria AA. Folosit câteva săptămâni, arată bine.",Electronics,Good,55,false,elec-mouse-logitech-m331-silent-buc
+"Carte Metode de cercetare în psihologie, ed. Polirom","Manual cu design experimental și analiza datelor, exemple din psihologie. Stare bună, fără subliniate.",Textbook,Good,56,false,tb-metode-cercetare-psihologie-polirom-v2
+"Notițe Istoria culturii sem 2 - Timișoara","Notițe pe perioade și curente artistice, cu imagini descrise. Clare, bune pt colocviu.",Notes,Good,22,false,nt-istorie-culturii-s2-tm
+"Caiet cu grilă, A4, 60 file","Caiet cu pătrățele, nefolosit. Pentru calcule și desen tehnic, pagini albe și curate.",Other,New,11,false,other-caiet-grila-a4-60
+"Cască bicicletă, mărime M, reglabilă","Cască ușoară, cu reglaj pe spate. Purtată câteva luni, nu are crăpături sau zgârieturi adânci.",Other,Good,110,false,other-casca-bicicleta-m-reglabila
+"Notițe Marketing relational sem 1 - Iasi","",Notes,Good,24,false,nt-marketing-relational-s1-iasi
+"Monitor portabil 15.6 inch, USB-C","Se conectează prin USB-C, ecran IPS luminos. Folosit la prezentări, cu husă de protecție. Promoție la pachet cu husa.",Electronics,Good,650,false,elec-monitor-portabil-156-usbc-buc
+"Dulap de depozitare din plastic, 6 cutii","",Other,New,120,false,other-dulap-depozitare-plastic-6
+"Carte Limba engleză pentru studenți, ed. Teora","Exerciții de gramatică și vocabular pentru nivel mediu. Stare bună, fără notițe.",Textbook,Good,44,false,tb-engleza-studenti-teora-buc
+"Notițe Statistică sem 3 - București","Testare de ipoteze, regresie și exemple din economie. Notițe clare, bune pentru examen.",Notes,Good,25,false,nt-statistica-s3-buc-v2
+"Cască VR pentru telefon, cu lentile","Funcționează cu telefonul, lentile curate, o ușoară zgârietură pe curea. Folosită câteva ori, ok.",Electronics,Worn,90,false,elec-casca-vr-telefon-lentile
+"Stativ microscop din lemn, pentru școală","Lemn stabil, cu fereastră de iluminare. Folosit la clasă, nu are defecte.",LabEquipment,Good,110,false,lab-stativ-microscop-lemn-scoala
+"Notițe Administrație publică sem 1 - BUC","Structuri administrative și principii de organizare, cu exemple din România. Scrise clar, ordonate.",Other,Good,23,false,nt-administratie-publica-s1-buc
+"Hârtie pentru printat A4, 500 coli","Pachet sigilat, potrivit pentru imprimante laser. Vând pentru că am cumpărat în exces.",Other,New,40,false,other-hartie-printat-a4-500
+"Pachet 2 hanorace Nike, gri și negru","Două hanorace în stare bună, purtate puțin. Material gros, fără pete sau urme de uzură.",Other,Good,170,false,other-pachet-2-hanorace-nike
+"Carte Psihologia dezvoltării adultului, ed. Polirom","Carte despre etapele vieții adulte, cu studii de caz. Stare bună, fără subliniate.",Textbook,Good,52,false,tb-psihologia-dezvoltarii-adultului-polirom
+"Notițe Epidemiologie sem 2 - UMF Timișoara","Notițe cu indicatori, studii și exemple de calcul. Clare, bune pt examen, cu tabele.",Notes,Good,30,false,nt-epidemiologie-s2-umf-tm
+"Pachet markere pentru tablă albă, 4 buc","",Other,Good,18,false,other-markere-tabla-alba-4
+"Notițe Psihologia judiciară sem 1 - Iași","Teme despre mărturie și profilul infractorului, cu exemple din practică. Notițe clare.",Notes,Good,23,false,nt-psihologie-judiciara-s1-iasi
+"Set 2 eprubete, sticlă groasă","Două eprubete din sticlă groasă, fără fisuri. Folosite la un practicum de chimie.",LabEquipment,Good,26,false,lab-eprubete-sticla-groasa-2-tm
+"Carte Algebra liniară, ed. Matrix Rom","Teorie clară și exerciții rezolvate pe spații vectoriale. Stare bună, fără subliniate.",Textbook,Good,48,false,tb-algebra-liniara-matrix-buc
+"Notițe Dreptul familiei sem 2 - Timișoara","Instituțiile familiei și regimul matrimonial, cu speță. Scrise ordonat, cu scheme.",Notes,Good,26,false,nt-dreptul-familiei-s2-tm
