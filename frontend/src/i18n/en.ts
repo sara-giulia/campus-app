@@ -909,6 +909,7 @@ export const en: Record<TKey, string> = {
   'auditLog.action.TwoFactorEnabled': 'Two-factor authentication enabled',
   'auditLog.action.TwoFactorDisabled': 'Two-factor authentication disabled',
   'auditLog.action.GoogleAccountCreated': 'Account created with Google',
+  'auditLog.action.AccountLocked': 'Account locked after failed logins',
   'auditLog.action.PromotionCheckoutStarted': 'Promotion checkout started',
   'auditLog.action.PaymentSucceeded': 'Payment succeeded',
   'auditLog.action.PaymentFailed': 'Payment failed',
