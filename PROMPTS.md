@@ -1848,6 +1848,20 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md after the run:** the lockout section names the renamed test and says it was renamed on purpose because its old name no longer matched what it checks.
 - **Commits:** cc3ec72 (feat: per-account login lockout), ca7e0c6 (feat: audit log label for AccountLocked), f707f6a (feat: AddAccountLockout migration), 8463543 (skill section), 77d41c8 (tests)
 
+### Run 78, skill v78 (Error-handling foundations, lecture 08)
+
+- **Why this run:** Carina's commit cd71cff on `feature/error-handling-foundations` adds `Common/Http/ErrorHttpExtensions.cs` (`ToProblem`), `Common/Validation/IValidatable.cs`, `Common/Validation/ValidationErrors.cs`, `Common/Http/ValidationFilter.cs`, and a fixed `Title` ("Internal Server Error") on the 500 of `GlobalExceptionHandler`. None of these files is in `Domain/` or a `*Handler.cs`, so the skill report filter does not include them. Their coverage was measured on its own from the coverlet output.
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. ... Use the unit-testing skill. On this branch ... I added the error-handling foundation ... Write unit tests for them (100% line and branch coverage on the new files, Stryker-friendly assertions): ErrorHttpExtensionsTests ... ValidationErrorsTests ... ValidationFilterTests (DefaultEndpointFilterInvocationContext) ... GlobalExceptionHandlerTests: add a test that the 500 has the fixed title "Internal Server Error" and a detail that is not the exception message. Follow the skill's naming and structure, add the PROMPTS.md entry as the skill says (leave the Commits line for me). Run the unit tests and show me the results and the coverage of the new files.`
+- **Skill version:** v78 (no new section: the request listed the tests itself)
+- **Result:** 3,528 tests before, 3,555 now, all pass (27 new). The test project builds with 0 warnings.
+    - New: `Common/Http/ErrorHttpExtensionsTests.cs` (9 with the theory rows: every `ErrorType` and its status, `(ErrorType)999` → 500, title = `Code`, detail = `Message`, only the `code` extension, and the `ToProblem(statusCode)` overload with 401), `Common/Validation/ValidationErrorsTests.cs` (11: camelCase keys, two messages on one field kept in order, `HasErrors`, `ToDictionary` is a copy in both directions, null name → `ArgumentNullException` and empty name → `ArgumentException`, both with `ParamName` `field`), `Common/Http/ValidationFilterTests.cs` (4, with `DefaultEndpointFilterInvocationContext`, a private `IValidatable` request and a recording `next`: no request → `ValidationProblem` with only `body`; invalid → the errors; valid → `next` called once and its result returned with `BeSameAs`; the request found after other arguments).
+    - Changed: `Infrastructure/ErrorHandling/GlobalExceptionHandlerTests.cs` (the fake keeps `LastContext`; 3 new tests: the 500 has the fixed title and the detail `"An unexpected error occurred."` and does not contain the exception message; a `BadHttpRequestException` keeps a null title, the other side of the ternary; a `DbUpdateConcurrencyException` → 409 `Concurrency.Conflict`, which no unit test covered before).
+    - Coverage (coverlet opencover, measured directly because these files are outside the report filter): `ErrorHttpExtensions.cs` 17/17 lines, 6/6 branches; `ValidationErrors.cs` 10/10, 2/2; `ValidationFilter.cs` 13/13, 4/4; `GlobalExceptionHandler.cs` 44/44, 14/14 (before this run 40/44 and 13/14 without the 409 test). `IValidatable.cs` is an interface with no code to cover.
+    - Stryker: not run (these files are outside the Stryker target of the skill).
+- **Problems seen:** none. The production code behaved as described.
+- **Change to SKILL.md:** none.
+- **Commits:** a380dbf (tests)
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3627,6 +3641,23 @@ saved.Should().BeEquivalentTo(listing);
 - **Change to SKILL.md after the run:** none.
 - **Commits:** cc3ec72 (feat: per-account login lockout), ca7e0c6 (feat: audit log label for AccountLocked), f707f6a (feat: AddAccountLockout migration), d357ec0 (skill section), d2a3bf6 (tests)
 
+### Run 89, skill v86 (Error-handling foundations, lecture 08)
+
+- **Why this run:** Carina's commit cd71cff on `feature/error-handling-foundations` adds `ToProblem`, `ValidationFilter`, `IValidatable` and `ValidationErrors` (no endpoint uses them yet; the slices are converted after the merge) and makes `GlobalExceptionHandler` write the fixed `Title` "Internal Server Error" on the 500. The integration tests only needed to check that title and to let the teammates assert `detail`.
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do not delete any file. Use the integration-testing skill. On this branch (see git log main..HEAD) I added the error-handling foundation: ToProblem, ValidationFilter, IValidatable, ValidationErrors, and GlobalExceptionHandler now sets Title = "Internal Server Error" on 500. No endpoint uses ToProblem yet; my teammates will convert their endpoints after this PR is merged. Do only this: 1. tests/CampusMarket.IntegrationTests/Infrastructure/ProblemResponse.cs: add string? Detail (and string? Title if missing) so teammates can assert on them. Do not change existing fields. 2. In ErrorHandling/ErrorHandlingTests.cs, extend the existing 500 test (ThrowingUnitOfWork): assert title is "Internal Server Error" and detail is "An unexpected error occurred." and the body still does not contain the exception message. Do not change any other test. Run ErrorHandlingTests 3 times with a filter (the full suite uses too much memory locally) and show me the results. Add the PROMPTS.md entry as the skill says (leave the Commits line for me).`
+- **Skill version:** v86 (no new section: the request listed the changes itself)
+- **Result:** no new test, one test extended; nothing changed in `src/`.
+    - `Infrastructure/ProblemResponse.cs`: a new last parameter `string? Detail = null`; `Title` was already there, the existing fields and their order are unchanged, so every existing `ReadFromJsonAsync<ProblemResponse>` keeps working. The comment no longer says the title is never asserted.
+    - `ErrorHandling/ErrorHandlingTests.cs`, `Given_UnexpectedException_When_PublishingListing_Then_Returns500ProblemDetailsWithoutExceptionMessage`: asserts `Title` `"Internal Server Error"` and `Detail` `"An unexpected error occurred."` through `ProblemResponse` (the `JsonDocument` read of `detail` is replaced), and the raw body contains neither `secret` nor `Data Source=prod.db` (the exception message of `ThrowingUnitOfWork`). Name, status, media type, code, instance, trace id and the database check are unchanged.
+    - Build 0 warnings, 0 errors.
+    - Targeted runs (`dotnet test tests/CampusMarket.IntegrationTests --no-build --filter "FullyQualifiedName~CampusMarket.IntegrationTests.ErrorHandling.ErrorHandlingTests"`, 6 tests), 3 in a row: 6/6 in 54 s, 28 s and 28 s. The full suite was not run locally.
+- **Problems seen:**
+    - None in the code.
+    - The skill's "Feature: Error handling (Anca)" says never to assert the `title` of a ProblemDetails, because ASP.NET writes it. The 500 title is now written by our `GlobalExceptionHandler`, so the prompt asked for it; the rule still holds for the other ProblemDetails.
+    - The skill's general rules say never to edit `PROMPTS.md`; this entry was added because the prompt asked for it.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** a883b15 (tests)
+
 ## code-review
 
 Skill written and run by Sara Matasel. The skill is read-only: after every run `git status` was clean.
@@ -3865,6 +3896,27 @@ At the end: files (skill, tests) and the PROMPTS.md data for the architecture-te
 | 5 | "runs 8 tests" | 15 table rules + 2 `MlTests` = 17 tests. | Matches the project. |
 
 - **Commits:** refactor 5736a0f; skill 8fe71da; generated code 08a04b1
+
+### Run 4, skill v4 (Error-handling foundations, lecture 08)
+
+- **Why this run:** Carina's commit cd71cff on `feature/error-handling-foundations` adds `Common/Http/ErrorHttpExtensions.cs`, `Common/Http/ValidationFilter.cs`, `Common/Validation/IValidatable.cs` and `Common/Validation/ValidationErrors.cs`. The new validation contract needed architecture rules before the first request implements it.
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. ... Use the architecture-testing skill. On this branch I added the error-handling foundation ... Add architecture rules: types implementing IValidatable reside in CampusMarket.Api.Features and are sealed; the Domain does not depend on CampusMarket.Api.Common.Validation (shape validation stays out of the domain); CampusMarket.Api.Common.Validation does not depend on Microsoft.AspNetCore (check the existing CommonTests rule already covers it; if yes, do not duplicate it). Rules must pass today (no IValidatable implementation exists yet, so make sure an empty set does not fail or pass wrongly, as the skill says about NetArchTest). Add the PROMPTS.md entry as the skill says (leave the Commits line for me). Run the architecture tests and show me the results.`
+- **Skill version:** v4, commit 8fe71da
+- **Rules:**
+
+| # | Test | Rule | Why |
+|---|---|---|---|
+| 16 | `ValidationTests.Given_ValidatableTypes_When_CheckingNamespace_Then_ResideInFeatures` | types implementing `IValidatable` reside in `CampusMarket.Api.Features` | A request and its shape check belong to their slice. |
+| 17 | `ValidationTests.Given_ValidatableTypes_When_CheckingDeclaration_Then_AreSealed` | types implementing `IValidatable` are sealed | Request DTOs are not extended; same reasoning as the sealed handlers (rule 7). |
+| 18 | `DomainTests.Given_DomainTypes_When_CheckingDependencies_Then_DoNotDependOnCommonValidation` | types in `CampusMarket.Api.Domain` do not depend on `CampusMarket.Api.Common.Validation` | Shape validation stays at the HTTP edge; the domain enforces its business rules itself and returns `Result`/`Error`. |
+| — | (not added) | `Common.Validation` does not depend on `Microsoft.AspNetCore` | Already covered by rule 14 (`CommonTests.Given_CommonTypesOutsideHttp_..._DoNotDependOnAspNetCore`): its selection (`Common` minus `Common.Http`) includes `IValidatable` and `ValidationErrors`, checked once by listing the selected types. Not duplicated. |
+
+- **Empty selection:** no type implements `IValidatable` yet, so rules 16 and 17 select nothing on the API assembly. The skill's not-empty check would fail, and NetArchTest reports an empty selection as a success, so without that check the rules could pass even if `ImplementInterface(typeof(IValidatable))` never matched anything. Instead, rules 16 and 17 have no not-empty check, and two canary tests in the same file run the same rules on the test assembly, where an internal `UnsealedValidatableOutsideFeatures : IValidatable` breaks both. The canary tests check that the selection finds exactly that type and that each rule fails and names it. A comment on the class explains this.
+- **Prefix check (once, in a throwaway project outside the repository, as the skill asks):** `NotHaveDependencyOn("CampusMarket.Api.Common.Validation")` run on `Common.Http` fails with `ValidationFilter`1`, its only real user, so the prefix of rule 18 is not empty. The same project confirmed 0 `IValidatable` implementations in the API.
+- **Result:** new file `tests/CampusMarket.ArchitectureTests/ValidationTests.cs` (2 rules and 2 canary tests); `DomainTests.cs` +1 test. Nothing changed in `src/`. `dotnet build` 0 warnings, 0 errors; **22/22 architecture tests pass** (17 before, 3 new rules, 2 canaries).
+- **Problems seen:** none in the production code. The skill's "every rule must select at least one type" does not fit a rule written before its first type exists; the canary tests are the substitute here.
+- **Change to SKILL.md:** none (the "Never do" list forbids editing `.claude/skills/` in a run). Rules 16–18, the canary approach for empty selections and the count of 22 tests are not in the skill's table yet.
+- **Commits:** skill 8fe71da (unchanged); generated code 7d44a1d
 
 ---
 
