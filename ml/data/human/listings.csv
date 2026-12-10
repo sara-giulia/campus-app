@@ -2998,3 +2998,303 @@ Title,Description,Category,Condition,Price,IsSpam,TemplateId
 "Pipetor manual, 3 canale","Ok, cu cutie, 2 buc",LabEquipment,Good,90,false,"lab-pipetor-manual-3c-b1048"
 "Trusă de preparare microscopie","Complet, cu lamele și acoperitoare",LabEquipment,Good,75,false,"lab-trusa-preparare-microscopie-b1049"
 "Balon de extracție 500 ml, sticlă","Preț mic, primești 350 lei zilnic. Intră pe link ca să te înscrii, bonus gratuit",LabEquipment,Good,40,true,"lab-balon-extractie-500ml-b1050"
+"Analiza matematica Demidovici, ed. veche","Pt anul I la FSEGA Cluj. Pagini intacte, doar puțin îngălbenit pe margini.",Textbook,Good,85,false,tb-demidovici-veche-s6-01
+"Probabilitati si statistica, curs + exercitii","Ediția 2019, am scris doar pe 3 pagini la primul capitol. Merge la examen sigur",Textbook,Good,60,false,tb-probabilitati-stat-curs-s6-02
+Drept constituțional - manual,"Pt drept UBB anul 1, ed. noua, neatinsa. Ridic din Manastur",Textbook,New,120,false,tb-drept-constitutional-ubb-s6-03
+"Fizica pentru ingineri, Halliday vol. 2",,Textbook,Good,95,false,tb-halliday-fizica-vol2-s6-04
+"Chimie organică, ediția a 3-a","Vând în Cluj, zona Gheorgheni. Preț negociabil puțin.",Textbook,Good,70,false,tb-chimie-organica-ed3-s6-05
+Manual anatomie omului Netter,"Atlasul complet, culori bune, fără CD. Volum unic.",Textbook,Worn,140,false,tb-netter-anatomie-s6-06
+"Notițe Termodinamica, curs complet","Scrise clar, cu formule și schițe. Sem 2, UTCN",Notes,Good,30,false,nt-termodinamica-curs-s6-07
+Notite algebra liniara sem 1 - curs + seminar,"Scris de mana, complet, pt examen partial. Pret mic",Notes,Good,25,false,nt-algebra-liniara-sem1-s6-08
+Notite Economie generala,,Notes,Good,18,false,nt-economie-generala-s6-09
+Notite Psihologie sociala pt seminar,"Am tot ce a fost pe parcurs, inclusiv prezentarile profesorului. Incerc sa fiu la obiect",Notes,Good,20,false,nt-psihologie-sociala-sem-s6-10
+"Rezumat biologie celula, sem 1 medicina","Rezumat 14 pagini, scris clar, cu scheme colorate",Notes,Good,35,false,nt-biologie-celula-rezumat-s6-11
+"notite SQL + baze de date, lab 1-7","Codul e testat, am completat și tabelele. Ok pt verificare",Notes,Good,35,false,nt-sql-lab-1-7-s6-12
+"Curs Sociologie generala, tiparit","Tiparit alb-negru, 120 pag, legat cu capse",Textbook,Good,45,false,tb-curs-sociologie-tiparit-s6-13
+"Notite Microeconomie, ed. 2","Scris cu pix, colorat, clar, 40 pag. Aveti pt lucrari?",Notes,Good,27,false,nt-microeconomie-ed2-s6-14
+"Notite Analiza algoritmilor, lab","Partea cu greedy si programare dinamica, pt sesiune",Notes,Good,40,false,nt-analiza-algoritmilor-lab-s6-15
+Notite Fiziologie pt colocviu,,Notes,Good,15,false,nt-fiziologie-colocviu-s6-16
+Notite Programare orientata pe obiect Java,"Scris pe foi, unele sunt șubrede. Conținut complet",Notes,Worn,12,false,nt-poo-java-foi-s6-17
+"Caiet macroeconomie, nefolosit","Caiet nou, nefolosit, cu coperti dure.",Other,New,15,false,other-caiet-macroeconomie-s6-18
+"Manual Drept penal, PROMOTIE la 2 caiete","Daca luati ambele, reducere. Scrise frumos, lizibil.",Textbook,Good,60,false,tb-drept-penal-promo-s6-19
+"Laptop Dell Latitude 5490, i5, 8GB","Tastatură ok, fără zgârieturi. Baterie 3-4h, folosit la facultate",Electronics,Good,1450,false,elec-dell-latitude-5490-s6-20
+Monitor Samsung 24 inch FHD,,Electronics,Good,380,false,elec-monitor-samsung-24-fhd-s6-21
+Casti Bluetooth JBL Tune 510BT,"Merg perfect, bateria ține 20h. Cu cutie.",Electronics,Good,165,false,elec-casti-jbl-tune510bt-s6-22
+Telefon iPhone 11 64GB,"Baterie 86%, ecran fara zgarieturi, husa inclusa. Urgent, pleaca in strainatate",Electronics,Good,1200,false,elec-iphone-11-64gb-s6-23
+Imprimanta HP DeskJet 2720,"Printeaza, WiFi ok, cartușe noi 2 buc",Electronics,Good,260,false,elec-imprimanta-hp-deskjet-s6-24
+Router TP-Link Archer C6,"Ok, fara probleme, cu alimentator",Electronics,Good,130,false,elec-router-tplink-archer-c6-s6-25
+Tableta Lenovo Tab M10,"Ecran 10 inch, husă, încărcător. Stare buna, cateva zgarieturi mici.",Electronics,Good,520,false,elec-tableta-lenovo-tab-m10-s6-26
+Cablu HDMI 2m,,Electronics,New,15,false,elec-cablu-hdmi-2m-s6-27
+Calculator Casio FX-82 ES,"Ok, baterie noua",Electronics,Good,65,false,elec-calculator-casio-fx82-s6-28
+"Ceas smart Xiaomi Mi Band 7, ca nou","Folosit 2 săptămâni, încărcător original. Preț final",Electronics,New,140,false,elec-mi-band7-ca-nou-s6-29
+Mouse wireless Logitech M185,"Ok, bateria inclusa",Electronics,Worn,45,false,elec-mouse-logitech-m185-s6-30
+Microscop optic Olympus CX21,"Lentile curate, lampa noua. Pt lab biologie",LabEquipment,Good,1800,false,lab-microscop-olympus-cx21-s6-31
+Balanta analitica Kern 220g,"Calibrata, functioneaza, cu cutie originala",LabEquipment,Good,650,false,lab-balanta-kern-220g-s6-32
+Set cilindri gradati 250 ml,,LabEquipment,New,60,false,lab-cilindri-gradati-250ml-s6-33
+Pipete automate Eppendorf 10-100 ul,"Calibrate recent. Daca dai avans prin transfer iti trimit in 2 zile curier, in plus primesti 300 lei/zi din munca pe telefon, intra in grup.",LabEquipment,Good,350,true,lab-pipete-eppendorf-10-100-s6-34
+"Incubator mic 37C, cu termostat","Merge bine, nu face zgomot. Ridic din Cluj, zona Mărăști.",LabEquipment,Good,890,false,lab-incubator-37c-termostat-s6-35
+"Set eprubete sticla, 30 buc, promotie","Eprubete sterile, cu suport. Promotie pt studenti",LabEquipment,New,55,false,lab-eprubete-sticla-30-s6-36
+"Pompa vacuum mica, lab chimie","Functioneaza bine, uleiul e schimbat. Vand ca s-a eliberat locul din laborator",LabEquipment,Worn,420,false,lab-pompa-vacuum-mica-s6-37
+Stativ metalic cu clame,,LabEquipment,Good,35,false,lab-stativ-metalic-clame-s6-38
+Termometru digital laborator -50 +300,"Afisaj ok, bateria noua",LabEquipment,New,45,false,lab-termometru-digital-50-300-s6-39
+"Centrifuga Heraeus, 6 locuri","Bine intretinuta, cu rotor. Ridic din Timisoara",LabEquipment,Worn,980,false,lab-centrifuga-heraeus-6-s6-40
+Geaca iarna North Face marime L,"Vând pt ca nu mai intră. Nu are defecte, impermeabilă.",Other,Good,290,false,other-geaca-north-face-l-s6-41
+"Bicicleta pliabila Dahon, 20 inch","Frane noi, schimbate cauciucurile ieri. Ridic din Manastur",Other,Good,850,false,other-bicicleta-dahon-20-s6-42
+Ghiozdan Herlitz pt laptop 15 inch,"Compartiment separat pt laptop, fara uzura. Piese noi",Other,New,110,false,other-ghiozdan-herlitz-laptop-s6-43
+"Notite Drept civil, complet","Notite din toate cursurile, scrise de mana",Other,Good,25,false,nt-drept-civil-complet-s6-44
+"Lampa LED birou, reglabila","Merge, cablu USB, cu tot ce trebuie",Other,New,75,false,other-lampa-led-birou-s6-45
+Covor sufragerie 160x230,"Curat, fără pete, am schimbat camera.",Other,Good,180,false,other-covor-sufragerie-160-s6-46
+CASTIGA 500 LEI/ZI DIN TELEFON!!!,"SCRIE PE WHATSAPP LA 07xx xxx xxx. OFERTA LIMITATA, NU RATATI!!! LOCURI PUTINE",Other,New,9999,true,spam-castig-rapid
+iPhone 15 Pro MAX 1 LEU!!! ULTIMA ZI,"NU CONTEAZA PRETUL, DOAR WHATSAPP. ESTE REAL 100%",Other,New,1,true,spam-oferta-absurda
+"URGENT!!! Locuri limitate, scrie pe TELEGRAM","Castiga 300 lei pe zi fara efort. Grupul e in profil, trimit linkul pe privat",Other,New,19999,true,spam-telegram
+"Culegere de probleme Algebra, Cluj","Plata in avans prin transfer, trimit prin curier dupa ce primesc banii. Si castigi 300 lei/zi din telefon, intra pe link.",Textbook,Good,45,true,tb-culegere-algebra-cluj-s6-50
+Carte Structuri de date in C,"pt info FII anul 2, vând ca iau alta. Stare buna, cateva subliniate",Textbook,Good,55,false,tb-structuri-date-c-s6-051
+"Manual Economia firmei, ed 2019","Se vinde la pret bun, scris doar la titlu. Iasi, Copou",Textbook,Good,48,false,tb-economia-firmei-2019-s6-052
+"Programare Java de la zero, ed. 3",,Textbook,Worn,70,false,tb-java-de-la-zero-s6-053
+"Culegere Analiza matematica, probleme rezolvate","Rezolvari complete pe 40 pag. Ce e subliniat e important pt colocviu. Stare bună, mai puțin uzată",Textbook,Good,65,false,tb-culegere-analiza-rezolvate-s6-054
+"Carte Retele de calculatoare, Tanenbaum","ed. romana, pagini curate. Pt facultate la Iasi. Vand rapid, ridic din Tatarasi",Textbook,Good,110,false,tb-retele-tanenbaum-s6-055
+Fizica Halliday ed 6 vol 1,"Foarte bine păstrată, nefolosită la cursuri",Textbook,New,140,false,tb-halliday-ed6-vol1-s6-056
+"Algebra si geometrie, Ed. Tehnica","Cu rezolvari, lipsa coperta spate, restul ok",Textbook,Worn,40,false,tb-algebra-geometrie-tehnica-s6-057
+"Anatomie Gray, ediția 41, ca noua","Am avut-o un semestru, nu s-a deteriorat. Merge sa comanzi cu mine 🙂",Textbook,Good,260,false,tb-gray-anatomie-41-s6-058
+"Teorie economica, notite + manual",,Textbook,Good,52,false,tb-teorie-economica-notite-s6-059
+Ghid redactare lucrare licenta,"Scris pe sectiuni, merge bine pt structura. Vand urgent ca termin cu facultatea",Textbook,Good,35,false,tb-ghid-licenta-urgent-s6-060
+Notite Contabilitate financiara sem 2,"Am tot din curs și seminar, scris frumos, cu exemple rezolvate",Notes,Good,30,false,nt-contabilitate-fin-sem2-s6-061
+Notite Limba engleza B2 - gramatica,"Notite proprii, tabele cu timpurile verbale, foarte utile",Notes,Good,22,false,nt-engleza-b2-gramatica-s6-062
+Notite Sisteme de operare curs 1-12,,Notes,Good,40,false,nt-sistem-operare-curs-s6-063
+"Rezumat Anatomie, sistemul nervos","Pt colocviu, cu schițe și tabele. Scris clar.",Notes,Good,22,false,nt-rezumat-anatomie-nervos-s6-064
+"notite statistica aplicata, lab R","Cod R si rezultate scrise, lab 1-6. Util pt sesiune",Notes,Good,28,false,nt-statistica-aplicata-lab-s6-065
+"Notite Marketing, sem 1 lucrari","Lucrări de seminar, cu feedback de la prof",Notes,Good,25,false,nt-marketing-lucrari-s6-066
+Notite Drept roman,"Toate cursurile, bine organizate pe capitole. Lipsesc 2 zile",Notes,Good,18,false,nt-drept-roman-s6-067
+"Notite Chimie anorganica, lab","Scris clar. Platesti in avans, trimit notitele prin curier dupa transfer. Primesti 250 lei pe zi din munca pe telefon, intra pe link.",Notes,Worn,20,true,nt-chimie-anorganica-lab-s6-068
+Notite Geografie economica,"Pt iasi, slang: sunt super clare, mergeau la examen 10. 🙌",Notes,Good,15,false,nt-geografie-economica-s6-069
+Notite Fizica 2 - electricitate,"Scris de mana, cu desene. Merge pt examen, am dat in 2024",Notes,Good,24,false,nt-fizica2-electricitate-s6-070
+"Laptop HP Pavilion 15, i5 10th gen","Bateria tine 3h, tastatura ok. Pret ferm",Electronics,Good,1300,false,elec-hp-pavilion-15-i5-s6-071
+Monitor LG 27 inch IPS 144Hz,"Fără pixeli morti, cablu displayport inclus. Iasi, Pacurari",Electronics,Good,750,false,elec-monitor-lg-27-ips-s6-072
+Boxe JBL Flip 5 albastre,"Sunet bun, baterie buna, nu are zgarieturi. Negociabil",Electronics,Good,320,false,elec-jbl-flip5-albastru-s6-073
+Consola PS4 slim 500GB,"Cu 2 manete, jocuri neinstalate. Ok la functionare, fara discuri",Electronics,Worn,600,false,elec-ps4-slim-500-s6-074
+Samsung Galaxy A52 128gb,,Electronics,Good,700,false,elec-samsung-a52-128-s6-075
+Mouse gaming Razer DeathAdder,"Click-uri ok, cablu ok, pt jocuri de seara. Ridic din Iasi",Electronics,Good,180,false,elec-mouse-razer-deathadder-s6-076
+"Hard extern WD 1TB, USB 3","Testat, fara sectoare defecte. Cu husa de cauciuc",Electronics,Good,180,false,elec-hdd-wd-1tb-s6-077
+Căști wireless Sony WH-CH510,"Stare bună, fără probleme la sunet. Cu încărcător",Electronics,Good,210,false,elec-casti-sony-ch510-s6-078
+Smartwatch Huawei Band 6 nou,"Nefolosit, în cutie, cu garanție 1 an. Preț foarte bun",Electronics,New,190,false,elec-huawei-band6-nou-s6-079
+Calculator grafic TI-84 Plus,"Merge perfect, cu manual și cablu usb. Pt examen la matematică, ok",Electronics,Good,420,false,elec-ti84-plus-s6-080
+"Kit microscopie, lame si lamele","Set complet, 100 lame, folosit doar 2 luni. Pt lab botanica",LabEquipment,Good,95,false,lab-kit-microscopie-lame-s6-081
+"Spectrofotometru UV-Vis, lab","Funcționează, lampa nouă, bine calibrat la ultima verificare",LabEquipment,Good,2300,false,lab-spectrofotometru-uv-vis-s6-082
+"Pahare Berzelius 250 ml, 10 buc","Sticla curata, fara fisuri. Nu sunt folosite",LabEquipment,New,70,false,lab-pahare-berzelius-250-s6-083
+Termostat de laborator 60C,"Merge, reglat ok. Nu are manual, dar e simplu",LabEquipment,Worn,380,false,lab-termostat-60c-s6-084
+"Suport pipete din inox, 6 locuri",,Other,New,30,false,other-suport-pipete-inox-s6-085
+"Lupa binoculara Zeiss, lab biologie","Fara zgarieturi pe lentile, bine intretinuta, cu geanta. Ridic din Iasi, nu trimit",LabEquipment,Good,1500,false,lab-lupa-zeiss-binoculara-s6-086
+"Mojar cu pistil, porțelan","Curat, fără fisuri, pt pulberi. Merge pt chimie",LabEquipment,Good,40,false,lab-mojar-portelan-s6-087
+Agitator magnetic cu incalzire,"Merge perfect, reglaj ok. Platesti in avans prin transfer si primesti 350 lei pe zi din munca online, intri in grupul de pe link.",LabEquipment,Good,520,true,lab-agitator-magnetic-incalzire-s6-088
+"Balon cotat 100 ml, sticla","Pret mic, ok",LabEquipment,Good,12,false,lab-balon-cotat-100ml-s6-089
+"Hota chimica mica, ventilator silentios","Ok, cu filtru nou. Ridic din Timisoara, ce mai faci",LabEquipment,Good,700,false,lab-hota-chimica-mica-s6-090
+Hanorac Nike Sportswear marime M,"Folosit de 2 ori, ca nou, fără pete. Iasi",Other,New,110,false,other-hanorac-nike-m-s6-091
+"Masa birou IKEA, 120cm","Desfacuta, poti sa o iei in 2 buc. Nu are zgarieturi majore",Other,Good,300,false,other-masa-ikea-120-s6-092
+"Scaun gaming, negru, reglabil","Stare buna, pernele ok. Ridic din Copou",Other,Good,260,false,other-scaun-gaming-negru-s6-093
+Pat pliant turistic,,Other,Good,150,false,other-pat-pliant-turistic-s6-094
+"Bicicleta City, cadru 52","Franele se tin, schimb lant recent. Ridic din Iasi",Other,Good,680,false,other-bicicleta-city-52-s6-095
+"Ghiozdan Samsonite, laptop 14","Curat, cu husă, nefolosit o luna",Other,Good,180,false,other-ghiozdan-samsonite-14-s6-096
+"PROMOTIE la rafturi metalice, 3 buc","Rafturi solide, cu suruburi, ideale pt garaj. Preț negociabil",Other,Good,220,false,other-rafturi-metalice-3-s6-097
+PIERZI BANI? NU!!! CASTIGA 800 LEI/ZI,TRIMITE MESAJ PE WHATSAPP LA 07xx xxx xxx. PLATA DUPA PRIMUL CASTIG. ACUM!!!,Other,New,15000,true,spam-whatsapp
+LAPTOP GAMING 1 EURO !!! STOC 2 BUC,"CLICK PE LINK DIN PROFIL SI COMANDA ACUM, EXPEDIERE GRATUITA. LINK EXTERN",Other,New,1,true,spam-link-extern
+"URGENT!!! VAND TOT, ULTIMA ZI","Urgent, sunt plecat, nu conteaza pretul. Scrie pe WhatsApp rapid, sa nu ratezi",Other,Good,99999,true,spam-urgent-banal
+"Drept comercial, Ed. Universul Juridic","Formă actualizată, pt facultatea de drept Timisoara. Starea e bună",Textbook,Good,95,false,tb-drept-comercial-universul-s6-101
+"Termodinamica tehnica, ed. 2018","Pagini nemarcate, foarte utila pt seminar la UPT",Textbook,Good,60,false,tb-termodinamica-tehnica-2018-s6-102
+"Mecanica fluidelor, probleme rezolvate",,Textbook,Worn,45,false,tb-mecanica-fluidelor-probleme-s6-103
+"Macroeconomie Blanchard, ed. a 5-a","Ediție nouă, neuzată, cu cod de acces nefolosit",Textbook,New,130,false,tb-macroeconomie-blanchard-ed5-s6-104
+Chimie generala Petrescu,"Lucrare bună, cu tabele periodice. Ridic din zona Fabric",Textbook,Good,55,false,tb-chimie-generala-petrescu-s6-105
+Bazele electrotehnicii vol 1,"Pentru UPT, merge la examen. Stare foarte bună, nesubliniată",Textbook,Good,75,false,tb-bazele-electrotehnicii-vol1-s6-106
+"Marketing Kotler, traducere, ca nou","Plata in avans prin transfer, trimit curier dupa primirea banilor. Castigi 300 lei/zi cu un formular de pe link, scrie-mi pe Telegram",Textbook,Good,90,true,tb-marketing-kotler-trad-s6-107
+"Manual pediatrie, ed. 2020","Format mare, cu ilustrații colorate, ca nou. Ofer și notițe din curs",Textbook,New,180,false,tb-pediatrie-2020-s6-108
+"Programarea calculatoarelor C++, manual","Desen si exercitii, carte bună. Ridic din Mehala",Textbook,Good,70,false,tb-prog-calculatoare-cpp-s6-109
+Sociologie urbana - curs,"Ediție tipărită, stare bună, unele pagini sunt îngălbenite",Textbook,Good,40,false,tb-sociologie-urbana-curs-s6-110
+"Notite Anatomie comparata, sem 1",,Notes,Good,28,false,nt-anatomie-comparata-s6-111
+Notite Management strategic,"Bine organizate, cu grila de examen. Scrise clar, lizibile",Notes,Good,22,false,nt-management-strategic-s6-112
+"Notite Analiza financiara, lab 3",,Notes,Good,18,false,nt-analiza-financiara-lab3-s6-113
+Notițe Matematici speciale,"Complet, cu toate exercițiile rezolvate la seminar, util la examen",Notes,Good,26,false,nt-matematici-speciale-s6-114
+Notite Chimie organica sem 1,"Scrise pe mai multe foi, ușor de citit. Pt UPT",Notes,Worn,20,false,nt-chimie-organica-sem1-s6-115
+Rezumat Istorie moderna,"Pe capitole, cu date importante marcate cu rosu, scris bine",Notes,Good,15,false,nt-istorie-moderna-rezumat-s6-116
+"Notite Teoria probabilitatilor, seminar","Rezolvari complete, unele gresite corectate, merge la examen",Notes,Good,22,false,nt-teoria-probabilitatilor-s6-117
+notes programare web HTML CSS JS,,Notes,Good,25,false,nt-web-html-css-js-s6-118
+Notite Ecologie generala - lucrari,"Lucrari de laborator scrise frumos, plus rezultate. Fara desene",Notes,Good,30,false,nt-ecologie-lucrari-s6-119
+"Notite Contabilitate publica, colocviu","Printate din laptop, tot materialul din curs. Vand pt ca am trecut",Notes,Good,20,false,nt-contabilitate-publica-s6-120
+Laptop Asus VivoBook 15 X515,"Baterie buna, tastatura fara probleme. Mai am si incarcator original",Electronics,Good,1050,false,elec-asus-vivobook-x515-s6-121
+Tastatura mecanica Keychron K2,"Switch-uri brown, cu cablu USB-C. Stare impecabilă",Electronics,Good,300,false,elec-keychron-k2-s6-122
+"Telefon Samsung S21 FE, 128GB","Ecran fără crăpături, folie montată din prima zi. Preț ferm",Electronics,Good,1100,false,elec-samsung-s21fe-128-s6-123
+Imprimanta laser Brother HL-1110,"Funcționează bine, toner inclus pe jumătate",Electronics,Good,390,false,elec-brother-hl1110-s6-124
+Adaptor USB-C hub 7 in 1,,Electronics,New,85,false,elec-hub-usbc-7in1-s6-125
+Căști Sennheiser HD 280 Pro,"Studio, în stare impecabilă, cu cablu spiralat. Ridic din zona Fabric",Electronics,Good,380,false,elec-sennheiser-hd280-s6-126
+Ceas Garmin Forerunner 55,"Folosit o vară, baterie ok, cu curea de rezerva",Other,Good,450,false,elec-garmin-forerunner55-s6-127
+Drona DJI Mini 2 fara telecomanda,"Cu 2 baterii, fără zgârieturi, zbor perfect",Electronics,Good,1100,false,elec-dji-mini2-s6-128
+Tablă grafică Wacom Intuos S,"Funcționează, cu pen și 4 vârfuri de rezervă",Electronics,Worn,210,false,elec-wacom-intuos-s-s6-129
+"Foarte urgent: laptop Acer Aspire 5, 16GB RAM","Vand urgent, plec din tara. Ecran 15.6 ok, SSD 512, fara probleme",Electronics,Good,1250,false,elec-acer-aspire5-16gb-s6-130
+"Microscop binocular Bresser, zoom 40x","Merge, lentilele curate, cu cutie. Pt lab Timisoara",LabEquipment,Good,620,false,lab-microscop-bresser-40x-s6-131
+"Pipete Gilson 2-20 ul, set","Calibrate recent, certificat atasat. Stare foarte bună",LabEquipment,Good,280,false,lab-pipete-gilson-2-20-s6-132
+"Cuptor de uscare 80C, mic","Funcționează, ușa se închide bine",LabEquipment,Good,1100,false,lab-cuptor-uscare-80c-s6-133
+"Trepied lab cu sita, inox",,LabEquipment,Good,40,false,lab-trepied-sita-inox-s6-134
+"Caiet laborator cu pagini cuadriculate, 2 buc","Nefolosite, ideale pt lab chimie",Notes,New,25,false,lab-caiet-laborator-2buc-s6-135
+"Balanta electronica 500g, ca noua","Functioneaza perfect, calibrata",LabEquipment,Good,300,false,lab-balanta-electronica-500g-s6-136
+"Pompa peristaltica Ismatec, lab","Bine intretinuta, tuburi noi incluse. Ridic din zona Dumbravita. Vand rapid",LabEquipment,Good,1900,false,lab-pompa-peristaltica-ismatec-s6-137
+"Eprubete sterile, cutie 100 buc","Stare bună, sigilate. Plata in avans, transfer. Mai primesti 400 lei/zi cu munca din telefon, fa cont pe link.",LabEquipment,New,75,true,lab-eprubete-sterile-100-s6-138
+"Termometru infrarosu lab, digital","Bateria tine, afisaj ok, cu husa",LabEquipment,New,95,false,lab-termometru-infrarosu-s6-139
+"Agitator vortex, 3000 rpm","Ok, merge bine. Fara uzura, pret negociabil, promotie la set",LabEquipment,Good,180,false,lab-agitator-vortex-3000-s6-140
+"Canapea extensibilă, gri, 3 locuri","Stare bună, fără pete, mecanism ok. Ridic din Timisoara",Other,Good,850,false,other-canapea-gri-3-s6-141
+"Frigider Arctic, 180 cm","Merge perfect, consum mic, cu garanție 6 luni",Other,Good,900,false,other-frigider-arctic-180-s6-142
+Pantofi sport Adidas nr 42,"Purtați de 2 ori, ca noi, fara uzura",Other,New,170,false,other-pantofi-adidas-42-s6-143
+Televizor vechi Samsung 32 inch,"Merge, cu telecomanda. O dunga mica pe ecran, restul ok",Other,Worn,380,false,other-tv-samsung-32-s6-144
+Set fier de calcat cu abur,"Testat, merge bine, cu cutie",Other,Good,140,false,other-fier-calcat-abur-s6-145
+"Covor persan 200x300, lana","Vechi, curat, cu franjurile intacte. Ridic din Timisoara",Other,Worn,650,false,other-covor-persan-200-300-s6-149
+"Set ustensile bucatarie inox, 24 buc","Nefolosite, cu cutie. Pret mic",Other,New,120,false,other-ustensile-inox-24-s6-150
+SAMSUNG S24 ULTRA 1 LEU!!! ULTIMA ZI,"NU CONTEAZA PRETUL. SCRIE PE WHATSAPP, DOAR CEI RAPIZI. OFERTA ABSURDA",Other,New,1,true,spam-oferta-absurda
+"VAND TOT CE AM, URGENT, DOAR AZI","Nu conteaza pretul, plec in strainatate. Scrie-mi rapid, transfer instant, acceptam orice",Other,Good,4500,true,spam-urgent-banal
+"PRIMESTI 600 LEI/ZI, NU AI NEVOIE DE EXPERIENTA",TRIMITE MESAJ PE WHATSAPP LA 07xx xxx xxx. PRIMUL PAS E GRATIS. ACUM!!!,Other,New,7777,true,spam-whatsapp
+"Sisteme de operare, ed. 4","Pt ASE Bucuresti, merg bine, fara pagini rupte. Am subliniat câteva în galben, ok",Textbook,Good,70,false,tb-sisteme-operare-ed4-s6-151
+Economie politica - Ed. Economica,"Fără notițe, pagini intacte. Ridic din Titan",Textbook,Good,45,false,tb-economie-politica-ed-economica-s6-152
+"Biologie celulara si moleculara, Alberts",,Textbook,Good,130,false,tb-biologie-celulara-alberts-s6-153
+Istoria economica universala,"Carte ca noua, cu coperta protectoare. Vand ca sa ma mut",Textbook,New,60,false,tb-istoria-economica-universala-s6-154
+Anatomie Netter ed 2 - buna,"Atlas, format mare, cateva pagini indoite. Bucuresti, metrou Unirii",Textbook,Good,150,false,tb-netter-ed2-atlas-s6-155
+"Psihologia dezvoltarii, manual","Fără notițe, stare bună. Ridic din Pipera",Textbook,Good,55,false,tb-psihologia-dezvoltarii-s6-156
+"Drept administrativ, Ed. C.H. Beck","Ediția 2023, neatinsă, ridic din Sector 3",Textbook,New,110,false,tb-drept-administrativ-beck-s6-157
+Ghid pentru examenul de bar,"Pregătire de bază, foarte utilă dacă dai în vară, subliniat",Textbook,Worn,60,false,tb-ghid-examen-bar-s6-158
+"Teoria jocurilor, curs si seminar","Curs bun, exerciții rezolvate, 2 pagini rupte",Textbook,Good,50,false,tb-teoria-jocurilor-curs-s6-159
+"Analiza matematica Piskunov, vol 2","Plata in avans prin transfer, trimit curier dupa primirea banilor. Castigi 350 lei/zi din telefon, intri in grup de pe link",Textbook,Good,65,true,tb-piskunov-analiza-vol2-s6-160
+"Dreptul familiei, curs","Scris clar, cu jurisprudenta de la curs. Bucuresti, Drumul Taberei",Notes,Good,25,false,nt-dreptul-familiei-s6-161
+Notite Istoria artei sem 2,"Diapozitivele printate și notițele mele, util",Notes,Good,20,false,nt-istoria-artei-sem2-s6-162
+"Notes Excel avansat, curs ASE","pivot, vlookup, macro, tot din curs. Ok",Notes,Good,30,false,nt-excel-avansat-ase-s6-163
+Notite Macroeconomie II,,Notes,Good,22,false,nt-macroeconomie-ii-s6-164
+Notite Statistica descriptiva,"Scris pe caiet A4, exemple ok, fara greseli majore",Notes,Good,18,false,nt-statistica-descriptiva-s6-165
+"Notite Etica afacerilor, PROMOTIE pt 2","Dacă le iei pe amândouă, reducere de 5 lei. Scrise ordonat",Notes,Good,20,false,nt-etica-afacerilor-promo-s6-166
+Notite Psihologie generala,"Pe scurt, clar, cu definitiile importante subliniate",Notes,Good,15,false,nt-psihologie-generala-s6-167
+Notite Contabilitate bancara,"Pt examen, lucrari rezolvate. Merge sa-mi cer 3 lei pt xerox",Notes,Good,25,false,nt-contabilitate-bancara-s6-168
+Caiet notite Arhitectura calculatoarelor,"Notite bune, cu diagrame. Ai nevoie? scrie",Notes,Worn,12,false,nt-arhitectura-calc-caiet-s6-169
+Notite Drept international public,,Notes,Good,35,false,nt-drept-international-s6-170
+"Laptop Lenovo ThinkPad T480, i5","Stare buna, tastatura ok, baterie 3h. Ridic din Pipera",Electronics,Good,1100,false,elec-thinkpad-t480-i5-s6-171
+Casti in-ear Samsung AKG,"Sunet ok, nu mai au cutia. Folosite cateva luni",Other,Good,45,false,elec-casti-samsung-akg-s6-172
+Telefon Xiaomi Redmi Note 10,"Ecran fără zgârieturi, fără probleme de baterie, husă",Electronics,Good,650,false,elec-redmi-note10-s6-173
+"Mini PC Intel NUC, 8GB RAM",,Electronics,Good,780,false,elec-mini-pc-nuc-8gb-s6-174
+Procesor AMD Ryzen 5 3600 + cooler,"Testat, merge cu tot. Vând upgrade",Electronics,Good,480,false,elec-ryzen-5-3600-cooler-s6-175
+"Monitor Dell 22 inch, 60Hz","Stare buna, cabluri incluse. Pret ferm, ridic de la Unirii",Electronics,Good,300,false,elec-monitor-dell-22-s6-176
+Incarcator laptop universal 65W,"Ok, cu adaptoare, merge la Lenovo, HP, Dell. Pret mic",Electronics,New,90,false,elec-incarcator-universal-65w-s6-177
+Imprimanta Canon Pixma TS3350,"Printează, scanează, wifi. Cartuse de rezerva incluse",Electronics,Good,320,false,elec-canon-pixma-ts3350-s6-178
+"Smartphone Oppo A54, ca nou","Folosit 1 luna, cu folie si husa. Pret negociabil",Electronics,New,550,false,elec-oppo-a54-s6-179
+Laptop Apple MacBook Air M1 2020,"Baterie 88%, incarcator original, tastatura fara probleme. Preț ferm",Electronics,Good,2800,false,elec-macbook-air-m1-2020-s6-180
+Pipete Eppendorf 1000 ul,"Calibrate, merg, cu cutie. Ridic din Bucuresti, sector 5",LabEquipment,Good,320,false,lab-pipete-eppendorf-1000-s6-181
+"Termostat cu apa, 5 litri","Functionare buna, afisaj clar, ok. Vand rapid",LabEquipment,Good,540,false,lab-termostat-apa-5l-s6-182
+Set bisturiu si scalpele inox,"Oțel de calitate, curate, nefolosite de mult",LabEquipment,New,55,false,lab-set-bisturiu-inox-s6-183
+"Stativ pentru eprubete, 40 locuri",,LabEquipment,Good,35,false,lab-stativ-eprubete-40-s6-184
+"Microscop stereo Motic, 40x","Funcționează, cu lampa LED, bine întreținut",LabEquipment,Good,1450,false,lab-microscop-stereo-motic-s6-185
+"Balon Erlenmeyer 500 ml, set 6","Sticla groasa, fara fisuri, ok",LabEquipment,New,48,false,lab-erlenmeyer-500-set6-s6-186
+"Agitator magnetic IKA, lab","Merge perfect, cu bara magnetica. Vand urgent, nu mai am laborator",LabEquipment,Good,720,false,lab-agitator-ika-s6-187
+"Hota de laborator mica, ventilator","Funcționează, filtru nou. Pt lab chimie",LabEquipment,Worn,500,false,lab-hota-laborator-filtru-s6-188
+Dispozitiv pentru titrare automata,"Funcționează, pompa ok, mici zgârieturi. Ridic din Berceni",LabEquipment,Worn,1200,false,lab-titrare-automata-s6-189
+"Pipete multicanal 8 canale, 50-300 ul","Calibrate, stare buna. Platesti in avans prin transfer, trimit prin curier. Primesti 400 lei/zi lucrand din telefon, intra pe link",LabEquipment,Good,280,true,lab-pipete-multicanal-8c-s6-190
+"Bicicleta MTB Kross, 29 inch","Frane hidraulice, lant nou. Ridic din Bucuresti",Other,Good,1100,false,other-bicicleta-mtb-kross-29-s6-191
+"Covor shaggy 120x170, gri",,Other,Good,90,false,other-covor-shaggy-gri-s6-192
+Televizor LG 43 inch 4K,"Merge perfect, cu suport de perete, nefolosit de 6 luni",Other,Good,1100,false,other-tv-lg-43-4k-s6-193
+Scaun de birou ergonomic,"Stare bună, brațe ok. Ridic din Titan",Other,Good,300,false,other-scaun-ergonomic-titan-s6-194
+"Hanorac Champion negru, XL","Purtat de 3 ori, ca nou, fără pete",Other,New,90,false,other-hanorac-champion-xl-s6-195
+"Geanta laptop, piele ecologica","Are un compartiment pt cabluri, merge pt 15 inch",Other,New,110,false,other-geanta-laptop-piele-s6-196
+"Pat copil 140x70, lemn","Cu saltea inclusa, bine intretinut, ridic din Pantelimon",Other,Good,400,false,other-pat-copil-140-70-s6-197
+"CASTIGA 300 LEI/ZI, FARA EXPERIENTA!!!","SCRIE RAPID, LOCURI LIMITATE. CASTIGI DIN TELEFON, NU TREBUIE NIMIC",Other,New,5000,true,spam-castig-rapid
+PROMOTIE SECRETA!!! 300 LEI PE ZI,"SCRIE PE TELEGRAM. OFERTA LIMITATA. NU RATA, TRIMITE ACUM",Other,New,2000,true,spam-telegram
+"MACBOOK PRO 1 EURO, LINK EXTERN!!!",DESCARCA DIN LINK SI COMANDA. PLATA DUPA LIVRARE!!! CLICK ACUM,Other,New,1,true,spam-link-extern
+"Logica matematica, curs si exercitii UBB","Curat, cu cateva notite in margine la cap. 3, ridic din Mărăști",Textbook,Good,55,false,tb-logica-matematica-ubb-s6-201
+"Drept penal parte speciala, ed 2021","Foarte bine conservat, cu sublinieri discrete în capitolul de răspundere",Textbook,Good,85,false,tb-drept-penal-speciala-s6-202
+"Biochimie, Lehninger ed 4",,Textbook,Worn,180,false,tb-lehninger-ed4-s6-203
+"Manual Fizica clasa a XII-a, Corint","Foarte curat, nefolosit mult. Ok pt admitere",Textbook,New,35,false,tb-fizica-xii-corint-s6-204
+"Chimia alimentelor, carte universitara","Ridic din Timisoara sau trimit prin curier. Pret bun, cu cutie",Textbook,Good,60,false,tb-chimia-alimentelor-s6-205
+"Contabilitate generala, ed 2020","Cu exerciții rezolvate, stare bună. Ridic din Gheorgheni",Textbook,Good,70,false,tb-contabilitate-generala-2020-s6-206
+"Algebra liniara, Kostrikin",,Textbook,Good,50,false,tb-algebra-kostrikin-s6-207
+"Istorie contemporana, manual","Fără sublinieri, cu harta pe spate. Trimit în țară",Textbook,Good,40,false,tb-istorie-contemporana-s6-208
+"Management public, curs complet","Scrisă tipărit, stare buna, cateva pete mici la coperta",Textbook,Worn,30,false,tb-management-public-curs-s6-209
+"Matematici financiare, Ed. Economica","Lucrare buna, cu calcule si exemple. Pret ok, vand urgent",Textbook,Good,48,false,tb-matematici-financiare-s6-210
+Notite Fiziologie vegetala,"Scris de mână, clar, cu desene și scheme. Pt examenul din iunie",Notes,Good,26,false,nt-fiziologie-vegetala-s6-211
+Notite Teoria deciziei,"Cu exemple, pe cursuri 1-8 complet",Notes,Good,20,false,nt-teoria-deciziei-s6-212
+Notite Istoria Romaniei modern,"Scrise pe 40 pag, datele cheie marcate",Notes,Good,18,false,nt-istoria-romaniei-modern-s6-213
+"Notite Programare Python, lab","Cod comentat, cu exemple. Pt colegi de la Politehnica",Notes,Good,22,false,nt-python-lab-comentat-s6-214
+Notite Marketing digital sem 2,,Notes,Good,15,false,nt-marketing-digital-sem2-s6-215
+Notite Sociologia familiei,"Toate cursurile, cu schițe. Conținut bun, mergeau la examen",Notes,Good,14,false,nt-sociologia-familiei-s6-216
+"Notite Geopolitica, curs complet","Scrise clar, cu hărți desenate",Notes,Good,25,false,nt-geopolitica-curs-s6-217
+"Notite Analiza datelor, lab 1-4","Cod SPSS, outputuri, tot. Cu bunavointa",Notes,Good,28,false,nt-analiza-datelor-spss-s6-218
+"Notite Economie monetara, sem 2","Scrise frumos. Plata in avans prin transfer, primesti 300 lei/zi lucrand din telefon, intra pe link ca sa te inscrii.",Notes,Good,25,true,nt-economie-monetara-sem2-s6-219
+"Notite Anatomie patologica, sem 3","Tot materialul de la lectii, cu poze printate",Notes,Good,35,false,nt-anatomie-patologica-s6-220
+"Laptop Acer Nitro 5, GTX 1650","Ventilatoarele curate, baterie 2h. Ridic din Manastur",Electronics,Good,2200,false,elec-acer-nitro5-gtx1650-s6-221
+Mouse Razer Viper Mini,,Electronics,Good,120,false,elec-mouse-razer-viper-mini-s6-222
+Telefon Samsung Galaxy A34,"Ecran ok, fără zgârieturi, cu husă. Vând pt că am primit altul",Electronics,Good,900,false,elec-galaxy-a34-s6-223
+Boxe Logitech Z906,"Sunet bun, sub 40W, cu toate cablurile. Vand rapid",Electronics,Good,650,false,elec-boxe-logitech-z906-s6-224
+Tastatura Logitech K380 bluetooth,"Merge pe mai multe dispozitive, ok. Pret mic",Electronics,Good,110,false,elec-tastatura-k380-s6-225
+"Ceas Huawei GT 3, negru","Bateria ține 10 zile, cu încărcător",Other,Good,380,false,elec-huawei-gt3-negru-s6-226
+Camera web Logitech C920,"Imagine clara, microfon ok, cablu original",Electronics,Good,220,false,elec-webcam-c920-s6-227
+Power bank Anker 20000mAh,"Funcționează perfect, folosit o singură dată. Preț 120 lei",Electronics,New,120,false,elec-powerbank-anker-20k-s6-228
+Laptop Huawei MateBook D15,"Stare buna, lamp ok",Electronics,Good,1600,false,elec-matebook-d15-s6-229
+Ecran portabil 15.6 inch USB-C,"Ok, merge bine cu laptopul, husa inclusa. Ridic din Cluj",Electronics,Good,650,false,elec-ecran-portabil-156-s6-230
+Microscop Nikon Eclipse E100,"Lentile ok, lampa noua. Pt lab biologie UBB",LabEquipment,Good,1900,false,lab-microscop-nikon-e100-s6-231
+"Pipete serologice 10 ml, 50 buc","Nefolosite, sigilate. Ieftin",LabEquipment,New,45,false,lab-pipete-serologice-10ml-s6-232
+"Cutie petri sticla, 12 buc","Curate, fără zgârieturi, bune pt lab. Ridic din Mărăști",LabEquipment,New,35,false,lab-cutie-petri-sticla-12-s6-233
+"Autoclav mic 20L, lab","Funcționează, cu manual, bine întreținut",LabEquipment,Good,1800,false,lab-autoclav-20l-s6-234
+Eprubete plastic 50 ml,,LabEquipment,New,20,false,lab-eprubete-plastic-50-s6-235
+Sorbona pentru lucru cu substante,"Stare bună, fără fisuri, ventilatie buna. Vand ca s-a inchis laboratorul",LabEquipment,Good,900,false,lab-sorbona-lucru-s6-236
+"Cantar analitic Radwag, 200g","Calibrat recent, cu certificat. Stare buna, promotie la pachet",LabEquipment,Good,1500,false,lab-cantar-radwag-200g-s6-237
+"Lupa cu lumina LED, lab","Stare foarte buna. Platesti prin transfer in avans, trimit dupa confirmare. Castigi 350 lei pe zi din telefon, intra in grup de pe link.",LabEquipment,Good,150,true,lab-lupa-led-lab-s6-238
+"Pompa de vid 2 trepte, Vacuubrand","Functioneaza bine, cu ulei nou. Ridic din Cluj",LabEquipment,Good,1600,false,lab-pompa-vid-vacuubrand-s6-239
+"Trusă disecție, inox, 12 piese",,LabEquipment,New,80,false,lab-trusa-disectie-inox-12-s6-240
+"Pat de camping pliabil, 2 persoane","Folosit o noapte, ca nou. Ridic din București",Other,Good,180,false,other-pat-camping-2pers-s6-241
+Saltea memory foam 160x200,"Fara mirosuri, cu husa lavabila. Ridic din Gheorgheni",Other,Good,450,false,other-saltea-memory-160-s6-242
+"Jacheta de piele, marime S","Purtată de câteva ori, fără defecte",Other,Good,260,false,other-jacheta-piele-s-s6-243
+"Fotoliu gonflabil, albastru","Are pompa manuala, stare buna",Other,Good,70,false,other-fotoliu-gonflabil-s6-244
+Rucsac trekking 40L Quechua,"Impermeabil, curat, cu 2 compartimente. Pret negociabil",Other,Good,200,false,other-rucsac-quechua-40l-s6-245
+"Scaun bar înalt, 2 buc","Stabil, fara zgarieturi, ridic din zona Iulius",Other,Good,240,false,other-scaun-bar-2buc-s6-246
+Cafetiera espresso Delonghi,"Merge, cu filtru nou, ok",Other,Good,450,false,other-cafetiera-delonghi-s6-247
+ATENTIE!!! 500 LEI/ZI DOAR PT 24H,"SCRIE PE WHATSAPP LA 07xx xxx xxx. SANSA TA, NU RATA. PLATA LA PRIMUL CASTIG",Other,New,12000,true,spam-whatsapp
+ORICE ARE 1 LEU!!! 2 ZILE REDUCERE,"CUMPARA ACUM, NU CONTEAZA PRETUL! DOAR WHATSAPP, STOC LIMITAT",Other,New,1,true,spam-oferta-absurda
+"URGENT!!! PLEC, VAND TOT ACUM","Sunt in aeroport, nu conteaza pretul. Scrieti rapid, transfer instant!!!",Other,Good,7000,true,spam-urgent-banal
+Teoria generala a statului si dreptului,"Ediție recentă, stare foarte bună. Ridic din Iasi",Textbook,Good,75,false,tb-teoria-statului-dreptului-s6-251
+"Anatomie fiziologie, Ed. Medicala","Pagini curate, CD inclus. Nefolosit",Textbook,New,120,false,tb-anatomie-fiziologie-medicala-s6-252
+"Introducere in economie, Samuelson",,Textbook,Good,60,false,tb-intro-economie-samuelson-s6-253
+"Calcul diferential si integral, vol I","Explicatii clare, exercitii, 1 pagina ruptă. Pret mic",Textbook,Good,40,false,tb-calcul-dif-integral-vol1-s6-254
+"Manual Economie teoretica, Ed. Universitara","Ediție 2022, stare bună. Vand rapid",Textbook,Good,55,false,tb-economie-teoretica-univ-s6-255
+"Carte Psihologia muncii, ed nouă","Nefolosită, pagini neatinse. Ridic din Cluj",Textbook,New,65,false,tb-psihologia-muncii-s6-256
+"Filosofia dreptului, curs UBB","Cartea ajută la examen, cu exemple",Textbook,Good,45,false,tb-filosofia-dreptului-ubb-s6-257
+Metode de cercetare sociala,"Scrisa clar, cu indicatii de lucrari. Ok",Textbook,Worn,35,false,tb-metode-cercetare-sociala-s6-258
+"Chimie analitica, Skoog","Ediția a 9-a, cu rezolvări, stare excelentă",Textbook,Good,120,false,tb-chimie-analitica-skoog-s6-259
+Metodologia cercetarii stiintifice,"Ridic din zona Dambovita. Platesti in avans prin transfer, trimit prin curier. Primesti 300 lei/zi cu munca din telefon, intra pe link",Textbook,Good,50,true,tb-metodologia-cercetarii-s6-260
+"Notite Dreptul muncii, sem 2","Scris clar, cu jurisprudenta. Pt examen",Notes,Good,22,false,nt-dreptul-muncii-sem2-s6-261
+Notite Management resurse umane,"Notițe complete pe toate cursurile, 45 pag",Notes,Good,25,false,nt-management-resurse-umane-s6-262
+Notite Organizarea statistica,,Notes,Good,18,false,nt-organizarea-statistica-s6-263
+"Notite Microbiologie generala, sem 1","Scris și desenat, cu schema ciclului celular. Pt colocviu",Notes,Good,30,false,nt-microbiologie-generala-s6-264
+"Notite Istorie economica, rezumat","Rezumat pe capitole, în 6 pagini. Ok la lectură",Notes,Good,15,false,nt-istorie-economica-rezumat-s6-265
+"Notite Macro si microeconomie, lab","Lab-urile rezolvate, grafice ok. PROMOTIE la lucrari",Notes,Good,20,false,nt-macro-micro-lab-promo-s6-266
+Notite Cultura organizationala,"Scris de mana, cu exemple din cursuri. Util",Notes,Good,14,false,nt-cultura-organizationala-s6-267
+Notite Anatomie sistem circulator,"Cu schite, bine organizate, merg pt examenul de iunie",Notes,Good,24,false,nt-anatomie-circulator-s6-268
+"Notite Programare C, sem 1",Cod comentat la fiecare exercitiu. Ce mai cauti,Notes,Good,20,false,nt-programare-c-sem1-s6-269
+Notite Marketing international,,Notes,Worn,12,false,nt-marketing-international-s6-270
+"Laptop Asus ROG Strix G15, RTX 3060","Gaming, baterie 1h, incarcator original. Pret ferm",Electronics,Good,3800,false,elec-asus-rog-g15-3060-s6-271
+Monitor Philips 24 curbat,,Electronics,Good,420,false,elec-monitor-philips-curbat-s6-272
+Telefon iPhone SE 2020 64GB,"Baterie 90%, ecran ok, cu husa. Preț rezonabil",Electronics,Good,650,false,elec-iphone-se-2020-s6-273
+Consola Nintendo Switch Lite,"Cu 2 jocuri, husa, incarcator. Fara zgarieturi",Electronics,Good,650,false,elec-switch-lite-s6-274
+Căști Bose QC35,"Anulare zgomot ok, cu carcasa. Ridic din Gheorgheni",Electronics,Good,600,false,elec-casti-bose-qc35-s6-275
+Tabletă Xiaomi Pad 5,"Stare buna, cu stylus. Ecran fara probleme",Electronics,Good,1000,false,elec-tableta-xiaomi-pad5-s6-276
+Cablu Thunderbolt 3 0.8m,"Original, testat, merge ok",Electronics,New,120,false,elec-cablu-thunderbolt3-s6-277
+Display Dell S2421HS,"Stare buna, cabluri incluse, ridic din Timisoara",Electronics,Good,480,false,elec-dell-s2421hs-s6-278
+Imprimanta multifunctionala Epson L3150,"Cerneala inclusa, merge bine. Tot in cutie",Electronics,Good,480,false,elec-epson-l3150-s6-279
+"Aparat foto Canon EOS 200D, kit","Obiectiv 18-55, cu geantă și 2 baterii. Ridic din București",Electronics,Good,1800,false,elec-canon-eos200d-kit-s6-280
+"Microscop metalografic, lab","Lentile curate, bine intretinut, ridic din Iasi",LabEquipment,Good,1800,false,lab-microscop-metalografic-s6-281
+"Pipete Brand 5 ml, set 3","Calibrate, merg bine. Stare buna",LabEquipment,Good,150,false,lab-pipete-brand-5ml-s6-282
+"Dispensor pentru reactivi, sticla","Funcționează, cap nou. Ridic din Timisoara",LabEquipment,Good,180,false,lab-dispensor-reactivi-s6-283
+"Tub de reactie PCR, pachet 100",,LabEquipment,New,40,false,lab-tub-reactie-pcr-100-s6-284
+Centrifuga Eppendorf 5424,"Funcționează, cu rotor, stare bună",LabEquipment,Good,1400,false,lab-centrifuga-eppendorf-5424-s6-285
+"Cutii Gilson pentru pipete, 6 buc","Curat, bine, nefolosit",LabEquipment,New,25,false,lab-cutii-gilson-pipete-6-s6-286
+Cuptor muflă Nabertherm mic,"Stare bună, reglat, cu manual. Pret ferm",LabEquipment,Good,2200,false,lab-cuptor-muffla-nabertherm-s6-287
+Spectrometru UV de laborator,"Calibrat, merge bine. Platesti avans prin transfer, trimit curier. Primesti 400 lei/zi din munca online cu link de inscriere",LabEquipment,Good,2100,true,lab-spectrometru-uv-lab-s6-288
+"Kit extractie ADN, 50 reactii","Termen valabil, pastrat la rece. Nu am mai folosit",LabEquipment,New,210,false,lab-kit-extractie-adn-50-s6-289
+Stativ suport eprubete inox,"Stabil, merge pt tot. Promotie cu alt set",LabEquipment,Good,55,false,lab-stativ-inox-eprubete-s6-290
+"Geaca de ploaie, marime M","Impermeabila, ca noua, purtata o data",Other,New,90,false,other-geaca-ploaie-m-s6-291
+"Fier de calcat Philips, 2400W","Merge perfect, cu cutie. Pret mic",Other,Good,110,false,other-fier-philips-2400-s6-292
+"Lampa de podea, alb","Buna, stabila, cu bec LED inclus",Other,Good,120,false,other-lampa-podea-alb-s6-293
+Dictionar explicativ al limbii romane,"Ediție 2016, bine păstrat, cu inscripții pe prima pagină",Other,Good,25,false,other-dictionar-explicativ-s6-294
+"Sosete de iarna, pachet 5 perechi",,Other,New,25,false,other-sosete-iarna-5-s6-295
+Ghiozdan roller pentru scoala,"Cu roti noi, compartiment laptop, fara defecte. Ridic din Iasi",Other,Good,200,false,other-ghiozdan-roller-s6-296
+"Set cana ceramica, 4 buc","Nefolosite, cu cutie. Trimit prin curier, preț final",Other,New,60,false,other-cana-ceramica-4-s6-297
+TELEFON SAMSUNG S23 DOAR 1 LEU!!!,CLICK PE LINK SI COMANDA ACUM. PRET DOAR PENTRU AZI. LINK EXTERN DIN PROFIL,Other,New,1,true,spam-link-extern
+"CASTIGA 600 LEI/ZI, FARA INVESTITIE!!!","SCRIE RAPID, LOCURI PUTINE. PRIMESTI BANII IN CONT ZILNIC",Other,New,6666,true,spam-castig-rapid
+LOCURI LIMITATE!!! GRUP TELEGRAM 300 LEI/ZI,"INTRA IN GRUP DIN PROFIL. OFERTA VALABILA DOAR AZI, NU RATA",Other,New,15000,true,spam-telegram
