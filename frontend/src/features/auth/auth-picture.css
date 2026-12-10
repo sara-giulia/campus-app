@@ -1,7 +1,40 @@
-/* The hero picture panel shared by the login and register pages. */
+/* The hero picture panel shared by the login and register pages.
+   The picture is scaled so that its objects are never cut: only the empty background around
+   them is cropped. In both pictures the objects lie within x 30%-75% and y 14%-85%. */
 .login__picture,
 .register__picture {
+  /* the colours of each picture's top and bottom edges */
+  --hero-top: #e7ded5;
+  --hero-bottom: #ede6dd;
+  --hero-image: url('/illustrations/auth-hero-light.jpg');
+
+  position: relative;
+  overflow: hidden;
+  container-type: size;
   border-radius: var(--radius-lg);
-  /* fills the panel; 54% keeps the laptop and the objects around it in the middle of the crop */
-  background: #1a191b url('/illustrations/auth-hero.jpg') 54% center / cover no-repeat;
+  background: linear-gradient(var(--hero-top) 30%, var(--hero-bottom) 70%);
+}
+
+:root[data-theme='dark'] .login__picture,
+:root[data-theme='dark'] .register__picture {
+  --hero-top: #111111;
+  --hero-bottom: #201f20;
+  --hero-image: url('/illustrations/auth-hero.jpg');
+}
+
+.login__picture::before,
+.register__picture::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* The largest width at which the object box, plus a small margin (48% x 74% of the picture),
+     fits the panel: 100 / 0.48 of its width or 100 * 2.2 / 0.74 of its height. */
+  width: min(208cqw, 297cqh);
+  aspect-ratio: 2.2;
+  /* puts the centre of the object box in the centre of the panel */
+  translate: -52.5% -49.5%;
+  background: var(--hero-image) center / 100% 100% no-repeat;
+  /* fades the picture's empty top and bottom into the panel colour, so a tall panel has no seam */
+  mask-image: linear-gradient(transparent, #000 13%, #000 82%, transparent);
 }
