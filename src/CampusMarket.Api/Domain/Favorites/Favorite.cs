@@ -11,8 +11,23 @@ public sealed class Favorite
     public Guid MemberId { get; private set; }
     public Guid ListingId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    // The listing's price the member last saw from us: when they saved it, then in each weekly digest.
+    // The digest compares it with the price now to show the favorites whose price changed.
+    public decimal? KnownPrice { get; private set; }
 
     private Favorite() { }
+
+    // Returns the price the member knew when the listing's price is different now, and remembers
+    // the new one; null when nothing changed (or there was no price to compare with).
+    public decimal? TakePriceChange(decimal currentPrice)
+    {
+        var known = KnownPrice;
+        if (known == currentPrice)
+            return null;
+
+        KnownPrice = currentPrice;
+        return known;
+    }
 
     public static Result<Favorite> Create(Guid memberId, Listing listing, DateTimeOffset createdAt)
     {
@@ -35,7 +50,9 @@ public sealed class Favorite
             Id = Guid.NewGuid(),
             MemberId = memberId,
             ListingId = listing.Id,
-            CreatedAt = createdAt
+            CreatedAt = createdAt,
+            // Only a published listing gets here, and a published listing always has a price.
+            KnownPrice = listing.Price!.Amount
         };
     }
 }

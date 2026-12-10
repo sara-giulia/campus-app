@@ -62,6 +62,36 @@ public sealed class BrevoEmailSenderTests : IDisposable
     }
 
     [Fact]
+    public async Task Given_TextEmail_When_Sending_Then_JsonHasNoHtmlContentKey()
+    {
+        var handler = new RecordingHandler(HttpStatusCode.Created);
+        var sender = SenderWith(handler);
+
+        await sender.SendAsync(To, Subject, Body, CancellationToken.None);
+
+        using var document = JsonDocument.Parse(handler.RequestBody!);
+        document.RootElement.TryGetProperty("htmlContent", out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_HtmlEmail_When_Sending_Then_PostsHtmlContentNextToTextContent()
+    {
+        var handler = new RecordingHandler(HttpStatusCode.Created);
+        var sender = SenderWith(handler);
+
+        await sender.SendHtmlAsync(To, Subject, Body, "<p>Hello Ana</p>", CancellationToken.None);
+
+        handler.Request!.RequestUri.Should().Be(new Uri("https://api.brevo.com/v3/smtp/email"));
+        using var document = JsonDocument.Parse(handler.RequestBody!);
+        var root = document.RootElement;
+        root.GetProperty("to").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("email").GetString().Should().Be(To);
+        root.GetProperty("subject").GetString().Should().Be(Subject);
+        root.GetProperty("textContent").GetString().Should().Be(Body);
+        root.GetProperty("htmlContent").GetString().Should().Be("<p>Hello Ana</p>");
+    }
+
+    [Fact]
     public async Task Given_NonSuccessStatus_When_Sending_Then_ThrowsHttpRequestException()
     {
         // Arrange

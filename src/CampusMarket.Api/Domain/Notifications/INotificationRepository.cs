@@ -29,4 +29,11 @@ public interface INotificationRepository
     /// Returns the number of unread notifications of this member.
     /// </summary>
     Task<int> CountUnreadAsync(Guid memberId, CancellationToken ct = default);
+
+    /// <summary>
+    /// The listings of this member's notifications of one type created at or after "since",
+    /// each listing once, newest notification first. Notifications without a listing are left out.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetListingIdsAsync(
+        Guid memberId, NotificationType type, DateTimeOffset since, CancellationToken ct = default);
 }

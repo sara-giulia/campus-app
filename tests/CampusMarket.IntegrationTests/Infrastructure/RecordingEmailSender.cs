@@ -25,5 +25,17 @@ public sealed class RecordingEmailSender : IEmailSender
         return Task.CompletedTask;
     }
 
-    public sealed record SentEmail(string To, string Subject, string Body);
+    // Same as SendAsync, and keeps the HTML part too (the weekly digest).
+    public Task SendHtmlAsync(string to, string subject, string textBody, string htmlBody, CancellationToken ct = default)
+    {
+        Interlocked.Increment(ref _attempts);
+        if (Throws)
+            throw new InvalidOperationException("secret: the SMTP server is down");
+
+        _sent.Enqueue(new SentEmail(to, subject, textBody, htmlBody));
+        return Task.CompletedTask;
+    }
+
+    // HtmlBody is null for a text-only email (SendAsync).
+    public sealed record SentEmail(string To, string Subject, string Body, string? HtmlBody = null);
 }

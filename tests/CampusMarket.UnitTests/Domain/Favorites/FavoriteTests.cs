@@ -113,6 +113,64 @@ public class FavoriteTests
         first.Value.Id.Should().NotBe(second.Value.Id);
     }
 
+    private static Favorite BuildFavorite() => Favorite.Create(OtherMemberId, BuildPublishedListing(), Now).Value;
+
+    [Fact]
+    public void Given_PublishedListing_When_Creating_Then_KnownPriceIsTheListingPrice()
+    {
+        var listing = BuildPublishedListing();
+
+        var result = Favorite.Create(OtherMemberId, listing, Now);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.KnownPrice.Should().Be(25m);
+    }
+
+    [Fact]
+    public void Given_SamePrice_When_TakingPriceChange_Then_ReturnsNullAndKeepsKnownPrice()
+    {
+        var favorite = BuildFavorite();
+
+        var oldPrice = favorite.TakePriceChange(25m);
+
+        oldPrice.Should().BeNull();
+        favorite.KnownPrice.Should().Be(25m);
+    }
+
+    [Fact]
+    public void Given_LowerPrice_When_TakingPriceChange_Then_ReturnsOldPriceAndRemembersNewOne()
+    {
+        var favorite = BuildFavorite();
+
+        var oldPrice = favorite.TakePriceChange(20m);
+
+        oldPrice.Should().Be(25m);
+        favorite.KnownPrice.Should().Be(20m);
+    }
+
+    [Fact]
+    public void Given_HigherPrice_When_TakingPriceChange_Then_ReturnsOldPriceAndRemembersNewOne()
+    {
+        var favorite = BuildFavorite();
+
+        var oldPrice = favorite.TakePriceChange(25.01m);
+
+        oldPrice.Should().Be(25m);
+        favorite.KnownPrice.Should().Be(25.01m);
+    }
+
+    [Fact]
+    public void Given_PriceChangeAlreadyTaken_When_TakingItAgainWithSamePrice_Then_ReturnsNull()
+    {
+        var favorite = BuildFavorite();
+        favorite.TakePriceChange(20m);
+
+        var oldPrice = favorite.TakePriceChange(20m);
+
+        oldPrice.Should().BeNull();
+        favorite.KnownPrice.Should().Be(20m);
+    }
+
     [Fact]
     public void Given_HiddenListing_When_Creating_Then_ReturnsListingNotAvailableError()
     {

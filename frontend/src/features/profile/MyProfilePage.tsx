@@ -8,6 +8,7 @@ import { Alert, Badge, Button, Card, Loading, PageHeader, TextField } from '../.
 import { formatDate } from '../../i18n/format'
 import { BlockedMembersCard } from '../blocks/BlockedMembersCard'
 import { SavedSearchesCard } from '../saved-searches/SavedSearchesCard'
+import { WeeklyDigestCard } from '../weekly-digest/WeeklyDigestCard'
 import { NotificationsCard } from './NotificationsCard'
 import './profile.css'
 import { AvatarCard } from './AvatarCard'
@@ -23,6 +24,7 @@ interface MyProfile {
   twoFactorEnabled: boolean
   twoFactorRequired: boolean
   avatarUrl: string | null
+  weeklyDigestEnabled: boolean
 }
 
 // Messages for PUT /members/me.
@@ -365,6 +367,11 @@ export function MyProfilePage() {
       </Card>
 
       <NotificationsCard />
+
+      <WeeklyDigestCard
+        enabled={profile.weeklyDigestEnabled}
+        onChange={(weeklyDigestEnabled) => setProfile((p) => p && { ...p, weeklyDigestEnabled })}
+      />
 
       <SavedSearchesCard />
 

@@ -43,4 +43,10 @@ public interface IMemberRepository
     /// the listings of these members are left out of every public query.
     /// </summary>
     Task<IReadOnlySet<Guid>> GetSuspendedIdsAsync(DateTimeOffset now, CancellationToken ct = default);
+
+    /// <summary>
+    /// The members whose weekly digest is due at this moment (Member.IsDigestDue), tracked, so
+    /// StartNextDigestPeriod on each one is saved by the next CommitAsync.
+    /// </summary>
+    Task<IReadOnlyList<Member>> GetDigestDueAsync(DateTimeOffset now, CancellationToken ct = default);
 }

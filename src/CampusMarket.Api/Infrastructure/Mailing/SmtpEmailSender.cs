@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Mime;
+using System.Text;
 using CampusMarket.Api.Common.Email;
 using Microsoft.Extensions.Options;
 
@@ -13,12 +15,29 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSend
 {
     public async Task SendAsync(string to, string subject, string body, CancellationToken ct = default)
     {
-        var o = options.Value;
-
-        using var message = new MailMessage(o.From, to, subject, body)
+        using var message = new MailMessage(options.Value.From, to, subject, body)
         {
             IsBodyHtml = false,
         };
+
+        await SendMessageAsync(message, ct);
+    }
+
+    // The text stays the main body and the HTML goes in as an alternative view, so the client picks.
+    public async Task SendHtmlAsync(string to, string subject, string textBody, string htmlBody, CancellationToken ct = default)
+    {
+        using var message = new MailMessage(options.Value.From, to, subject, textBody)
+        {
+            IsBodyHtml = false,
+        };
+        message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(htmlBody, Encoding.UTF8, MediaTypeNames.Text.Html));
+
+        await SendMessageAsync(message, ct);
+    }
+
+    private async Task SendMessageAsync(MailMessage message, CancellationToken ct)
+    {
+        var o = options.Value;
 
         using var client = new SmtpClient(o.Host!, o.Port)
         {
