@@ -172,12 +172,14 @@ public sealed class LoginTests : IntegrationTestBase
     [Fact]
     public async Task Given_FiveAttemptsFromOneIp_When_LoggingInFromAnotherIp_Then_Returns200()
     {
-        // Arrange
+        // Arrange: the five wrong passwords from 10.0.0.1 are for another account, so the per-account lockout
+        // (5 failures) locks that account and never the one that logs in from 10.0.0.2.
         var member = BuildMemberWithPassword("ana@student.ro", "secret12");
-        await SeedAsync(member);
+        var other = BuildMemberWithPassword("bogdan@student.ro", "secret12");
+        await SeedAsync(member, other);
         await using var app = WithRemoteIp();
         var client = app.CreateClient();
-        await ExhaustLoginRateLimitFromIpAsync(client, "10.0.0.1", new LoginRequest("ana@student.ro", "wrong-password"));
+        await ExhaustLoginRateLimitFromIpAsync(client, "10.0.0.1", new LoginRequest("bogdan@student.ro", "wrong-password"));
         var request = LoginFromIp("10.0.0.2", new LoginRequest("ana@student.ro", "secret12"));
 
         // Act
@@ -190,7 +192,7 @@ public sealed class LoginTests : IntegrationTestBase
         body!.Token.Should().NotBeNullOrWhiteSpace();
 
         var count = await QueryDbAsync(db => db.Set<Member>().CountAsync());
-        count.Should().Be(1);
+        count.Should().Be(2);
     }
 
     [Fact]

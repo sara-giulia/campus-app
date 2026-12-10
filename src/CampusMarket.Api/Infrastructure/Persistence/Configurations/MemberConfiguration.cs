@@ -42,5 +42,10 @@ public sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
         // Opt-in weekly digest email; DigestPeriodStart is NULL while it is off.
         builder.Property(m => m.WeeklyDigestEnabled).HasDefaultValue(false);
         builder.Property(m => m.DigestPeriodStart);
+
+        // Login lockout (Member.RecordFailedLogin); 0 / NULL for a member without recent failures.
+        builder.Property(m => m.FailedLoginCount).HasDefaultValue(0);
+        builder.Property(m => m.FirstFailedLoginAt);
+        builder.Property(m => m.LockedUntil);
     }
 }

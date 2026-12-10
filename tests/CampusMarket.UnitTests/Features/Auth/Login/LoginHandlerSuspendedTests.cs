@@ -1,7 +1,9 @@
+using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.Login;
 using CampusMarket.UnitTests.Fakes;
+using Microsoft.Extensions.Options;
 
 namespace CampusMarket.UnitTests.Features.Auth.Login;
 
@@ -25,7 +27,7 @@ public class LoginHandlerSuspendedTests
     {
         _member = Member.Register("Ana Pop", "ana@campus.ro", _hasher.Hash("secret12"), Now.AddDays(-30)).Value;
         _members.Items[_member.Id] = _member;
-        _handler = new LoginHandler(_members, _hasher, _tokens, _refreshTokens, _twoFactor, _emails, _unitOfWork, _clock);
+        _handler = new LoginHandler(_members, _hasher, _tokens, _refreshTokens, _twoFactor, _emails, new FakeAuditLogRepository(), _unitOfWork, _clock, Options.Create(new LockoutOptions()));
     }
 
     private Task<Result<LoginResponse>> LoginAsync(string password) =>
@@ -75,7 +77,7 @@ public class LoginHandlerSuspendedTests
         result.Error.Message.Should().Be("The email or the password is wrong.");
         _tokens.RefreshTokenCount.Should().Be(0);
         _refreshTokens.Items.Should().BeEmpty();
-        _unitOfWork.SaveCount.Should().Be(0);
+        _unitOfWork.SaveCount.Should().Be(1);
     }
 
     [Fact]
