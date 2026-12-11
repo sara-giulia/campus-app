@@ -102,6 +102,7 @@ before Render is wired up and remains idempotent afterwards.
    | `ImageGeneration__Cloudflare__ApiToken` | with `Cloudflare` | Cloudflare API token with the Workers AI permission. **Only set as an env var**, never committed. |
    | `ImageGeneration__DailyLimit` | optional | Calls to the image model per UTC day (default 100); past it the SVG is used. |
    | `RateLimiting__LoginPermitLimit` | no, leave unset | Login attempts per minute per IP for the `login` policy (login, 2FA code check, resend-code, forgot-password). Default **5**, which production keeps; only the e2e tests raise it to 50 (`e2e.yml` and the local e2e command, see [End-to-end tests](#end-to-end-tests-playwright)). |
+   | `RateLimiting__PhotoSearchPermitLimit` | no, leave unset | Photo searches per minute per IP for the `photo-search` policy (`POST /listings/search/photo`). Default **5**, which production keeps; no test raises it (the e2e tests do not search by photo). |
 
 5. Set up the deploy hook (optional but recommended). In Render, open
    **Settings → Deploy Hook** on the service, copy the URL, and add it as a
@@ -530,6 +531,7 @@ Listings (with their reservations) and members are stored in PostgreSQL through 
 - A wrong email and a wrong password get the same 401 `Auth.InvalidCredentials`, so nobody can find out which emails have an account.
 - Per-account lockout (OWASP, broken authentication): 5 wrong passwords on the same account within 15 minutes (counted from the first one) lock it for 15 minutes. While it is locked every login, even with the right password, gets the same 401 `Auth.InvalidCredentials` as a wrong password, before any 2FA code is sent, so the answer tells nothing about the lock. A failure after the 15 minutes of the first one starts a new count; failures while locked are not counted. The lock ends by itself, and a successful login or a password reset clears the failures and the lock. Unknown emails are not tracked (there is no account). Locking writes one `AccountLocked` audit entry (System, the member as target, `lockedUntil=...`, see [Audit log](#audit-log)). The limits are the `Auth:Lockout` options (`MaxFailedAttempts` 5, `FailureWindow` `00:15:00`, `LockoutDuration` `00:15:00`), checked at startup; the state is in `Members.FailedLoginCount`, `FirstFailedLoginAt` and `LockedUntil` (migration `AddAccountLockout`). It works together with the per-IP limit below: changing IP does not unlock an account.
 - Login allows 5 attempts per minute from the same IP, then 429. The number is `RateLimiting:LoginPermitLimit` (default 5, which production keeps; only the e2e tests raise it to 50, in `e2e.yml` and in the local e2e command).
+- Search by photo (`POST /api/v1/listings/search/photo`) allows 5 searches per minute from the same IP, then 429. The number is `RateLimiting:PhotoSearchPermitLimit` (default 5, which production keeps; no test raises it).
 - Roles: `Student` and `Admin`. In the Development environment an Admin account is created at startup from `Seed:AdminEmail` / `Seed:AdminPassword` in `appsettings.Development.json`. The JWT key is also there, for development only.
 
 ### Two-factor sign-in (email code)
@@ -696,7 +698,7 @@ Every error body has a `code`. There are two shapes, depending on who answers:
 | `Route.NotFound` | 404 | no endpoint at that URL |
 | `Request.MethodNotAllowed` | 405 | the URL exists, but not with that HTTP method |
 | `Request.Invalid` | 400 | the request cannot be read (bad JSON, unknown enum value such as `"category": "Banana"`) |
-| `Request.TooManyRequests` | 429 | more than 5 login attempts per minute |
+| `Request.TooManyRequests` | 429 | a per-IP rate limit was exceeded: login, Google sign-in, 2FA code check and resend, forgot password (5/min), register (5/min), search by photo (5/min), translation (30/min) |
 | `Concurrency.Conflict` | 409 | someone else saved the same listing at the same moment (`DbUpdateConcurrencyException`, see [Key flows](#5-key-flows)) |
 | `Server.Error` | 500 | any other exception; the details go only to the log, never to the client |
 
