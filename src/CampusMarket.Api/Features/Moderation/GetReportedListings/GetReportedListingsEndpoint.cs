@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Moderation.GetReportedListings;
@@ -13,7 +13,7 @@ public static class GetReportedListingsEndpoint
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<Ok<GetReportedListingsResponse>, BadRequest<Error>>> Handle(
+    private static async Task<Results<Ok<GetReportedListingsResponse>, ProblemHttpResult>> Handle(
         IQueryHandler<GetReportedListingsQuery, GetReportedListingsResponse> handler,
         int? page,
         int? pageSize,
@@ -27,6 +27,6 @@ public static class GetReportedListingsEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.BadRequest(result.Error);
+            : result.Error.ToProblem();
     }
 }

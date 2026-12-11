@@ -3,7 +3,6 @@ using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Common.Search;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Photos;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -20,7 +19,7 @@ public static class SearchByPhotoEndpoint
             .DisableAntiforgery();
     }
 
-    private static async Task<Results<Ok<SearchByPhotoResponse>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<SearchByPhotoResponse>, ProblemHttpResult>> Handle(
         IFormFile? file,
         string? lang,
         ClaimsPrincipal user,
@@ -32,9 +31,11 @@ public static class SearchByPhotoEndpoint
         var result = await handler.HandleAsync(query, ct);
 
         if (result.IsFailure)
+            // PhotoEmbedding.Unavailable is a Validation error that must answer 503 (the embedder is down),
+            // so the status cannot come from error.Type alone.
             return result.Error.Code == NoImageEmbedder.Unavailable.Code
-                ? TypedResults.Json(result.Error, statusCode: StatusCodes.Status503ServiceUnavailable)
-                : TypedResults.BadRequest(result.Error);
+                ? result.Error.ToProblem(StatusCodes.Status503ServiceUnavailable)
+                : result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

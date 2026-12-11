@@ -144,10 +144,9 @@ public sealed class SuggestCategoryTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.TitleEmpty");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.TitleEmpty");
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);
     }
@@ -167,10 +166,9 @@ public sealed class SuggestCategoryTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.DescriptionTooLong");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.DescriptionTooLong");
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);
     }

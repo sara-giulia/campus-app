@@ -44,7 +44,7 @@ public sealed class HiddenListingVisibilityTests : IntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}{route}");
 
         // Assert
-        await AssertNotFoundAsync(response);
+        await AssertNotFoundAsync(response, route);
         await AssertUnchangedAsync(seller, listing);
     }
 
@@ -59,7 +59,7 @@ public sealed class HiddenListingVisibilityTests : IntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}{route}");
 
         // Assert
-        await AssertNotFoundAsync(response);
+        await AssertNotFoundAsync(response, route);
         await AssertUnchangedAsync(seller, listing);
     }
 
@@ -132,13 +132,15 @@ public sealed class HiddenListingVisibilityTests : IntegrationTestBase
         return (seller, listing);
     }
 
-    private static async Task AssertNotFoundAsync(HttpResponseMessage response)
+    // Every route answers with ProblemDetails.
+    private static async Task AssertNotFoundAsync(HttpResponseMessage response, string route)
     {
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.NotFound");
+        problem.Status.Should().Be((int)HttpStatusCode.NotFound);
     }
 
     // The read changed nothing: still one listing, Hidden with the same version, and its one photo.

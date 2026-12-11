@@ -148,7 +148,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 50%;
   background: var(--tile-peach);
   color: var(--ink);
   font-weight: 700;
@@ -248,7 +248,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 50%;
   background: var(--tile-peach);
   color: var(--ink);
   font-weight: 700;
@@ -336,7 +336,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: 50%;
   background: var(--tile-peach);
   color: var(--ink);
   font-weight: 700;
@@ -430,6 +430,11 @@
 }
 
 @media (max-width: 560px) {
+  /* Its own row under the heading: next to it, the placeholder is cut. */
+  .messages__search {
+    flex-basis: 100%;
+  }
+
   .chat__form {
     flex-wrap: wrap;
   }

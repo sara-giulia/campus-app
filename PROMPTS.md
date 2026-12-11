@@ -1862,6 +1862,19 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md:** none.
 - **Commits:** a380dbf (tests)
 
+### Run 79, skill v78 (offer amount validation at the API edge)
+
+- **Prompt:** `Task (Lecture 08, validation at the API edge): the request bodies of MakeOffer and CounterOffer must implement IValidatable (amount > 0) and both endpoints must use the ValidationFilter (returns 400 ValidationProblem before the handler; see how Common/Validation/IValidatable.cs, ValidationErrors.cs and Common/Http/ValidationFilter.cs are used, and how other already converted requests such as CreateListingRequest do it on main). Business rules stay in the domain/handler: do not remove existing checks there. 1. Implement IValidatable on the MakeOffer and CounterOffer requests (amount > 0, error keyed "amount") and attach ValidationFilter to both endpoints. 2. Unit tests for the validation of both requests (valid, zero, negative) and integration tests for both endpoints (amount 0 -> 400 with errors.amount, application/problem+json), following the repo conventions; target 100% line and branch coverage on the new code. 3. Postman: new request "amount 0 -> 400 with errors.amount" for MakeOffer (and CounterOffer if the collection has one for it); edit only what is needed, keep the file formatting. 4. Update PROMPTS.md following the existing format. Run dotnet build and the tests of the Offers folder (unit + integration) plus the architecture tests. Do not commit. Do not push.`
+- **Skill version:** v78 (no new section: the request listed the tests itself)
+- **Result:**
+    - New `Features/Offers/OfferAmountRequestTests.cs` (6 test cases: positive, zero, negative, missing). MakeOffer and CounterOffer share one request record, `OfferAmountRequest`, so one test class covers both.
+    - 148 unit tests of Offers pass; `OfferAmountRequest.cs` at 100% lines (7/7) and branches (4/4). No CA, IDE or xUnit diagnostic in the new file.
+- **Problems seen:**
+    - The prompt names `CreateListingRequest` as already converted on main; on `origin/main` (1a8c2f0) no request implements `IValidatable` yet, so this is the first one.
+    - `OfferAmountRequest.cs` is not in the report filter of the skill (not `Domain/` or a handler): its coverage was read from the coverlet output.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** not committed yet.
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3657,6 +3670,56 @@ saved.Should().BeEquivalentTo(listing);
     - The skill's general rules say never to edit `PROMPTS.md`; this entry was added because the prompt asked for it.
 - **Change to SKILL.md after the run:** none.
 - **Commits:** a883b15 (tests)
+
+### Run 90, skill v86 (Auth endpoints return ProblemDetails)
+
+- **Why this run:** Carina's commit 0e5e992 on `feature/problem-details-auth` makes the nine Auth endpoints (register, login, Google sign-in, refresh, logout, change password, reset password, 2FA verify and resend) answer failures with `error.ToProblem()` (`application/problem+json`, `title` and `code` = the error code, `detail` = the message) instead of the `{ code, message, type }` `Error` body. Status codes are unchanged; login, Google sign-in, logout and refresh keep 401 through `ToProblem(401)`.
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do not delete any file. Use the integration-testing skill. On this branch (see git log main..HEAD) the Auth endpoints now return ProblemDetails through error.ToProblem() instead of the old { code, message, type } Error body. Status codes are unchanged (Login/GoogleSignIn/Logout/Refresh keep 401 via ToProblem(401)). Update these integration tests so they read the new body: - tests/CampusMarket.IntegrationTests/Auth/: ChangePasswordTests.cs, GoogleSignInTests.cs, LoginLockoutTests.cs, LoginTests.cs, LogoutTests.cs, PasswordResetTests.cs, RefreshTests.cs, RegisterTests.cs, ResendTwoFactorCodeTests.cs, TwoFactorLoginTests.cs - tests/CampusMarket.IntegrationTests/AuditLog/AuditTrailTests.cs (line ~206, change-password) - tests/CampusMarket.IntegrationTests/Moderation/SuspensionEffectsTests.cs (lines ~64, 83, 102, 122) Rules: ReadFromJsonAsync<Error> → ReadFromJsonAsync<ProblemResponse> (Infrastructure/ProblemResponse.cs, it has Status, Title, Detail, Code); replace ErrorType asserts with Status asserts; keep the Code asserts; assert Content-Type application/problem+json at least once per class. Do not change what the tests check otherwise, and do not touch src/. Run every changed class 3 times with a filter (the full suite uses too much memory locally) and show me the results. Add the PROMPTS.md entry as the skill says (leave the Commits line for me).`
+- **Skill version:** v86 (no new section: the request listed the changes itself)
+- **Result:** no new test; nothing changed in `src/`.
+    - 12 classes: 47 reads of an Auth endpoint's failure body changed from `ReadFromJsonAsync<Error>` to `ReadFromJsonAsync<ProblemResponse>`; the 40 `Type` asserts became `Status` asserts with the status the test already checks (`ErrorType.Validation` → 400 or 401, `NotFound` → 404, `Conflict` → 409, `Forbidden` → 403; the refresh of a suspended account, type `Forbidden`, is 401). Every `Code` assert is kept.
+    - One `application/problem+json` media type assert per class, on a converted Auth response (in `LoginLockoutTests` inside `AssertInvalidCredentialsAsync`, so every refused login checks it).
+    - `SuspensionEffectsTests`: only the four Auth tests (login 403, login 401, the two refreshes). The 401 of an old access token (`SuspensionJwtEvents`, still an `Error` with media type `application/json`) and the other `Error` reads of the class are unchanged.
+    - `using CampusMarket.Api.Domain.Common;` removed where it was no longer used (9 files); `GoogleSignInTests` and `SuspensionEffectsTests` still need it (`Error.Validation` in the fake, the other reads), and `AuditTrailTests` for other uses.
+    - Build 0 warnings, 0 errors; the SARIF log has no CA or IDE diagnostic in the 12 files.
+    - Targeted runs (`dotnet test tests/CampusMarket.IntegrationTests --no-build --filter` over the 12 classes by full name, 132 tests), 3 in a row: 132/132 in 2 m 27 s, 2 m 47 s and 2 m 32 s. The full suite was not run locally.
+- **Problems seen:**
+    - The first run failed 2 tests of `LoginLockoutTests` (`Given_LockedAccount_When_LoggingInWithTheRightPassword_Then_Returns401WithTheSameBodyAsAWrongPassword`, `Given_FiveFailuresOnAnUnknownEmail_When_LoggingInAgain_Then_Returns401AndNothingIsTracked`): they compare the raw body with the body of a wrong password, and a ProblemDetails has a `traceId` that is different on every request (`differ at index 234`). The comparison now removes only `traceId` from both bodies (a private `WithoutTraceId` helper with `JsonNode`) and still compares the rest of the JSON exactly (status, title, code, detail, instance, type). This is the one change beyond the requested replacements.
+    - The skill is out of date for these endpoints: "Feature: Refresh token and logout (Carina)" says to read every 401 into `Error` and check `Type`, and "Change password", "Password reset", "Email two-factor login", "Member reports and suspension" and "Per-account login lockout" still describe `Error` bodies (`Type` `Validation`/`Forbidden`) for the Auth endpoints. Not changed (the skill must not be edited by a run); to update in the next skill version.
+    - The skill's general rules say never to edit `PROMPTS.md`; this entry was added because the prompt asked for it, as in Run 89.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** b4dae00 (tests)
+
+### Run 91, skill v86 (Conversations, Offers, Photos and Moderation return ProblemDetails)
+
+- **Prompt:** `Task: Error handling (Lecture 08). Every API error must use the same ProblemDetails (RFC 9457) shape (status, title, detail, code), produced in ONE place. The foundation is already on main: Common/Http/ErrorHttpExtensions.cs (error.ToProblem() maps Validation->400, NotFound->404, Conflict->409, Forbidden->403, Unavailable->503, anything else->500; title = error code, detail = error message, extension "code"; overload ToProblem(statusCode) forces a status), Common/Validation/IValidatable.cs, ValidationErrors.cs, Common/Http/ValidationFilter.cs, and ProblemResponse in the integration tests now has Detail. Read these files first and follow the repo conventions (CLAUDE.md, skills). My folders: src/CampusMarket.Api/Features/Conversations, Offers, Photos and Moderation (only these). 1. In their endpoints, replace BadRequest<Error>, NotFound<Error>, Conflict<Error>, JsonHttpResult<Error> etc. with ProblemHttpResult, and the manual switch on error.Type with return result.Error.ToProblem(). The HTTP status codes must stay EXACTLY the same as today (use the ToProblem(statusCode) overload where the mapping would differ, and tell me where you had to). Update the endpoint return types (Results<...>) accordingly. Do not touch domain or handlers. 2. Update the integration tests of those four folders (follow the integration-testing skill): read ProblemResponse instead of Error, and assert status + code + Content-Type application/problem+json. 3. Postman collection (postman/CampusMarket.postman_collection.json): every error request of those four folders must also check that the response body has "status". Edit only the needed requests, keep the file formatting (do not reformat the rest). 4. Add a short entry to PROMPTS.md following the existing format. Run dotnet build and the tests of those four folders only (unit + integration), plus the architecture tests. Report any place where the status code could not be kept identical. Do not commit. Do not push.`
+- **Skill version:** v86 (no new section: the request listed the changes itself)
+- **Result:** no new test.
+    - 23 endpoints answer failures with `error.ToProblem()`; every status code is unchanged. One needs the override: `Photo.StorageFailed` is a `Validation` error and keeps 503 through `ToProblem(503)`.
+    - The tests of the four folders read `ProblemResponse` and check the media type, the code and the status. `SuspensionEffectsTests`: its two theories that mix these endpoints with others take the media type as data; the other endpoints of the class are unchanged.
+    - Postman: 55 error requests of the four folders also check `status` in the body.
+    - Build 0 errors (only the NU1903 package warning); architecture 22/22; unit tests of these features 1116/1116; integration tests of the four folders 414 (one run 413/414, then the fixed class 18/18).
+- **Problems seen:**
+    - `SuspendMemberTests` kept an older `application/json` assert next to the new one (1 failure); removed.
+    - 7 tests outside the four folders still read `Error` from these endpoints and failed: `Blocks/BlockedActionsTests` (5) and the `/photos` cases of `Listings/HiddenListingVisibilityTests` (2). Updated in a follow-up request (error assertions only); the reservation and the other listing routes still read `Error`.
+    - No endpoint on `main` declares its error status codes for OpenAPI (`ProducesProblem` or similar), so none was added here.
+    - The skill is out of date for these endpoints (its feature sections still say to read `Error` and check `Type`). Not changed.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** not committed yet.
+
+### Run 92, skill v86 (offer amount validation at the API edge)
+
+- **Prompt:** the same as unit-testing Run 79.
+- **Skill version:** v86 (no new section: the request listed the tests itself)
+- **Result:**
+    - `MakeOfferTests` and `CounterOfferTests`: the zero, negative and missing amount tests (6 cases) now expect the ValidationProblem with `errors.amount` instead of `Offer.AmountInvalid`, and still check that nothing changed. Shared assert `AssertAmountValidationProblemAsync` in `TestHelpers`.
+    - Build 0 errors (only the NU1903 package warnings); 58 integration tests of Offers and 22 architecture tests pass; both endpoint files and `OfferAmountRequest.cs` at 100% lines and branches.
+    - Postman: the MakeOffer amount 0 request is now "Make offer - amount 0 -> 400 with errors.amount", and "Counter offer - amount 0 -> 400 with errors.amount" is new. Newman ran only these two, against a local API on a fresh database: 10 assertions, 0 failed.
+    - README: the MakeOffer and CounterOffer rows and the error table updated.
+- **Problems seen:**
+    - The filter runs before the handler: with amount 0, an unknown listing or offer, or a member who may not answer the offer, now gets 400 instead of 404 or 403.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** not committed yet.
 
 ## code-review
 

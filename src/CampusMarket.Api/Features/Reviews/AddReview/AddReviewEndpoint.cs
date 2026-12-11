@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Reviews.AddReview;
@@ -15,7 +15,7 @@ public static class AddReviewEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<AddReviewResponse>, NotFound<Error>, BadRequest<Error>, Conflict<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<CreatedAtRoute<AddReviewResponse>, ProblemHttpResult>> Handle(
         Guid listingId,
         AddReviewRequest request,
         ClaimsPrincipal user,
@@ -26,13 +26,7 @@ public static class AddReviewEndpoint
             new AddReviewCommand(user.GetMemberId(), listingId, request.Rating, request.Comment), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Conflict => TypedResults.Conflict(result.Error),
-                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         // Location points to the seller's reviews, where the new one is listed.
         return TypedResults.CreatedAtRoute(result.Value, "GetMemberReviews", new { id = result.Value.SellerId });

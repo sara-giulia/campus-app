@@ -58,7 +58,7 @@ public sealed class PushEndpointsTests : IntegrationTestBase
         var response = await Client.SendAsync(new HttpRequestMessage(new HttpMethod(method), url));
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Push.NotConfigured");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Push.NotConfigured");
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class PushEndpointsTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(SubscriptionsUrl, new SubscribePushRequest("nope", "key", "auth"));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Push.InvalidEndpoint");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Push.InvalidEndpoint");
         (await SavedAsync()).Should().BeEmpty();
     }
 

@@ -134,6 +134,11 @@
 
 /* ---- filters ---- */
 
+/* Phones only (see the media query below). */
+.browse__filters-toggle.btn {
+  display: none;
+}
+
 .browse__filters {
   display: flex;
   flex-direction: column;
@@ -753,6 +758,19 @@
 
   .browse__sidebar {
     position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* The filters are folded behind one button. */
+  .browse__filters-toggle.btn {
+    display: inline-flex;
+  }
+
+  .browse__filters:not(.browse__filters--open),
+  .browse__filters-title {
+    display: none;
   }
 
   .browse__hero {

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.PickupPoints;
@@ -61,7 +62,7 @@ public sealed class CreateListingTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_EmptyTitle_When_CreatingListing_Then_Returns400AndSavesNothing()
+    public async Task Given_EmptyTitle_When_CreatingListing_Then_Returns400ValidationProblemAndSavesNothing()
     {
         // Arrange
         AuthenticateAs(SellerId);
@@ -70,12 +71,15 @@ public sealed class CreateListingTests : IntegrationTestBase
         // Act
         var response = await Client.PostAsJsonAsync("/api/v1/listings", request, Json);
 
-        // Assert
+        // Assert: ValidationFilter catches the blank title at the API edge, before the handler, and
+        // answers with a ProblemDetails whose errors dictionary names the field (RFC 9457 + VP shape).
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.TitleEmpty");
-        error.Type.Should().Be(ErrorType.Validation);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        document.RootElement.GetProperty("status").GetInt32().Should().Be(400);
+        document.RootElement.GetProperty("code").GetString().Should().Be("Request.Invalid");
+        document.RootElement.GetProperty("errors").TryGetProperty("title", out _).Should().BeTrue();
 
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);
@@ -94,10 +98,10 @@ public sealed class CreateListingTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Money.TooHigh");
-        error.Type.Should().Be(ErrorType.Validation);
-        error.Message.Should().Be("Price must be at most 100000 lei.");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Money.TooHigh");
+        problem.Detail.Should().Be("Price must be at most 100000 lei.");
 
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);
@@ -154,7 +158,7 @@ public sealed class CreateListingTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_DescriptionTooLong_When_CreatingListing_Then_Returns400AndSavesNothing()
+    public async Task Given_DescriptionTooLong_When_CreatingListing_Then_Returns400ValidationProblemAndSavesNothing()
     {
         // Arrange
         AuthenticateAs(SellerId);
@@ -165,12 +169,14 @@ public sealed class CreateListingTests : IntegrationTestBase
         // Act
         var response = await Client.PostAsJsonAsync("/api/v1/listings", request, Json);
 
-        // Assert
+        // Assert: ValidationFilter catches the too-long description at the edge; errors.description names the field.
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.DescriptionTooLong");
-        error.Type.Should().Be(ErrorType.Validation);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        document.RootElement.GetProperty("status").GetInt32().Should().Be(400);
+        document.RootElement.GetProperty("code").GetString().Should().Be("Request.Invalid");
+        document.RootElement.GetProperty("errors").TryGetProperty("description", out _).Should().BeTrue();
 
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);
@@ -220,10 +226,9 @@ public sealed class CreateListingTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.Duplicate");
-        error.Type.Should().Be(ErrorType.Conflict);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.Duplicate");
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);
     }
@@ -331,10 +336,9 @@ public sealed class CreateListingTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.NotFound");
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);
     }
@@ -356,10 +360,9 @@ public sealed class CreateListingTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.Inactive");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.Inactive");
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);
     }
@@ -409,8 +412,9 @@ public sealed class CreateListingTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.PickupAmbiguous");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.PickupAmbiguous");
 
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);
@@ -430,8 +434,9 @@ public sealed class CreateListingTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("CustomPickup.LabelEmpty");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("CustomPickup.LabelEmpty");
 
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);

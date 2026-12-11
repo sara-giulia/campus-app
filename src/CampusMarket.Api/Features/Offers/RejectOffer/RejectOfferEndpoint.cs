@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Offers.RejectOffer;
@@ -15,7 +15,7 @@ public static class RejectOfferEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<OfferResponse>, NotFound<Error>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<OfferResponse>, ProblemHttpResult>> Handle(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<RejectOfferCommand, OfferResponse> handler,
@@ -24,12 +24,7 @@ public static class RejectOfferEndpoint
         var result = await handler.HandleAsync(new RejectOfferCommand(user.GetMemberId(), id), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Photos.GetPhotoFile;
@@ -19,7 +19,7 @@ public static class GetPhotoFileEndpoint
             .WithName("GetPhotoThumbnail");
     }
 
-    private static async Task<Results<FileStreamHttpResult, RedirectHttpResult, NotFound<Error>>> Handle(
+    private static async Task<Results<FileStreamHttpResult, RedirectHttpResult, ProblemHttpResult>> Handle(
         GetPhotoFileQuery query,
         HttpContext context,
         IQueryHandler<GetPhotoFileQuery, PhotoFile> handler,
@@ -28,7 +28,7 @@ public static class GetPhotoFileEndpoint
         var result = await handler.HandleAsync(query, ct);
 
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         var file = result.Value;
 

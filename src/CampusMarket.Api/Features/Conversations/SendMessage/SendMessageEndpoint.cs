@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Conversations.SendMessage;
@@ -15,7 +15,7 @@ public static class SendMessageEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<MessageResponse>, NotFound<Error>, BadRequest<Error>, Conflict<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<CreatedAtRoute<MessageResponse>, ProblemHttpResult>> Handle(
         Guid id,
         SendMessageRequest request,
         ClaimsPrincipal user,
@@ -25,13 +25,7 @@ public static class SendMessageEndpoint
         var result = await handler.HandleAsync(new SendMessageCommand(user.GetMemberId(), id, request.Text), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Conflict => TypedResults.Conflict(result.Error),
-                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         return TypedResults.CreatedAtRoute(result.Value, "GetConversation", new { id = result.Value.ConversationId });
     }

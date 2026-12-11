@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -15,7 +16,7 @@ public static class DeleteMemberEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         [AsParameters] DeleteMemberRequest request,
         ClaimsPrincipal user,
         ICommandHandler<DeleteMemberCommand, Guid> handler,
@@ -24,11 +25,7 @@ public static class DeleteMemberEndpoint
         var result = await handler.HandleAsync(new DeleteMemberCommand(request.Id, user.GetMemberId(), user.IsAdmin()), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
-                _ => TypedResults.NotFound(result.Error)
-            };
+            return result.Error.ToProblem();
 
         return TypedResults.NoContent();
     }

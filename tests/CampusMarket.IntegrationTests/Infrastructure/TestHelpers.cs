@@ -1,4 +1,8 @@
+using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using FluentAssertions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace CampusMarket.IntegrationTests.Infrastructure;
@@ -13,6 +17,20 @@ public static class TestHelpers
         var client = app.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create(memberId, role));
         return client;
+    }
+
+    // The 400 ValidationProblem of the ValidationFilter for an offer amount that is not above 0.
+    public static async Task AssertAmountValidationProblemAsync(HttpResponseMessage response, string instance)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        problem!.Status.Should().Be((int)HttpStatusCode.BadRequest);
+        problem.Instance.Should().Be(instance);
+        problem.Errors.Should().ContainSingle().Which.Key.Should().Be("amount");
+        problem.Errors["amount"].Should().ContainSingle().Which.Should().Be("The amount must be greater than 0.");
+        problem.Extensions["code"]!.ToString().Should().Be("Request.Invalid");
+        problem.Extensions["traceId"]!.ToString().Should().NotBeEmpty();
     }
 
     // Checks every 50 ms until the condition holds or the time runs out; the only place with Task.Delay.

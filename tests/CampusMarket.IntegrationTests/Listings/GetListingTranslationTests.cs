@@ -118,7 +118,7 @@ public sealed class GetListingTranslationTests : IntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}/translation?lang=xx");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Translation.UnsupportedLanguage");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Translation.UnsupportedLanguage");
         (await StoredAsync()).Should().BeEmpty();
     }
 
@@ -130,7 +130,7 @@ public sealed class GetListingTranslationTests : IntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/listings/{Guid.NewGuid()}/translation?lang=en");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Listing.NotFound");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Listing.NotFound");
     }
 
     [Fact]
@@ -249,7 +249,7 @@ public sealed class GetListingTranslationTests : IntegrationTestBase
         var response = await client.GetAsync($"/api/v1/listings/{listing.Id}/translation?lang=en");
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Translation.Unavailable");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Translation.Unavailable");
         (await StoredAsync()).Should().BeEmpty();
     }
 
@@ -263,7 +263,7 @@ public sealed class GetListingTranslationTests : IntegrationTestBase
         var response = await client.GetAsync($"/api/v1/listings/{listing.Id}/translation?lang=en");
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Translation.QuotaExceeded");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Translation.QuotaExceeded");
         (await StoredAsync()).Should().BeEmpty();
     }
 
@@ -277,7 +277,7 @@ public sealed class GetListingTranslationTests : IntegrationTestBase
         var response = await client.GetAsync($"/api/v1/listings/{listing.Id}/translation?lang=en");
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Translation.Unavailable");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Translation.Unavailable");
     }
 
     [Fact]

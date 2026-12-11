@@ -186,9 +186,10 @@ public sealed class GoogleSignInTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be(Member.AccountSuspendedCode);
-        error.Type.Should().Be(ErrorType.Forbidden);
+        error.Status.Should().Be((int)HttpStatusCode.Forbidden);
 
         var tokenCount = await QueryDbAsync(db => db.Set<RefreshToken>().CountAsync());
         tokenCount.Should().Be(0);
@@ -205,9 +206,9 @@ public sealed class GoogleSignInTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.InvalidGoogleToken");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.Unauthorized);
 
         var members = await QueryDbAsync(db => db.Set<Member>().CountAsync());
         members.Should().Be(0);
@@ -224,7 +225,7 @@ public sealed class GoogleSignInTests : IntegrationTestBase
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.InvalidGoogleToken");
 
         var members = await QueryDbAsync(db => db.Set<Member>().CountAsync());

@@ -76,10 +76,10 @@ public sealed class CreatePickupPointTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.KindRequired");
-        error.Type.Should().Be(ErrorType.Validation);
-        error.Message.Should().Be("Kind is required.");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.KindRequired");
+        problem.Detail.Should().Be("Kind is required.");
 
         var count = await QueryDbAsync(db => db.Set<PickupPoint>().CountAsync());
         count.Should().Be(0);
@@ -98,10 +98,9 @@ public sealed class CreatePickupPointTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.NameEmpty");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.NameEmpty");
         var count = await QueryDbAsync(db => db.Set<PickupPoint>().CountAsync());
         count.Should().Be(0);
     }
@@ -119,10 +118,9 @@ public sealed class CreatePickupPointTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.LatitudeInvalid");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.LatitudeInvalid");
         var count = await QueryDbAsync(db => db.Set<PickupPoint>().CountAsync());
         count.Should().Be(0);
     }
@@ -140,10 +138,9 @@ public sealed class CreatePickupPointTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.LongitudeInvalid");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.LongitudeInvalid");
         var count = await QueryDbAsync(db => db.Set<PickupPoint>().CountAsync());
         count.Should().Be(0);
     }
@@ -162,10 +159,9 @@ public sealed class CreatePickupPointTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.NameTooLong");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.NameTooLong");
         var count = await QueryDbAsync(db => db.Set<PickupPoint>().CountAsync());
         count.Should().Be(0);
     }
@@ -207,10 +203,9 @@ public sealed class CreatePickupPointTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.Duplicate");
-        error.Type.Should().Be(ErrorType.Conflict);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.Duplicate");
         var count = await QueryDbAsync(db => db.Set<PickupPoint>().CountAsync());
         count.Should().Be(0);
     }

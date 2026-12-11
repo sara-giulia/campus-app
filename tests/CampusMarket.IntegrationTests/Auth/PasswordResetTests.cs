@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using CampusMarket.Api.Common.Email;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.ForgotPassword;
 using CampusMarket.Api.Features.Auth.Login;
@@ -149,9 +148,10 @@ public sealed class PasswordResetTests : IntegrationTestBase
 
         // Assert
         secondReset.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await secondReset.Content.ReadFromJsonAsync<Error>(Json);
+        secondReset.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await secondReset.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.InvalidResetToken");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var savedToken = await QueryDbAsync(db => db.Set<PasswordResetToken>().AsNoTracking().SingleAsync());
         savedToken.UsedAt.Should().NotBeNull();
@@ -175,9 +175,9 @@ public sealed class PasswordResetTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.InvalidResetToken");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         emails.Items.Should().BeEmpty();
         var tokenCount = await QueryDbAsync(db => db.Set<PasswordResetToken>().CountAsync());
@@ -207,9 +207,9 @@ public sealed class PasswordResetTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.WeakPassword");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var savedToken = await QueryDbAsync(db => db.Set<PasswordResetToken>().AsNoTracking().SingleAsync());
         savedToken.UsedAt.Should().BeNull();

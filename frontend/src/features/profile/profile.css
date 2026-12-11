@@ -56,6 +56,7 @@
 .profile__form-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
 }
 
 .profile__two-factor-hint {
@@ -73,8 +74,10 @@
     grid-template-columns: 1fr;
   }
 
+  /* Stacked: side by side, two buttons (the picture card) do not fit and overflow the card. */
   .profile__form-actions {
-    justify-content: stretch;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .profile__form-actions .btn {
@@ -115,10 +118,12 @@
   max-width: 240px;
 }
 
-/* Square: the picture is uploaded as shown here and displayed in a circle or a rounded tile. */
+/* The upload is the square around this circle; avatars show the circle. */
 .avatar-crop__view {
+  flex: none;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 50%;
 }
 
 .avatar-crop__view img {

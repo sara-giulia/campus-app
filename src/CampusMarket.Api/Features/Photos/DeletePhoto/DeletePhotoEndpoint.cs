@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Photos.DeletePhoto;
@@ -15,7 +15,7 @@ public static class DeletePhotoEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         Guid listingId,
         Guid photoId,
         ClaimsPrincipal user,
@@ -25,9 +25,7 @@ public static class DeletePhotoEndpoint
         var result = await handler.HandleAsync(new DeletePhotoCommand(user.GetMemberId(), listingId, photoId), ct);
 
         if (result.IsFailure)
-            return result.Error.Type == ErrorType.NotFound
-                ? TypedResults.NotFound(result.Error)
-                : TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden);
+            return result.Error.ToProblem();
 
         return TypedResults.NoContent();
     }

@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Notifications.MarkNotificationRead;
@@ -15,7 +15,7 @@ public static class MarkNotificationReadEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<MarkNotificationReadCommand, Guid> handler,
@@ -25,7 +25,7 @@ public static class MarkNotificationReadEndpoint
 
         // The handler's only failure is Notification.NotFound (unknown, or another member's notification).
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.NoContent();
     }

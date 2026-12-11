@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using CampusMarket.Api.Common.Email;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.Login;
 using CampusMarket.Api.Features.Auth.TwoFactor;
@@ -79,9 +78,10 @@ public sealed partial class ResendTwoFactorCodeTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.TwoFactorResendTooSoon");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         emails.Items.Should().ContainSingle();
     }
@@ -119,7 +119,7 @@ public sealed partial class ResendTwoFactorCodeTests : IntegrationTestBase
         var oldCodeResponse = await client.PostAsJsonAsync(
             VerifyUrl, new VerifyTwoFactorCodeRequest(challengeId, firstCode), Json);
         oldCodeResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var oldError = await oldCodeResponse.Content.ReadFromJsonAsync<Error>(Json);
+        var oldError = await oldCodeResponse.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         oldError!.Code.Should().Be("Auth.InvalidTwoFactorCode");
 
         // The new code works.
@@ -149,9 +149,9 @@ public sealed partial class ResendTwoFactorCodeTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.TwoFactorChallengeExpired");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         emails.Items.Should().ContainSingle();
     }
