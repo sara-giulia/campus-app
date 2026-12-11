@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Auth.ChangePassword;
@@ -15,7 +15,7 @@ public static class ChangePasswordEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         ChangePasswordRequest request,
         ClaimsPrincipal user,
         ICommandHandler<ChangePasswordCommand, Guid> handler,
@@ -27,9 +27,7 @@ public static class ChangePasswordEndpoint
         var result = await handler.HandleAsync(command, ct);
 
         if (result.IsFailure)
-            return result.Error.Type == ErrorType.NotFound
-                ? TypedResults.NotFound(result.Error)
-                : TypedResults.BadRequest(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.NoContent();
     }

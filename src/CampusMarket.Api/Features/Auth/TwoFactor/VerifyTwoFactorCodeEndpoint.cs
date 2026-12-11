@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Features.Auth.Login;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -16,17 +16,16 @@ public static class VerifyTwoFactorCodeEndpoint
             .RequireRateLimiting("login");
     }
 
-    private static async Task<Results<Ok<LoginResponse>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> Handle(
         VerifyTwoFactorCodeRequest request,
         ICommandHandler<VerifyTwoFactorCodeCommand, LoginResponse> handler,
         CancellationToken ct)
     {
         var result = await handler.HandleAsync(new VerifyTwoFactorCodeCommand(request.ChallengeId, request.Code), ct);
 
+        // 403 on a suspended account, 400 on a wrong or expired code (Validation): the default mapping.
         if (result.IsFailure)
-            return TypedResults.Json(result.Error, statusCode: result.Error.Type == ErrorType.Forbidden
-                ? StatusCodes.Status403Forbidden
-                : StatusCodes.Status400BadRequest);
+            return result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

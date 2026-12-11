@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Auth.ResetPassword;
@@ -12,7 +12,7 @@ public static class ResetPasswordEndpoint
             .WithName("ResetPassword");
     }
 
-    private static async Task<Results<NoContent, BadRequest<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         ResetPasswordRequest request,
         ICommandHandler<ResetPasswordCommand, Guid> handler,
         CancellationToken ct)
@@ -21,7 +21,7 @@ public static class ResetPasswordEndpoint
         var result = await handler.HandleAsync(command, ct);
 
         if (result.IsFailure)
-            return TypedResults.BadRequest(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.NoContent();
     }
