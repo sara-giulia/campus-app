@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Auth.Logout;
@@ -12,7 +12,7 @@ public static class LogoutEndpoint
             .WithName("Logout");
     }
 
-    private static async Task<Results<NoContent, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         LogoutRequest request,
         ICommandHandler<LogoutCommand, Guid> handler,
         CancellationToken ct)
@@ -20,7 +20,7 @@ public static class LogoutEndpoint
         var result = await handler.HandleAsync(new LogoutCommand(request.RefreshToken), ct);
 
         if (result.IsFailure)
-            return TypedResults.Json(result.Error, statusCode: StatusCodes.Status401Unauthorized);
+            return result.Error.ToProblem(StatusCodes.Status401Unauthorized);
 
         return TypedResults.NoContent();
     }

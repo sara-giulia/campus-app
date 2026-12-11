@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using CampusMarket.Api.Common.Email;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.Login;
 using CampusMarket.Api.Features.Auth.TwoFactor;
@@ -234,9 +233,10 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.InvalidTwoFactorCode");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var challenge = await QueryDbAsync(db => db.Set<TwoFactorChallenge>().AsNoTracking().SingleAsync());
         challenge.Attempts.Should().Be(1);
@@ -271,7 +271,7 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
                 new VerifyTwoFactorCodeRequest(loginBody.ChallengeId!.Value, wrong), "10.0.0.2");
             var attemptResponse = await client.SendAsync(attempt);
             attemptResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-            var attemptError = await attemptResponse.Content.ReadFromJsonAsync<Error>(Json);
+            var attemptError = await attemptResponse.Content.ReadFromJsonAsync<ProblemResponse>(Json);
             attemptError!.Code.Should().Be("Auth.InvalidTwoFactorCode");
         }
 
@@ -282,9 +282,9 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.TwoFactorChallengeExpired");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var challenge = await QueryDbAsync(db => db.Set<TwoFactorChallenge>().AsNoTracking().SingleAsync());
         challenge.Attempts.Should().Be(5);
@@ -316,9 +316,9 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.TwoFactorChallengeExpired");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var tokens = await QueryDbAsync(db => db.Set<RefreshToken>().CountAsync());
         tokens.Should().Be(0);
@@ -346,9 +346,9 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.TwoFactorChallengeExpired");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var tokens = await QueryDbAsync(db => db.Set<RefreshToken>().CountAsync());
         tokens.Should().Be(1);
@@ -368,9 +368,9 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.TwoFactorChallengeExpired");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -449,9 +449,9 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.AccountSuspended");
-        error.Type.Should().Be(ErrorType.Forbidden);
+        error.Status.Should().Be((int)HttpStatusCode.Forbidden);
 
         var tokens = await QueryDbAsync(db => db.Set<RefreshToken>().CountAsync());
         tokens.Should().Be(0);

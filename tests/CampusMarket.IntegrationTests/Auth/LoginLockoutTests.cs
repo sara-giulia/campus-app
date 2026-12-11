@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.Email;
 using CampusMarket.Api.Domain.AuditLog;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.Login;
 using CampusMarket.Api.Features.Auth.ResetPassword;
@@ -103,7 +103,7 @@ public sealed class LoginLockoutTests : IntegrationTestBase
 
         // Assert
         await AssertInvalidCredentialsAsync(response);
-        (await response.Content.ReadAsStringAsync()).Should().Be(wrongPasswordBody);
+        WithoutTraceId(await response.Content.ReadAsStringAsync()).Should().Be(WithoutTraceId(wrongPasswordBody));
 
         var saved = await SavedMemberAsync(member.Id);
         saved.LockedUntil.Should().Be(lockedUntil);
@@ -178,7 +178,7 @@ public sealed class LoginLockoutTests : IntegrationTestBase
 
         // Assert
         await AssertInvalidCredentialsAsync(response);
-        (await response.Content.ReadAsStringAsync()).Should().Be(wrongPasswordBody);
+        WithoutTraceId(await response.Content.ReadAsStringAsync()).Should().Be(WithoutTraceId(wrongPasswordBody));
 
         (await QueryDbAsync(db => db.Set<Member>().CountAsync())).Should().Be(1);
         var saved = await SavedMemberAsync(member.Id);
@@ -436,12 +436,21 @@ public sealed class LoginLockoutTests : IntegrationTestBase
         return body;
     }
 
+    // The ProblemDetails body without its traceId, which is different on every request: the rest must be identical.
+    private static string WithoutTraceId(string body)
+    {
+        var json = JsonNode.Parse(body)!.AsObject();
+        json.Remove("traceId").Should().BeTrue();
+        return json.ToJsonString();
+    }
+
     private static async Task AssertInvalidCredentialsAsync(HttpResponseMessage response)
     {
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.InvalidCredentials");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.Unauthorized);
     }
 
     private Task<Member> SavedMemberAsync(Guid id) =>

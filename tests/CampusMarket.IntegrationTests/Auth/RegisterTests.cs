@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Features.Auth.Register;
 using CampusMarket.Api.Infrastructure.Auth;
@@ -53,9 +52,10 @@ public sealed class RegisterTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.WeakPassword");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var count = await QueryDbAsync(db => db.Set<Member>().CountAsync());
         count.Should().Be(0);
@@ -73,9 +73,9 @@ public sealed class RegisterTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Email.Invalid");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var count = await QueryDbAsync(db => db.Set<Member>().CountAsync());
         count.Should().Be(0);
@@ -93,9 +93,9 @@ public sealed class RegisterTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Member.InvalidName");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var count = await QueryDbAsync(db => db.Set<Member>().CountAsync());
         count.Should().Be(0);
@@ -116,9 +116,9 @@ public sealed class RegisterTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Member.EmailTaken");
-        error.Type.Should().Be(ErrorType.Conflict);
+        error.Status.Should().Be((int)HttpStatusCode.Conflict);
 
         var members = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().ToListAsync());
         members.Should().HaveCount(1);
@@ -137,9 +137,9 @@ public sealed class RegisterTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.PasswordsDoNotMatch");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var count = await QueryDbAsync(db => db.Set<Member>().CountAsync());
         count.Should().Be(0);

@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -13,7 +14,7 @@ public static class LoginEndpoint
             .RequireRateLimiting("login");
     }
 
-    private static async Task<Results<Ok<LoginResponse>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> Handle(
         LoginRequest request,
         ICommandHandler<LoginCommand, LoginResponse> handler,
         CancellationToken ct)
@@ -22,9 +23,9 @@ public static class LoginEndpoint
 
         // A suspended account (right password) is 403 Auth.AccountSuspended; everything else is 401.
         if (result.IsFailure)
-            return TypedResults.Json(result.Error, statusCode: result.Error.Type == ErrorType.Forbidden
-                ? StatusCodes.Status403Forbidden
-                : StatusCodes.Status401Unauthorized);
+            return result.Error.Type == ErrorType.Forbidden
+                ? result.Error.ToProblem()
+                : result.Error.ToProblem(StatusCodes.Status401Unauthorized);
 
         return TypedResults.Ok(result.Value);
     }
