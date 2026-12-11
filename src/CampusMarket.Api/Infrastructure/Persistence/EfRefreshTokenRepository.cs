@@ -22,4 +22,8 @@ public sealed class EfRefreshTokenRepository(CampusMarketDbContext db) : IRefres
             .ToListAsync(ct);
         return all.Where(t => t.IsActive(now)).ToList();
     }
+
+    public Task<bool> ExistsCreatedAtAsync(
+        Guid memberId, DateTimeOffset createdAt, CancellationToken ct = default) =>
+        db.RefreshTokens.AnyAsync(t => t.MemberId == memberId && t.CreatedAt == createdAt, ct);
 }

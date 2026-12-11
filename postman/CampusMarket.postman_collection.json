@@ -421,56 +421,6 @@
           ]
         },
         {
-          "name": "Refresh - same token again (401)",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/auth/refresh",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "auth",
-                "refresh"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{usedRefreshToken}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"401\", () => pm.response.to.have.status(401));",
-                  "pm.test(\"code Auth.InvalidRefreshToken\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.InvalidRefreshToken\"));",
-                  "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
-                  "pm.test(\"status is 401\", () => pm.expect(pm.response.json().status).to.eql(401));"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "Logout (204)",
           "request": {
             "auth": {
@@ -545,6 +495,56 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"code Auth.InvalidRefreshToken\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.InvalidRefreshToken\"));",
+                  "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
+                  "pm.test(\"status is 401\", () => pm.expect(pm.response.json().status).to.eql(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh - same token again (401)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{usedRefreshToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

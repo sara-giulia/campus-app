@@ -22,8 +22,14 @@ public sealed class RefreshHandler(
         var stored = await refreshTokens.GetByHashAsync(RefreshToken.Hash(command.RefreshToken), ct);
 
         // Unknown, expired, revoked by logout or already used by an earlier refresh: the same 401.
-        if (stored is null || !stored.IsActive(now))
+        if (stored is null)
             return Result<RefreshResponse>.Failure(RefreshToken.Invalid);
+
+        if (!stored.IsActive(now))
+        {
+            await RevokeSessionsIfReusedAsync(stored, now, ct);
+            return Result<RefreshResponse>.Failure(RefreshToken.Invalid);
+        }
 
         var member = await members.GetByIdAsync(stored.MemberId, ct);
         if (member is null)
@@ -50,5 +56,23 @@ public sealed class RefreshHandler(
         await unitOfWork.CommitAsync(ct);
 
         return new RefreshResponse(token, expiresAt, newRefreshToken);
+    }
+
+    // A rotated token presented again means two holders of the same token, so it may be stolen: every
+    // session of the member ends. Rotation is the only action that revokes a token and creates one at the
+    // same instant (see above); logout, password change or reset and suspension only revoke.
+    private async Task RevokeSessionsIfReusedAsync(RefreshToken stored, DateTimeOffset now, CancellationToken ct)
+    {
+        if (stored.RevokedAt is not { } revokedAt
+            || !await refreshTokens.ExistsCreatedAtAsync(stored.MemberId, revokedAt, ct))
+            return;
+
+        foreach (var session in await refreshTokens.GetActiveByMemberAsync(stored.MemberId, now, ct))
+        {
+            session.Revoke(now);
+            refreshTokens.Update(session);
+        }
+
+        await unitOfWork.CommitAsync(ct);
     }
 }

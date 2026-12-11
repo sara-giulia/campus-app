@@ -14,4 +14,8 @@ public interface IRefreshTokenRepository
     /// Returns every active (not revoked, not expired) refresh token of the
     /// member, so the caller can revoke them when the password changes.
     Task<List<RefreshToken>> GetActiveByMemberAsync(Guid memberId, DateTimeOffset now, CancellationToken ct = default);
+
+    /// True when a token of the member was created at exactly this instant. Used to
+    /// tell a rotated token (replaced when it was revoked) from one only revoked.
+    Task<bool> ExistsCreatedAtAsync(Guid memberId, DateTimeOffset createdAt, CancellationToken ct = default);
 }

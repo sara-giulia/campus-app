@@ -5386,3 +5386,17 @@ Week 11, Anca's task "Email digest săptămânal": a weekly email with the membe
     - New: `Features/WeeklyDigest/` (`UpdateMyWeeklyDigest`, `SendWeeklyDigests` with `WeeklyDigestContent`, `WeeklyDigestEmail`, `WeeklyDigestService`, `WeeklyDigestOptions`), the migration, `frontend/src/features/weekly-digest/WeeklyDigestCard.tsx`.
     - Changed: `Member`, `Favorite`, four repository interfaces and their EF versions, `MemberConfiguration`, `FavoriteConfiguration`, `IEmailSender` and the three senders, `GetMyProfileResponse`, `CampusMarketSetup`, `appsettings.json`, `MyProfilePage.tsx`, `ro.ts`, `en.ts`, README (endpoint, "Weekly digest", profile), Postman.
 - **Commits:** 720c2a0 (code), 1a8188f (skill sections), b9a2538 (tests)
+
+## review-fixes-auth-csp
+
+Code review fixes MIN-03 (refresh token reuse) and the CSP part of MIN-02, backend only, on branch `feature/diana-auth-cookies`, by Diana Preutu-Grigore with Claude Code.
+
+### Run 1
+
+- **Prompt:** "Task (code review fixes MIN-03 and the CSP part of MIN-02), backend only": revoke every active refresh token of the member when a rotated one is presented again, without a migration if possible; a `Content-Security-Policy` that allows only our own scripts and the external ones the app really uses; unit and integration tests; SECURITY.md.
+- **Skill version:** the conventions of the unit-testing and integration-testing skills were followed; no SKILL.md changed.
+- **Result:**
+    - No migration: rotation is the only action that revokes a token and creates one at the same instant (`IRefreshTokenRepository.ExistsCreatedAtAsync`).
+    - CSP on the SPA pages: `script-src` with the hash of the theme script and Google sign-in; `/scalar` keeps the policy without `script-src`.
+    - Postman: "Refresh - same token again (401)" moved after the logout requests, because it now ends every session.
+    - Checked: build (0 errors), 22 architecture tests, 207 unit tests of Auth, 124 integration tests of Auth and Security, 100% lines and branches on the new code; the built frontend in headless Edge under the new CSP (theme and Google button work, no violation). Newman and the Playwright tests were not run.

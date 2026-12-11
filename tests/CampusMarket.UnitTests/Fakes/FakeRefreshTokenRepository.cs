@@ -33,4 +33,8 @@ public sealed class FakeRefreshTokenRepository : IRefreshTokenRepository
             .ToList();
         return Task.FromResult(active);
     }
+
+    public Task<bool> ExistsCreatedAtAsync(
+        Guid memberId, DateTimeOffset createdAt, CancellationToken ct = default) =>
+        Task.FromResult(Items.Values.Any(t => t.MemberId == memberId && t.CreatedAt == createdAt));
 }
