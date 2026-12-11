@@ -53,6 +53,7 @@ export const en: Record<TKey, string> = {
   'error.Listing.CategoryInactive': "The listing's category is no longer active.",
   'error.Listing.NotExpired': 'Only an expired listing can be renewed.',
   'error.Auth.AccountSuspended': 'Your account is suspended. You have been logged out.',
+  'error.Request.TooManyRequests': 'Too many attempts. Please try again in a minute.',
   'error.Conversation.MemberSuspended': 'This member is not available at the moment, so the message was not sent. Try again later.',
 
   // --- menu and header ---

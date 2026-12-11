@@ -52,6 +52,7 @@ export const ro = {
   'error.Listing.CategoryInactive': 'Categoria anunțului nu mai este activă.',
   'error.Listing.NotExpired': 'Doar un anunț expirat poate fi reînnoit.',
   'error.Auth.AccountSuspended': 'Contul tău este suspendat. Ai fost deconectat.',
+  'error.Request.TooManyRequests': 'Prea multe încercări. Încearcă din nou peste un minut.',
   'error.Conversation.MemberSuspended': 'Acest membru nu este disponibil momentan, așa că mesajul nu a fost trimis. Încearcă din nou mai târziu.',
 
   // --- menu and header ---
