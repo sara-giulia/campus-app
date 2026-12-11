@@ -1,0 +1,17 @@
+<Project>
+
+  <!--
+    Baseline build rules for every .csproj in this repository (MIN-04).
+    - TreatWarningsAsErrors: a new warning fails the build instead of scrolling past in the log.
+    - EnableNETAnalyzers + AnalysisLevel latest: the SDK's CA* analyzers run at the newest ruleset.
+    - NU1903 security advisories keep their warning level (the fix is a package upgrade, not a per-project
+      NoWarn): the build stays green while the advisory stays visible in the log.
+  -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <WarningsNotAsErrors>NU1903</WarningsNotAsErrors>
+  </PropertyGroup>
+
+</Project>
