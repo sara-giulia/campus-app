@@ -31,11 +31,13 @@ public static class RefreshTokenCookie
     public static string Read(HttpRequest request) =>
         HasGuardHeader(request) ? request.Cookies[Name] ?? string.Empty : string.Empty;
 
-    // Secure everywhere but Development, where the API is on plain http.
-    private static CookieOptions Options(HttpContext context) => new()
+    // Secure is always true outside Development; in Development the API is served on plain http (Vite proxy on
+    // http://localhost), where a Secure cookie would never be sent back. Sonar S2092 cannot see that, so it is
+    // suppressed on the lines it reports (the creation and the Secure assignment).
+    private static CookieOptions Options(HttpContext context) => new() // NOSONAR S2092
     {
         HttpOnly = true,
-        Secure = !context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment(),
+        Secure = !context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment(), // NOSONAR S2092
         SameSite = SameSiteMode.Strict,
         Path = Path
     };

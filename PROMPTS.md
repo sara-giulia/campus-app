@@ -5500,3 +5500,8 @@ Code review fixes MIN-03 (refresh token reuse) and the CSP part of MIN-02, backe
 - **Root cause:** the `/logout` route was wrapped in `RequireAuth`, and `logout()` clears the user before `LogoutPage` calls `navigate('/')`. Whether React rendered the `/login` redirect or the navigation home first was a race (it failed about half of the runs, also before Run 3).
 - **Fix:** the route is no longer behind `RequireAuth` (`features/auth/routes.tsx`): logging out needs no login, and a visitor or an expired session on `/logout` now ends on `/` too. The test was right and is unchanged. Cookie, CSRF and reuse detection are untouched.
 - **Result:** the single test passed 15 of 15 runs; full Playwright suite 15 of 15; build, lint (one existing warning) and 74 Vitest tests pass.
+
+### Run 5
+
+- **Prompt:** "SonarCloud S2092 on `RefreshTokenCookie.Options`": resolve it with the smallest change, without changing the runtime behavior or weakening a cookie flag.
+- **Decision:** option 1, `// NOSONAR S2092` on the creation and on the `Secure` assignment, with a justification above. Secure is always true outside Development; in Development the API is on plain http behind the Vite proxy, where a Secure cookie would not be sent back, so `Secure = true` unconditionally was not used. SECURITY.md notes it next to the cookie description.
