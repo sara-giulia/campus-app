@@ -5,15 +5,15 @@ description: Generates Vitest unit tests for the CampusMarket web frontend (Reac
 
 # Frontend unit testing skill for CampusMarket
 
-> **Status: v1.** Checked against `frontend/package.json`, `frontend/vitest.config.ts`, `frontend/src/test/setup.ts`, `frontend/.oxlintrc.json`, `frontend/tsconfig.app.json`, `frontend/src/main.tsx`, `frontend/src/api/` (`client.ts`, `auth.ts`, `tokens.ts`, `errors.ts`, `jwt.ts`), `frontend/src/i18n/` (`store.ts`, `LanguageProvider.tsx`, `LanguageContext.ts`, `ro.ts`), `frontend/src/app/auth/` (`AuthContext.ts`, `AuthProvider.tsx`, `RequireAuth.tsx`), `frontend/src/app/router.tsx` and `.github/workflows/frontend-ci.yml` (branch `feature/carina-frontend-ci`). No test has been generated with it yet.
+> **Status: v2.** Checked against `frontend/package.json`, `frontend/vitest.config.ts`, `frontend/src/test/setup.ts`, `frontend/.oxlintrc.json`, `frontend/tsconfig.app.json`, `frontend/src/main.tsx`, `frontend/src/api/` (`client.ts`, `auth.ts`, `tokens.ts`, `errors.ts`, `jwt.ts`), `frontend/src/i18n/` (`store.ts`, `LanguageProvider.tsx`, `LanguageContext.ts`, `ro.ts`), `frontend/src/app/auth/` (`AuthContext.ts`, `AuthProvider.tsx`, `RequireAuth.tsx`), `frontend/src/app/router.tsx` and `.github/workflows/frontend-ci.yml` (branch `feature/carina-frontend-ci`). v2 (after Run 1): the Node 25+ `localStorage` fix in `setup.ts` (the helpers below are now the files in `frontend/src/test`), one `describe` per exported module, queueing several `fetch` answers in order, jsdom's `DOMException` is not an `Error`, reading files at 100% from a `json-summary` report, the fieldset-legend selector for a `<select>` with no name of its own, and a prompt may relax the 100% rule per file (the `PROMPTS.md` entry says so).
 
 ## Goal
-Generate unit tests for the files in `frontend/src` that the PR targets, reaching 100% line and branch coverage on those files, with tests that check what the user sees and does (texts, roles, fields, clicks, navigation, the request the page sends), never how a component is built inside. A component can be split, renamed or restyled and its tests must still pass. A run of this skill adds tests (and, on the first run only, the shared test helpers below); it never changes production code.
+Generate unit tests for the files in `frontend/src` that the PR targets, reaching 100% line and branch coverage on those files (unless the run's prompt relaxes it for a file, see "Coverage"), with tests that check what the user sees and does (texts, roles, fields, clicks, navigation, the request the page sends), never how a component is built inside. A component can be split, renamed or restyled and its tests must still pass. A run of this skill adds tests (and, on the first run only, the shared test helpers below); it never changes production code.
 
 ## Project facts (read the real files, do not guess)
 - Stack (pinned in `frontend/package.json`): Vitest **4.1.12** with `@vitest/coverage-v8` 4.1.12, `jsdom` 27.4.0, `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2, `@testing-library/user-event` 14.6.15, `@testing-library/jest-dom` 6.9.1. React 19, React Router 8 (`react-router`). Never add another test library (no MSW, no Enzyme, no react-test-renderer, no Jest).
 - `frontend/vitest.config.ts` merges `vite.config.ts`: `environment: 'jsdom'`, `setupFiles: ['./src/test/setup.ts']`, `include: ['src/**/*.{test,spec}.{ts,tsx}']`, coverage `v8` over `src/**/*.{ts,tsx}` (without the tests, `src/test/**`, `src/main.tsx`, `*.d.ts`), reports `text`, `html`, `lcov` in `frontend/coverage/` (git-ignored). **Globals are off**: import `describe`, `it`, `expect`, `vi`, `beforeEach` from `vitest` in every file.
-- `src/test/setup.ts` loads `@testing-library/jest-dom/vitest` (the matchers `toBeInTheDocument`, `toBeVisible`, `toHaveValue`, `toHaveAttribute`, …) and calls `cleanup()` after each test.
+- `src/test/setup.ts` loads `@testing-library/jest-dom/vitest` (the matchers `toBeInTheDocument`, `toBeVisible`, `toHaveValue`, `toHaveAttribute`, …) and calls `cleanup()` after each test. On Node 25+ it also puts jsdom's `localStorage`/`sessionStorage` back as the globals (Node's own `localStorage` is `undefined` without `--localstorage-file` and hides jsdom's, so every test failed with `Cannot read properties of undefined (reading 'getItem')`); CI runs Node 20, where the fix does nothing.
 - Scripts, from `frontend/`: `npm test` (`vitest run`), `npm run test:coverage` (`vitest run --coverage`), `npm run lint` (oxlint), `npm run typecheck` (`tsc -b`). CI (`.github/workflows/frontend-ci.yml`) runs lint, typecheck, `npm run test:coverage` and the build on every PR that touches `frontend/`.
 - `frontend/tests/*.test.ts` are older `node:test` files (`npm run test:node`) and `frontend/e2e/` is Playwright (e2e-testing skill). Neither belongs to this skill: never move, change or copy them.
 - `tsconfig.app.json` includes all of `src`, so the test files are type-checked by `npm run typecheck` and the build (`noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`: type-only imports use `import type`). Imports inside `src` have **no** `.ts`/`.tsx` extension, like the production files.
@@ -55,6 +55,14 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { applyLanguage } from '../i18n/store'
+
+// Node 25+ has its own localStorage global, undefined without --localstorage-file, and it hides the one
+// of jsdom: put jsdom's back (Vitest keeps the JSDOM instance in globalThis.jsdom). No effect on Node 20-24.
+const jsdomWindow = (globalThis as { jsdom?: { window: Window } }).jsdom?.window
+if (jsdomWindow && globalThis.localStorage === undefined) {
+  Object.defineProperty(globalThis, 'localStorage', { value: jsdomWindow.localStorage, configurable: true })
+  Object.defineProperty(globalThis, 'sessionStorage', { value: jsdomWindow.sessionStorage, configurable: true })
+}
 
 beforeEach(() => {
   applyLanguage('ro')
@@ -207,6 +215,22 @@ Decision for v1: **mock the layer directly under the file under test, never deep
 
 Why: every page goes through `api` in `client.ts`, so one double covers the whole app and keeps tokens, refresh and `fetch` out of page tests; `client.ts` is the only place that sees `fetch`, so it is the only place where a `fetch` stub tests real code. A page test that stubs `fetch` would also test `client.ts` (refresh, 401 retry) and break when that changes.
 
+- Several `fetch` calls in one test (the 401 → refresh → retry flow): queue the answers in the order the calls happen, one per call, with a small function at the top of the test file (rule 13). A `Response` is resolved with `mockResolvedValueOnce`; anything else is what `fetch` throws, with `mockRejectedValueOnce` (a `TypeError` when the API is down, a `DOMException` on abort). Return the double to assert the calls:
+  ```ts
+  // The answers of the API, one per call, in order; anything that is not a Response is what fetch throws
+  // (a TypeError when the API is down, a DOMException on abort). Returns the fetch double to assert the calls.
+  function server(...responses: (Response | Error | DOMException)[]) {
+    const fetchMock = vi.fn<typeof fetch>()
+    for (const response of responses) {
+      if (response instanceof Response) fetchMock.mockResolvedValueOnce(response)
+      else fetchMock.mockRejectedValueOnce(response)
+    }
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+  ```
+  Sort the answers with `instanceof Response`, never `instanceof Error`: in jsdom a `DOMException` (the abort) is **not** an `Error`, so it would be resolved as an answer instead of thrown.
+
 - Typed test data: build the API answers with the app's own types (`const FAVORITE: MyFavoriteItem = { … }`, `import type` from `features/<feature>/types.ts` or `publicTypes.ts`), so a changed contract fails `npm run typecheck`.
 - An API error: put `new ApiError(status, code, message)` (from `api/client`) in the table, then assert the text the user sees: `t('error.<code>')` when `ro.ts` has that key, the `message` given when it does not.
 - The request a page sends is part of what it does (like a form posting to the server): assert it with `expect(api.post).toHaveBeenCalledWith('/listings', { … })` only in the test about that action. Do not assert the GETs a page makes to load itself; assert what it shows from them.
@@ -226,6 +250,7 @@ Why: every page goes through `api` in `client.ts`, so one double covers the whol
 2. Never `container.querySelector`, CSS classes, element ids, tag names, `getByTestId`, the DOM tree shape (`parentElement`, `children`, `nth`) or a component's props, state or hooks. If the only way to reach an element is one of these, stop and report that the element has no accessible name (a production fix, not a test workaround).
 3. A label that wraps its `<select>` repeats every option text: use `getByRole('combobox', { name: t('…') })`. Selects are changed with `user.selectOptions(select, 'Electronics')` **by value** (the enum value), never by the visible label.
 4. Several elements with the same name (a "Remove" button per row): give each test only the rows it needs (one row → one button), or scope with `within(...)` on an element that has an accessible name (`getByRole('listitem', { name })`, `getByRole('region', { name })`). Never an index into the list, never `closest(...)`. If the rows have no accessible name and the test needs several, report it.
+   A `<select>` with no name of its own (its `<label>` has an empty text, like the `SelectField label=""` filters of `BrowsePage`) inside a `<fieldset>`: scope by the `group` its legend names, `within(screen.getByRole('group', { name: t('listings.browse.category') })).getByRole('combobox')`, in a small function at the top of the file. Report the missing name as a production fix to consider (an `aria-label`, or the select tied to the legend).
 5. Interact only through `user-event`: `const { user } = renderPage(...)`, then `await user.click`, `await user.type`, `await user.selectOptions`, `await user.upload`, `await user.keyboard`. Never `fireEvent`, never call an `onClick` prop.
 6. Something that appears after an answer: `await screen.findBy…`. Something that must disappear: `await waitForElementToBeRemoved(() => screen.queryBy…)` or a `findBy` on what replaces it. Something absent: `expect(screen.queryBy…(…)).not.toBeInTheDocument()`. `waitFor` only around an `expect`, never around an action.
 7. Prefer user-facing matchers: `toBeVisible`, `toHaveValue`, `toBeDisabled`, `toHaveAccessibleName`, `toHaveAttribute('href', '/listings/l-1')` for a link's target.
@@ -237,7 +262,7 @@ Why: every page goes through `api` in `client.ts`, so one double covers the whol
 
 ## Naming
 - File: `<Name>.test.tsx` for a component/page/hook, `<name>.test.ts` for a module, next to the file under test.
-- One `describe('<ComponentOrModule>')` per file, the exported name (`describe('MyFavoritesPage')`, `describe('formatUntil')`). No nested `describe`.
+- One `describe('<ComponentOrModule>')` per file, the exported name (`describe('MyFavoritesPage')`, `describe('formatUntil')`). A module that exports several things gets one `describe` with the module's file name (`errors.ts` exports `ApiError`, `toApiError` and `networkError` → `describe('errors')`; `client.ts` → `describe('client')`). No nested `describe`.
 - Test: `it('given <state> when <action> then <expected>')`, one plain sentence in lower case, like the backend `Given_<state>_When_<action>_Then_<expected>` and the e2e titles. Example: `it('given a saved listing when the member removes it then shows the empty state')`. No `test(...)`, no `it.each` titles without `given … when … then …` (`it.each` is allowed, its title uses `$name` placeholders and keeps the three parts).
 
 ## Rules
@@ -264,6 +289,8 @@ Why: every page goes through `api` in `client.ts`, so one double covers the whol
 - Then the coverage of the target files only, with the 100% thresholds:
   `npm run test:coverage -- --coverage.include=src/features/favorites/MyFavoritesPage.tsx --coverage.thresholds.100`
   (one `--coverage.include=<file>` per target file). Check in the text report that only the target files are listed and that `% Stmts`, `% Branch`, `% Funcs` and `% Lines` are 100 for each.
+- The text report leaves out the files that are fully covered, so a file at 100% does not show in the table. Add `--coverage.reporter=text --coverage.reporter=json-summary` to the command and read each target file's `statements`, `branches`, `functions` and `lines` `pct` from `frontend/coverage/coverage-summary.json`.
+- A run's prompt may relax the 100% rule for a given file (for example "behaviour tests of the main flows only, full coverage is NOT required for this file"). Then that file gets the tests the prompt asks for, its coverage is still reported (with what is not covered), and the 100% rule keeps applying to every other target file. The `PROMPTS.md` entry must say so in a **Note:** line after **Skill version**, naming each relaxed file.
 - When a file is below 100%, read the uncovered lines in the report, add tests for exactly those lines (each one a behaviour the user can see, rule 8), and run again. If the same kind of gap repeats, report it as a rule for the next version of this file.
 - `frontend/coverage/` is only for reading locally and is git-ignored; never commit it.
 
@@ -366,7 +393,7 @@ Every run is logged in the repository's `PROMPTS.md`, in the section `## fronten
 
 ## Check after generating
 - `npm test` passes, twice in a row (no flaky test, no order dependence).
-- The coverage command above shows 100% statements, branches, functions and lines for every target file.
+- The coverage command above shows 100% statements, branches, functions and lines for every target file (read from `coverage-summary.json` for the files the text report leaves out), except a file the prompt relaxed.
 - `npm run lint` has no new warning or error (the older warning in `features/pickup-points/distance.ts` does not count).
 - `npm run typecheck` passes.
 - No `act(...)` warning and no React error in the test output.
