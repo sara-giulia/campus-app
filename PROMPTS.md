@@ -1862,6 +1862,19 @@ The skill was improved three times before its run, by comparing it with the real
 - **Change to SKILL.md:** none.
 - **Commits:** a380dbf (tests)
 
+### Run 79, skill v78 (offer amount validation at the API edge)
+
+- **Prompt:** `Task (Lecture 08, validation at the API edge): the request bodies of MakeOffer and CounterOffer must implement IValidatable (amount > 0) and both endpoints must use the ValidationFilter (returns 400 ValidationProblem before the handler; see how Common/Validation/IValidatable.cs, ValidationErrors.cs and Common/Http/ValidationFilter.cs are used, and how other already converted requests such as CreateListingRequest do it on main). Business rules stay in the domain/handler: do not remove existing checks there. 1. Implement IValidatable on the MakeOffer and CounterOffer requests (amount > 0, error keyed "amount") and attach ValidationFilter to both endpoints. 2. Unit tests for the validation of both requests (valid, zero, negative) and integration tests for both endpoints (amount 0 -> 400 with errors.amount, application/problem+json), following the repo conventions; target 100% line and branch coverage on the new code. 3. Postman: new request "amount 0 -> 400 with errors.amount" for MakeOffer (and CounterOffer if the collection has one for it); edit only what is needed, keep the file formatting. 4. Update PROMPTS.md following the existing format. Run dotnet build and the tests of the Offers folder (unit + integration) plus the architecture tests. Do not commit. Do not push.`
+- **Skill version:** v78 (no new section: the request listed the tests itself)
+- **Result:**
+    - New `Features/Offers/OfferAmountRequestTests.cs` (6 test cases: positive, zero, negative, missing). MakeOffer and CounterOffer share one request record, `OfferAmountRequest`, so one test class covers both.
+    - 148 unit tests of Offers pass; `OfferAmountRequest.cs` at 100% lines (7/7) and branches (4/4). No CA, IDE or xUnit diagnostic in the new file.
+- **Problems seen:**
+    - The prompt names `CreateListingRequest` as already converted on main; on `origin/main` (1a8c2f0) no request implements `IValidatable` yet, so this is the first one.
+    - `OfferAmountRequest.cs` is not in the report filter of the skill (not `Domain/` or a handler): its coverage was read from the coverlet output.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** not committed yet.
+
 ## integration-testing
 
 Skill written and run by Ilenei Ancuta-Bianca.
@@ -3691,6 +3704,20 @@ saved.Should().BeEquivalentTo(listing);
     - 7 tests outside the four folders still read `Error` from these endpoints and failed: `Blocks/BlockedActionsTests` (5) and the `/photos` cases of `Listings/HiddenListingVisibilityTests` (2). Updated in a follow-up request (error assertions only); the reservation and the other listing routes still read `Error`.
     - No endpoint on `main` declares its error status codes for OpenAPI (`ProducesProblem` or similar), so none was added here.
     - The skill is out of date for these endpoints (its feature sections still say to read `Error` and check `Type`). Not changed.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** not committed yet.
+
+### Run 92, skill v86 (offer amount validation at the API edge)
+
+- **Prompt:** the same as unit-testing Run 79.
+- **Skill version:** v86 (no new section: the request listed the tests itself)
+- **Result:**
+    - `MakeOfferTests` and `CounterOfferTests`: the zero, negative and missing amount tests (6 cases) now expect the ValidationProblem with `errors.amount` instead of `Offer.AmountInvalid`, and still check that nothing changed. Shared assert `AssertAmountValidationProblemAsync` in `TestHelpers`.
+    - Build 0 errors (only the NU1903 package warnings); 58 integration tests of Offers and 22 architecture tests pass; both endpoint files and `OfferAmountRequest.cs` at 100% lines and branches.
+    - Postman: the MakeOffer amount 0 request is now "Make offer - amount 0 -> 400 with errors.amount", and "Counter offer - amount 0 -> 400 with errors.amount" is new. Newman ran only these two, against a local API on a fresh database: 10 assertions, 0 failed.
+    - README: the MakeOffer and CounterOffer rows and the error table updated.
+- **Problems seen:**
+    - The filter runs before the handler: with amount 0, an unknown listing or offer, or a member who may not answer the offer, now gets 400 instead of 404 or 403.
 - **Change to SKILL.md after the run:** none.
 - **Commits:** not committed yet.
 

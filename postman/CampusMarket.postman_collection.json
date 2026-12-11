@@ -10996,7 +10996,7 @@
           ]
         },
         {
-          "name": "Make offer - amount 0 (400 Offer.AmountInvalid)",
+          "name": "Make offer - amount 0 -> 400 with errors.amount",
           "request": {
             "method": "POST",
             "header": [
@@ -11045,7 +11045,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Code is Offer.AmountInvalid\", () => pm.expect(pm.response.json().code).to.eql(\"Offer.AmountInvalid\"));",
+                  "pm.test(\"Content type is application/problem+json\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+                  "pm.test(\"errors.amount is set\", () => pm.expect(pm.response.json().errors.amount).to.eql([\"The amount must be greater than 0.\"]));",
                   "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
                   "pm.test(\"status is 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
                 ]
@@ -11215,6 +11216,65 @@
                   "pm.test(\"Code is Offer.NotRecipient\", () => pm.expect(pm.response.json().code).to.eql(\"Offer.NotRecipient\"));",
                   "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
                   "pm.test(\"status is 403\", () => pm.expect(pm.response.json().status).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Counter offer - amount 0 -> 400 with errors.amount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/offers/{{offerId}}/counter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "offers",
+                "{{offerId}}",
+                "counter"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Content type is application/problem+json\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+                  "pm.test(\"errors.amount is set\", () => pm.expect(pm.response.json().errors.amount).to.eql([\"The amount must be greater than 0.\"]));",
+                  "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
+                  "pm.test(\"status is 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
                 ]
               }
             }

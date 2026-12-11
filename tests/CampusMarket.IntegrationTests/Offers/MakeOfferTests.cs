@@ -10,6 +10,7 @@ using CampusMarket.Api.Features.Offers.MakeOffer;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using static CampusMarket.IntegrationTests.Infrastructure.TestHelpers;
 using static CampusMarket.IntegrationTests.Offers.OfferTestData;
 
 namespace CampusMarket.IntegrationTests.Offers;
@@ -271,7 +272,8 @@ public sealed class MakeOfferTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, new OfferAmountRequest(amount), Json);
 
         // Assert
-        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountInvalid");
+        await AssertAmountValidationProblemAsync(response, Url);
+        await AssertNothingSavedAsync();
     }
 
     [Fact]
@@ -285,7 +287,8 @@ public sealed class MakeOfferTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, new { }, Json);
 
         // Assert
-        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountInvalid");
+        await AssertAmountValidationProblemAsync(response, Url);
+        await AssertNothingSavedAsync();
     }
 
     [Fact]

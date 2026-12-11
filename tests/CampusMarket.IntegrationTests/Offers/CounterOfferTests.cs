@@ -8,6 +8,7 @@ using CampusMarket.Api.Features.Offers;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using static CampusMarket.IntegrationTests.Infrastructure.TestHelpers;
 using static CampusMarket.IntegrationTests.Offers.OfferTestData;
 
 namespace CampusMarket.IntegrationTests.Offers;
@@ -167,7 +168,8 @@ public sealed class CounterOfferTests : IntegrationTestBase
         var response = await CounterAsync(_offer.Id, new OfferAmountRequest(amount));
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountInvalid");
+        await AssertAmountValidationProblemAsync(response, $"/api/v1/offers/{_offer.Id}/counter");
+        await AssertOfferUnchangedAsync();
     }
 
     [Fact]
@@ -181,7 +183,8 @@ public sealed class CounterOfferTests : IntegrationTestBase
         var response = await CounterAsync(_offer.Id, new OfferAmountRequest(null));
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountInvalid");
+        await AssertAmountValidationProblemAsync(response, $"/api/v1/offers/{_offer.Id}/counter");
+        await AssertOfferUnchangedAsync();
     }
 
     [Fact]

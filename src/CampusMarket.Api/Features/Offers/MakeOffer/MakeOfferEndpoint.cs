@@ -12,7 +12,8 @@ public static class MakeOfferEndpoint
     {
         group.MapPost("/{id:guid}/offers", Handle)
             .WithName("MakeOffer")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .AddEndpointFilter<ValidationFilter<OfferAmountRequest>>();
     }
 
     private static async Task<Results<CreatedAtRoute<MakeOfferResponse>, ProblemHttpResult>> Handle(

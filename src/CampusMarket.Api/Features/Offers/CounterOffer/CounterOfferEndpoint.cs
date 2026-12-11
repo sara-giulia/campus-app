@@ -12,7 +12,8 @@ public static class CounterOfferEndpoint
     {
         group.MapPost("/{id:guid}/counter", Handle)
             .WithName("CounterOffer")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .AddEndpointFilter<ValidationFilter<OfferAmountRequest>>();
     }
 
     private static async Task<Results<Ok<OfferResponse>, ProblemHttpResult>> Handle(
