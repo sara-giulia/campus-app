@@ -47,6 +47,8 @@ jobs:
         run: dotnet tool install --global dotnet-sonarscanner
 
       # The scanner is built for an older .NET; let it run on the .NET 11 runtime of this job.
+      # qualitygate.wait (pull requests only): "end analysis" waits (up to 300 s) for the SonarCloud
+      # Quality Gate and fails the PR check when the gate fails (coverage on new code included).
       - name: Begin analysis
         env:
           DOTNET_ROLL_FORWARD: Major
@@ -59,6 +61,8 @@ jobs:
           /d:sonar.coverage.exclusions="**/Program.cs,ml/**,**/Migrations/**,load-tests/**,frontend/**"
           /d:sonar.cpd.exclusions="ml/**,**/Migrations/**"
           /d:sonar.exclusions="frontend/e2e/**,frontend/playwright.config.ts"
+          /d:sonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
+          /d:sonar.qualitygate.timeout=300
 
       - name: Build
         run: dotnet build --no-incremental

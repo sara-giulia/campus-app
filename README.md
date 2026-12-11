@@ -205,6 +205,7 @@ Architecture diagrams (Mermaid, in Romanian): [docs/architecture.md](docs/archit
 - **xUnit** with hand-written fakes
 - **Postman** collections for API tests
 - **SonarQube Cloud** for code quality and coverage, with a quality gate of **100% coverage on new code**
+- CI: the `build` job (`.github/workflows/build.yml`) fails the PR check when the SonarCloud Quality Gate fails (coverage on new code included), and it is a required check on `main`
 - **ML.NET** (`Microsoft.ML`, `Microsoft.ML.FastTree`, `Microsoft.ML.LightGbm`) for the AI module
 - **React + Vite + TypeScript** for the web frontend (`frontend/`), with React Router
 
