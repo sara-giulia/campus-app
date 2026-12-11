@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Listings.GetListingById;
@@ -14,7 +14,7 @@ public static class GetListingByIdEndpoint
             .WithName("GetListingById");
     }
 
-    private static async Task<Results<Ok<GetListingByIdResponse>, NotFound<Error>>> Handle(
+    private static async Task<Results<Ok<GetListingByIdResponse>, ProblemHttpResult>> Handle(
         [AsParameters] GetListingByIdRequest request,
         ClaimsPrincipal user,
         IQueryHandler<GetListingByIdQuery, GetListingByIdResponse> handler,
@@ -23,7 +23,7 @@ public static class GetListingByIdEndpoint
         var result = await handler.HandleAsync(new GetListingByIdQuery(request.Id, user.GetMemberIdOrNull(), user.IsAdmin()), ct);
 
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

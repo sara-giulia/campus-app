@@ -621,86 +621,280 @@
           "name": "Change password - wrong current password (400)",
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
-            "url": { "raw": "{{baseUrl}}/api/v1/auth/change-password", "host": [ "{{baseUrl}}" ], "path": [ "api", "v1", "auth", "change-password" ] },
-            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"gresita123\",\n  \"newPassword\": \"secret456\",\n  \"confirmNewPassword\": \"secret456\"\n}", "options": { "raw": { "language": "json" } } }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "change-password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"gresita123\",\n  \"newPassword\": \"secret456\",\n  \"confirmNewPassword\": \"secret456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
-          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-            "pm.test(\"Error code is Auth.InvalidCredentials\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.InvalidCredentials\"));",
-            "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
-            "pm.test(\"status is 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
-          ] } } ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error code is Auth.InvalidCredentials\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.InvalidCredentials\"));",
+                  "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
+                  "pm.test(\"status is 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Change password - weak new password (400)",
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
-            "url": { "raw": "{{baseUrl}}/api/v1/auth/change-password", "host": [ "{{baseUrl}}" ], "path": [ "api", "v1", "auth", "change-password" ] },
-            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"scurt\",\n  \"confirmNewPassword\": \"scurt\"\n}", "options": { "raw": { "language": "json" } } }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "change-password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"scurt\",\n  \"confirmNewPassword\": \"scurt\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
-          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-            "pm.test(\"Error code is Auth.WeakPassword\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.WeakPassword\"));",
-            "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
-            "pm.test(\"status is 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
-          ] } } ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error code is Auth.WeakPassword\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.WeakPassword\"));",
+                  "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
+                  "pm.test(\"status is 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Change password - confirmation different (400)",
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
-            "url": { "raw": "{{baseUrl}}/api/v1/auth/change-password", "host": [ "{{baseUrl}}" ], "path": [ "api", "v1", "auth", "change-password" ] },
-            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"secret456\",\n  \"confirmNewPassword\": \"secret789\"\n}", "options": { "raw": { "language": "json" } } }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "change-password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"secret456\",\n  \"confirmNewPassword\": \"secret789\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
-          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-            "pm.test(\"Error code is Auth.PasswordsDoNotMatch\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.PasswordsDoNotMatch\"));",
-            "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
-            "pm.test(\"status is 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
-          ] } } ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error code is Auth.PasswordsDoNotMatch\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.PasswordsDoNotMatch\"));",
+                  "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
+                  "pm.test(\"status is 400\", () => pm.expect(pm.response.json().status).to.eql(400));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Change password - valid (204)",
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
-            "url": { "raw": "{{baseUrl}}/api/v1/auth/change-password", "host": [ "{{baseUrl}}" ], "path": [ "api", "v1", "auth", "change-password" ] },
-            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"secret456\",\n  \"confirmNewPassword\": \"secret456\"\n}", "options": { "raw": { "language": "json" } } }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "change-password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"secret456\",\n  \"confirmNewPassword\": \"secret456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
-          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
-          ] } } ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Change password - back to the old one (204)",
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
-            "url": { "raw": "{{baseUrl}}/api/v1/auth/change-password", "host": [ "{{baseUrl}}" ], "path": [ "api", "v1", "auth", "change-password" ] },
-            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"secret456\",\n  \"newPassword\": \"secret123\",\n  \"confirmNewPassword\": \"secret123\"\n}", "options": { "raw": { "language": "json" } } }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "change-password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"secret456\",\n  \"newPassword\": \"secret123\",\n  \"confirmNewPassword\": \"secret123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
-          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test(\"Status is 204: the old password was replaced, so secret456 is now the current one\", () => pm.response.to.have.status(204));"
-          ] } } ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204: the old password was replaced, so secret456 is now the current one\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Change password - no token (401)",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
-            "url": { "raw": "{{baseUrl}}/api/v1/auth/change-password", "host": [ "{{baseUrl}}" ], "path": [ "api", "v1", "auth", "change-password" ] },
-            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"secret456\",\n  \"confirmNewPassword\": \"secret456\"\n}", "options": { "raw": { "language": "json" } } }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "change-password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"secret456\",\n  \"confirmNewPassword\": \"secret456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
-          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
-            "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
-            "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
-            "pm.test(\"status is 401\", () => pm.expect(pm.response.json().status).to.eql(401));"
-          ] } } ]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+                  "pm.test(\"Body has status\", () => pm.expect(pm.response.json()).to.have.property(\"status\"));",
+                  "pm.test(\"status is 401\", () => pm.expect(pm.response.json().status).to.eql(401));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Forgot password (202)",
@@ -901,7 +1095,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Money.Invalid\", () => pm.expect(pm.response.json().code).to.eql(\"Money.Invalid\"));"
+                      "pm.test(\"Error code is Money.Invalid\", () => pm.expect(pm.response.json().code).to.eql(\"Money.Invalid\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -945,7 +1140,9 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.TitleEmpty\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.TitleEmpty\"));"
+                      "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));",
+                      "pm.test(\"Validation errors name the title field\", () => pm.expect(pm.response.json().errors).to.have.property(\"title\"));"
                     ]
                   }
                 }
@@ -989,7 +1186,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.CategoryInvalid\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.CategoryInvalid\"));"
+                      "pm.test(\"Error code is Listing.CategoryInvalid\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.CategoryInvalid\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -1079,7 +1277,8 @@
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
                       "// The first missing field is reported: category, then condition, then price.",
-                      "pm.test(\"Error code is Listing.CategoryRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.CategoryRequired\"));"
+                      "pm.test(\"Error code is Listing.CategoryRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.CategoryRequired\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -1127,7 +1326,8 @@
                     "exec": [
                       "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
                       "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
-                      "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                      "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                      "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                     ]
                   }
                 }
@@ -1180,7 +1380,58 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.DescriptionTooLong\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.DescriptionTooLong\"));"
+                      "pm.test(\"Error code is Listing.DescriptionTooLong\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.DescriptionTooLong\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Create listing - blank title (400 ValidationProblem)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{accessToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/listings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "listings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"   \",\n  \"category\": \"Textbook\",\n  \"condition\": \"Good\",\n  \"price\": 40\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));",
+                      "pm.test(\"Validation errors name the title field\", () => pm.expect(pm.response.json().errors).to.have.property(\"title\"));"
                     ]
                   }
                 }
@@ -1247,7 +1498,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));"
+                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -1277,7 +1529,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -1396,7 +1649,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Translation.UnsupportedLanguage\", () => pm.expect(pm.response.json().code).to.eql(\"Translation.UnsupportedLanguage\"));"
+                      "pm.test(\"Error code is Translation.UnsupportedLanguage\", () => pm.expect(pm.response.json().code).to.eql(\"Translation.UnsupportedLanguage\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -1434,7 +1688,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));"
+                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -1553,7 +1808,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.NotDraft\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotDraft\"));"
+                      "pm.test(\"Error code is Listing.NotDraft\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotDraft\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -1942,7 +2198,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -2108,7 +2365,8 @@
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
                       "pm.test(\"Error code is Listings.InvalidPage\", () => {",
                       "  pm.expect(pm.response.json().code).to.eql(\"Listings.InvalidPage\");",
-                      "});"
+                      "});",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -2146,7 +2404,8 @@
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
                       "pm.test(\"Error code is Listings.InvalidPageSize\", () => {",
                       "  pm.expect(pm.response.json().code).to.eql(\"Listings.InvalidPageSize\");",
-                      "});"
+                      "});",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -2188,7 +2447,8 @@
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
                       "pm.test(\"Error code is Listings.InvalidPriceRange\", () => {",
                       "  pm.expect(pm.response.json().code).to.eql(\"Listings.InvalidPriceRange\");",
-                      "});"
+                      "});",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -2267,8 +2527,9 @@
                       "  pm.expect(pm.response.json().code).to.eql(\"Listings.InvalidSort\");",
                       "});",
                       "pm.test(\"The message lists the sorts, relevance included\", () => {",
-                      "  pm.expect(pm.response.json().message).to.eql(\"Sort must be relevance, newest, price_asc or price_desc.\");",
-                      "});"
+                      "  pm.expect(pm.response.json().detail).to.eql(\"Sort must be relevance, newest, price_asc or price_desc.\");",
+                      "});",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -2349,7 +2610,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));"
+                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -2397,7 +2659,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.NotExpired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotExpired\"));"
+                      "pm.test(\"Error code is Listing.NotExpired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotExpired\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -2439,7 +2702,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
-                      "pm.test(\"Error code is Listing.NotOwner\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotOwner\"));"
+                      "pm.test(\"Error code is Listing.NotOwner\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotOwner\"));",
+                      "pm.test(\"Body has status 403\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(403));"
                     ]
                   }
                 }
@@ -2481,7 +2745,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));"
+                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -2515,7 +2780,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                      "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                     ]
                   }
                 }
@@ -2658,7 +2924,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
-                      "pm.test(\"Error code is Listing.NotOwner\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotOwner\"));"
+                      "pm.test(\"Error code is Listing.NotOwner\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotOwner\"));",
+                      "pm.test(\"Body has status 403\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(403));"
                     ]
                   }
                 }
@@ -2690,7 +2957,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.NotDraft\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotDraft\"));"
+                      "pm.test(\"Error code is Listing.NotDraft\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotDraft\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -2722,7 +2990,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));"
+                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -2756,7 +3025,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                      "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                     ]
                   }
                 }
@@ -2834,7 +3104,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Reservation.OwnListing\", () => pm.expect(pm.response.json().code).to.eql(\"Reservation.OwnListing\"));"
+                      "pm.test(\"Error code is Reservation.OwnListing\", () => pm.expect(pm.response.json().code).to.eql(\"Reservation.OwnListing\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -2927,7 +3198,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.NotActive\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotActive\"));"
+                      "pm.test(\"Error code is Listing.NotActive\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotActive\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -3010,7 +3282,8 @@
                     "exec": [
                       "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
                       "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
-                      "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                      "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                      "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                     ]
                   }
                 }
@@ -3148,7 +3421,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Reservation.NotActive\", () => pm.expect(pm.response.json().code).to.eql(\"Reservation.NotActive\"));"
+                      "pm.test(\"Error code is Reservation.NotActive\", () => pm.expect(pm.response.json().code).to.eql(\"Reservation.NotActive\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -3412,7 +3686,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Reservation.NotActive\", () => pm.expect(pm.response.json().code).to.eql(\"Reservation.NotActive\"));"
+                      "pm.test(\"Error code is Reservation.NotActive\", () => pm.expect(pm.response.json().code).to.eql(\"Reservation.NotActive\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -3457,7 +3732,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.Sold\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.Sold\"));"
+                      "pm.test(\"Error code is Listing.Sold\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.Sold\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -3562,7 +3838,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
-                      "pm.test(\"Error code is Listing.NotOwner\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotOwner\"));"
+                      "pm.test(\"Error code is Listing.NotOwner\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotOwner\"));",
+                      "pm.test(\"Body has status 403\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(403));"
                     ]
                   }
                 }
@@ -3644,7 +3921,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));"
+                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -3689,7 +3967,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Money.Invalid\", () => pm.expect(pm.response.json().code).to.eql(\"Money.Invalid\"));"
+                      "pm.test(\"Error code is Money.Invalid\", () => pm.expect(pm.response.json().code).to.eql(\"Money.Invalid\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -3734,7 +4013,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.ConditionRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.ConditionRequired\"));"
+                      "pm.test(\"Error code is Listing.ConditionRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.ConditionRequired\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -3800,7 +4080,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));"
+                      "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -3830,7 +4111,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -3964,7 +4246,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.CategoryRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.CategoryRequired\"));"
+                      "pm.test(\"Error code is Listing.CategoryRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.CategoryRequired\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -4009,7 +4292,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.ConditionRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.ConditionRequired\"));"
+                      "pm.test(\"Error code is Listing.ConditionRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.ConditionRequired\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -4157,7 +4441,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Listing.TitleEmpty\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.TitleEmpty\"));"
+                      "pm.test(\"Error code is Listing.TitleEmpty\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.TitleEmpty\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -4205,7 +4490,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
-                      "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                      "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                      "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                     ]
                   }
                 }
@@ -4387,7 +4673,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Photo.Empty\", () => pm.expect(pm.response.json().code).to.eql(\"Photo.Empty\"));"
+                      "pm.test(\"Error code is Photo.Empty\", () => pm.expect(pm.response.json().code).to.eql(\"Photo.Empty\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -4429,7 +4716,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Photo.InvalidFormat\", () => pm.expect(pm.response.json().code).to.eql(\"Photo.InvalidFormat\"));"
+                      "pm.test(\"Error code is Photo.InvalidFormat\", () => pm.expect(pm.response.json().code).to.eql(\"Photo.InvalidFormat\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -4474,7 +4762,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 415\", () => pm.response.to.have.status(415));"
+                      "pm.test(\"Status is 415\", () => pm.response.to.have.status(415));",
+                      "pm.test(\"Body has status 415\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(415));"
                     ]
                   }
                 }
@@ -4519,7 +4808,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
-                      "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                      "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                      "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                     ]
                   }
                 }
@@ -4642,7 +4932,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Email.Invalid\", () => pm.expect(pm.response.json().code).to.eql(\"Email.Invalid\"));"
+                      "pm.test(\"Error code is Email.Invalid\", () => pm.expect(pm.response.json().code).to.eql(\"Email.Invalid\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -4696,7 +4987,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Member.InvalidName\", () => pm.expect(pm.response.json().code).to.eql(\"Member.InvalidName\"));"
+                      "pm.test(\"Error code is Member.InvalidName\", () => pm.expect(pm.response.json().code).to.eql(\"Member.InvalidName\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -4750,7 +5042,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Email.Empty\", () => pm.expect(pm.response.json().code).to.eql(\"Email.Empty\"));"
+                      "pm.test(\"Error code is Email.Empty\", () => pm.expect(pm.response.json().code).to.eql(\"Email.Empty\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -4817,7 +5110,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));"
+                      "pm.test(\"Error code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -4847,7 +5141,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -5110,7 +5405,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Code is Members.InvalidPage\", () => pm.expect(pm.response.json().code).to.eql(\"Members.InvalidPage\"));"
+                      "pm.test(\"Code is Members.InvalidPage\", () => pm.expect(pm.response.json().code).to.eql(\"Members.InvalidPage\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -5146,7 +5442,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Code is Members.InvalidPageSize\", () => pm.expect(pm.response.json().code).to.eql(\"Members.InvalidPageSize\"));"
+                      "pm.test(\"Code is Members.InvalidPageSize\", () => pm.expect(pm.response.json().code).to.eql(\"Members.InvalidPageSize\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -5182,7 +5479,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Code is Members.InvalidSort\", () => pm.expect(pm.response.json().code).to.eql(\"Members.InvalidSort\"));"
+                      "pm.test(\"Code is Members.InvalidSort\", () => pm.expect(pm.response.json().code).to.eql(\"Members.InvalidSort\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -5218,7 +5516,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Code is Members.QueryTooLong\", () => pm.expect(pm.response.json().code).to.eql(\"Members.QueryTooLong\"));"
+                      "pm.test(\"Code is Members.QueryTooLong\", () => pm.expect(pm.response.json().code).to.eql(\"Members.QueryTooLong\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -5256,7 +5555,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                      "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                     ]
                   }
                 }
@@ -5350,7 +5650,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));"
+                      "pm.test(\"Error code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -5516,7 +5817,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Member.InvalidName\", () => pm.expect(pm.response.json().code).to.eql(\"Member.InvalidName\"));"
+                      "pm.test(\"Error code is Member.InvalidName\", () => pm.expect(pm.response.json().code).to.eql(\"Member.InvalidName\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -5551,7 +5853,8 @@
                     "exec": [
                       "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
                       "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
-                      "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                      "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                      "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                     ]
                   }
                 }
@@ -5738,7 +6041,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                 ]
               }
             }
@@ -5876,7 +6180,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));"
+                      "pm.test(\"Error code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -5921,7 +6226,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error code is Email.Invalid\", () => pm.expect(pm.response.json().code).to.eql(\"Email.Invalid\"));"
+                      "pm.test(\"Error code is Email.Invalid\", () => pm.expect(pm.response.json().code).to.eql(\"Email.Invalid\"));",
+                      "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                     ]
                   }
                 }
@@ -5997,7 +6303,8 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));"
+                      "pm.test(\"Error code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -6027,7 +6334,8 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                     ]
                   }
                 }
@@ -6431,7 +6739,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Error code is Favorite.ListingNotAvailable\", () => pm.expect(pm.response.json().code).to.eql(\"Favorite.ListingNotAvailable\"));"
+                  "pm.test(\"Error code is Favorite.ListingNotAvailable\", () => pm.expect(pm.response.json().code).to.eql(\"Favorite.ListingNotAvailable\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -6549,7 +6858,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"Error code is Favorite.AlreadyExists\", () => pm.expect(pm.response.json().code).to.eql(\"Favorite.AlreadyExists\"));"
+                  "pm.test(\"Error code is Favorite.AlreadyExists\", () => pm.expect(pm.response.json().code).to.eql(\"Favorite.AlreadyExists\"));",
+                  "pm.test(\"Body has status 409\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(409));"
                 ]
               }
             }
@@ -6582,7 +6892,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Error code is Favorite.OwnListing\", () => pm.expect(pm.response.json().code).to.eql(\"Favorite.OwnListing\"));"
+                  "pm.test(\"Error code is Favorite.OwnListing\", () => pm.expect(pm.response.json().code).to.eql(\"Favorite.OwnListing\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -6625,7 +6936,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));"
+                  "pm.test(\"Error code is Listing.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Listing.NotFound\"));",
+                  "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                 ]
               }
             }
@@ -6717,7 +7029,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Error code is Favorites.InvalidPage\", () => pm.expect(pm.response.json().code).to.eql(\"Favorites.InvalidPage\"));"
+                  "pm.test(\"Error code is Favorites.InvalidPage\", () => pm.expect(pm.response.json().code).to.eql(\"Favorites.InvalidPage\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -6753,7 +7066,8 @@
                 "exec": [
                   "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
                   "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
-                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -6839,7 +7153,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"Error code is Favorite.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Favorite.NotFound\"));"
+                  "pm.test(\"Error code is Favorite.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Favorite.NotFound\"));",
+                  "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                 ]
               }
             }
@@ -8976,7 +9291,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Error code is Review.SaleNotCompleted\", () => pm.expect(pm.response.json().code).to.eql(\"Review.SaleNotCompleted\"));"
+                  "pm.test(\"Error code is Review.SaleNotCompleted\", () => pm.expect(pm.response.json().code).to.eql(\"Review.SaleNotCompleted\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -9097,7 +9413,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"Error code is Review.NotBuyer\", () => pm.expect(pm.response.json().code).to.eql(\"Review.NotBuyer\"));"
+                  "pm.test(\"Error code is Review.NotBuyer\", () => pm.expect(pm.response.json().code).to.eql(\"Review.NotBuyer\"));",
+                  "pm.test(\"Body has status 403\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(403));"
                 ]
               }
             }
@@ -9153,7 +9470,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Error code is Review.InvalidRating\", () => pm.expect(pm.response.json().code).to.eql(\"Review.InvalidRating\"));"
+                  "pm.test(\"Error code is Review.InvalidRating\", () => pm.expect(pm.response.json().code).to.eql(\"Review.InvalidRating\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -9273,7 +9591,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"Error code is Review.AlreadyExists\", () => pm.expect(pm.response.json().code).to.eql(\"Review.AlreadyExists\"));"
+                  "pm.test(\"Error code is Review.AlreadyExists\", () => pm.expect(pm.response.json().code).to.eql(\"Review.AlreadyExists\"));",
+                  "pm.test(\"Body has status 409\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(409));"
                 ]
               }
             }
@@ -9415,7 +9734,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
-                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -9496,7 +9816,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Error code is Reviews.InvalidPage\", () => pm.expect(pm.response.json().code).to.eql(\"Reviews.InvalidPage\"));"
+                  "pm.test(\"Error code is Reviews.InvalidPage\", () => pm.expect(pm.response.json().code).to.eql(\"Reviews.InvalidPage\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -9531,7 +9852,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"Error code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));"
+                  "pm.test(\"Error code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));",
+                  "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                 ]
               }
             }
@@ -12381,7 +12703,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Code is Block.Self\", () => pm.expect(pm.response.json().code).to.eql(\"Block.Self\"));"
+                  "pm.test(\"Code is Block.Self\", () => pm.expect(pm.response.json().code).to.eql(\"Block.Self\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -12423,7 +12746,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"Code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));"
+                  "pm.test(\"Code is Member.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Member.NotFound\"));",
+                  "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                 ]
               }
             }
@@ -12457,7 +12781,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -12616,7 +12941,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -12755,7 +13081,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"Code is Member.Blocked\", () => pm.expect(pm.response.json().code).to.eql(\"Member.Blocked\"));"
+                  "pm.test(\"Code is Member.Blocked\", () => pm.expect(pm.response.json().code).to.eql(\"Member.Blocked\"));",
+                  "pm.test(\"Body has status 403\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(403));"
                 ]
               }
             }
@@ -12811,7 +13138,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"Code is Member.Blocked\", () => pm.expect(pm.response.json().code).to.eql(\"Member.Blocked\"));"
+                  "pm.test(\"Code is Member.Blocked\", () => pm.expect(pm.response.json().code).to.eql(\"Member.Blocked\"));",
+                  "pm.test(\"Body has status 403\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(403));"
                 ]
               }
             }
@@ -12867,7 +13195,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"Code is Member.Blocked\", () => pm.expect(pm.response.json().code).to.eql(\"Member.Blocked\"));"
+                  "pm.test(\"Code is Member.Blocked\", () => pm.expect(pm.response.json().code).to.eql(\"Member.Blocked\"));",
+                  "pm.test(\"Body has status 403\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(403));"
                 ]
               }
             }
@@ -12909,7 +13238,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"Code is Member.Blocked\", () => pm.expect(pm.response.json().code).to.eql(\"Member.Blocked\"));"
+                  "pm.test(\"Code is Member.Blocked\", () => pm.expect(pm.response.json().code).to.eql(\"Member.Blocked\"));",
+                  "pm.test(\"Body has status 403\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(403));"
                 ]
               }
             }
@@ -13495,7 +13825,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Code is View.ViewerMissing\", () => pm.expect(pm.response.json().code).to.eql(\"View.ViewerMissing\"));"
+                  "pm.test(\"Code is View.ViewerMissing\", () => pm.expect(pm.response.json().code).to.eql(\"View.ViewerMissing\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -13534,7 +13865,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                 ]
               }
             }
@@ -13637,7 +13969,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Code is Stats.InvalidDays\", () => pm.expect(pm.response.json().code).to.eql(\"Stats.InvalidDays\"));"
+                  "pm.test(\"Code is Stats.InvalidDays\", () => pm.expect(pm.response.json().code).to.eql(\"Stats.InvalidDays\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -13671,7 +14004,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -14957,7 +15291,8 @@
                 "exec": [
                   "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
                   "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
-                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -15045,7 +15380,8 @@
                 "exec": [
                   "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
                   "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
-                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -15159,7 +15495,8 @@
                   "  const body = pm.response.json();",
                   "  pm.expect(body.code).to.eql(\"ModelVersion.AlreadyActive\");",
                   "  pm.expect(body.type).to.eql(\"Conflict\");",
-                  "});"
+                  "});",
+                  "pm.test(\"Body has status 409\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(409));"
                 ]
               }
             }
@@ -15261,7 +15598,8 @@
                   "// Never started for real here: the collection runs against a shared database, and a run trains both models.",
                   "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
                   "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
-                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -15303,7 +15641,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"Error code is Auth.Forbidden\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Forbidden\"));"
+                  "pm.test(\"Error code is Auth.Forbidden\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Forbidden\"));",
+                  "pm.test(\"Body has status 403\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(403));"
                 ]
               }
             }
@@ -15422,7 +15761,8 @@
                   "  const body = pm.response.json();",
                   "  pm.expect(body.code).to.eql(\"Retraining.InvalidPage\");",
                   "  pm.expect(body.type).to.eql(\"Validation\");",
-                  "});"
+                  "});",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -15470,7 +15810,8 @@
                   "  const body = pm.response.json();",
                   "  pm.expect(body.code).to.eql(\"Retraining.RunNotFound\");",
                   "  pm.expect(body.type).to.eql(\"NotFound\");",
-                  "});"
+                  "});",
+                  "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                 ]
               }
             }
@@ -15657,7 +15998,8 @@
                   "  const body = pm.response.json();",
                   "  pm.expect(body.code).to.eql(\"Dashboard.InvalidPeriod\");",
                   "  pm.expect(body.type).to.eql(\"Validation\");",
-                  "});"
+                  "});",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -15995,7 +16337,8 @@
                 "exec": [
                   "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
                   "pm.test(\"Body is ProblemDetails\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
-                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));"
+                  "pm.test(\"Error code is Auth.Unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"Auth.Unauthorized\"));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -16050,7 +16393,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"Error code is Category.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Category.NotFound\"));"
+                  "pm.test(\"Error code is Category.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"Category.NotFound\"));",
+                  "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                 ]
               }
             }
@@ -16105,7 +16449,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Error code is Category.IsActiveRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Category.IsActiveRequired\"));"
+                  "pm.test(\"Error code is Category.IsActiveRequired\", () => pm.expect(pm.response.json().code).to.eql(\"Category.IsActiveRequired\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -16160,7 +16505,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Error code is Category.DisplayNameEmpty\", () => pm.expect(pm.response.json().code).to.eql(\"Category.DisplayNameEmpty\"));"
+                  "pm.test(\"Error code is Category.DisplayNameEmpty\", () => pm.expect(pm.response.json().code).to.eql(\"Category.DisplayNameEmpty\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -16500,7 +16846,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Push.InvalidEndpoint\", () => pm.expect(pm.response.json().code).to.eql(\"Push.InvalidEndpoint\"));"
+                  "pm.test(\"Push.InvalidEndpoint\", () => pm.expect(pm.response.json().code).to.eql(\"Push.InvalidEndpoint\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -16547,7 +16894,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -16692,7 +17040,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Code is SavedSearch.NoCriteria\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.NoCriteria\"));"
+                  "pm.test(\"Code is SavedSearch.NoCriteria\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.NoCriteria\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -16738,7 +17087,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Code is SavedSearch.InvalidPriceRange\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.InvalidPriceRange\"));"
+                  "pm.test(\"Code is SavedSearch.InvalidPriceRange\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.InvalidPriceRange\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -16784,7 +17134,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Code is SavedSearch.InvalidPrice\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.InvalidPrice\"));"
+                  "pm.test(\"Code is SavedSearch.InvalidPrice\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.InvalidPrice\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -16830,7 +17181,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Code is SavedSearch.KeywordTooLong\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.KeywordTooLong\"));"
+                  "pm.test(\"Code is SavedSearch.KeywordTooLong\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.KeywordTooLong\"));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -16875,7 +17227,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Body has status 400\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(400));"
                 ]
               }
             }
@@ -16923,7 +17276,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -17045,7 +17399,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
-                  "pm.test(\"Code is SavedSearch.AlreadyExists\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.AlreadyExists\"));"
+                  "pm.test(\"Code is SavedSearch.AlreadyExists\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.AlreadyExists\"));",
+                  "pm.test(\"Body has status 409\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(409));"
                 ]
               }
             }
@@ -17158,7 +17513,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -17201,7 +17557,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"Code is SavedSearch.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.NotFound\"));"
+                  "pm.test(\"Code is SavedSearch.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.NotFound\"));",
+                  "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                 ]
               }
             }
@@ -17266,7 +17623,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"Code is SavedSearch.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.NotFound\"));"
+                  "pm.test(\"Code is SavedSearch.NotFound\", () => pm.expect(pm.response.json().code).to.eql(\"SavedSearch.NotFound\"));",
+                  "pm.test(\"Body has status 404\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(404));"
                 ]
               }
             }
@@ -17352,7 +17710,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Body has status 401\", () => pm.expect(pm.response.json()).to.have.property(\"status\").that.eql(401));"
                 ]
               }
             }
@@ -17759,4 +18118,3 @@
     }
   ]
 }
-

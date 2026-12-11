@@ -68,10 +68,10 @@ public sealed class GetDashboardTests : DashboardTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Dashboard.InvalidPeriod");
-        error.Type.Should().Be(ErrorType.Validation);
-        error.Message.Should().EndWith("use one of: today, 7d, 30d.");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Dashboard.InvalidPeriod");
+        problem.Detail.Should().EndWith("use one of: today, 7d, 30d.");
 
         await AssertNothingWrittenAsync();
     }

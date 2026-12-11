@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Views.GetListingStats;
@@ -15,7 +15,7 @@ public static class GetListingStatsEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetListingStatsResponse>, NotFound<Error>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<GetListingStatsResponse>, ProblemHttpResult>> Handle(
         Guid id,
         ClaimsPrincipal user,
         IQueryHandler<GetListingStatsQuery, GetListingStatsResponse> handler,
@@ -25,12 +25,7 @@ public static class GetListingStatsEndpoint
         var result = await handler.HandleAsync(new GetListingStatsQuery(id, user.GetMemberId(), user.IsAdmin(), days), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

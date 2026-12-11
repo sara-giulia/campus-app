@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Domain.Listings;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -16,7 +16,7 @@ public static class UpdateCategoryEndpoint
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>, Conflict<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         string category,
         UpdateCategoryRequest request,
         ClaimsPrincipal user,
@@ -29,12 +29,7 @@ public static class UpdateCategoryEndpoint
         var result = await handler.HandleAsync(command, ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Conflict => TypedResults.Conflict(result.Error),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         return TypedResults.NoContent();
     }

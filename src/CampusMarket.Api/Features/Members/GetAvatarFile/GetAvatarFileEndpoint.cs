@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Features.Photos.GetPhotoFile;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -19,7 +19,7 @@ public static class GetAvatarFileEndpoint
             .WithName("GetAvatarThumbnail");
     }
 
-    private static async Task<Results<FileStreamHttpResult, RedirectHttpResult, NotFound<Error>>> Handle(
+    private static async Task<Results<FileStreamHttpResult, RedirectHttpResult, ProblemHttpResult>> Handle(
         GetAvatarFileQuery query,
         HttpContext context,
         IQueryHandler<GetAvatarFileQuery, PhotoFile> handler,
@@ -28,7 +28,7 @@ public static class GetAvatarFileEndpoint
         var result = await handler.HandleAsync(query, ct);
 
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         var file = result.Value;
         context.Response.Headers.CacheControl = "public, max-age=86400";

@@ -136,9 +136,8 @@ public sealed class HiddenListingVisibilityTests : IntegrationTestBase
     {
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.NotFound");
     }
 
     // The read changed nothing: still one listing, Hidden with the same version, and its one photo.

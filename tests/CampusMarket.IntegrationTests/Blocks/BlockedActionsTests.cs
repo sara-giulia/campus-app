@@ -35,9 +35,8 @@ public sealed class BlockedActionsTests : IntegrationTestBase
     private static async Task AssertBlockedAsync(HttpResponseMessage response)
     {
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Member.Blocked");
-        error.Type.Should().Be(ErrorType.Forbidden);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Member.Blocked");
     }
 
     [Fact]

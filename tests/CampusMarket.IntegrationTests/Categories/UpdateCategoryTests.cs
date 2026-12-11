@@ -110,10 +110,9 @@ public sealed class UpdateCategoryTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Category.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Category.NotFound");
         await AssertCategoriesUnchangedAsync();
     }
 
@@ -130,10 +129,9 @@ public sealed class UpdateCategoryTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Category.IsActiveRequired");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Category.IsActiveRequired");
         await AssertCategoriesUnchangedAsync();
     }
 
@@ -199,10 +197,9 @@ public sealed class UpdateCategoryTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Category.LastActive");
-        error.Type.Should().Be(ErrorType.Conflict);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Category.LastActive");
         var textbook = await QueryDbAsync(db =>
             db.Set<ListingCategory>().AsNoTracking().SingleAsync(c => c.Key == Category.Textbook));
         textbook.IsActive.Should().BeTrue();
@@ -216,9 +213,9 @@ public sealed class UpdateCategoryTests : IntegrationTestBase
     {
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be(expectedCode);
-        error.Type.Should().Be(ErrorType.Validation);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be(expectedCode);
     }
 
     // Arrange: deactivates the categories straight in this test's own database (other tests have their own).

@@ -54,10 +54,9 @@ public sealed class UpdatePickupPointTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.KindRequired");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.KindRequired");
         var saved = await QueryDbAsync(db => db.Set<PickupPoint>().AsNoTracking().SingleAsync());
         saved.Name.Should().Be("Library");
     }
@@ -77,10 +76,10 @@ public sealed class UpdatePickupPointTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.IsActiveRequired");
-        error.Type.Should().Be(ErrorType.Validation);
-        error.Message.Should().Be("isActive is required.");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.IsActiveRequired");
+        problem.Detail.Should().Be("isActive is required.");
 
         var saved = await QueryDbAsync(db => db.Set<PickupPoint>().AsNoTracking().SingleAsync());
         saved.Name.Should().Be("Library");
@@ -100,9 +99,9 @@ public sealed class UpdatePickupPointTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.NotFound");
     }
 
     [Fact]
@@ -120,10 +119,9 @@ public sealed class UpdatePickupPointTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PickupPoint.LatitudeInvalid");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PickupPoint.LatitudeInvalid");
         var saved = await QueryDbAsync(db => db.Set<PickupPoint>().AsNoTracking().SingleAsync());
         saved.Latitude.Should().Be(45.75);
     }

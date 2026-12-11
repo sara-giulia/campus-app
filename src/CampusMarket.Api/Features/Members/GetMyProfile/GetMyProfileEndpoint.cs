@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Members.GetMyProfile;
@@ -15,7 +15,7 @@ public static class GetMyProfileEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetMyProfileResponse>, NotFound<Error>>> Handle(
+    private static async Task<Results<Ok<GetMyProfileResponse>, ProblemHttpResult>> Handle(
         ClaimsPrincipal user,
         IQueryHandler<GetMyProfileQuery, GetMyProfileResponse> handler,
         CancellationToken ct)
@@ -24,6 +24,6 @@ public static class GetMyProfileEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.NotFound(result.Error);
+            : result.Error.ToProblem();
     }
 }

@@ -3,8 +3,8 @@ using System.Security.Claims;
 using System.Text;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Common.Images;
-using CampusMarket.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Listings.GetListingShare;
@@ -20,7 +20,7 @@ public static class GetListingOgEndpoint
             .WithName("GetListingOg");
     }
 
-    private static async Task<Results<ContentHttpResult, NotFound<Error>>> Handle(
+    private static async Task<Results<ContentHttpResult, ProblemHttpResult>> Handle(
         [AsParameters] GetListingShareRequest request,
         ClaimsPrincipal user,
         IQueryHandler<GetListingShareQuery, GetListingShareResponse> handler,
@@ -30,7 +30,7 @@ public static class GetListingOgEndpoint
             new GetListingShareQuery(request.Id, user.GetMemberIdOrNull(), user.IsAdmin()), ct);
 
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         var html = Render(result.Value);
         return TypedResults.Text(html, "text/html; charset=utf-8");

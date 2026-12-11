@@ -81,8 +81,9 @@ public sealed class StripeWebhookTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Stripe.SignatureMissing");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Stripe.SignatureMissing");
 
         var savedPayment = await QueryDbAsync(db => db.Set<Payment>().AsNoTracking().SingleAsync());
         savedPayment.Status.Should().Be(PaymentStatus.Pending);
@@ -106,8 +107,9 @@ public sealed class StripeWebhookTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Stripe.SignatureInvalid");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Stripe.SignatureInvalid");
     }
 
     [Fact]
@@ -119,8 +121,9 @@ public sealed class StripeWebhookTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Payment.NotFound");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Payment.NotFound");
     }
 
     [Fact]

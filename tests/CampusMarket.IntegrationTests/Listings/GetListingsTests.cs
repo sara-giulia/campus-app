@@ -200,10 +200,9 @@ public sealed class GetListingsTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listings.InvalidPage");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listings.InvalidPage");
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(3);
     }
@@ -220,10 +219,9 @@ public sealed class GetListingsTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listings.InvalidPageSize");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listings.InvalidPageSize");
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(3);
     }
@@ -240,10 +238,9 @@ public sealed class GetListingsTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listings.InvalidPriceRange");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listings.InvalidPriceRange");
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(3);
     }
@@ -364,10 +361,10 @@ public sealed class GetListingsTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listings.InvalidSort");
-        error.Type.Should().Be(ErrorType.Validation);
-        error.Message.Should().Be("Sort must be relevance, newest, price_asc or price_desc.");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listings.InvalidSort");
+        problem.Detail.Should().Be("Sort must be relevance, newest, price_asc or price_desc.");
 
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(1);

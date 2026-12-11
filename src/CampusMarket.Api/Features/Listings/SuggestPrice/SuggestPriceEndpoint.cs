@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Listings.SuggestPrice;
@@ -13,7 +13,7 @@ public static class SuggestPriceEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<SuggestPriceResponse>, BadRequest<Error>>> Handle(
+    private static async Task<Results<Ok<SuggestPriceResponse>, ProblemHttpResult>> Handle(
         SuggestPriceRequest request,
         IQueryHandler<SuggestPriceQuery, SuggestPriceResponse> handler,
         CancellationToken ct)
@@ -24,6 +24,6 @@ public static class SuggestPriceEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.BadRequest(result.Error);
+            : result.Error.ToProblem();
     }
 }

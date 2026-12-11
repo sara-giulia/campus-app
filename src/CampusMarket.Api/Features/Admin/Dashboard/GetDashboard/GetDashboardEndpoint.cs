@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Admin.Dashboard.GetDashboard;
@@ -13,7 +13,7 @@ public static class GetDashboardEndpoint
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<Ok<GetDashboardResponse>, BadRequest<Error>>> Handle(
+    private static async Task<Results<Ok<GetDashboardResponse>, ProblemHttpResult>> Handle(
         string? period,
         IQueryHandler<GetDashboardQuery, GetDashboardResponse> handler,
         CancellationToken ct)
@@ -22,6 +22,6 @@ public static class GetDashboardEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.BadRequest(result.Error);
+            : result.Error.ToProblem();
     }
 }

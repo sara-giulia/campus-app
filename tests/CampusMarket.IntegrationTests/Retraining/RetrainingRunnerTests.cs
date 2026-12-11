@@ -436,8 +436,10 @@ public sealed class RetrainingRunnerTests : RetrainingTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error.Should().Be(new Error("Retraining.DispatchFailed", "The retraining queue is full.", ErrorType.Unavailable));
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Retraining.DispatchFailed");
+        problem.Detail.Should().Be("The retraining queue is full.");
         var third = await QueryDbAsync(db => db.RetrainingRuns.AsNoTracking()
             .SingleAsync(r => r.Id != first && r.Id != second));
         third.Status.Should().Be(RetrainingRunStatus.Failed);

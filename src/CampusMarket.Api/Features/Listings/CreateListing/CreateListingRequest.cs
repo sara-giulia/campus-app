@@ -1,3 +1,4 @@
+using CampusMarket.Api.Common.Validation;
 using CampusMarket.Api.Domain.Listings;
 
 namespace CampusMarket.Api.Features.Listings.CreateListing;
@@ -17,4 +18,25 @@ public sealed record CreateListingRequest(
     string? Description = null,
     string? SuggestedCategory = null,
     Guid? PickupPointId = null,
-    CustomPickupDto? CustomPickup = null);
+    CustomPickupDto? CustomPickup = null) : IValidatable
+{
+    // Shape checks at the API edge: title not blank, max lengths, price not negative. Business rules
+    // (what a draft may leave null, what a published listing must have) stay in Listing.Create/Publish.
+    public Dictionary<string, string[]> Validate()
+    {
+        var errors = new ValidationErrors();
+
+        if (string.IsNullOrWhiteSpace(Title))
+            errors.Add(nameof(Title), "Title is required.");
+        else if (Title.Trim().Length > Listing.MaxTitleLength)
+            errors.Add(nameof(Title), $"Title must have at most {Listing.MaxTitleLength} characters.");
+
+        if (Description is not null && Description.Trim().Length > Listing.MaxDescriptionLength)
+            errors.Add(nameof(Description), $"Description must have at most {Listing.MaxDescriptionLength} characters.");
+
+        if (Price is < 0m)
+            errors.Add(nameof(Price), "Price must be 0 or greater.");
+
+        return errors.ToDictionary();
+    }
+}

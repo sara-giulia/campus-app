@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Notifications.GetMyNotifications;
@@ -15,7 +15,7 @@ public static class GetMyNotificationsEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetMyNotificationsResponse>, BadRequest<Error>>> Handle(
+    private static async Task<Results<Ok<GetMyNotificationsResponse>, ProblemHttpResult>> Handle(
         ClaimsPrincipal user,
         IQueryHandler<GetMyNotificationsQuery, GetMyNotificationsResponse> handler,
         bool? unreadOnly,
@@ -33,6 +33,6 @@ public static class GetMyNotificationsEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.BadRequest(result.Error);
+            : result.Error.ToProblem();
     }
 }

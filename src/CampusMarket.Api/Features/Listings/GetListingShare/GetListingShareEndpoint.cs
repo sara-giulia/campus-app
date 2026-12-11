@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Listings.GetListingShare;
@@ -14,7 +14,7 @@ public static class GetListingShareEndpoint
             .WithName("GetListingShare");
     }
 
-    private static async Task<Results<Ok<GetListingShareResponse>, NotFound<Error>>> Handle(
+    private static async Task<Results<Ok<GetListingShareResponse>, ProblemHttpResult>> Handle(
         [AsParameters] GetListingShareRequest request,
         ClaimsPrincipal user,
         IQueryHandler<GetListingShareQuery, GetListingShareResponse> handler,
@@ -24,7 +24,7 @@ public static class GetListingShareEndpoint
             new GetListingShareQuery(request.Id, user.GetMemberIdOrNull(), user.IsAdmin()), ct);
 
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

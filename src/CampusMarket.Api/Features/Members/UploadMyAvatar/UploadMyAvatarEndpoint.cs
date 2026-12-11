@@ -2,7 +2,6 @@ using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Http;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Photos;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -19,7 +18,7 @@ public static class UploadMyAvatarEndpoint
             .DisableAntiforgery();
     }
 
-    private static async Task<Results<Ok<UploadMyAvatarResponse>, NotFound<Error>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<UploadMyAvatarResponse>, ProblemHttpResult>> Handle(
         IFormFile? file,
         ClaimsPrincipal user,
         ICommandHandler<UploadMyAvatarCommand, UploadMyAvatarResponse> handler,
@@ -29,13 +28,11 @@ public static class UploadMyAvatarEndpoint
         var result = await handler.HandleAsync(new UploadMyAvatarCommand(user.GetMemberId(), content), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                _ when result.Error.Code == "Photo.StorageFailed" =>
-                    TypedResults.Json(result.Error, statusCode: StatusCodes.Status503ServiceUnavailable),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            // Photo.StorageFailed is a Validation error that must answer 503 (an outside service failed),
+            // so the status cannot come from error.Type alone.
+            return result.Error.Code == "Photo.StorageFailed"
+                ? result.Error.ToProblem(StatusCodes.Status503ServiceUnavailable)
+                : result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

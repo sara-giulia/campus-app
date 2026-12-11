@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Reviews.GetMemberReviews;
@@ -13,7 +13,7 @@ public static class GetMemberReviewsEndpoint
             .WithName("GetMemberReviews");
     }
 
-    private static async Task<Results<Ok<GetMemberReviewsResponse>, BadRequest<Error>, NotFound<Error>>> Handle(
+    private static async Task<Results<Ok<GetMemberReviewsResponse>, ProblemHttpResult>> Handle(
         Guid id,
         IQueryHandler<GetMemberReviewsQuery, GetMemberReviewsResponse> handler,
         int? page,
@@ -28,9 +28,7 @@ public static class GetMemberReviewsEndpoint
         var result = await handler.HandleAsync(query, ct);
 
         if (result.IsFailure)
-            return result.Error.Type == ErrorType.NotFound
-                ? TypedResults.NotFound(result.Error)
-                : TypedResults.BadRequest(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

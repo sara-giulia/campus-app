@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Features.Listings.GetListingShare;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -17,7 +17,7 @@ public static class GetListingOgImageEndpoint
             .WithName("GetListingOgImage");
     }
 
-    private static async Task<Results<FileContentHttpResult, NotFound<Error>>> Handle(
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> Handle(
         [AsParameters] GetListingShareRequest request,
         HttpContext context,
         ClaimsPrincipal user,
@@ -28,7 +28,7 @@ public static class GetListingOgImageEndpoint
             new GetListingOgImageQuery(request.Id, user.GetMemberIdOrNull(), user.IsAdmin()), ct);
 
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         context.Response.Headers.CacheControl = "public, max-age=86400";
         context.Response.Headers.XContentTypeOptions = "nosniff";

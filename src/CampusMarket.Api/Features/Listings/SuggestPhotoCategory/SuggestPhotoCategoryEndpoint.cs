@@ -1,7 +1,6 @@
 using CampusMarket.Api.Common.Categories;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Http;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Features.Listings.SuggestCategory;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -20,7 +19,7 @@ public static class SuggestPhotoCategoryEndpoint
             .DisableAntiforgery();
     }
 
-    private static async Task<Results<Ok<SuggestCategoryResponse>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<SuggestCategoryResponse>, ProblemHttpResult>> Handle(
         IFormFile? file,
         IQueryHandler<SuggestPhotoCategoryQuery, SuggestCategoryResponse> handler,
         CancellationToken ct)
@@ -29,9 +28,11 @@ public static class SuggestPhotoCategoryEndpoint
         var result = await handler.HandleAsync(new SuggestPhotoCategoryQuery(image), ct);
 
         if (result.IsFailure)
+            // PhotoCategory.Unavailable is a Validation error that must answer 503 (the suggester is down),
+            // so the status cannot come from error.Type alone.
             return result.Error.Code == NoPhotoCategorySuggester.Unavailable.Code
-                ? TypedResults.Json(result.Error, statusCode: StatusCodes.Status503ServiceUnavailable)
-                : TypedResults.BadRequest(result.Error);
+                ? result.Error.ToProblem(StatusCodes.Status503ServiceUnavailable)
+                : result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

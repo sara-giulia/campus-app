@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Listings.GetListingTranslation;
@@ -16,7 +16,7 @@ public static class GetListingTranslationEndpoint
             .RequireRateLimiting("translation");
     }
 
-    private static async Task<Results<Ok<GetListingTranslationResponse>, NotFound<Error>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<GetListingTranslationResponse>, ProblemHttpResult>> Handle(
         Guid id,
         string? lang,
         ClaimsPrincipal user,
@@ -26,14 +26,8 @@ public static class GetListingTranslationEndpoint
         var result = await handler.HandleAsync(
             new GetListingTranslationQuery(id, lang ?? "en", user.GetMemberIdOrNull(), user.IsAdmin()), ct);
 
-        if (result.IsSuccess)
-            return TypedResults.Ok(result.Value);
-
-        return result.Error.Type switch
-        {
-            ErrorType.NotFound => TypedResults.NotFound(result.Error),
-            ErrorType.Unavailable => TypedResults.Json(result.Error, statusCode: StatusCodes.Status503ServiceUnavailable),
-            _ => TypedResults.BadRequest(result.Error)
-        };
+        return result.IsSuccess
+            ? TypedResults.Ok(result.Value)
+            : result.Error.ToProblem();
     }
 }
