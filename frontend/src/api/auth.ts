@@ -106,14 +106,15 @@ export function updateTwoFactor(body: UpdateTwoFactorRequest): Promise<void> {
 }
 
 // Revokes the refresh token on the server (which also removes the cookie), then forgets the access token.
-// The local logout happens even if the server call fails (expired token, API down).
+// The endpoint is always called: the cookie can exist even when the localStorage marker is gone (cleared by
+// the user, or by another tab). A failed call (API down, 401) is ignored: the local logout happens anyway.
 export async function logout(): Promise<void> {
   // This browser stops getting the member's notifications (someone else may use it next).
   if (hasSession()) await disablePush(pushBackend).catch(() => {})
   try {
     // Under the lock, so no refresh replaces the cookie while the logout is on its way.
     await withSessionLock(async () => {
-      if (hasSession()) await api.post<void>('/auth/logout', undefined, { auth: false, headers: AUTH_HEADERS })
+      await api.post<void>('/auth/logout', undefined, { auth: false, headers: AUTH_HEADERS })
     })
   } catch {
     // Nothing to do: the user is logged out locally anyway.

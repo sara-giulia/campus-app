@@ -86,4 +86,40 @@ public class RefreshHandlerReuseTests
         otherDevice.RevokedAt.Should().BeNull();
         _unitOfWork.SaveCount.Should().Be(0);
     }
+
+    // Grace window: a rotated token presented again less than ReuseGracePeriod after the rotation (lost
+    // response, second tab, retry) gets the 401 and nothing else.
+    [Fact]
+    public async Task Given_TokenRotatedJustBeforeTheGracePeriodEnds_When_PresentedAgain_Then_KeepsTheSessions()
+    {
+        var rotatedAt = Now - RefreshToken.ReuseGracePeriod + TimeSpan.FromTicks(1);
+        Add(_memberId, OldToken, Now.AddDays(-1), rotatedAt);
+        var replacement = Add(_memberId, "replacement", rotatedAt);
+        var otherDevice = Add(_memberId, "other-device", Now.AddDays(-2));
+
+        await AssertInvalidAsync();
+
+        replacement.RevokedAt.Should().BeNull();
+        otherDevice.RevokedAt.Should().BeNull();
+        _unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_TokenRotatedExactlyTheGracePeriodAgo_When_PresentedAgain_Then_RevokesEverySession()
+    {
+        var rotatedAt = Now - RefreshToken.ReuseGracePeriod;
+        Add(_memberId, OldToken, Now.AddDays(-1), rotatedAt);
+        var replacement = Add(_memberId, "replacement", rotatedAt);
+        var otherDevice = Add(_memberId, "other-device", Now.AddDays(-2));
+
+        await AssertInvalidAsync();
+
+        replacement.RevokedAt.Should().Be(Now);
+        otherDevice.RevokedAt.Should().Be(Now);
+        _unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public void ReuseGracePeriod_Is30Seconds() =>
+        RefreshToken.ReuseGracePeriod.Should().Be(TimeSpan.FromSeconds(30));
 }

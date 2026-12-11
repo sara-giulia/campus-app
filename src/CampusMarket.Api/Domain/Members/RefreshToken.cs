@@ -10,6 +10,10 @@ public sealed class RefreshToken
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
+    // A token rotated less than this ago and presented again is taken for a lost response, a second tab or a
+    // retry: it gets the 401, but the member's other sessions are kept. Later it counts as reuse (theft).
+    public static readonly TimeSpan ReuseGracePeriod = TimeSpan.FromSeconds(30);
+
     // Same answer for an unknown, expired, revoked or already used token.
     public static readonly Error Invalid =
         Error.Validation("Auth.InvalidRefreshToken", "The refresh token is not valid.");

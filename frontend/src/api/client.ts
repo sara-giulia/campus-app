@@ -9,7 +9,9 @@ import { getTokens, hasSession, onLoginInAnotherTab, setTokens, type Tokens } fr
 // - gets a new access token (the API reads the refresh cookie) when there is none in memory, e.g. after
 //   a page load, and a bit before it expires (it lives 15 minutes);
 // - if the API still answers 401, refreshes once and repeats the request;
-// - if the refresh fails too, logs the user out (the tokens are cleared, AuthProvider sees it);
+// - if the refresh is answered 401 Auth.InvalidRefreshToken, logs the user out (the tokens are cleared,
+//   AuthProvider sees it). A network error, 429 or 5xx only fails this refresh: the "logged in" marker stays,
+//   so the cookie is not left behind and a later request tries again;
 // - turns error answers into ApiError { status, code, message };
 // - a 401 Auth.AccountSuspended (here or on the refresh) logs the user out at once, without a refresh
 //   (see suspension.ts).
@@ -69,12 +71,25 @@ async function doRefresh(): Promise<boolean> {
 
   if (!response.ok) {
     if (await isSuspendedResponse(response)) accountSuspended()
-    else setTokens(null)
+    // Only this answer says the session is over; anything else (429, 5xx, a proxy page) may pass.
+    else if (response.status === 401 && (await isInvalidRefreshResponse(response))) setTokens(null)
     return false
   }
 
   setTokens((await response.json()) as Tokens)
   return true
+}
+
+// 401 Auth.InvalidRefreshToken: the cookie is unknown, expired, used up or revoked.
+const INVALID_REFRESH_TOKEN = 'Auth.InvalidRefreshToken'
+
+async function isInvalidRefreshResponse(response: Response): Promise<boolean> {
+  try {
+    const body = (await response.clone().json()) as { code?: string }
+    return body.code === INVALID_REFRESH_TOKEN
+  } catch {
+    return false
+  }
 }
 
 onLoginInAnotherTab(() => void refreshTokens())

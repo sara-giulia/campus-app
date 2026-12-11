@@ -52,8 +52,32 @@ public class RefreshHandlerTests
         created.MemberId.Should().Be(member.Id);
         created.TokenHash.Should().Be(RefreshToken.Hash("refresh-1"));
         created.IsActive(Now).Should().BeTrue();
-        refreshTokens.UpdateCount.Should().Be(1);
+        refreshTokens.TryRevokeCount.Should().Be(1);
+        refreshTokens.UpdateCount.Should().Be(0);
+        unitOfWork.TransactionCount.Should().Be(1);
         unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    // Two refreshes with the same cookie: the other request revokes the token between the read and the update.
+    [Fact]
+    public async Task Given_TokenRotatedByAConcurrentRequest_When_Handling_Then_ReturnsInvalidAndStoresNothing()
+    {
+        var member = BuildMember();
+        var members = new FakeMemberRepository();
+        members.Items[member.Id] = member;
+        var refreshTokens = new FakeRefreshTokenRepository();
+        var old = RefreshToken.Create(member.Id, OldToken, Now.AddHours(-1));
+        refreshTokens.Items[old.Id] = old;
+        refreshTokens.BeforeTryRevoke = () => old.Revoke(Now);
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new RefreshHandler(refreshTokens, members, new FakeTokenService(), unitOfWork, new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new RefreshCommand(OldToken), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(RefreshToken.Invalid);
+        refreshTokens.Items.Should().HaveCount(1);
+        unitOfWork.SaveCount.Should().Be(0);
     }
 
     [Theory]

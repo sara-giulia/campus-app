@@ -25,6 +25,23 @@ public sealed class FakeRefreshTokenRepository : IRefreshTokenRepository
         UpdateCount++;
     }
 
+    public int TryRevokeCount { get; private set; }
+
+    // Runs at the start of TryRevokeAsync: a test lets "another request" rotate the token first.
+    public Action? BeforeTryRevoke { get; set; }
+
+    // Like the conditional update: only a token that is not revoked yet changes.
+    public Task<bool> TryRevokeAsync(Guid tokenId, DateTimeOffset now, CancellationToken ct = default)
+    {
+        TryRevokeCount++;
+        BeforeTryRevoke?.Invoke();
+        if (!Items.TryGetValue(tokenId, out var token) || token.RevokedAt is not null)
+            return Task.FromResult(false);
+
+        token.Revoke(now);
+        return Task.FromResult(true);
+    }
+
     public Task<List<RefreshToken>> GetActiveByMemberAsync(
         Guid memberId, DateTimeOffset now, CancellationToken ct = default)
     {

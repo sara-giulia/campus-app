@@ -45,25 +45,37 @@ public sealed class RefreshHandler(
             return Result<RefreshResponse>.Failure(member.AccountSuspendedError());
         }
 
-        // Rotation: the old refresh token can never be used again.
-        stored.Revoke(now);
-        refreshTokens.Update(stored);
-
+        // Rotation: the old refresh token can never be used again. The revoke is a conditional update that
+        // runs together with the insert of the new token in one transaction, so of two concurrent refreshes
+        // with the same cookie only one revokes the old token and gets a new one; the other gets the 401.
         var newRefreshToken = tokenService.CreateRefreshToken();
-        refreshTokens.Add(RefreshToken.Create(member.Id, newRefreshToken, now));
-
         var (token, expiresAt) = tokenService.CreateToken(member);
-        await unitOfWork.CommitAsync(ct);
+        var rotated = false;
 
-        return new RefreshResponse(token, expiresAt, newRefreshToken);
+        await unitOfWork.ExecuteInTransactionAsync(async () =>
+        {
+            if (!await refreshTokens.TryRevokeAsync(stored.Id, now, ct))
+                return;
+
+            refreshTokens.Add(RefreshToken.Create(member.Id, newRefreshToken, now));
+            await unitOfWork.CommitAsync(ct);
+            rotated = true;
+        }, ct);
+
+        return rotated
+            ? new RefreshResponse(token, expiresAt, newRefreshToken)
+            : Result<RefreshResponse>.Failure(RefreshToken.Invalid);
     }
 
     // A rotated token presented again means two holders of the same token, so it may be stolen: every
     // session of the member ends. Rotation is the only action that revokes a token and creates one at the
     // same instant (see above); logout, password change or reset and suspension only revoke.
+    // Not within ReuseGracePeriod of the rotation: then it is most likely a lost response, a second tab or a
+    // retry of the same client, which gets the 401 and nothing else happens.
     private async Task RevokeSessionsIfReusedAsync(RefreshToken stored, DateTimeOffset now, CancellationToken ct)
     {
         if (stored.RevokedAt is not { } revokedAt
+            || now - revokedAt < RefreshToken.ReuseGracePeriod
             || !await refreshTokens.ExistsCreatedAtAsync(stored.MemberId, revokedAt, ct))
             return;
 

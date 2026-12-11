@@ -25,6 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => onTokensChange((tokens) => setUser(tokens ? readUser(tokens.token) : null)), [])
 
+  // refreshTokens() clears the session (marker and token) only for 401 Auth.InvalidRefreshToken. On a network
+  // error, 429 or 5xx it answers false and leaves the marker alone: the pages show up, and the next request
+  // tries the refresh again.
   useEffect(() => {
     if (!restoring) return
     void refreshTokens()

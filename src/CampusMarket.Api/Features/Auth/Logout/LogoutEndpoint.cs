@@ -20,7 +20,8 @@ public static class LogoutEndpoint
         var result = await handler.HandleAsync(new LogoutCommand(RefreshTokenCookie.Read(http.Request)), ct);
 
         // The cookie goes away even when its token was no longer valid. Not without the guard header,
-        // so a request forged elsewhere cannot log the member out.
+        // so a request forged elsewhere cannot log the member out. Without that header nothing was read
+        // (no token), so the answer is 401 and the cookie stays in the browser.
         if (RefreshTokenCookie.HasGuardHeader(http.Request))
             RefreshTokenCookie.Delete(http);
 
