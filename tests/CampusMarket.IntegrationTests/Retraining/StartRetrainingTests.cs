@@ -370,8 +370,8 @@ public sealed class StartRetrainingTests : RetrainingTestBase
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
-        problem.Should().Be(new Error("Retraining.NotEnoughExamples",
-            $"No model has enough feedback to be retrained. {NoCategoryFeedback} {NoSpamFeedback}", ErrorType.Validation));
+        problem!.Code.Should().Be("Retraining.NotEnoughExamples");
+        problem.Detail.Should().Be($"No model has enough feedback to be retrained. {NoCategoryFeedback} {NoSpamFeedback}");
         (await RunsAsync()).Should().BeEmpty();
         (await AuditAsync()).Should().BeEmpty();
         (await QueryDbAsync(db => db.ModelVersions.CountAsync())).Should().Be(2);
@@ -396,8 +396,8 @@ public sealed class StartRetrainingTests : RetrainingTestBase
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
-        problem.Should().Be(new Error("Retraining.AlreadyRunning",
-            $"Retraining run '{openRunId}' is still queued or running; wait for it to finish.", ErrorType.Conflict));
+        problem!.Code.Should().Be("Retraining.AlreadyRunning");
+        problem.Detail.Should().Be($"Retraining run '{openRunId}' is still queued or running; wait for it to finish.");
         var open = (await RunsAsync()).Should().ContainSingle().Subject;
         open.Id.Should().Be(openRunId);
         open.Status.Should().Be(RetrainingRunStatus.Running);
@@ -430,8 +430,8 @@ public sealed class StartRetrainingTests : RetrainingTestBase
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
-        problem.Should().Be(new Error("Retraining.AlreadyRunning",
-            "Another retraining run was started at the same moment; wait for it to finish.", ErrorType.Conflict));
+        problem!.Code.Should().Be("Retraining.AlreadyRunning");
+        problem.Detail.Should().Be("Another retraining run was started at the same moment; wait for it to finish.");
         (await RunsAsync()).Select(r => r.Id).Should().Equal(other.Id);
         (await AuditAsync()).Should().BeEmpty();
         gitHub.Requests.Should().BeEmpty();
@@ -480,8 +480,8 @@ public sealed class StartRetrainingTests : RetrainingTestBase
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
-        problem.Should().Be(new Error("Retraining.Disabled",
-            "Retraining is switched off on this server (Ml:Retraining:Enabled).", ErrorType.Unavailable));
+        problem!.Code.Should().Be("Retraining.Disabled");
+        problem.Detail.Should().Be("Retraining is switched off on this server (Ml:Retraining:Enabled).");
         (await RunsAsync()).Should().BeEmpty();
         (await AuditAsync()).Should().BeEmpty();
     }

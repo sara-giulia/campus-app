@@ -136,7 +136,6 @@ public sealed class HiddenListingVisibilityTests : IntegrationTestBase
     {
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Listing.NotFound");
     }

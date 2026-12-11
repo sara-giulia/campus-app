@@ -324,7 +324,7 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Listing.NotFound");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Listing.NotFound");
         await AssertListingUnchangedAsync(ionListing);
     }
 
@@ -343,9 +343,8 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.NotFound");
         await AssertListingUnchangedAsync(ionListing);
     }
 
@@ -361,7 +360,7 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Listing.NotFound");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Listing.NotFound");
         await AssertListingUnchangedAsync(ionListing);
     }
 
@@ -398,9 +397,8 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Member.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Member.NotFound");
         await AssertListingUnchangedAsync(ionListing);
     }
 
@@ -468,9 +466,8 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.NotFound");
         await AssertListingUnchangedAsync(ionListing);
         (await QueryDbAsync(db => db.Set<Offer>().CountAsync())).Should().Be(0);
         (await QueryDbAsync(db => db.Set<Favorite>().CountAsync())).Should().Be(0);

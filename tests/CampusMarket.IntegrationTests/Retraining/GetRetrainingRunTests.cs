@@ -77,7 +77,8 @@ public sealed class GetRetrainingRunTests : RetrainingTestBase
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
-        problem.Should().Be(new Error("Retraining.RunNotFound", $"Retraining run '{unknown}' was not found.", ErrorType.NotFound));
+        problem!.Code.Should().Be("Retraining.RunNotFound");
+        problem.Detail.Should().Be($"Retraining run '{unknown}' was not found.");
         (await RunCountAsync()).Should().Be(1);
     }
 
