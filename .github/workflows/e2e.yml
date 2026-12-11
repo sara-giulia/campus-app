@@ -114,11 +114,10 @@ jobs:
         working-directory: frontend
         run: npm run e2e:install-deps
 
-      # The production build, served on 5173 (the origin the API allows in Cors:AllowedOrigins).
+      # The production build, served on 5173; `vite preview` forwards /api to the API on 5112 (vite.config.ts),
+      # so the page and the API are one origin, as in production, and the refresh cookie works.
       - name: Build and start the frontend
         working-directory: frontend
-        env:
-          VITE_API_URL: http://localhost:5112
         run: |
           npm run build
           nohup npm run preview -- --port 5173 --strictPort > "$GITHUB_WORKSPACE/vite.log" 2>&1 &

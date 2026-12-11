@@ -1,7 +1,8 @@
 import { pushBackend } from '../push/backend'
 import { disablePush } from '../push/subscription'
 import { api } from './client'
-import { getTokens, setTokens, type Tokens } from './tokens'
+import { AUTH_HEADERS, withSessionLock } from './session'
+import { hasSession, setTokens, startSession, type Tokens } from './tokens'
 
 // The /api/v1/auth endpoints. Pages do not call these directly:
 // login and logout go through useAuth(), so the menu updates too.
@@ -26,7 +27,6 @@ export interface RegisterResponse {
 interface LoginResponse {
   token: string | null
   expiresAt: string | null
-  refreshToken: string | null
   requiresTwoFactor: boolean
   challengeId: string | null
 }
@@ -58,8 +58,8 @@ function consumeLoginResponse(response: LoginResponse): LoginStartResult {
   if (response.requiresTwoFactor && response.challengeId) {
     return { kind: 'twoFactor', challengeId: response.challengeId }
   }
-  if (response.token && response.expiresAt && response.refreshToken) {
-    setTokens({ token: response.token, expiresAt: response.expiresAt, refreshToken: response.refreshToken })
+  if (response.token && response.expiresAt) {
+    startSession({ token: response.token, expiresAt: response.expiresAt })
     return { kind: 'loggedIn' }
   }
   throw new Error('The server answer did not contain tokens or a two-factor challenge.')
@@ -67,7 +67,7 @@ function consumeLoginResponse(response: LoginResponse): LoginStartResult {
 
 export async function verifyTwoFactorCode(challengeId: string, code: string): Promise<void> {
   const tokens = await api.post<Tokens>('/auth/login/verify-code', { challengeId, code }, { auth: false })
-  setTokens(tokens)
+  startSession(tokens)
 }
 
 export function resendTwoFactorCode(challengeId: string): Promise<void> {
@@ -105,17 +105,21 @@ export function updateTwoFactor(body: UpdateTwoFactorRequest): Promise<void> {
   return api.put<void>('/members/me/two-factor', body)
 }
 
-// Revokes the refresh token on the server, then forgets the tokens locally.
+// Revokes the refresh token on the server (which also removes the cookie), then forgets the access token.
 // The local logout happens even if the server call fails (expired token, API down).
 export async function logout(): Promise<void> {
   // This browser stops getting the member's notifications (someone else may use it next).
-  if (getTokens()) await disablePush(pushBackend).catch(() => {})
-  const tokens = getTokens()
+  if (hasSession()) await disablePush(pushBackend).catch(() => {})
   try {
-    if (tokens) await api.post<void>('/auth/logout', { refreshToken: tokens.refreshToken }, { auth: false })
+    // Under the lock, so no refresh replaces the cookie while the logout is on its way.
+    await withSessionLock(async () => {
+      if (hasSession()) await api.post<void>('/auth/logout', undefined, { auth: false, headers: AUTH_HEADERS })
+    })
   } catch {
     // Nothing to do: the user is logged out locally anyway.
   } finally {
+    // Not inside the lock: the caller must continue (navigate to "/") before React renders the logged-out
+    // state, or RequireAuth on /logout sends the user to /login first.
     setTokens(null)
   }
 }

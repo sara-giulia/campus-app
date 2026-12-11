@@ -104,7 +104,7 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
         body.ChallengeId.Should().NotBeNull().And.NotBe(Guid.Empty);
         body.Token.Should().BeNull();
         body.ExpiresAt.Should().BeNull();
-        body.RefreshToken.Should().BeNull();
+        response.FindRefreshCookie().Should().BeNull();
 
         emails.Items.Should().ContainSingle();
         emails.Items[0].To.Should().Be(Email);
@@ -151,7 +151,7 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
         verifyResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var verifyBody = await verifyResponse.Content.ReadFromJsonAsync<LoginResponse>(Json);
         verifyBody!.Token.Should().NotBeNullOrWhiteSpace();
-        verifyBody.RefreshToken.Should().NotBeNullOrWhiteSpace();
+        verifyResponse.ShouldSetRefreshCookie();
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
         body!.RequiresTwoFactor.Should().BeFalse();
         body.ChallengeId.Should().BeNull();
         body.Token.Should().NotBeNullOrWhiteSpace();
-        body.RefreshToken.Should().NotBeNullOrWhiteSpace();
+        response.ShouldSetRefreshCookie();
 
         emails.Items.Should().BeEmpty();
         var count = await QueryDbAsync(db => db.Set<TwoFactorChallenge>().CountAsync());
@@ -201,7 +201,8 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>(Json);
         body!.Token.Should().NotBeNullOrWhiteSpace();
-        body.RefreshToken.Should().NotBeNullOrWhiteSpace();
+        var refreshToken = response.ShouldSetRefreshCookie();
+        await response.ShouldNotExposeAsync(refreshToken);
         body.ExpiresAt.Should().NotBeNull();
         body.RequiresTwoFactor.Should().BeFalse();
 
@@ -211,7 +212,7 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
         var tokens = await QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking()
             .Where(t => t.MemberId == member.Id).ToListAsync());
         tokens.Should().ContainSingle();
-        tokens[0].TokenHash.Should().Be(RefreshToken.Hash(body.RefreshToken!));
+        tokens[0].TokenHash.Should().Be(RefreshToken.Hash(refreshToken));
     }
 
     [Fact]

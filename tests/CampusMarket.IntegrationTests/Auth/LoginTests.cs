@@ -41,7 +41,8 @@ public sealed class LoginTests : IntegrationTestBase
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>(Json);
         body!.Token.Should().NotBeNullOrWhiteSpace();
         body.ExpiresAt.Should().BeAfter(CreatedAt);
-        body.RefreshToken.Should().NotBeNullOrWhiteSpace();
+        var refreshToken = response.ShouldSetRefreshCookie();
+        await response.ShouldNotExposeAsync(refreshToken);
         body.ExpiresAt.Should().BeOnOrAfter(before.AddMinutes(15))
             .And.BeOnOrBefore(DateTimeOffset.UtcNow.AddMinutes(15));
 
@@ -51,8 +52,8 @@ public sealed class LoginTests : IntegrationTestBase
         var tokens = await QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking()
             .Where(t => t.MemberId == member.Id).ToListAsync());
         tokens.Should().ContainSingle();
-        tokens[0].TokenHash.Should().Be(RefreshToken.Hash(body.RefreshToken));
-        tokens[0].TokenHash.Should().NotBe(body.RefreshToken);
+        tokens[0].TokenHash.Should().Be(RefreshToken.Hash(refreshToken));
+        tokens[0].TokenHash.Should().NotBe(refreshToken);
         tokens[0].RevokedAt.Should().BeNull();
     }
 

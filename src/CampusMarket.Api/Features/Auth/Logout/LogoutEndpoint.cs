@@ -13,11 +13,16 @@ public static class LogoutEndpoint
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
-        LogoutRequest request,
+        HttpContext http,
         ICommandHandler<LogoutCommand, Guid> handler,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(new LogoutCommand(request.RefreshToken), ct);
+        var result = await handler.HandleAsync(new LogoutCommand(RefreshTokenCookie.Read(http.Request)), ct);
+
+        // The cookie goes away even when its token was no longer valid. Not without the guard header,
+        // so a request forged elsewhere cannot log the member out.
+        if (RefreshTokenCookie.HasGuardHeader(http.Request))
+            RefreshTokenCookie.Delete(http);
 
         if (result.IsFailure)
             return result.Error.ToProblem(StatusCodes.Status401Unauthorized);

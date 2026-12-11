@@ -13,7 +13,6 @@ using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Offers;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Features.Auth.Login;
-using CampusMarket.Api.Features.Auth.Refresh;
 using CampusMarket.Api.Features.Conversations.GetConversation;
 using CampusMarket.Api.Features.Favorites.GetMyFavorites;
 using CampusMarket.Api.Features.Listings.GetListingById;
@@ -97,7 +96,7 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
         await SuspendThroughApiAsync(ion.Id);
 
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshRequest("ion-refresh-token"), Json);
+        var response = await Client.PostAuthAsync("/api/v1/auth/refresh", "ion-refresh-token");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -117,7 +116,7 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
         await SeedAsync(ion, token);
 
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshRequest("ion-refresh-token"), Json);
+        var response = await Client.PostAuthAsync("/api/v1/auth/refresh", "ion-refresh-token");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);

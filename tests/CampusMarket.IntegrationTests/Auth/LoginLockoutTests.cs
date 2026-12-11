@@ -129,7 +129,7 @@ public sealed class LoginLockoutTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>(Json);
         body!.Token.Should().NotBeNullOrWhiteSpace();
-        body.RefreshToken.Should().NotBeNullOrWhiteSpace();
+        response.ShouldSetRefreshCookie();
 
         var saved = await SavedMemberAsync(member.Id);
         saved.LockedUntil.Should().BeNull();

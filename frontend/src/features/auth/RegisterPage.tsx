@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { register, type RegisterResponse } from '../../api/auth'
+import { register } from '../../api/auth'
 import { ApiError } from '../../api/errors'
 import { useAuth } from '../../app/auth/AuthContext'
 import { GoogleAlternative, type GoogleSignInResult } from '../../app/auth/GoogleSignInButton'
@@ -15,12 +15,6 @@ import { translate } from '../../i18n/store'
 interface FieldErrors extends PasswordFieldErrors {
   name?: string
   email?: string
-}
-
-interface RegisterWithTokens extends RegisterResponse {
-  token?: string
-  refreshToken?: string
-  expiresAt?: string
 }
 
 // Field-level API errors. Anything not placed on a field becomes a top-of-form alert.
@@ -111,14 +105,9 @@ export function RegisterPage() {
     setFormError(null)
     setSubmitting(true)
     try {
-      const response = (await register({ name: name.trim(), email: email.trim(), password, confirmPassword })) as RegisterWithTokens
-      // If the API answer carries tokens, log in automatically; otherwise show a success message
-      // and let the user go to /login.
-      if (response.token && response.refreshToken && response.expiresAt) {
-        navigate('/', { replace: true })
-      } else {
-        setRegisteredEmail(response.email)
-      }
+      // Registering does not log in: show a success message and let the user go to /login.
+      const response = await register({ name: name.trim(), email: email.trim(), password, confirmPassword })
+      setRegisteredEmail(response.email)
     } catch (err) {
       if (err instanceof ApiError) {
         const placed = placeError(err)

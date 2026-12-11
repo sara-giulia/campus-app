@@ -5400,3 +5400,17 @@ Code review fixes MIN-03 (refresh token reuse) and the CSP part of MIN-02, backe
     - CSP on the SPA pages: `script-src` with the hash of the theme script and Google sign-in; `/scalar` keeps the policy without `script-src`.
     - Postman: "Refresh - same token again (401)" moved after the logout requests, because it now ends every session.
     - Checked: build (0 errors), 22 architecture tests, 207 unit tests of Auth, 124 integration tests of Auth and Security, 100% lines and branches on the new code; the built frontend in headless Edge under the new CSP (theme and Google button work, no violation). Newman and the Playwright tests were not run.
+
+### Run 2
+
+- **Prompt:** "Task (code review fix MIN-02, cookie part)": move the refresh token out of `localStorage` into an HttpOnly cookie (backend, frontend, integration, unit and e2e tests, Postman, SECURITY.md); keep status and error codes and the reuse detection; keep CSRF in mind.
+- **Skill version:** the conventions of the unit-testing, integration-testing and e2e-testing skills were followed; `e2e-testing/SKILL.md` was updated for the new way of logging in.
+- **Decisions:**
+    - Cookie `campusmarket_refresh`, `Path=/api/v1/auth` (the common prefix of refresh and logout). The handlers still return the token; `[JsonIgnore]` keeps it out of the body.
+    - CSRF guard: the cookie is read only with the header `X-CampusMarket-Auth`, so a request without it gets the same 401 as before, not a new code.
+    - There was no Vite proxy (dev and CI called the API cross-origin), so one was added instead of CORS credentials; `VITE_API_URL` now stays unset.
+    - Refreshes and logout run under a Web Lock, so two tabs never send the same cookie at once (that would trigger the reuse detection).
+    - `localStorage` keeps a marker without any secret, so anonymous visitors cause no refresh call and tabs still follow login and logout.
+    - The e2e specs log in once per test: a saved cookie cannot be shared, it is replaced on each use.
+- **Result:** the e2e run on the production build found that logout from `/logout` landed on `/login`; the token is now cleared after the lock is released.
+

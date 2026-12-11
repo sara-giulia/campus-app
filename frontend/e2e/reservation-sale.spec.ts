@@ -1,9 +1,10 @@
-// 1 "login" permit (the buyer's API login); the budget of the whole run is at the top of login.spec.ts.
-import { expect, test } from '@playwright/test'
+// 2 "login" permits (the shared Student, the buyer's API login); the budget of the whole run is at the top of login.spec.ts.
+import { expect } from '@playwright/test'
 import { ro } from '../src/i18n/ro.ts'
 import { confirmSale, createPublishedListing, getReservationId, studentAccessToken } from './support/api.ts'
 import { newMember, openAs, text } from './support/session.ts'
 import { uniqueTitle } from './support/testData.ts'
+import { test } from './support/test.ts'
 
 test.describe('Reservation and sale', () => {
   test('Given_PublishedListing_When_BuyerReservesAndSellerConfirmsTheSale_Then_BuyerSeesItCompleted', async ({ page, browser }) => {

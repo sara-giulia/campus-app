@@ -70,7 +70,8 @@ public sealed class GoogleSignInTests : IntegrationTestBase
         body!.RequiresTwoFactor.Should().BeFalse();
         body.ChallengeId.Should().BeNull();
         body.Token.Should().NotBeNullOrWhiteSpace();
-        body.RefreshToken.Should().NotBeNullOrWhiteSpace();
+        var refreshToken = response.ShouldSetRefreshCookie();
+        await response.ShouldNotExposeAsync(refreshToken);
         body.ExpiresAt.Should().NotBeNull();
 
         var member = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync());
@@ -82,7 +83,7 @@ public sealed class GoogleSignInTests : IntegrationTestBase
         var tokens = await QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking()
             .Where(t => t.MemberId == member.Id).ToListAsync());
         tokens.Should().ContainSingle();
-        tokens[0].TokenHash.Should().Be(RefreshToken.Hash(body.RefreshToken!));
+        tokens[0].TokenHash.Should().Be(RefreshToken.Hash(refreshToken));
     }
 
     [Fact]
@@ -101,7 +102,8 @@ public sealed class GoogleSignInTests : IntegrationTestBase
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>(Json);
         body!.RequiresTwoFactor.Should().BeFalse();
         body.Token.Should().NotBeNullOrWhiteSpace();
-        body.RefreshToken.Should().NotBeNullOrWhiteSpace();
+        var refreshToken = response.ShouldSetRefreshCookie();
+        await response.ShouldNotExposeAsync(refreshToken);
 
         var memberCount = await QueryDbAsync(db => db.Set<Member>().CountAsync());
         memberCount.Should().Be(1);
@@ -109,7 +111,7 @@ public sealed class GoogleSignInTests : IntegrationTestBase
         var tokens = await QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking().ToListAsync());
         tokens.Should().ContainSingle();
         tokens[0].MemberId.Should().Be(existing.Id);
-        tokens[0].TokenHash.Should().Be(RefreshToken.Hash(body.RefreshToken!));
+        tokens[0].TokenHash.Should().Be(RefreshToken.Hash(refreshToken));
     }
 
     [Fact]
@@ -130,7 +132,7 @@ public sealed class GoogleSignInTests : IntegrationTestBase
         body!.RequiresTwoFactor.Should().BeTrue();
         body.ChallengeId.Should().NotBeNull().And.NotBe(Guid.Empty);
         body.Token.Should().BeNull();
-        body.RefreshToken.Should().BeNull();
+        response.FindRefreshCookie().Should().BeNull();
 
         var challenges = await QueryDbAsync(db => db.Set<TwoFactorChallenge>().AsNoTracking().ToListAsync());
         challenges.Should().ContainSingle();

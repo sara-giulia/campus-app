@@ -5,21 +5,32 @@ import {
   logout as apiLogout,
   verifyTwoFactorCode as apiVerifyTwoFactorCode,
 } from '../../api/auth'
+import { refreshTokens } from '../../api/client'
 import { readUser, type CurrentUser } from '../../api/jwt'
-import { getTokens, onTokensChange } from '../../api/tokens'
+import { getTokens, hasSession, onTokensChange } from '../../api/tokens'
 import { AuthContext, type AuthState } from './AuthContext'
 
-function userFromStorage(): CurrentUser | null {
+function currentUser(): CurrentUser | null {
   const tokens = getTokens()
   return tokens ? readUser(tokens.token) : null
 }
 
-// Knows who is logged in. It follows the stored tokens, so the user changes on login,
-// on logout, when a refresh fails (the client clears the tokens) and in other tabs.
+// Knows who is logged in. It follows the access token, so the user changes on login,
+// on logout, when a refresh fails (the client clears the token) and in other tabs.
+// After a page load the token is gone from memory: the pages wait until a new one arrives, so that
+// RequireAuth does not send a logged-in member to /login.
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<CurrentUser | null>(userFromStorage)
+  const [user, setUser] = useState<CurrentUser | null>(currentUser)
+  const [restoring, setRestoring] = useState(() => !getTokens() && hasSession())
 
   useEffect(() => onTokensChange((tokens) => setUser(tokens ? readUser(tokens.token) : null)), [])
+
+  useEffect(() => {
+    if (!restoring) return
+    void refreshTokens()
+      .catch(() => false)
+      .finally(() => setRestoring(false))
+  }, [restoring])
 
   const value = useMemo<AuthState>(
     () => ({
@@ -32,5 +43,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user]
   )
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={value}>{restoring ? null : children}</AuthContext.Provider>
 }

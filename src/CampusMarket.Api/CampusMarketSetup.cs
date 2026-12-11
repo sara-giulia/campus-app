@@ -352,7 +352,8 @@ public static class CampusMarketSetup
 
         // The web frontend runs on another origin (Vite on :5173 in development),
         // so the browser needs CORS. Only the origins in Cors:AllowedOrigins are allowed;
-        // the token goes in the Authorization header, so no cookies (no AllowCredentials).
+        // the access token goes in the Authorization header, and the refresh cookie is only used same-origin
+        // (the SPA is served by the API, the Vite server proxies /api), so no cross-origin cookies (no AllowCredentials).
         // GetChildren instead of Get<string[]>() ?? []: a missing section simply gives no origins.
         var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").GetChildren()
             .Select(origin => origin.Value!)

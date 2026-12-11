@@ -1,17 +1,20 @@
 using System.Net;
 using System.Net.Http.Json;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Domain.Members;
-using CampusMarket.Api.Features.Auth.Logout;
+using CampusMarket.Api.Features.Auth.Login;
 using CampusMarket.Api.Features.Auth.Refresh;
 using CampusMarket.Api.Infrastructure.Auth;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.IntegrationTests.Auth;
 
 public sealed class RefreshTests : IntegrationTestBase
 {
+    private const string RefreshUrl = "/api/v1/auth/refresh";
     private const string PlainToken = "plain-refresh-token";
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
 
@@ -28,19 +31,19 @@ public sealed class RefreshTests : IntegrationTestBase
         var member = BuildMemberWithPassword("ana@student.ro", "secret12");
         var token = RefreshToken.Create(member.Id, PlainToken, DateTimeOffset.UtcNow);
         await SeedAsync(member, token);
-        var request = new RefreshRequest(PlainToken);
         var before = DateTimeOffset.UtcNow;
 
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", request, Json);
+        var response = await Client.PostAuthAsync(RefreshUrl, PlainToken);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content.ReadFromJsonAsync<RefreshResponse>(Json);
         body!.Token.Should().NotBeNullOrWhiteSpace();
-        body.RefreshToken.Should().NotBeNullOrWhiteSpace();
-        body.RefreshToken.Should().NotBe(PlainToken);
+        var newToken = response.ShouldSetRefreshCookie();
+        newToken.Should().NotBe(PlainToken);
+        await response.ShouldNotExposeAsync(newToken);
         body.ExpiresAt.Should().BeOnOrAfter(before.AddMinutes(15))
             .And.BeOnOrBefore(DateTimeOffset.UtcNow.AddMinutes(15));
 
@@ -52,7 +55,7 @@ public sealed class RefreshTests : IntegrationTestBase
         old.RevokedAt.Should().NotBeNull();
 
         var created = tokens.Single(t => t.Id != token.Id);
-        created.TokenHash.Should().Be(RefreshToken.Hash(body.RefreshToken));
+        created.TokenHash.Should().Be(RefreshToken.Hash(newToken));
         created.RevokedAt.Should().BeNull();
     }
 
@@ -64,13 +67,13 @@ public sealed class RefreshTests : IntegrationTestBase
         var token = RefreshToken.Create(member.Id, PlainToken, DateTimeOffset.UtcNow);
         token.Revoke(DateTimeOffset.UtcNow);
         await SeedAsync(member, token);
-        var request = new RefreshRequest(PlainToken);
 
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", request, Json);
+        var response = await Client.PostAuthAsync(RefreshUrl, PlainToken);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.FindRefreshCookie().Should().BeNull();
 
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
@@ -85,11 +88,11 @@ public sealed class RefreshTests : IntegrationTestBase
     }
 
     // The first refresh goes through the API, so the rotation timestamps are the ones PostgreSQL really stores.
-    private async Task<string> RotateAsync(string refreshToken)
+    private static async Task<string> RotateAsync(HttpClient client, string refreshToken)
     {
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshRequest(refreshToken), Json);
+        var response = await client.PostAuthAsync(RefreshUrl, refreshToken);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        return (await response.Content.ReadFromJsonAsync<RefreshResponse>(Json))!.RefreshToken;
+        return response.ShouldSetRefreshCookie();
     }
 
     [Fact]
@@ -102,10 +105,11 @@ public sealed class RefreshTests : IntegrationTestBase
         var otherDevice = RefreshToken.Create(member.Id, "other-device-token", DateTimeOffset.UtcNow);
         var otherMembers = RefreshToken.Create(other.Id, "other-member-token", DateTimeOffset.UtcNow);
         await SeedAsync(member, other, token, otherDevice, otherMembers);
-        await RotateAsync(PlainToken);
+        using var client = Factory.CreateCookielessClient();
+        await RotateAsync(client, PlainToken);
 
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshRequest(PlainToken), Json);
+        var response = await client.PostAuthAsync(RefreshUrl, PlainToken);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -127,13 +131,13 @@ public sealed class RefreshTests : IntegrationTestBase
         var token = RefreshToken.Create(member.Id, PlainToken, DateTimeOffset.UtcNow);
         var otherDevice = RefreshToken.Create(member.Id, "other-device-token", DateTimeOffset.UtcNow);
         await SeedAsync(member, token, otherDevice);
-        var rotated = await RotateAsync(PlainToken);
-        var reuse = await Client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshRequest(PlainToken), Json);
+        using var client = Factory.CreateCookielessClient();
+        var rotated = await RotateAsync(client, PlainToken);
+        var reuse = await client.PostAuthAsync(RefreshUrl, PlainToken);
         reuse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        var request = new RefreshRequest(rotatedSession ? rotated : "other-device-token");
 
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", request, Json);
+        var response = await client.PostAuthAsync(RefreshUrl, rotatedSession ? rotated : "other-device-token");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -152,11 +156,12 @@ public sealed class RefreshTests : IntegrationTestBase
         var token = RefreshToken.Create(member.Id, PlainToken, DateTimeOffset.UtcNow);
         var otherDevice = RefreshToken.Create(member.Id, "other-device-token", DateTimeOffset.UtcNow);
         await SeedAsync(member, token, otherDevice);
-        var logout = await Client.PostAsJsonAsync("/api/v1/auth/logout", new LogoutRequest(PlainToken), Json);
+        using var client = Factory.CreateCookielessClient();
+        var logout = await client.PostAuthAsync("/api/v1/auth/logout", PlainToken);
         logout.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshRequest(PlainToken), Json);
+        var response = await client.PostAuthAsync(RefreshUrl, PlainToken);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -174,10 +179,9 @@ public sealed class RefreshTests : IntegrationTestBase
         var member = BuildMemberWithPassword("ana@student.ro", "secret12");
         var token = RefreshToken.Create(member.Id, PlainToken, DateTimeOffset.UtcNow.AddDays(-8));
         await SeedAsync(member, token);
-        var request = new RefreshRequest(PlainToken);
 
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", request, Json);
+        var response = await Client.PostAuthAsync(RefreshUrl, PlainToken);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -197,10 +201,9 @@ public sealed class RefreshTests : IntegrationTestBase
         // Arrange
         var member = BuildMemberWithPassword("ana@student.ro", "secret12");
         await SeedAsync(member);
-        var request = new RefreshRequest("unknown-refresh-token");
 
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", request, Json);
+        var response = await Client.PostAuthAsync(RefreshUrl, "unknown-refresh-token");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -216,11 +219,8 @@ public sealed class RefreshTests : IntegrationTestBase
     [Fact]
     public async Task Given_EmptyToken_When_Refreshing_Then_Returns401()
     {
-        // Arrange
-        var request = new RefreshRequest("");
-
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", request, Json);
+        var response = await Client.PostAuthAsync(RefreshUrl, "");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -240,10 +240,9 @@ public sealed class RefreshTests : IntegrationTestBase
         var missingMemberId = Guid.NewGuid();
         var token = RefreshToken.Create(missingMemberId, PlainToken, DateTimeOffset.UtcNow);
         await SeedAsync(token);
-        var request = new RefreshRequest(PlainToken);
 
         // Act
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", request, Json);
+        var response = await Client.PostAuthAsync(RefreshUrl, PlainToken);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -255,5 +254,101 @@ public sealed class RefreshTests : IntegrationTestBase
         var saved = await QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking().SingleAsync());
         saved.Id.Should().Be(token.Id);
         saved.RevokedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_NoCookie_When_Refreshing_Then_Returns401()
+    {
+        // Act
+        var response = await Client.PostAuthAsync(RefreshUrl);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        error!.Code.Should().Be("Auth.InvalidRefreshToken");
+    }
+
+    // CSRF guard: a form posted from another page cannot add the header.
+    [Fact]
+    public async Task Given_CookieWithoutTheGuardHeader_When_Refreshing_Then_Returns401AndKeepsTheToken()
+    {
+        // Arrange
+        var member = BuildMemberWithPassword("ana@student.ro", "secret12");
+        await SeedAsync(member, RefreshToken.Create(member.Id, PlainToken, DateTimeOffset.UtcNow));
+
+        // Act
+        var response = await Client.PostAuthAsync(RefreshUrl, PlainToken, guardHeader: false);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        error!.Code.Should().Be("Auth.InvalidRefreshToken");
+        response.FindRefreshCookie().Should().BeNull();
+        var saved = await QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking().SingleAsync());
+        saved.RevokedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_TokenOnlyInTheBody_When_Refreshing_Then_Returns401()
+    {
+        // Arrange
+        var member = BuildMemberWithPassword("ana@student.ro", "secret12");
+        await SeedAsync(member, RefreshToken.Create(member.Id, PlainToken, DateTimeOffset.UtcNow));
+        using var request = new HttpRequestMessage(HttpMethod.Post, RefreshUrl)
+        {
+            Content = JsonContent.Create(new { refreshToken = PlainToken })
+        };
+        request.Headers.Add(RefreshTokenCookie.GuardHeader, "1");
+
+        // Act
+        var response = await Client.SendAsync(request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var saved = await QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking().SingleAsync());
+        saved.RevokedAt.Should().BeNull();
+    }
+
+    // The client keeps cookies like a browser: login, refresh, logout, with no token handled by the test.
+    [Fact]
+    public async Task Given_LoggedInClient_When_RefreshingAndLoggingOut_Then_TheCookieCarriesTheSession()
+    {
+        // Arrange
+        await SeedAsync(BuildMemberWithPassword("ana@student.ro", "secret12"));
+        var login = await Client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("ana@student.ro", "secret12"), Json);
+        login.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Act
+        var first = await Client.PostAuthAsync(RefreshUrl);
+        var second = await Client.PostAuthAsync(RefreshUrl);
+        var logout = await Client.PostAuthAsync("/api/v1/auth/logout");
+        var afterLogout = await Client.PostAuthAsync(RefreshUrl);
+
+        // Assert
+        first.StatusCode.Should().Be(HttpStatusCode.OK);
+        second.StatusCode.Should().Be(HttpStatusCode.OK);
+        logout.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        logout.ShouldClearRefreshCookie();
+        afterLogout.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var tokens = await QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking().ToListAsync());
+        tokens.Should().HaveCount(3).And.OnlyContain(t => t.RevokedAt != null);
+    }
+
+    [Fact]
+    public async Task Given_Production_When_Refreshing_Then_TheCookieIsSecure()
+    {
+        // Arrange
+        var member = BuildMemberWithPassword("ana@student.ro", "secret12");
+        await SeedAsync(member, RefreshToken.Create(member.Id, PlainToken, DateTimeOffset.UtcNow));
+        await using var production = Factory.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        using var client = production.CreateCookielessClient();
+
+        // Act
+        var response = await client.PostAuthAsync(RefreshUrl, PlainToken);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.ShouldSetRefreshCookie(secure: true);
     }
 }

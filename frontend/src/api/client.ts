@@ -1,11 +1,13 @@
 import { API_PREFIX, API_URL } from './config'
 import { ApiError, networkError, toApiError } from './errors'
 import { accountSuspended, isSuspendedResponse } from './suspension'
-import { getTokens, setTokens, type Tokens } from './tokens'
+import { AUTH_HEADERS, withSessionLock } from './session'
+import { getTokens, hasSession, onLoginInAnotherTab, setTokens, type Tokens } from './tokens'
 
 // The one place that talks to the API. Every page uses api.get/post/put/delete:
 // - adds "Authorization: Bearer <token>" when the user is logged in;
-// - refreshes the access token a bit before it expires (it lives 15 minutes);
+// - gets a new access token (the API reads the refresh cookie) when there is none in memory, e.g. after
+//   a page load, and a bit before it expires (it lives 15 minutes);
 // - if the API still answers 401, refreshes once and repeats the request;
 // - if the refresh fails too, logs the user out (the tokens are cleared, AuthProvider sees it);
 // - turns error answers into ApiError { status, code, message };
@@ -33,25 +35,32 @@ function expiresSoon(tokens: Tokens): boolean {
   return new Date(tokens.expiresAt).getTime() - Date.now() < REFRESH_MARGIN_MS
 }
 
+async function refreshIfNeeded(): Promise<void> {
+  const tokens = getTokens()
+  if (tokens ? expiresSoon(tokens) : hasSession()) await refreshTokens()
+}
+
 // Several requests can get a 401 at the same time; they all wait for the same refresh,
 // because the API gives a new refresh token each time and the old one stops working.
 export function refreshTokens(): Promise<boolean> {
-  refreshInFlight ??= doRefresh().finally(() => {
+  refreshInFlight ??= withSessionLock(doRefresh).finally(() => {
     refreshInFlight = null
   })
   return refreshInFlight
 }
 
 async function doRefresh(): Promise<boolean> {
-  const current = getTokens()
-  if (!current) return false
+  // Logged out meanwhile (here or in another tab).
+  if (!hasSession()) return false
 
   let response: Response
   try {
     response = await fetch(`${API_URL}${API_PREFIX}/auth/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken: current.refreshToken }),
+      headers: AUTH_HEADERS,
+      credentials: 'same-origin',
+      // Finishes even if the page is closed or reloaded, so the browser still stores the new cookie.
+      keepalive: true,
     })
   } catch {
     // API unreachable: keep the tokens, the user is not logged out because of a network error.
@@ -67,6 +76,8 @@ async function doRefresh(): Promise<boolean> {
   setTokens((await response.json()) as Tokens)
   return true
 }
+
+onLoginInAnotherTab(() => void refreshTokens())
 
 async function send(method: Method, path: string, options: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
@@ -98,10 +109,7 @@ async function send(method: Method, path: string, options: RequestOptions): Prom
 export async function request<T>(method: Method, path: string, options: RequestOptions = {}): Promise<T> {
   const useAuth = options.auth !== false
 
-  if (useAuth) {
-    const tokens = getTokens()
-    if (tokens && expiresSoon(tokens)) await refreshTokens()
-  }
+  if (useAuth) await refreshIfNeeded()
 
   let response = await send(method, path, options)
 
@@ -120,8 +128,7 @@ export async function request<T>(method: Method, path: string, options: RequestO
 // For an answer that is read as a stream (Server-Sent Events, see features/live): the same token
 // handling as request(), but the body is left to the caller, who reads it while it stays open.
 export async function openStream(path: string, signal: AbortSignal): Promise<Response> {
-  const tokens = getTokens()
-  if (tokens && expiresSoon(tokens)) await refreshTokens()
+  await refreshIfNeeded()
 
   let response = await send('GET', path, { signal })
 

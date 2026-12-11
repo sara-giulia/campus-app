@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { ro } from '../src/i18n/ro.ts'
 import { createPublishedListing, studentAccessToken } from './support/api.ts'
 import { uniqueTitle } from './support/testData.ts'
+import { test } from './support/test.ts'
 
 test.describe('Search', () => {
   test('Given_PublishedListing_When_SearchingForItsKeyword_Then_FindsIt', async ({ page }) => {

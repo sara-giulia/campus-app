@@ -1,9 +1,9 @@
 // A second member in a test (buyer, reporter, seller of someone else's listing, Admin), next to the shared Student
 // of the setup project. newMember takes one "login" permit; count it in the budget at the top of e2e/login.spec.ts.
 
-import type { Browser, Page } from '@playwright/test'
+import type { Browser, BrowserContextOptions, Page } from '@playwright/test'
 import { ro, type TKey } from '../../src/i18n/ro.ts'
-import { getMyProfile, loginThroughApi, registerMember, TOKENS_STORAGE_KEY, type Tokens } from './api.ts'
+import { getMyProfile, loginThroughApi, REFRESH_COOKIE, registerMember, type Tokens } from './api.ts'
 import { BASE_URL } from './env.ts'
 import { TEST_PASSWORD, uniqueEmail, uniqueName } from './testData.ts'
 
@@ -24,15 +24,32 @@ export async function newMember(prefix = 'member'): Promise<Member> {
   return { id, email, name, tokens }
 }
 
-// A page of a new browser context, logged in with `tokens` (written to localStorage, no visit to /login).
+// Marker in localStorage that makes the page ask for an access token on load (SESSION_KEY, src/api/tokens.ts).
+const SESSION_KEY = 'campusmarket.session'
+
+// What a browser holds after a login: the HttpOnly refresh cookie and the marker. Use it for one context only.
+export function sessionState(tokens: Tokens): Exclude<BrowserContextOptions['storageState'], string | undefined> {
+  return {
+    cookies: [
+      {
+        name: REFRESH_COOKIE,
+        value: tokens.refreshCookie,
+        domain: new URL(BASE_URL).hostname,
+        path: '/api/v1/auth',
+        expires: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
+        httpOnly: true,
+        secure: false,
+        sameSite: 'Strict',
+      },
+    ],
+    origins: [{ origin: BASE_URL, localStorage: [{ name: SESSION_KEY, value: 'e2e' }] }],
+  }
+}
+
+// A page of a new browser context, logged in with `tokens` (no visit to /login).
 // The context holds a live stream (/members/me/events): close it at the end, `await page.context().close()`.
 export async function openAs(browser: Browser, tokens: Tokens): Promise<Page> {
-  const context = await browser.newContext({
-    storageState: {
-      cookies: [],
-      origins: [{ origin: BASE_URL, localStorage: [{ name: TOKENS_STORAGE_KEY, value: JSON.stringify(tokens) }] }],
-    },
-  })
+  const context = await browser.newContext({ storageState: sessionState(tokens) })
   return context.newPage()
 }
 

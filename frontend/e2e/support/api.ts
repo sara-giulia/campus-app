@@ -5,13 +5,20 @@
 
 import { readFile } from 'node:fs/promises'
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from './admin.ts'
-import { API_URL, STUDENT_STORAGE_STATE } from './env.ts'
+import { API_URL, STUDENT_FILE } from './env.ts'
 import { deleteMessagesTo, getLatestTwoFactorCode } from './mailpit.ts'
 
 export interface Tokens {
   token: string
   expiresAt: string
-  refreshToken: string
+  // Value of the HttpOnly cookie campusmarket_refresh, for a browser context. Works for one context only:
+  // the first refresh replaces it.
+  refreshCookie: string
+}
+
+export interface Student {
+  email: string
+  token: string
 }
 
 export interface NewListing {
@@ -21,10 +28,10 @@ export interface NewListing {
   price: number
 }
 
-// Key of the tokens in localStorage (src/api/tokens.ts).
-export const TOKENS_STORAGE_KEY = 'campusmarket.tokens'
+// Name of the cookie with the refresh token (Common/Auth/RefreshTokenCookie.cs).
+export const REFRESH_COOKIE = 'campusmarket_refresh'
 
-async function call<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
+async function send(method: string, path: string, body?: unknown, token?: string): Promise<Response> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token) headers.Authorization = `Bearer ${token}`
   const response = await fetch(`${API_URL}/api/v1${path}`, {
@@ -33,6 +40,11 @@ async function call<T>(method: string, path: string, body?: unknown, token?: str
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) throw new Error(`${method} ${path} answered ${response.status}: ${await response.text()}`)
+  return response
+}
+
+async function call<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
+  const response = await send(method, path, body, token)
   const text = await response.text()
   return (text ? JSON.parse(text) : undefined) as T
 }
@@ -42,19 +54,29 @@ export async function registerMember(name: string, email: string, password: stri
   await call('POST', '/auth/register', { name, email, password, confirmPassword: password })
 }
 
-// POST /auth/login for a member without 2FA. Takes one "login" permit.
-export async function loginThroughApi(email: string, password: string): Promise<Tokens> {
-  return call<Tokens>('POST', '/auth/login', { email, password })
+// A sign-in answer: the access token in the body, the refresh token in the cookie.
+async function signIn(path: string, body: unknown): Promise<Tokens> {
+  const response = await send('POST', path, body)
+  const prefix = `${REFRESH_COOKIE}=`
+  const cookie = response.headers.getSetCookie().find((value) => value.startsWith(prefix))
+  if (!cookie) throw new Error(`POST ${path} set no ${REFRESH_COOKIE} cookie.`)
+  const { token, expiresAt } = (await response.json()) as { token: string; expiresAt: string }
+  return { token, expiresAt, refreshCookie: cookie.slice(prefix.length).split(';')[0] }
 }
 
-// The access token of the Student saved by the setup project (no new login, no permit).
+// POST /auth/login for a member without 2FA. Takes one "login" permit.
+export async function loginThroughApi(email: string, password: string): Promise<Tokens> {
+  return signIn('/auth/login', { email, password })
+}
+
+// The Student saved by the setup project.
+export async function readStudent(): Promise<Student> {
+  return JSON.parse(await readFile(STUDENT_FILE, 'utf8')) as Student
+}
+
+// Its access token (no new login, no permit).
 export async function studentAccessToken(): Promise<string> {
-  const state = JSON.parse(await readFile(STUDENT_STORAGE_STATE, 'utf8')) as {
-    origins: { localStorage: { name: string; value: string }[] }[]
-  }
-  const entry = state.origins.flatMap((origin) => origin.localStorage).find((item) => item.name === TOKENS_STORAGE_KEY)
-  if (!entry) throw new Error(`${STUDENT_STORAGE_STATE} has no ${TOKENS_STORAGE_KEY}; did the setup project run?`)
-  return (JSON.parse(entry.value) as Tokens).token
+  return (await readStudent()).token
 }
 
 // POST /listings. Returns the id of the new draft.
@@ -147,5 +169,5 @@ export async function loginAdminThroughApi(): Promise<Tokens> {
   })
   if (!requiresTwoFactor || !challengeId) throw new Error('The Admin login did not ask for a 2FA code.')
   const code = await getLatestTwoFactorCode(ADMIN_EMAIL)
-  return call<Tokens>('POST', '/auth/login/verify-code', { challengeId, code })
+  return signIn('/auth/login/verify-code', { challengeId, code })
 }

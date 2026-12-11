@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
-import { BASE_URL, STUDENT_STORAGE_STATE } from './e2e/support/env.ts'
+import { BASE_URL } from './e2e/support/env.ts'
 
 // End-to-end tests (frontend/e2e). How to run them: .claude/skills/e2e-testing/SKILL.md.
 // The API (with Email__Host pointing at Mailpit), PostgreSQL and Mailpit must already be running;
@@ -32,7 +32,7 @@ export default defineConfig({
   },
   projects: [
     {
-      // Creates a Student and logs in once through the API, then saves the storageState.
+      // Creates the shared Student and saves its email and access token (support/test.ts logs it in per test).
       name: 'setup',
       testMatch: /.*\.setup\.ts/,
     },
@@ -40,7 +40,7 @@ export default defineConfig({
       name: 'chromium',
       testIgnore: [/.*\.setup\.ts/, ...ADMIN_MAILBOX_SPECS],
       dependencies: ['setup'],
-      use: { ...devices['Desktop Chrome'], storageState: STUDENT_STORAGE_STATE },
+      use: { ...devices['Desktop Chrome'] },
     },
     // The tests that read the seeded Admin's 2FA emails in Mailpit (same mailbox) run one after the other, never in
     // parallel: admin-mailbox-2 starts only when admin-mailbox-1 is done. Both run next to chromium.
@@ -48,13 +48,13 @@ export default defineConfig({
       name: 'admin-mailbox-1',
       testMatch: ADMIN_MAILBOX_SPECS[0],
       dependencies: ['setup'],
-      use: { ...devices['Desktop Chrome'], storageState: STUDENT_STORAGE_STATE },
+      use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'admin-mailbox-2',
       testMatch: ADMIN_MAILBOX_SPECS[1],
       dependencies: ['setup', 'admin-mailbox-1'],
-      use: { ...devices['Desktop Chrome'], storageState: STUDENT_STORAGE_STATE },
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
   webServer: isCI

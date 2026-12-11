@@ -1,9 +1,10 @@
-// 1 "login" permit (the buyer's API login); the budget of the whole run is at the top of login.spec.ts.
-import { expect, test } from '@playwright/test'
+// 2 "login" permits (the shared Student, the buyer's API login); the budget of the whole run is at the top of login.spec.ts.
+import { expect } from '@playwright/test'
 import { ro } from '../src/i18n/ro.ts'
 import { createPublishedListing, studentAccessToken } from './support/api.ts'
 import { newMember, openAs } from './support/session.ts'
 import { uniqueTitle, uniqueToken } from './support/testData.ts'
+import { test } from './support/test.ts'
 
 test.describe('Messaging', () => {
   test('Given_PublishedListing_When_BuyerFindsItAndWritesAndSellerReplies_Then_BothSeeTheConversation', async ({ page, browser }) => {
