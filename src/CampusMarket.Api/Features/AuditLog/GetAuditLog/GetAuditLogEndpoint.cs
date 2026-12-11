@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.AuditLog.GetAuditLog;
@@ -14,7 +14,7 @@ public static class GetAuditLogEndpoint
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<Ok<GetAuditLogResponse>, BadRequest<Error>>> Handle(
+    private static async Task<Results<Ok<GetAuditLogResponse>, ProblemHttpResult>> Handle(
         [AsParameters] GetAuditLogRequest request,
         IQueryHandler<GetAuditLogQuery, GetAuditLogResponse> handler,
         CancellationToken ct)
@@ -33,6 +33,6 @@ public static class GetAuditLogEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.BadRequest(result.Error);
+            : result.Error.ToProblem();
     }
 }

@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Members.DeleteMyAvatar;
@@ -15,7 +15,7 @@ public static class DeleteMyAvatarEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         ClaimsPrincipal user,
         ICommandHandler<DeleteMyAvatarCommand, Guid> handler,
         CancellationToken ct)
@@ -24,6 +24,6 @@ public static class DeleteMyAvatarEndpoint
 
         return result.IsSuccess
             ? TypedResults.NoContent()
-            : TypedResults.NotFound(result.Error);
+            : result.Error.ToProblem();
     }
 }

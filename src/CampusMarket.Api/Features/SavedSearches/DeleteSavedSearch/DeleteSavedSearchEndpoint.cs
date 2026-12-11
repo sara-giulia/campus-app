@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.SavedSearches.DeleteSavedSearch;
@@ -15,7 +15,7 @@ public static class DeleteSavedSearchEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<DeleteSavedSearchCommand, Guid> handler,
@@ -24,7 +24,7 @@ public static class DeleteSavedSearchEndpoint
         var result = await handler.HandleAsync(new DeleteSavedSearchCommand(user.GetMemberId(), id), ct);
 
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.NoContent();
     }

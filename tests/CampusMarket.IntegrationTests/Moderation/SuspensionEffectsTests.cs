@@ -325,14 +325,14 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Listing.NotFound");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Listing.NotFound");
         await AssertListingUnchangedAsync(ionListing);
     }
 
     [Theory]
-    [InlineData("/api/v1/listings/{0}", "application/json")]
-    [InlineData("/api/v1/listings/{0}/photos", "application/problem+json")]
-    public async Task Given_SuspendedSeller_When_AnotherMemberReadsTheirListing_Then_Returns404(string urlFormat, string mediaType)
+    [InlineData("/api/v1/listings/{0}")]
+    [InlineData("/api/v1/listings/{0}/photos")]
+    public async Task Given_SuspendedSeller_When_AnotherMemberReadsTheirListing_Then_Returns404(string urlFormat)
     {
         // Arrange
         var (ion, ionListing, dan, _) = await SeedTwoSellersAsync();
@@ -344,9 +344,10 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        response.Content.Headers.ContentType!.MediaType.Should().Be(mediaType);
-        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
-        error.GetProperty("code").GetString().Should().Be("Listing.NotFound");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.NotFound");
+        problem.Status.Should().Be((int)HttpStatusCode.NotFound);
         await AssertListingUnchangedAsync(ionListing);
     }
 
@@ -362,7 +363,7 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Listing.NotFound");
+        (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!.Code.Should().Be("Listing.NotFound");
         await AssertListingUnchangedAsync(ionListing);
     }
 
@@ -399,9 +400,8 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Member.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Member.NotFound");
         await AssertListingUnchangedAsync(ionListing);
     }
 
@@ -449,12 +449,12 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
     }
 
     [Theory]
-    [InlineData("/api/v1/listings/{0}/reservations", null, "application/json")]
-    [InlineData("/api/v1/listings/{0}/offers", """{"amount":90}""", "application/problem+json")]
-    [InlineData("/api/v1/members/me/favorites/{0}", null, "application/json")]
-    [InlineData("/api/v1/listings/{0}/conversations", """{"text":"Mai e disponibil?"}""", "application/problem+json")]
-    [InlineData("/api/v1/listings/{0}/reports", """{"reason":"Pare fals"}""", "application/problem+json")]
-    public async Task Given_ListingOfASuspendedSeller_When_AnotherMemberActsOnIt_Then_Returns404AndNothingIsSaved(string urlFormat, string? json, string mediaType)
+    [InlineData("/api/v1/listings/{0}/reservations", null)]
+    [InlineData("/api/v1/listings/{0}/offers", """{"amount":90}""")]
+    [InlineData("/api/v1/members/me/favorites/{0}", null)]
+    [InlineData("/api/v1/listings/{0}/conversations", """{"text":"Mai e disponibil?"}""")]
+    [InlineData("/api/v1/listings/{0}/reports", """{"reason":"Pare fals"}""")]
+    public async Task Given_ListingOfASuspendedSeller_When_AnotherMemberActsOnIt_Then_Returns404AndNothingIsSaved(string urlFormat, string? json)
     {
         // Arrange
         var (ion, ionListing, _, _) = await SeedTwoSellersAsync();
@@ -469,9 +469,10 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        response.Content.Headers.ContentType!.MediaType.Should().Be(mediaType);
-        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
-        error.GetProperty("code").GetString().Should().Be("Listing.NotFound");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.NotFound");
+        problem.Status.Should().Be((int)HttpStatusCode.NotFound);
         await AssertListingUnchangedAsync(ionListing);
         (await QueryDbAsync(db => db.Set<Offer>().CountAsync())).Should().Be(0);
         (await QueryDbAsync(db => db.Set<Favorite>().CountAsync())).Should().Be(0);

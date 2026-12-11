@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Admin.ModelVersions.GetModelVersions;
@@ -13,7 +13,7 @@ public static class GetModelVersionsEndpoint
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<Ok<GetModelVersionsResponse>, NotFound<Error>>> Handle(
+    private static async Task<Results<Ok<GetModelVersionsResponse>, ProblemHttpResult>> Handle(
         string model,
         IQueryHandler<GetModelVersionsQuery, GetModelVersionsResponse> handler,
         CancellationToken ct)
@@ -22,6 +22,6 @@ public static class GetModelVersionsEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.NotFound(result.Error);
+            : result.Error.ToProblem();
     }
 }

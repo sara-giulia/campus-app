@@ -41,13 +41,9 @@ public sealed class BlockedActionsTests : IntegrationTestBase
         problem.Status.Should().Be((int)HttpStatusCode.Forbidden);
     }
 
-    // The reservation endpoint still answers with the Error body.
     private static async Task AssertReservationBlockedAsync(HttpResponseMessage response)
     {
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Member.Blocked");
-        error.Type.Should().Be(ErrorType.Forbidden);
+        await AssertBlockedAsync(response);
     }
 
     [Fact]

@@ -132,23 +132,15 @@ public sealed class HiddenListingVisibilityTests : IntegrationTestBase
         return (seller, listing);
     }
 
-    // The photos route answers with ProblemDetails; the listing routes still answer with the Error body.
+    // Every route answers with ProblemDetails.
     private static async Task AssertNotFoundAsync(HttpResponseMessage response, string route)
     {
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        if (route == "/photos")
-        {
-            response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-            var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
-            problem!.Code.Should().Be("Listing.NotFound");
-            problem.Status.Should().Be((int)HttpStatusCode.NotFound);
-            return;
-        }
-
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.NotFound");
+        problem.Status.Should().Be((int)HttpStatusCode.NotFound);
     }
 
     // The read changed nothing: still one listing, Hidden with the same version, and its one photo.

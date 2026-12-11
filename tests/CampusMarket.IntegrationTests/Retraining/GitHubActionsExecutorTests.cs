@@ -105,10 +105,10 @@ public sealed class GitHubActionsExecutorTests : RetrainingTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error.Should().Be(new Error("Retraining.Disabled",
-            "Retraining through GitHub Actions is not configured (Ml:Retraining:GitHub Owner, Repo, Workflow, Ref and Token).",
-            ErrorType.Unavailable));
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Retraining.Disabled");
+        problem.Detail.Should().Be("Retraining through GitHub Actions is not configured (Ml:Retraining:GitHub Owner, Repo, Workflow, Ref and Token).");
         (await RunsAsync()).Should().BeEmpty();
         (await QueryDbAsync(db => db.Set<AuditEntry>().CountAsync())).Should().Be(0);
         gitHub.Requests.Should().BeEmpty();
@@ -131,8 +131,10 @@ public sealed class GitHubActionsExecutorTests : RetrainingTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         const string message = "GitHub refused to start the retraining workflow (HTTP 422).";
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error.Should().Be(new Error("Retraining.DispatchFailed", message, ErrorType.Unavailable));
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Retraining.DispatchFailed");
+        problem.Detail.Should().Be(message);
 
         var run = (await RunsAsync()).Should().ContainSingle().Subject;
         run.Status.Should().Be(RetrainingRunStatus.Failed);
@@ -170,8 +172,10 @@ public sealed class GitHubActionsExecutorTests : RetrainingTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         const string message = "GitHub could not be reached to start the retraining workflow.";
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error.Should().Be(new Error("Retraining.DispatchFailed", message, ErrorType.Unavailable));
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Retraining.DispatchFailed");
+        problem.Detail.Should().Be(message);
         var run = (await RunsAsync()).Should().ContainSingle().Subject;
         run.Status.Should().Be(RetrainingRunStatus.Failed);
         run.Error.Should().Be(message);

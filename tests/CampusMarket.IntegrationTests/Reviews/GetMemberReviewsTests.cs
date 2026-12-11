@@ -147,10 +147,9 @@ public sealed class GetMemberReviewsTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Reviews.InvalidPage");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Reviews.InvalidPage");
         var saved = await QueryDbAsync(db => db.Set<Review>().AsNoTracking().SingleAsync());
         saved.Should().BeEquivalentTo(review);
     }
@@ -171,10 +170,9 @@ public sealed class GetMemberReviewsTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Reviews.InvalidPageSize");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Reviews.InvalidPageSize");
         var saved = await QueryDbAsync(db => db.Set<Review>().AsNoTracking().SingleAsync());
         saved.Should().BeEquivalentTo(review);
     }
@@ -196,10 +194,9 @@ public sealed class GetMemberReviewsTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Member.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Member.NotFound");
         var saved = await QueryDbAsync(db => db.Set<Review>().AsNoTracking().SingleAsync());
         saved.Should().BeEquivalentTo(review);
     }

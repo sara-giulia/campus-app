@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -13,7 +14,7 @@ public static class CreateMemberEndpoint
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<CreatedAtRoute<CreateMemberResponse>, BadRequest<Error>, Conflict<Error>>> Handle(
+    private static async Task<Results<CreatedAtRoute<CreateMemberResponse>, ProblemHttpResult>> Handle(
         CreateMemberRequest request,
         ICommandHandler<CreateMemberCommand, CreateMemberResponse> handler,
         CancellationToken ct)
@@ -23,11 +24,7 @@ public static class CreateMemberEndpoint
         var result = await handler.HandleAsync(command, ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.Conflict => TypedResults.Conflict(result.Error),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         return TypedResults.CreatedAtRoute(
             result.Value, "GetMemberById", new { id = result.Value.Id });

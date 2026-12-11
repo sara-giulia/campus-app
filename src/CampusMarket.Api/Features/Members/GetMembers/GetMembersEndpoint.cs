@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Members.GetMembers;
@@ -16,7 +16,7 @@ public static class GetMembersEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetMembersResponse>, BadRequest<Error>>> Handle(
+    private static async Task<Results<Ok<GetMembersResponse>, ProblemHttpResult>> Handle(
         [AsParameters] GetMembersRequest request,
         ClaimsPrincipal user,
         IQueryHandler<GetMembersQuery, GetMembersResponse> handler,
@@ -34,6 +34,6 @@ public static class GetMembersEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.BadRequest(result.Error);
+            : result.Error.ToProblem();
     }
 }

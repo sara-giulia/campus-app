@@ -79,6 +79,7 @@ public sealed class ActivateModelVersionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Unauthorized");
         problem.Instance.Should().Be(url);
@@ -98,6 +99,7 @@ public sealed class ActivateModelVersionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Forbidden");
         await AssertNothingChangedAsync(v0, accepted);
@@ -207,9 +209,9 @@ public sealed class ActivateModelVersionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("ModelVersion.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("ModelVersion.NotFound");
         await AssertNothingChangedAsync(v0, accepted);
     }
 
@@ -227,9 +229,9 @@ public sealed class ActivateModelVersionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("ModelVersion.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("ModelVersion.NotFound");
         (await ActiveIdsAsync(MlModel.Category)).Should().Equal(categoryV0.Id);
         await AssertNothingChangedAsync(spamV0, spam);
     }
@@ -247,9 +249,9 @@ public sealed class ActivateModelVersionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("ModelVersion.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("ModelVersion.NotFound");
         await AssertNothingChangedAsync(v0, accepted);
     }
 
@@ -267,9 +269,9 @@ public sealed class ActivateModelVersionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("ModelVersion.Rejected");
-        error.Type.Should().Be(ErrorType.Validation);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("ModelVersion.Rejected");
         await AssertNothingChangedAsync(v0, rejected);
     }
 
@@ -287,9 +289,9 @@ public sealed class ActivateModelVersionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("ModelVersion.Unavailable");
-        error.Type.Should().Be(ErrorType.Validation);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("ModelVersion.Unavailable");
         await AssertNothingChangedAsync(v0, stale);
     }
 
@@ -306,9 +308,9 @@ public sealed class ActivateModelVersionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("ModelVersion.AlreadyActive");
-        error.Type.Should().Be(ErrorType.Conflict);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("ModelVersion.AlreadyActive");
         await AssertNothingChangedAsync(v0, accepted);
     }
 
@@ -411,6 +413,7 @@ public sealed class ActivateModelVersionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Server.Error");
 

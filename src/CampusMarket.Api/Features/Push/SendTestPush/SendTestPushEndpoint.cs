@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Push.SendTestPush;
@@ -15,7 +15,7 @@ public static class SendTestPushEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<PushDelivery>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<PushDelivery>, ProblemHttpResult>> Handle(
         ClaimsPrincipal user,
         ICommandHandler<SendTestPushCommand, PushDelivery> handler,
         CancellationToken ct)
@@ -23,7 +23,8 @@ public static class SendTestPushEndpoint
         var result = await handler.HandleAsync(new SendTestPushCommand(user.GetMemberId()), ct);
 
         if (result.IsFailure)
-            return TypedResults.Json(result.Error, statusCode: StatusCodes.Status503ServiceUnavailable);
+            // Push.NotConfigured is Error.Unavailable, so ToProblem maps it to 503.
+            return result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

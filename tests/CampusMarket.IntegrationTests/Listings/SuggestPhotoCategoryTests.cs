@@ -326,11 +326,10 @@ public sealed class SuggestPhotoCategoryTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PhotoCategory.Unavailable");
-        error.Message.Should().Be("The category cannot be suggested from a photo right now.");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PhotoCategory.Unavailable");
+        problem.Detail.Should().Be("The category cannot be suggested from a photo right now.");
         await AssertNothingSavedAsync();
     }
 
@@ -456,9 +455,9 @@ public sealed class SuggestPhotoCategoryTests : IntegrationTestBase
     {
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be(code);
-        error.Type.Should().Be(ErrorType.Validation);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be(code);
     }
 
     private string[] FilesOnDisk() =>

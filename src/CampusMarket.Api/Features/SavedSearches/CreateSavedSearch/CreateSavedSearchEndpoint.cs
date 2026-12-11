@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.SavedSearches.CreateSavedSearch;
@@ -15,7 +15,7 @@ public static class CreateSavedSearchEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<SavedSearchResponse>, BadRequest<Error>, NotFound<Error>, Conflict<Error>>> Handle(
+    private static async Task<Results<CreatedAtRoute<SavedSearchResponse>, ProblemHttpResult>> Handle(
         CreateSavedSearchRequest request,
         ClaimsPrincipal user,
         ICommandHandler<CreateSavedSearchCommand, SavedSearchResponse> handler,
@@ -27,12 +27,7 @@ public static class CreateSavedSearchEndpoint
         var result = await handler.HandleAsync(command, ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Conflict => TypedResults.Conflict(result.Error),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         // Location points to the member's saved searches, where the new one is listed.
         return TypedResults.CreatedAtRoute(result.Value, "GetMySavedSearches");

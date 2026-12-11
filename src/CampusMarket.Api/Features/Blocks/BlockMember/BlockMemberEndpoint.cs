@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Features.Listings;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.OutputCaching;
@@ -17,7 +17,7 @@ public static class BlockMemberEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<BlockMemberCommand, Guid> handler,
@@ -27,13 +27,7 @@ public static class BlockMemberEndpoint
         var result = await handler.HandleAsync(new BlockMemberCommand(user.GetMemberId(), id), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                // An administrator on either side (Block.Admin, Block.ByAdmin).
-                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         // The search hides the blocked member's listings from now on.
         await ListingsCache.ClearAsync(cache, ct);

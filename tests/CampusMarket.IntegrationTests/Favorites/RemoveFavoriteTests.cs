@@ -56,10 +56,9 @@ public sealed class RemoveFavoriteTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Favorite.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Favorite.NotFound");
         var count = await QueryDbAsync(db => db.Set<Favorite>().CountAsync());
         count.Should().Be(0);
     }
@@ -82,10 +81,9 @@ public sealed class RemoveFavoriteTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Favorite.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Favorite.NotFound");
         var saved = await QueryDbAsync(db => db.Set<Favorite>().AsNoTracking().SingleAsync());
         saved.Should().BeEquivalentTo(favorite);
     }

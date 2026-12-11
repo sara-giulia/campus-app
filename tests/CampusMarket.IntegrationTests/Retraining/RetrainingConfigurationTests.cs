@@ -65,10 +65,10 @@ public sealed class RetrainingConfigurationTests : RetrainingTestBase
 
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-            var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-            error.Should().Be(new Error("Retraining.Disabled",
-                "The training data (listings.csv and external.csv) is not on this server (Ml:Retraining:DataPath).",
-                ErrorType.Unavailable));
+            response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+            var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+            problem!.Code.Should().Be("Retraining.Disabled");
+            problem.Detail.Should().Be("The training data (listings.csv and external.csv) is not on this server (Ml:Retraining:DataPath).");
             (await QueryDbAsync(db => db.RetrainingRuns.CountAsync())).Should().Be(0);
         }
         finally

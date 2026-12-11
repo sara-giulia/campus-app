@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.WeeklyDigest.UpdateMyWeeklyDigest;
@@ -15,7 +15,7 @@ public static class UpdateMyWeeklyDigestEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         UpdateMyWeeklyDigestRequest request,
         ClaimsPrincipal user,
         ICommandHandler<UpdateMyWeeklyDigestCommand, Guid> handler,
@@ -24,7 +24,7 @@ public static class UpdateMyWeeklyDigestEndpoint
         var result = await handler.HandleAsync(new UpdateMyWeeklyDigestCommand(user.GetMemberId(), request.Enabled), ct);
 
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.NoContent();
     }

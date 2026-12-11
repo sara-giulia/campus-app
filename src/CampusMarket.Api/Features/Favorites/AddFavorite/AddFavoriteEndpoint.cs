@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Favorites.AddFavorite;
@@ -15,7 +15,7 @@ public static class AddFavoriteEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<AddFavoriteResponse>, NotFound<Error>, BadRequest<Error>, Conflict<Error>>> Handle(
+    private static async Task<Results<CreatedAtRoute<AddFavoriteResponse>, ProblemHttpResult>> Handle(
         Guid listingId,
         ClaimsPrincipal user,
         ICommandHandler<AddFavoriteCommand, AddFavoriteResponse> handler,
@@ -24,12 +24,7 @@ public static class AddFavoriteEndpoint
         var result = await handler.HandleAsync(new AddFavoriteCommand(user.GetMemberId(), listingId), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Conflict => TypedResults.Conflict(result.Error),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         // Location points to the member's favorites, where the new one is listed.
         return TypedResults.CreatedAtRoute(result.Value, "GetMyFavorites");
