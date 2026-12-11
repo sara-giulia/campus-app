@@ -5386,3 +5386,52 @@ Week 11, Anca's task "Email digest săptămânal": a weekly email with the membe
     - New: `Features/WeeklyDigest/` (`UpdateMyWeeklyDigest`, `SendWeeklyDigests` with `WeeklyDigestContent`, `WeeklyDigestEmail`, `WeeklyDigestService`, `WeeklyDigestOptions`), the migration, `frontend/src/features/weekly-digest/WeeklyDigestCard.tsx`.
     - Changed: `Member`, `Favorite`, four repository interfaces and their EF versions, `MemberConfiguration`, `FavoriteConfiguration`, `IEmailSender` and the three senders, `GetMyProfileResponse`, `CampusMarketSetup`, `appsettings.json`, `MyProfilePage.tsx`, `ro.ts`, `en.ts`, README (endpoint, "Weekly digest", profile), Postman.
 - **Commits:** 720c2a0 (code), 1a8188f (skill sections), b9a2538 (tests)
+
+## frontend-unit-testing
+
+Skill written and run by Carina Coman. It generates Vitest unit tests (Testing Library, user-event, jest-dom in jsdom) for the web frontend in `frontend/src`, colocated with the file under test, through one shared render helper (`src/test/render.tsx`) and a test double of the API client (`src/test/apiClient.ts`). The first run creates these helpers.
+
+### Run 1, skill v1 (Feature: MAJ-02 part 2, API client, BrowsePage filters, ListingForm)
+
+- **Prompt:**
+  > VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do not delete any file.
+  >
+  > Use the frontend-unit-testing skill (first run: create the shared helpers exactly as the skill says and remove passWithNoTests from vitest.config.ts).
+  > Code review task MAJ-02, part 2: a few frontend unit tests. Targets:
+  > 1. frontend/src/api/client.ts and frontend/src/api/errors.ts – 100% line and branch coverage: success responses, ProblemDetails and old error bodies parsed into ApiError (code, detail/message fallback, Http.<status> fallback), the 401 → refresh → retry flow and its failure (logout), network errors.
+  > 2. BrowsePage filters (frontend/src/features/listings/BrowsePage.tsx) – behaviour tests: category, condition, min/max price, sort, search text, reset; the right API query is requested and the URL/search params update. Full 100% coverage is NOT required for this page in this run.
+  > 3. ListingForm (frontend/src/features/listings/ListingForm.tsx) – behaviour tests only for the main flows: required-field errors shown, a valid form submits the right payload, an API validation error is shown. A teammate is splitting this component into smaller ones right now, so test ONLY through what the user sees (roles, labels, translated texts), never internal structure. Full 100% coverage is NOT required for this file in this run.
+  > If a helper from the skill does not compile or run (e.g. vi.fn typings, the vi.mock import factory), fix it minimally, note exactly what changed, and tell me so the skill can get a v2.
+  > Run in frontend/: npm run lint, npm run typecheck, npm run test:coverage (3 times), npm run build. Show me the results, the coverage of the target files and the list of new/changed files. Add the PROMPTS.md entry as the skill says (note that the 100% rule was relaxed for BrowsePage and ListingForm in this run).
+- **Skill version:** v1, commit 7060221
+- **Note:** the skill's 100% coverage rule was relaxed by the prompt for `BrowsePage.tsx` and `ListingForm.tsx` in this run (behaviour tests of the main flows only); it still applied to `api/client.ts` and `api/errors.ts`.
+- **Result:**
+  - Created: `frontend/src/test/render.tsx`, `frontend/src/test/apiClient.ts`, `frontend/src/api/client.test.ts` (26 tests), `frontend/src/api/errors.test.ts` (7 tests), `frontend/src/features/listings/BrowsePage.test.tsx` (13 tests), `frontend/src/features/listings/ListingForm.test.tsx` (8 tests). Changed: `frontend/src/test/setup.ts` (the skill's version plus the Node 25+ localStorage fix below), `frontend/vitest.config.ts` (`passWithNoTests` and its comment removed).
+  - 54 tests, `npm run test:coverage` green 3 times in a row (4 files, 54 passed, about 10 s each), no `act(...)` warning, no React error.
+  - Coverage: `api/client.ts` 100% statements / 100% branches / 100% functions / 100% lines; `api/errors.ts` 100 / 100 / 100 / 100; `BrowsePage.tsx` 76.92 / 69.9 / 65.11 / 78.43 (not covered: the "closest" geolocation sort, pagination, the phone filter toggle, the range slider drag, the meaning-match hint); `ListingForm.tsx` 91.07 / 91.11 / 75 / 91.66 (not covered: the callbacks passed to the suggestion, photo and pickup-location sub-components).
+  - `npm run lint`: 0 errors, only the older warning in `features/pickup-points/distance.ts`. `npm run typecheck`: passes. `npm run build`: passes (only the existing chunk-size warning).
+- **Problems seen (bad output):**
+  1. Every test failed on the local machine (Node 26.13.1) with `TypeError: Cannot read properties of undefined (reading 'getItem')`: Node 25+ has its own `localStorage` global, `undefined` without `--localstorage-file`, and it hides jsdom's. CI runs Node 20, where the skill's setup works. Minimal fix added to `src/test/setup.ts` (the rest of the file is exactly the skill's):
+     ```ts
+     const jsdomWindow = (globalThis as { jsdom?: { window: Window } }).jsdom?.window
+     if (jsdomWindow && globalThis.localStorage === undefined) {
+       Object.defineProperty(globalThis, 'localStorage', { value: jsdomWindow.localStorage, configurable: true })
+       Object.defineProperty(globalThis, 'sessionStorage', { value: jsdomWindow.sessionStorage, configurable: true })
+     }
+     ```
+     `render.tsx` and `apiClient.ts` (the `vi.fn<AuthState['login']>()` typings and the `vi.mock(..., () => import(...))` factory) compiled and ran unchanged.
+  2. First draft of the `fetch` double in `client.test.ts` sorted answers with `instanceof Error`; jsdom's `DOMException` is not an `Error`, so the abort test got it as a resolved answer. Fixed in the test by checking `instanceof Response` instead.
+  3. The skill's selectors did not fit the BrowsePage filters: each `<select>` sits in a `<label>` with an empty text (`SelectField label=""`), so the combobox has no name of its own. The tests reach it with `within(getByRole('group', { name: t('listings.browse.category') })).getByRole('combobox')` (the fieldset legend), which rule 4 allows. Production fix to consider: give each select an `aria-label` or tie it to the legend.
+  4. The price steppers are named `` `${labelMin} +` `` in `BrowsePage.tsx`, so the test builds the name as `` `${t('listings.browse.minPrice')} +` `` (not a pure key).
+  5. The text coverage report hides files at 100%, so `client.ts` and `errors.ts` were not in the table; their 100% was read from a `json-summary` report.
+- **Change to SKILL.md (v1 → v2) and why:** none in this run (proposed for v2):
+
+  | # | v1 (before) | v2 (after) | Why |
+  |---|---|---|---|
+  | 1 | `setup.ts` assumes jsdom's `localStorage` is the global | add the Node 25+ fix above to the `setup.ts` the skill writes, or pin Node 20–24 for local runs (`.nvmrc`/`engines`) | All tests fail on Node ≥ 25 locally; CI uses Node 20. |
+  | 2 | "One `describe` per file, the exported name" | for a module with several exports, the module name (`describe('errors')`) | `errors.ts` exports `toApiError`, `networkError` and `ApiError`. |
+  | 3 | API layer: `vi.stubGlobal('fetch', vi.fn())` | also say how to queue several answers (one `Response` per call, a rejection for anything that is not a `Response`) and that `DOMException` is not an `Error` in jsdom | The 401 → refresh → retry flow needs ordered answers. |
+  | 4 | Coverage check "in the text report" | add `--coverage.reporter=json-summary` (or `text` with `skipFull: false`) to see files at 100% | The text report leaves fully covered files out. |
+  | 5 | Rule 4 (scoping with `within`) | name the case of a `<select>` with no label of its own inside a `<fieldset>`: scope by the `group` named by its legend | BrowsePage filters. |
+  | 6 | 100% for every target file | allow a run's prompt to relax it per file, and say what the entry must record | This run relaxed it for BrowsePage and ListingForm. |
+- **Commits:** ad85f87 (tests), 3475fe2 (skill)
