@@ -115,10 +115,12 @@
   max-width: 240px;
 }
 
-/* Square: the picture is uploaded as shown here and displayed in a circle or a rounded tile. */
+/* The upload is the square around this circle; avatars show the circle. */
 .avatar-crop__view {
+  flex: none;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 50%;
 }
 
 .avatar-crop__view img {

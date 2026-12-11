@@ -39,6 +39,8 @@ export function BrowsePage() {
   const [data, setData] = useState<GetListingsResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [closestOn, setClosestOn] = useState(false)
+  // Only for phones: the CSS shows the filters all the time on wider screens.
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   // On the English site the cards show the cached English titles (the API keeps the original when there is none).
   const query = buildQuery(params, page) + (language === 'en' ? '&lang=en' : '')
@@ -89,6 +91,7 @@ export function BrowsePage() {
       if (value) next.set(key, value)
     }
     setParams(next)
+    setFiltersOpen(false)
   }
 
   function reset() {
@@ -104,6 +107,16 @@ export function BrowsePage() {
   }
 
   const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / PAGE_SIZE)) : 1
+  // The applied filters (from the address). The two price ends count as one; the order is not a filter.
+  const activeFilters = [
+    params.get('category'),
+    params.get('condition'),
+    params.get('pickupPointId'),
+    params.get('minPrice') || params.get('maxPrice'),
+  ].filter(Boolean).length
+  let toggleLabel = t('listings.browse.filtersShow')
+  if (filtersOpen) toggleLabel = t('listings.browse.filtersClose')
+  else if (activeFilters > 0) toggleLabel = t('listings.browse.filtersShowCount', { count: activeFilters })
 
   return (
     <div className="browse">
@@ -144,7 +157,16 @@ export function BrowsePage() {
 
       <div className="browse__layout">
         <aside className="browse__sidebar" aria-label={t('listings.browse.eyebrow')}>
-          <form className="browse__filters" onSubmit={apply}>
+          <Button
+            variant="secondary"
+            className="browse__filters-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls="browse-filters"
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            {toggleLabel}
+          </Button>
+          <form id="browse-filters" className={`browse__filters${filtersOpen ? ' browse__filters--open' : ''}`} onSubmit={apply}>
             <h2 className="browse__filters-title">{t('listings.browse.filters')}</h2>
 
             <fieldset className="browse__group">
