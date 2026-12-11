@@ -315,10 +315,10 @@ public sealed class SearchByMeaningTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listings.InvalidSort");
-        error.Type.Should().Be(ErrorType.Validation);
-        error.Message.Should().Be("Sort must be relevance, newest, price_asc or price_desc.");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listings.InvalidSort");
+        problem.Detail.Should().Be("Sort must be relevance, newest, price_asc or price_desc.");
 
         (await QueryDbAsync(db => db.Set<Listing>().CountAsync())).Should().Be(3);
     }

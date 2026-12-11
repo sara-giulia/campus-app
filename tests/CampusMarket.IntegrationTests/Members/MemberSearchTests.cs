@@ -322,9 +322,9 @@ public sealed class MemberSearchTests : IntegrationTestBase
     private static async Task AssertValidationErrorAsync(HttpResponseMessage response, string code)
     {
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be(code);
-        error.Type.Should().Be(ErrorType.Validation);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be(code);
     }
 
     // A search never changes the members: same count, and the given member (Ana by default) as it was seeded.

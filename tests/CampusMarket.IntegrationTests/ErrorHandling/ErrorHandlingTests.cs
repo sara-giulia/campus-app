@@ -158,7 +158,7 @@ public sealed class ErrorHandlingTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_AnotherStudent_When_PublishingListing_Then_Returns403WithHandlerErrorFormat()
+    public async Task Given_AnotherStudent_When_PublishingListing_Then_Returns403ProblemDetails()
     {
         // Arrange
         var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
@@ -170,11 +170,13 @@ public sealed class ErrorHandlingTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/json");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.NotOwner");
-        error.Type.Should().Be(ErrorType.Forbidden);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Status.Should().Be((int)HttpStatusCode.Forbidden);
+        problem.Code.Should().Be("Listing.NotOwner");
+        problem.Instance.Should().Be($"/api/v1/listings/{listing.Id}/publish");
+        problem.TraceId.Should().NotBeEmpty();
 
         var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync());
         saved.Should().BeEquivalentTo(listing);

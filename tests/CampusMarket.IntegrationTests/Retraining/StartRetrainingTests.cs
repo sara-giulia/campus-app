@@ -109,6 +109,7 @@ public sealed class StartRetrainingTests : RetrainingTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Unauthorized");
         problem.Instance.Should().Be(StartUrl);
@@ -126,6 +127,7 @@ public sealed class StartRetrainingTests : RetrainingTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Forbidden");
         (await RunsAsync()).Should().BeEmpty();
@@ -366,8 +368,9 @@ public sealed class StartRetrainingTests : RetrainingTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error.Should().Be(new Error("Retraining.NotEnoughExamples",
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem.Should().Be(new Error("Retraining.NotEnoughExamples",
             $"No model has enough feedback to be retrained. {NoCategoryFeedback} {NoSpamFeedback}", ErrorType.Validation));
         (await RunsAsync()).Should().BeEmpty();
         (await AuditAsync()).Should().BeEmpty();
@@ -391,8 +394,9 @@ public sealed class StartRetrainingTests : RetrainingTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error.Should().Be(new Error("Retraining.AlreadyRunning",
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem.Should().Be(new Error("Retraining.AlreadyRunning",
             $"Retraining run '{openRunId}' is still queued or running; wait for it to finish.", ErrorType.Conflict));
         var open = (await RunsAsync()).Should().ContainSingle().Subject;
         open.Id.Should().Be(openRunId);
@@ -424,8 +428,9 @@ public sealed class StartRetrainingTests : RetrainingTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error.Should().Be(new Error("Retraining.AlreadyRunning",
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem.Should().Be(new Error("Retraining.AlreadyRunning",
             "Another retraining run was started at the same moment; wait for it to finish.", ErrorType.Conflict));
         (await RunsAsync()).Select(r => r.Id).Should().Equal(other.Id);
         (await AuditAsync()).Should().BeEmpty();
@@ -473,8 +478,9 @@ public sealed class StartRetrainingTests : RetrainingTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error.Should().Be(new Error("Retraining.Disabled",
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem.Should().Be(new Error("Retraining.Disabled",
             "Retraining is switched off on this server (Ml:Retraining:Enabled).", ErrorType.Unavailable));
         (await RunsAsync()).Should().BeEmpty();
         (await AuditAsync()).Should().BeEmpty();

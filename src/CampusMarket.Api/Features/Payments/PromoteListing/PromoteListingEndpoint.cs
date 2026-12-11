@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Common.Payments;
-using CampusMarket.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Payments.PromoteListing;
@@ -16,7 +16,7 @@ public static class PromoteListingEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<PromoteListingResponse>, NotFound<Error>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<PromoteListingResponse>, ProblemHttpResult>> Handle(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<PromoteListingCommand, StripeCheckoutSessionResult> handler,
@@ -25,12 +25,7 @@ public static class PromoteListingEndpoint
         var result = await handler.HandleAsync(new PromoteListingCommand(id, user.GetMemberId()), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         return TypedResults.Ok(new PromoteListingResponse(result.Value.SessionId, result.Value.Url));
     }

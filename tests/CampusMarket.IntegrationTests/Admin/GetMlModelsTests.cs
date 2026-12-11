@@ -63,6 +63,7 @@ public sealed class GetMlModelsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Unauthorized");
         problem.Instance.Should().Be(Url);
@@ -80,6 +81,7 @@ public sealed class GetMlModelsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Forbidden");
         problem.Instance.Should().Be(Url);

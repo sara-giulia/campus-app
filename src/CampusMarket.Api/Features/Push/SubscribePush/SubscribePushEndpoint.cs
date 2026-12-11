@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Push.SubscribePush;
@@ -15,7 +15,7 @@ public static class SubscribePushEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, BadRequest<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         SubscribePushRequest request,
         ClaimsPrincipal user,
         ICommandHandler<SubscribePushCommand, Guid> handler,
@@ -25,7 +25,7 @@ public static class SubscribePushEndpoint
             new SubscribePushCommand(user.GetMemberId(), request.Endpoint, request.P256dh, request.Auth), ct);
 
         if (result.IsFailure)
-            return TypedResults.BadRequest(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.NoContent();
     }

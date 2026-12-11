@@ -184,10 +184,9 @@ public sealed class GetMyFavoritesTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be(expectedCode);
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be(expectedCode);
         var saved = await QueryDbAsync(db => db.Set<Favorite>().AsNoTracking().SingleAsync());
         saved.Should().BeEquivalentTo(favorite);
     }

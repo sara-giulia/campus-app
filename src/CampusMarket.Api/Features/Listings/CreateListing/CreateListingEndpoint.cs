@@ -1,7 +1,8 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
+using CampusMarket.Api.Common.Validation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.OutputCaching;
 
@@ -13,10 +14,12 @@ public static class CreateListingEndpoint
     {
         group.MapPost("/", Handle)
             .WithName("CreateListing")
+            // Shape validation at the edge: the handler only sees a well-formed CreateListingRequest.
+            .AddEndpointFilter<ValidationFilter<CreateListingRequest>>()
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<CreateListingResponse>, BadRequest<Error>, NotFound<Error>, Conflict<Error>>> Handle(
+    private static async Task<Results<CreatedAtRoute<CreateListingResponse>, ProblemHttpResult>> Handle(
         CreateListingRequest request,
         ClaimsPrincipal user,
         ICommandHandler<CreateListingCommand, CreateListingResponse> handler,
@@ -30,12 +33,7 @@ public static class CreateListingEndpoint
         var result = await handler.HandleAsync(command, ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.Conflict => TypedResults.Conflict(result.Error),
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         await ListingsCache.ClearAsync(cache, ct);
 

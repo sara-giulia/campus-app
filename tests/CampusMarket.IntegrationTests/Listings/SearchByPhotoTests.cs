@@ -105,8 +105,9 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
         var response = await Client.PostAsync(Url, form);
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("PhotoEmbedding.Unavailable");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("PhotoEmbedding.Unavailable");
     }
 
     [Fact]
@@ -122,8 +123,9 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
         var response = await AnonymousClient(app).PostAsync(Url, form);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Photo.Empty");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Photo.Empty");
         fake.Calls.Should().Be(0);
     }
 
@@ -137,8 +139,9 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
         var response = await AnonymousClient(app).PostAsync(Url, form);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Photo.InvalidFormat");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Photo.InvalidFormat");
         fake.Calls.Should().Be(0);
     }
 
@@ -254,8 +257,9 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
         var response = await AnonymousClient(app).PostAsync(Url, form);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Photo.ModelFailed");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Photo.ModelFailed");
         fake.Calls.Should().Be(1);
     }
 

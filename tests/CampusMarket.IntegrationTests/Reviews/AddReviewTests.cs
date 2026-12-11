@@ -97,10 +97,9 @@ public sealed class AddReviewTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Review.AlreadyExists");
-        error.Type.Should().Be(ErrorType.Conflict);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Review.AlreadyExists");
         var saved = await QueryDbAsync(db => db.Set<Review>().AsNoTracking().SingleAsync());
         saved.Should().BeEquivalentTo(review);
     }
@@ -124,10 +123,9 @@ public sealed class AddReviewTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Review.SaleNotCompleted");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Review.SaleNotCompleted");
         var count = await QueryDbAsync(db => db.Set<Review>().CountAsync());
         count.Should().Be(0);
     }
@@ -149,10 +147,9 @@ public sealed class AddReviewTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Review.InvalidRating");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Review.InvalidRating");
         var count = await QueryDbAsync(db => db.Set<Review>().CountAsync());
         count.Should().Be(0);
     }
@@ -175,10 +172,9 @@ public sealed class AddReviewTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Review.NotBuyer");
-        error.Type.Should().Be(ErrorType.Forbidden);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Review.NotBuyer");
         var count = await QueryDbAsync(db => db.Set<Review>().CountAsync());
         count.Should().Be(0);
     }
@@ -200,10 +196,9 @@ public sealed class AddReviewTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Review.NotBuyer");
-        error.Type.Should().Be(ErrorType.Forbidden);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Review.NotBuyer");
         var count = await QueryDbAsync(db => db.Set<Review>().CountAsync());
         count.Should().Be(0);
     }
@@ -226,10 +221,9 @@ public sealed class AddReviewTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.NotFound");
         var count = await QueryDbAsync(db => db.Set<Review>().CountAsync());
         count.Should().Be(0);
     }
@@ -251,10 +245,9 @@ public sealed class AddReviewTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Member.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Member.NotFound");
         var count = await QueryDbAsync(db => db.Set<Review>().CountAsync());
         count.Should().Be(0);
     }
@@ -399,10 +392,9 @@ public sealed class AddReviewTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Review.AlreadyExists");
-        error.Type.Should().Be(ErrorType.Conflict);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Review.AlreadyExists");
         var notification = await QueryDbAsync(db => db.Set<Notification>().AsNoTracking().SingleAsync());
         notification.Message.Should().Be("Ana Popescu rated Manual POO 4/5");
         var reviews = await QueryDbAsync(db => db.Set<Review>().CountAsync());
@@ -424,9 +416,9 @@ public sealed class AddReviewTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Review.InvalidRating");
-        error.Type.Should().Be(ErrorType.Validation);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Review.InvalidRating");
         await AssertNoReviewAndNoReviewReceivedAsync();
     }
 
@@ -447,9 +439,9 @@ public sealed class AddReviewTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Review.SaleNotCompleted");
-        error.Type.Should().Be(ErrorType.Validation);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Review.SaleNotCompleted");
         await AssertNoReviewAndNoReviewReceivedAsync();
     }
 
@@ -469,9 +461,9 @@ public sealed class AddReviewTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Review.NotBuyer");
-        error.Type.Should().Be(ErrorType.Forbidden);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Review.NotBuyer");
         await AssertNoReviewAndNoReviewReceivedAsync();
     }
 
@@ -490,9 +482,9 @@ public sealed class AddReviewTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Listing.NotFound");
         await AssertNoReviewAndNoReviewReceivedAsync();
     }
 

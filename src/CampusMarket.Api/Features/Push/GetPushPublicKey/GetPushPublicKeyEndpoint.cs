@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Push.GetPushPublicKey;
@@ -13,14 +13,15 @@ public static class GetPushPublicKeyEndpoint
             .WithName("GetPushPublicKey");
     }
 
-    private static async Task<Results<Ok<GetPushPublicKeyResponse>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<GetPushPublicKeyResponse>, ProblemHttpResult>> Handle(
         IQueryHandler<GetPushPublicKeyQuery, GetPushPublicKeyResponse> handler,
         CancellationToken ct)
     {
         var result = await handler.HandleAsync(new GetPushPublicKeyQuery(), ct);
 
         if (result.IsFailure)
-            return TypedResults.Json(result.Error, statusCode: StatusCodes.Status503ServiceUnavailable);
+            // Push.NotConfigured is already Error.Unavailable, so ToProblem maps it to 503.
+            return result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }

@@ -52,10 +52,9 @@ public sealed class CreateMemberTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Email.Invalid");
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Email.Invalid");
         var count = await QueryDbAsync(db => db.Set<Member>().CountAsync());
         count.Should().Be(0);
     }
@@ -122,10 +121,9 @@ public sealed class CreateMemberTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Member.EmailTaken");
-        error.Type.Should().Be(ErrorType.Conflict);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Member.EmailTaken");
         var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync());
         saved.Should().BeEquivalentTo(existing);
     }

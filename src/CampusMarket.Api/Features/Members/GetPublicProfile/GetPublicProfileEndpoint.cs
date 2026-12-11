@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Members.GetPublicProfile;
@@ -14,7 +14,7 @@ public static class GetPublicProfileEndpoint
             .WithName("GetPublicProfile");
     }
 
-    private static async Task<Results<Ok<GetPublicProfileResponse>, NotFound<Error>>> Handle(
+    private static async Task<Results<Ok<GetPublicProfileResponse>, ProblemHttpResult>> Handle(
         Guid id,
         ClaimsPrincipal user,
         IQueryHandler<GetPublicProfileQuery, GetPublicProfileResponse> handler,
@@ -24,6 +24,6 @@ public static class GetPublicProfileEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.NotFound(result.Error);
+            : result.Error.ToProblem();
     }
 }

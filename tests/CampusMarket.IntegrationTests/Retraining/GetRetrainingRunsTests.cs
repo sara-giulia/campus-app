@@ -204,8 +204,9 @@ public sealed class GetRetrainingRunsTests : RetrainingTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error.Should().Be(new Error(code, message, ErrorType.Validation));
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem.Should().Be(new Error(code, message, ErrorType.Validation));
         (await RunCountAsync()).Should().Be(5);
     }
 }

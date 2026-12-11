@@ -37,12 +37,13 @@ public sealed class SavedSearchesTests : IntegrationTestBase
     private Task<List<SavedSearchMatch>> MatchesAsync() =>
         QueryDbAsync(db => db.Set<SavedSearchMatch>().AsNoTracking().ToListAsync());
 
-    private static async Task AssertErrorAsync(HttpResponseMessage response, HttpStatusCode status, string code, ErrorType type)
+    private static async Task AssertErrorAsync(HttpResponseMessage response, HttpStatusCode status, string code)
     {
         response.StatusCode.Should().Be(status);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be(code);
-        error.Type.Should().Be(type);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Status.Should().Be((int)status);
+        problem.Code.Should().Be(code);
     }
 
     [Theory]
@@ -174,7 +175,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, request, Json);
 
         // Assert
-        await AssertErrorAsync(response, HttpStatusCode.BadRequest, code, ErrorType.Validation);
+        await AssertErrorAsync(response, HttpStatusCode.BadRequest, code);
         (await CountSearchesAsync()).Should().Be(0);
     }
 
@@ -190,7 +191,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, request, Json);
 
         // Assert
-        await AssertErrorAsync(response, HttpStatusCode.BadRequest, "SavedSearch.KeywordTooLong", ErrorType.Validation);
+        await AssertErrorAsync(response, HttpStatusCode.BadRequest, "SavedSearch.KeywordTooLong");
         (await CountSearchesAsync()).Should().Be(0);
     }
 
@@ -208,7 +209,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, CalculatorRequest, Json);
 
         // Assert
-        await AssertErrorAsync(response, HttpStatusCode.BadRequest, "SavedSearch.LimitReached", ErrorType.Validation);
+        await AssertErrorAsync(response, HttpStatusCode.BadRequest, "SavedSearch.LimitReached");
         (await CountSearchesAsync()).Should().Be(SavedSearch.MaxPerMember);
     }
 
@@ -247,7 +248,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, CalculatorRequest with { Keyword = "CALCULATOR" }, Json);
 
         // Assert
-        await AssertErrorAsync(response, HttpStatusCode.Conflict, "SavedSearch.AlreadyExists", ErrorType.Conflict);
+        await AssertErrorAsync(response, HttpStatusCode.Conflict, "SavedSearch.AlreadyExists");
 
         var saved = await QueryDbAsync(db => db.Set<SavedSearch>().AsNoTracking().SingleAsync());
         saved.Id.Should().Be(existing.Id);
@@ -265,7 +266,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, CalculatorRequest, Json);
 
         // Assert
-        await AssertErrorAsync(response, HttpStatusCode.NotFound, "Member.NotFound", ErrorType.NotFound);
+        await AssertErrorAsync(response, HttpStatusCode.NotFound, "Member.NotFound");
         (await CountSearchesAsync()).Should().Be(0);
     }
 
@@ -327,7 +328,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
         var response = await Client.DeleteAsync($"{Url}/{ions.Id}");
 
         // Assert
-        await AssertErrorAsync(response, HttpStatusCode.NotFound, "SavedSearch.NotFound", ErrorType.NotFound);
+        await AssertErrorAsync(response, HttpStatusCode.NotFound, "SavedSearch.NotFound");
 
         var saved = await QueryDbAsync(db => db.Set<SavedSearch>().AsNoTracking().SingleAsync());
         saved.Id.Should().Be(ions.Id);
@@ -346,7 +347,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
         var response = await Client.DeleteAsync($"{Url}/{Guid.NewGuid()}");
 
         // Assert
-        await AssertErrorAsync(response, HttpStatusCode.NotFound, "SavedSearch.NotFound", ErrorType.NotFound);
+        await AssertErrorAsync(response, HttpStatusCode.NotFound, "SavedSearch.NotFound");
 
         var saved = await QueryDbAsync(db => db.Set<SavedSearch>().AsNoTracking().SingleAsync());
         saved.Id.Should().Be(search.Id);
@@ -366,7 +367,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
         var response = await Client.DeleteAsync($"{Url}/{search.Id}");
 
         // Assert
-        await AssertErrorAsync(response, HttpStatusCode.NotFound, "SavedSearch.NotFound", ErrorType.NotFound);
+        await AssertErrorAsync(response, HttpStatusCode.NotFound, "SavedSearch.NotFound");
         (await CountSearchesAsync()).Should().Be(0);
     }
 

@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Favorites.RemoveFavorite;
@@ -15,7 +15,7 @@ public static class RemoveFavoriteEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         Guid listingId,
         ClaimsPrincipal user,
         ICommandHandler<RemoveFavoriteCommand, Guid> handler,
@@ -24,7 +24,7 @@ public static class RemoveFavoriteEndpoint
         var result = await handler.HandleAsync(new RemoveFavoriteCommand(user.GetMemberId(), listingId), ct);
 
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.NoContent();
     }

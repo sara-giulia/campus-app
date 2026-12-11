@@ -1,5 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Admin.Retraining.GetRetrainingRuns;
@@ -13,7 +13,7 @@ public static class GetRetrainingRunsEndpoint
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<Ok<GetRetrainingRunsResponse>, BadRequest<Error>>> Handle(
+    private static async Task<Results<Ok<GetRetrainingRunsResponse>, ProblemHttpResult>> Handle(
         int? page,
         int? pageSize,
         IQueryHandler<GetRetrainingRunsQuery, GetRetrainingRunsResponse> handler,
@@ -25,6 +25,6 @@ public static class GetRetrainingRunsEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.BadRequest(result.Error);
+            : result.Error.ToProblem();
     }
 }

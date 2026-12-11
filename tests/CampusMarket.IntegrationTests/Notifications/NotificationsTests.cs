@@ -171,10 +171,9 @@ public sealed class NotificationsTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Notification.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Notification.NotFound");
         var saved = await QueryDbAsync(db => db.Set<Notification>().AsNoTracking()
             .SingleAsync(n => n.Id == notification.Id));
         saved.ReadAt.Should().BeNull();
@@ -194,10 +193,9 @@ public sealed class NotificationsTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Notification.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Notification.NotFound");
         var saved = await QueryDbAsync(db => db.Set<Notification>().AsNoTracking()
             .SingleAsync(n => n.Id == notification.Id));
         saved.ReadAt.Should().BeNull();
@@ -361,10 +359,9 @@ public sealed class NotificationsTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be(expectedCode);
-        error.Type.Should().Be(ErrorType.Validation);
-
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be(expectedCode);
         await AssertStillUnreadAsync(notification.Id);
     }
 

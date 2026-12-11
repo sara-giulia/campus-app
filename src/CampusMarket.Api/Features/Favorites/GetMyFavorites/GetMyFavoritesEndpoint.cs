@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Favorites.GetMyFavorites;
@@ -15,7 +15,7 @@ public static class GetMyFavoritesEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetMyFavoritesResponse>, BadRequest<Error>>> Handle(
+    private static async Task<Results<Ok<GetMyFavoritesResponse>, ProblemHttpResult>> Handle(
         ClaimsPrincipal user,
         IQueryHandler<GetMyFavoritesQuery, GetMyFavoritesResponse> handler,
         int? page,
@@ -31,6 +31,6 @@ public static class GetMyFavoritesEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.BadRequest(result.Error);
+            : result.Error.ToProblem();
     }
 }

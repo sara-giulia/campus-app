@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Listings.GetSimilarListings;
@@ -14,7 +14,7 @@ public static class GetSimilarListingsEndpoint
             .WithName("GetSimilarListings");
     }
 
-    private static async Task<Results<Ok<GetSimilarListingsResponse>, NotFound<Error>>> Handle(
+    private static async Task<Results<Ok<GetSimilarListingsResponse>, ProblemHttpResult>> Handle(
         [AsParameters] GetSimilarListingsRequest request,
         string? lang,
         ClaimsPrincipal user,
@@ -24,7 +24,7 @@ public static class GetSimilarListingsEndpoint
         var result = await handler.HandleAsync(new GetSimilarListingsQuery(request.Id, user.GetMemberIdOrNull(), lang, user.IsAdmin()), ct);
 
         if (result.IsFailure)
-            return TypedResults.NotFound(result.Error);
+            return result.Error.ToProblem();
 
         return TypedResults.Ok(result.Value);
     }
