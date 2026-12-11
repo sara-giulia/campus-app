@@ -1,0 +1,70 @@
+# Dependabot version updates (MIN-05).
+# Every ecosystem is checked once a week, on Monday (Bucharest time). Minor and patch updates of one
+# ecosystem come together in ONE grouped pull request; every major update gets its own pull request,
+# because a major version can break the build and is reviewed on its own.
+version: 2
+
+updates:
+  # .NET: CampusMarket.sln in the root references all ten projects (src/, tests/ and ml/), and
+  # Directory.Build.props is in the root too, so "/" covers every .csproj. There is no
+  # Directory.Packages.props (no central package management): versions live in each .csproj.
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Bucharest"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
+    groups:
+      nuget-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Frontend (Vite + React + Playwright): package.json and package-lock.json are in frontend/.
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Bucharest"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
+    groups:
+      npm-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # GitHub Actions: "/" makes Dependabot read the workflows in .github/workflows. Actions pinned to a
+  # commit SHA (deploy.yml, retrain.yml, db-backup.yml) are updated to the new SHA and their "# vX.Y.Z"
+  # comment is updated with them.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Bucharest"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
+    groups:
+      actions-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
