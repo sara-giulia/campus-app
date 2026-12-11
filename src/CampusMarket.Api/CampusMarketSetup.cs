@@ -205,7 +205,7 @@ public static class CampusMarketSetup
                 options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network.Value!));
         });
 
-        // At most 5 login attempts and 5 registrations per minute from the same IP address, then 429.
+        // At most 5 login attempts, 5 registrations and 5 photo searches per minute from the same IP address, then 429.
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -242,6 +242,19 @@ public static class CampusMarketSetup
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = translationLimit,
+                        Window = TimeSpan.FromMinutes(1)
+                    }));
+
+            // POST /listings/search/photo is public and runs the CLIP model on every upload: 5 searches per
+            // minute per IP address, like login, then 429. Configurable like the login limit; production
+            // keeps the default of 5.
+            var photoSearchLimit = configuration.GetValue("RateLimiting:PhotoSearchPermitLimit", 5);
+            options.AddPolicy("photo-search", context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ClientPartitionKey(context),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = photoSearchLimit,
                         Window = TimeSpan.FromMinutes(1)
                     }));
         });
