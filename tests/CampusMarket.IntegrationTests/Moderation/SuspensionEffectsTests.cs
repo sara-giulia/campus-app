@@ -61,9 +61,10 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.AccountSuspended");
-        error.Type.Should().Be(ErrorType.Forbidden);
+        error.Status.Should().Be((int)HttpStatusCode.Forbidden);
         (await QueryDbAsync(db => db.Set<RefreshToken>().CountAsync(t => t.MemberId == ion.Id))).Should().Be(0);
     }
 
@@ -80,7 +81,7 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.InvalidCredentials");
         (await QueryDbAsync(db => db.Set<RefreshToken>().CountAsync())).Should().Be(0);
     }
@@ -99,7 +100,7 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.InvalidRefreshToken");
         var saved = await QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking().SingleAsync());
         saved.RevokedAt.Should().NotBeNull();
@@ -119,9 +120,9 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Auth.AccountSuspended");
-        error.Type.Should().Be(ErrorType.Forbidden);
+        error.Status.Should().Be((int)HttpStatusCode.Unauthorized);
         var saved = await QueryDbAsync(db => db.Set<RefreshToken>().AsNoTracking().SingleAsync());
         saved.RevokedAt.Should().NotBeNull();
     }

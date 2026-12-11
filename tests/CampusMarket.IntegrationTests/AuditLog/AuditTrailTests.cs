@@ -206,6 +206,8 @@ public sealed class AuditTrailTests : IntegrationTestBase
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.InvalidCredentials");
+        problem.Status.Should().Be((int)HttpStatusCode.BadRequest);
+
         (await EntriesAsync()).Should().BeEmpty();
         var saved = await MemberAsync(member.Id);
         saved.PasswordHash.Should().Be(member.PasswordHash);

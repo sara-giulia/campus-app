@@ -1,4 +1,5 @@
 using CampusMarket.Api.Common.CQRS;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Features.Auth.Login;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -14,7 +15,7 @@ public static class GoogleSignInEndpoint
             .RequireRateLimiting("login");
     }
 
-    private static async Task<Results<Ok<LoginResponse>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> Handle(
         GoogleSignInRequest request,
         ICommandHandler<GoogleSignInCommand, LoginResponse> handler,
         CancellationToken ct)
@@ -23,9 +24,9 @@ public static class GoogleSignInEndpoint
 
         // Same shape as POST /auth/login: 403 on a suspended account, 401 on every other failure.
         if (result.IsFailure)
-            return TypedResults.Json(result.Error, statusCode: result.Error.Type == ErrorType.Forbidden
-                ? StatusCodes.Status403Forbidden
-                : StatusCodes.Status401Unauthorized);
+            return result.Error.Type == ErrorType.Forbidden
+                ? result.Error.ToProblem()
+                : result.Error.ToProblem(StatusCodes.Status401Unauthorized);
 
         return TypedResults.Ok(result.Value);
     }
