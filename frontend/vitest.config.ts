@@ -12,8 +12,6 @@ export default mergeConfig(
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.{test,spec}.{ts,tsx}'],
       exclude: ['node_modules/**', 'dist/**', 'e2e/**', 'tests/**'],
-      // Only until the first unit test is added; remove it then.
-      passWithNoTests: true,
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],
