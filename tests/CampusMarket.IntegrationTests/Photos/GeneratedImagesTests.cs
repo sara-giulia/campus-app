@@ -7,7 +7,6 @@ using System.Text.Json;
 using System.Xml.Linq;
 using CampusMarket.Api.Common.Images;
 using CampusMarket.Api.Common.Storage;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Photos;
@@ -337,9 +336,10 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Photo.LimitReached");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         var photos = await PhotosOfAsync(listing.Id);
         photos.Should().HaveCount(Photo.MaxPerListing + 1);

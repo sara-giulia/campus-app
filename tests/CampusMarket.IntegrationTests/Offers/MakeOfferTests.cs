@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
@@ -119,9 +118,10 @@ public sealed class MakeOfferTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Offer.AlreadyPending");
-        error.Type.Should().Be(ErrorType.Conflict);
+        error.Status.Should().Be((int)HttpStatusCode.Conflict);
 
         var saved = await QueryDbAsync(db => db.Set<Offer>().AsNoTracking().SingleAsync());
         saved.Id.Should().Be(first.Id);
@@ -144,9 +144,10 @@ public sealed class MakeOfferTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Offer.AlreadyPending");
-        error.Type.Should().Be(ErrorType.Conflict);
+        error.Status.Should().Be((int)HttpStatusCode.Conflict);
         (await QueryDbAsync(db => db.Set<Offer>().CountAsync())).Should().Be(2);
         (await QueryDbAsync(db => db.Set<Notification>().CountAsync())).Should().Be(0);
     }
@@ -201,7 +202,7 @@ public sealed class MakeOfferTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync($"/api/v1/listings/{Guid.NewGuid()}/offers", new OfferAmountRequest(90m), Json);
 
         // Assert
-        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.NotFound, "Listing.NotFound", ErrorType.NotFound);
+        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.NotFound, "Listing.NotFound");
     }
 
     [Fact]
@@ -215,7 +216,7 @@ public sealed class MakeOfferTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, new OfferAmountRequest(90m), Json);
 
         // Assert
-        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.NotFound, "Member.NotFound", ErrorType.NotFound);
+        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.NotFound, "Member.NotFound");
     }
 
     [Fact]
@@ -229,7 +230,7 @@ public sealed class MakeOfferTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, new OfferAmountRequest(90m), Json);
 
         // Assert
-        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.OwnListing", ErrorType.Validation);
+        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.OwnListing");
     }
 
     [Theory]
@@ -254,7 +255,7 @@ public sealed class MakeOfferTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync($"/api/v1/listings/{listing.Id}/offers", new OfferAmountRequest(90m), Json);
 
         // Assert
-        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.ListingNotActive", ErrorType.Validation);
+        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.ListingNotActive");
     }
 
     [Theory]
@@ -270,7 +271,7 @@ public sealed class MakeOfferTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, new OfferAmountRequest(amount), Json);
 
         // Assert
-        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountInvalid", ErrorType.Validation);
+        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountInvalid");
     }
 
     [Fact]
@@ -284,7 +285,7 @@ public sealed class MakeOfferTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, new { }, Json);
 
         // Assert
-        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountInvalid", ErrorType.Validation);
+        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountInvalid");
     }
 
     [Fact]
@@ -298,7 +299,7 @@ public sealed class MakeOfferTests : IntegrationTestBase
         var response = await Client.PostAsJsonAsync(Url, new OfferAmountRequest(Money.MaxAmount + 0.01m), Json);
 
         // Assert
-        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountTooHigh", ErrorType.Validation);
+        await AssertErrorAndNothingSavedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountTooHigh");
     }
 
     [Fact]
@@ -338,12 +339,13 @@ public sealed class MakeOfferTests : IntegrationTestBase
     }
 
     private async Task AssertErrorAndNothingSavedAsync(
-        HttpResponseMessage response, HttpStatusCode status, string code, ErrorType type)
+        HttpResponseMessage response, HttpStatusCode status, string code)
     {
         response.StatusCode.Should().Be(status);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be(code);
-        error.Type.Should().Be(type);
+        error.Status.Should().Be((int)status);
         await AssertNothingSavedAsync();
     }
 

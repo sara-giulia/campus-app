@@ -3677,6 +3677,23 @@ saved.Should().BeEquivalentTo(listing);
 - **Change to SKILL.md after the run:** none.
 - **Commits:** b4dae00 (tests)
 
+### Run 91, skill v86 (Conversations, Offers, Photos and Moderation return ProblemDetails)
+
+- **Prompt:** `Task: Error handling (Lecture 08). Every API error must use the same ProblemDetails (RFC 9457) shape (status, title, detail, code), produced in ONE place. The foundation is already on main: Common/Http/ErrorHttpExtensions.cs (error.ToProblem() maps Validation->400, NotFound->404, Conflict->409, Forbidden->403, Unavailable->503, anything else->500; title = error code, detail = error message, extension "code"; overload ToProblem(statusCode) forces a status), Common/Validation/IValidatable.cs, ValidationErrors.cs, Common/Http/ValidationFilter.cs, and ProblemResponse in the integration tests now has Detail. Read these files first and follow the repo conventions (CLAUDE.md, skills). My folders: src/CampusMarket.Api/Features/Conversations, Offers, Photos and Moderation (only these). 1. In their endpoints, replace BadRequest<Error>, NotFound<Error>, Conflict<Error>, JsonHttpResult<Error> etc. with ProblemHttpResult, and the manual switch on error.Type with return result.Error.ToProblem(). The HTTP status codes must stay EXACTLY the same as today (use the ToProblem(statusCode) overload where the mapping would differ, and tell me where you had to). Update the endpoint return types (Results<...>) accordingly. Do not touch domain or handlers. 2. Update the integration tests of those four folders (follow the integration-testing skill): read ProblemResponse instead of Error, and assert status + code + Content-Type application/problem+json. 3. Postman collection (postman/CampusMarket.postman_collection.json): every error request of those four folders must also check that the response body has "status". Edit only the needed requests, keep the file formatting (do not reformat the rest). 4. Add a short entry to PROMPTS.md following the existing format. Run dotnet build and the tests of those four folders only (unit + integration), plus the architecture tests. Report any place where the status code could not be kept identical. Do not commit. Do not push.`
+- **Skill version:** v86 (no new section: the request listed the changes itself)
+- **Result:** no new test.
+    - 23 endpoints answer failures with `error.ToProblem()`; every status code is unchanged. One needs the override: `Photo.StorageFailed` is a `Validation` error and keeps 503 through `ToProblem(503)`.
+    - The tests of the four folders read `ProblemResponse` and check the media type, the code and the status. `SuspensionEffectsTests`: its two theories that mix these endpoints with others take the media type as data; the other endpoints of the class are unchanged.
+    - Postman: 55 error requests of the four folders also check `status` in the body.
+    - Build 0 errors (only the NU1903 package warning); architecture 22/22; unit tests of these features 1116/1116; integration tests of the four folders 414 (one run 413/414, then the fixed class 18/18).
+- **Problems seen:**
+    - `SuspendMemberTests` kept an older `application/json` assert next to the new one (1 failure); removed.
+    - 7 tests outside the four folders still read `Error` from these endpoints and failed: `Blocks/BlockedActionsTests` (5) and the `/photos` cases of `Listings/HiddenListingVisibilityTests` (2). Updated in a follow-up request (error assertions only); the reservation and the other listing routes still read `Error`.
+    - No endpoint on `main` declares its error status codes for OpenAPI (`ProducesProblem` or similar), so none was added here.
+    - The skill is out of date for these endpoints (its feature sections still say to read `Error` and check `Type`). Not changed.
+- **Change to SKILL.md after the run:** none.
+- **Commits:** not committed yet.
+
 ## code-review
 
 Skill written and run by Sara Matasel. The skill is read-only: after every run `git status` was clean.

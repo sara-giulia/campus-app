@@ -1,7 +1,6 @@
 using CampusMarket.Api.Domain.Offers;
 using System.Net;
 using System.Net.Http.Json;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
@@ -84,9 +83,10 @@ public sealed class GetConversationTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Conversation.NotParticipant");
-        error.Type.Should().Be(ErrorType.Forbidden);
+        error.Status.Should().Be((int)HttpStatusCode.Forbidden);
 
         await AssertDatabaseUnchangedAsync();
     }
@@ -105,9 +105,10 @@ public sealed class GetConversationTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Conversation.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
 
         await AssertDatabaseUnchangedAsync();
     }
@@ -228,8 +229,9 @@ public sealed class GetConversationTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Type.Should().Be(ErrorType.Forbidden);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        error!.Status.Should().Be((int)HttpStatusCode.Forbidden);
         (await response.Content.ReadAsStringAsync()).Should().NotContain(offer.Id.ToString());
         await AssertDatabaseUnchangedAsync();
     }

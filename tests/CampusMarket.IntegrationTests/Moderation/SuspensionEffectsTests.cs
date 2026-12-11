@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
@@ -329,9 +330,9 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
     }
 
     [Theory]
-    [InlineData("/api/v1/listings/{0}")]
-    [InlineData("/api/v1/listings/{0}/photos")]
-    public async Task Given_SuspendedSeller_When_AnotherMemberReadsTheirListing_Then_Returns404(string urlFormat)
+    [InlineData("/api/v1/listings/{0}", "application/json")]
+    [InlineData("/api/v1/listings/{0}/photos", "application/problem+json")]
+    public async Task Given_SuspendedSeller_When_AnotherMemberReadsTheirListing_Then_Returns404(string urlFormat, string mediaType)
     {
         // Arrange
         var (ion, ionListing, dan, _) = await SeedTwoSellersAsync();
@@ -343,9 +344,9 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be(mediaType);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        error.GetProperty("code").GetString().Should().Be("Listing.NotFound");
         await AssertListingUnchangedAsync(ionListing);
     }
 
@@ -448,12 +449,12 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
     }
 
     [Theory]
-    [InlineData("/api/v1/listings/{0}/reservations", null)]
-    [InlineData("/api/v1/listings/{0}/offers", """{"amount":90}""")]
-    [InlineData("/api/v1/members/me/favorites/{0}", null)]
-    [InlineData("/api/v1/listings/{0}/conversations", """{"text":"Mai e disponibil?"}""")]
-    [InlineData("/api/v1/listings/{0}/reports", """{"reason":"Pare fals"}""")]
-    public async Task Given_ListingOfASuspendedSeller_When_AnotherMemberActsOnIt_Then_Returns404AndNothingIsSaved(string urlFormat, string? json)
+    [InlineData("/api/v1/listings/{0}/reservations", null, "application/json")]
+    [InlineData("/api/v1/listings/{0}/offers", """{"amount":90}""", "application/problem+json")]
+    [InlineData("/api/v1/members/me/favorites/{0}", null, "application/json")]
+    [InlineData("/api/v1/listings/{0}/conversations", """{"text":"Mai e disponibil?"}""", "application/problem+json")]
+    [InlineData("/api/v1/listings/{0}/reports", """{"reason":"Pare fals"}""", "application/problem+json")]
+    public async Task Given_ListingOfASuspendedSeller_When_AnotherMemberActsOnIt_Then_Returns404AndNothingIsSaved(string urlFormat, string? json, string mediaType)
     {
         // Arrange
         var (ion, ionListing, _, _) = await SeedTwoSellersAsync();
@@ -468,9 +469,9 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Listing.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        response.Content.Headers.ContentType!.MediaType.Should().Be(mediaType);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        error.GetProperty("code").GetString().Should().Be("Listing.NotFound");
         await AssertListingUnchangedAsync(ionListing);
         (await QueryDbAsync(db => db.Set<Offer>().CountAsync())).Should().Be(0);
         (await QueryDbAsync(db => db.Set<Favorite>().CountAsync())).Should().Be(0);
@@ -496,9 +497,10 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Conversation.MemberSuspended");
-        error.Type.Should().Be(ErrorType.Conflict);
+        error.Status.Should().Be((int)HttpStatusCode.Conflict);
         (await QueryDbAsync(db => db.Set<Message>().CountAsync())).Should().Be(1);
         (await QueryDbAsync(db => db.Set<Conversation>().AsNoTracking().SingleAsync())).LastMessageAt.Should().Be(CreatedAt);
     }
@@ -714,7 +716,10 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await response.Content.ReadFromJsonAsync<Error>(Json))!.Code.Should().Be("Member.NotSuspended");
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        error!.Code.Should().Be("Member.NotSuspended");
+        error.Status.Should().Be((int)HttpStatusCode.Conflict);
         (await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync())).SuspendedAt.Should().NotBeNull();
     }
 

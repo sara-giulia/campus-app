@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Features.Listings;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.OutputCaching;
@@ -17,7 +17,7 @@ public static class SuspendMemberEndpoint
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>, Conflict<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         Guid memberId,
         SuspendMemberRequest request,
         ClaimsPrincipal user,
@@ -29,13 +29,7 @@ public static class SuspendMemberEndpoint
             new SuspendMemberCommand(memberId, user.GetMemberId(), request.Reason, request.Until), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Conflict => TypedResults.Conflict(result.Error),
-                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         // The member's listings leave the search at once.
         await ListingsCache.ClearAsync(cache, ct);

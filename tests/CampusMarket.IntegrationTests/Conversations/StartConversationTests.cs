@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
@@ -137,9 +136,10 @@ public sealed class StartConversationTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Conversation.OwnListing");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         await AssertNothingSavedAsync();
     }
@@ -161,9 +161,10 @@ public sealed class StartConversationTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Conversation.ListingNotAvailable");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         await AssertNothingSavedAsync();
     }
@@ -186,9 +187,10 @@ public sealed class StartConversationTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Conversation.ListingNotAvailable");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         await AssertNothingSavedAsync();
     }
@@ -241,9 +243,10 @@ public sealed class StartConversationTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Message.Empty");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         await AssertNothingSavedAsync();
     }
@@ -265,9 +268,10 @@ public sealed class StartConversationTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Message.TooLong");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
 
         await AssertNothingSavedAsync();
     }
@@ -290,9 +294,10 @@ public sealed class StartConversationTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Listing.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
 
         await AssertNothingSavedAsync();
     }
@@ -313,9 +318,10 @@ public sealed class StartConversationTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Member.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
 
         await AssertNothingSavedAsync();
     }

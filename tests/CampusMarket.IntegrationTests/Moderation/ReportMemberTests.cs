@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
@@ -106,9 +105,10 @@ public sealed class ReportMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be(code);
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         (await ReportsAsync()).Should().BeEmpty();
     }
 
@@ -127,9 +127,10 @@ public sealed class ReportMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("MemberReport.ReasonTooLong");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         (await ReportsAsync()).Should().BeEmpty();
     }
 
@@ -164,9 +165,10 @@ public sealed class ReportMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("MemberReport.Self");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         (await ReportsAsync()).Should().BeEmpty();
     }
 
@@ -185,9 +187,10 @@ public sealed class ReportMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("MemberReport.ConversationInvalid");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         (await ReportsAsync()).Should().BeEmpty();
     }
 
@@ -209,8 +212,10 @@ public sealed class ReportMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("MemberReport.ConversationInvalid");
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         (await ReportsAsync()).Should().BeEmpty();
     }
 
@@ -227,9 +232,10 @@ public sealed class ReportMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Member.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
         (await ReportsAsync()).Should().BeEmpty();
     }
 
@@ -246,8 +252,10 @@ public sealed class ReportMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Member.NotFound");
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
         (await ReportsAsync()).Should().BeEmpty();
     }
 
@@ -266,9 +274,10 @@ public sealed class ReportMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("MemberReport.AlreadyExists");
-        error.Type.Should().Be(ErrorType.Conflict);
+        error.Status.Should().Be((int)HttpStatusCode.Conflict);
         var saved = (await ReportsAsync()).Should().ContainSingle().Subject;
         saved.Id.Should().Be(existing.Id);
         saved.Reason.Should().Be("Prima data");

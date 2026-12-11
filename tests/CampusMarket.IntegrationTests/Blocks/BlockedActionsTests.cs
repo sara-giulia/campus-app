@@ -35,6 +35,16 @@ public sealed class BlockedActionsTests : IntegrationTestBase
     private static async Task AssertBlockedAsync(HttpResponseMessage response)
     {
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Member.Blocked");
+        problem.Status.Should().Be((int)HttpStatusCode.Forbidden);
+    }
+
+    // The reservation endpoint still answers with the Error body.
+    private static async Task AssertReservationBlockedAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var error = await response.Content.ReadFromJsonAsync<Error>(Json);
         error!.Code.Should().Be("Member.Blocked");
         error.Type.Should().Be(ErrorType.Forbidden);
@@ -102,7 +112,7 @@ public sealed class BlockedActionsTests : IntegrationTestBase
         var response = await Client.PostAsync($"/api/v1/listings/{_listing.Id}/reservations", content: null);
 
         // Assert
-        await AssertBlockedAsync(response);
+        await AssertReservationBlockedAsync(response);
         var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().Include(l => l.Reservations).SingleAsync());
         saved.Status.Should().Be(ListingStatus.Active);
         saved.Reservations.Should().BeEmpty();

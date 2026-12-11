@@ -44,7 +44,7 @@ public sealed class HiddenListingVisibilityTests : IntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}{route}");
 
         // Assert
-        await AssertNotFoundAsync(response);
+        await AssertNotFoundAsync(response, route);
         await AssertUnchangedAsync(seller, listing);
     }
 
@@ -59,7 +59,7 @@ public sealed class HiddenListingVisibilityTests : IntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}{route}");
 
         // Assert
-        await AssertNotFoundAsync(response);
+        await AssertNotFoundAsync(response, route);
         await AssertUnchangedAsync(seller, listing);
     }
 
@@ -132,9 +132,19 @@ public sealed class HiddenListingVisibilityTests : IntegrationTestBase
         return (seller, listing);
     }
 
-    private static async Task AssertNotFoundAsync(HttpResponseMessage response)
+    // The photos route answers with ProblemDetails; the listing routes still answer with the Error body.
+    private static async Task AssertNotFoundAsync(HttpResponseMessage response, string route)
     {
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        if (route == "/photos")
+        {
+            response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+            var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+            problem!.Code.Should().Be("Listing.NotFound");
+            problem.Status.Should().Be((int)HttpStatusCode.NotFound);
+            return;
+        }
 
         var error = await response.Content.ReadFromJsonAsync<Error>(Json);
         error!.Code.Should().Be("Listing.NotFound");

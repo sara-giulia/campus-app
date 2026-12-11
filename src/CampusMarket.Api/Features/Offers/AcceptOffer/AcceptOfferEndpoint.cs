@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Features.Listings;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.OutputCaching;
@@ -17,7 +17,7 @@ public static class AcceptOfferEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<AcceptOfferResponse>, NotFound<Error>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<Ok<AcceptOfferResponse>, ProblemHttpResult>> Handle(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<AcceptOfferCommand, AcceptOfferResponse> handler,
@@ -27,12 +27,7 @@ public static class AcceptOfferEndpoint
         var result = await handler.HandleAsync(new AcceptOfferCommand(user.GetMemberId(), id), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         // The listing is Reserved now, so the cached listing pages are stale.
         await ListingsCache.ClearAsync(cache, ct);
