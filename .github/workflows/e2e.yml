@@ -57,7 +57,7 @@ jobs:
 
       # The image and text parts of CLIP (category from a photo); the evaluation and the prompt checks need both.
       - name: Cache the photo model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ml/models/photo-category
           key: photo-model-${{ hashFiles('ml/scripts/download-photo-model.sh') }}
@@ -99,7 +99,7 @@ jobs:
 
       - name: Cache the Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
