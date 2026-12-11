@@ -25,12 +25,12 @@ test.describe('Messaging', () => {
     await expect(buyerPage).toHaveURL(/\/messages\/[0-9a-f-]+$/)
     const conversationId = buyerPage.url().split('/messages/')[1]
     await page.goto(`/messages/${conversationId}`)
-    await expect(page.getByText(question, { exact: true })).toBeVisible()
+    const sellerThread = page.getByRole('region', { name: ro['messages.title'], exact: true })
+    const buyerThread = buyerPage.getByRole('region', { name: ro['messages.title'], exact: true })
+    await expect(sellerThread.getByText(question, { exact: true })).toBeVisible()
     await page.getByPlaceholder(ro['messages.placeholder'], { exact: true }).fill(reply)
     await page.getByRole('button', { name: ro['messages.send'], exact: true }).click()
 
-    const sellerThread = page.getByRole('region', { name: ro['messages.title'], exact: true })
-    const buyerThread = buyerPage.getByRole('region', { name: ro['messages.title'], exact: true })
     await expect(sellerThread.getByText(reply, { exact: true })).toBeVisible()
     await expect(buyerThread.getByText(question, { exact: true })).toBeVisible()
     await expect(buyerThread.getByText(reply, { exact: true })).toBeVisible()
