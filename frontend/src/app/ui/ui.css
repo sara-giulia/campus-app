@@ -422,10 +422,22 @@ a.chip:hover {
   .confirm-dialog__actions .btn { width: 100%; }
 }
 
-/* Avatar: the picture fills the circle or tile it is in. */
+/* Avatar: always a circle, and the picture fills it. The grid track is the size of the circle: with an
+   automatic track, "height: 100%" follows the picture's own height and stretches it into an oval.
+   flex: none keeps a long name next to it from squeezing it. */
+.avatar {
+  flex: none;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  grid-template: 100% / 100%;
+}
+
 .avatar-img {
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1 / 1;
   object-fit: cover;
   object-position: center;
   border-radius: inherit;
