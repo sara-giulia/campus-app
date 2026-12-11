@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Notifications;
@@ -69,7 +68,7 @@ public sealed class WithdrawOfferTests : IntegrationTestBase
         var response = await WithdrawAsync(_offer.Id);
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.Forbidden, "Offer.NotBuyer", ErrorType.Forbidden);
+        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.Forbidden, "Offer.NotBuyer");
     }
 
     [Fact]
@@ -83,7 +82,7 @@ public sealed class WithdrawOfferTests : IntegrationTestBase
         var response = await WithdrawAsync(_offer.Id);
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.Forbidden, "Offer.NotParticipant", ErrorType.Forbidden);
+        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.Forbidden, "Offer.NotParticipant");
     }
 
     [Fact]
@@ -99,9 +98,10 @@ public sealed class WithdrawOfferTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Offer.NotOwnOffer");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         var saved = await GetOfferAsync(counter.Id);
         saved.Status.Should().Be(OfferStatus.Pending);
         saved.RespondedAt.Should().BeNull();
@@ -122,9 +122,10 @@ public sealed class WithdrawOfferTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Offer.NotPending");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         var saved = await GetOfferAsync(_offer.Id);
         saved.Status.Should().Be(OfferStatus.Withdrawn);
         saved.RespondedAt.Should().Be(respondedAt);
@@ -143,9 +144,10 @@ public sealed class WithdrawOfferTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Offer.NotPending");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         var saved = await GetOfferAsync(_offer.Id);
         saved.Status.Should().Be(OfferStatus.Rejected);
         saved.RespondedAt.Should().Be(CreatedAt.AddMinutes(2));
@@ -162,7 +164,7 @@ public sealed class WithdrawOfferTests : IntegrationTestBase
         var response = await WithdrawAsync(Guid.NewGuid());
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.NotFound, "Offer.NotFound", ErrorType.NotFound);
+        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.NotFound, "Offer.NotFound");
     }
 
     [Fact]
@@ -185,12 +187,13 @@ public sealed class WithdrawOfferTests : IntegrationTestBase
         await AssertUnchangedAsync();
     }
 
-    private async Task AssertErrorAndUnchangedAsync(HttpResponseMessage response, HttpStatusCode status, string code, ErrorType type)
+    private async Task AssertErrorAndUnchangedAsync(HttpResponseMessage response, HttpStatusCode status, string code)
     {
         response.StatusCode.Should().Be(status);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be(code);
-        error.Type.Should().Be(type);
+        error.Status.Should().Be((int)status);
         await AssertUnchangedAsync();
     }
 

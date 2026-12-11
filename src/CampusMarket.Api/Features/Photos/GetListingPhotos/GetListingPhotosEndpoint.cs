@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Photos.GetListingPhotos;
@@ -14,7 +14,7 @@ public static class GetListingPhotosEndpoint
             .WithName("GetListingPhotos");
     }
 
-    private static async Task<Results<Ok<GetListingPhotosResponse>, NotFound<Error>>> Handle(
+    private static async Task<Results<Ok<GetListingPhotosResponse>, ProblemHttpResult>> Handle(
         Guid listingId,
         ClaimsPrincipal user,
         IQueryHandler<GetListingPhotosQuery, GetListingPhotosResponse> handler,
@@ -24,6 +24,6 @@ public static class GetListingPhotosEndpoint
 
         return result.IsSuccess
             ? TypedResults.Ok(result.Value)
-            : TypedResults.NotFound(result.Error);
+            : result.Error.ToProblem();
     }
 }

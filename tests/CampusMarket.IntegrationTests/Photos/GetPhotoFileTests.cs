@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using CampusMarket.Api.Common.Storage;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Photos;
@@ -147,9 +146,10 @@ public sealed class GetPhotoFileTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Photo.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
 
         var saved = await QueryDbAsync(db => db.Set<Photo>().AsNoTracking().SingleAsync());
         saved.Id.Should().Be(photo.Id);
@@ -170,9 +170,10 @@ public sealed class GetPhotoFileTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Photo.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
 
         var count = await QueryDbAsync(db => db.Set<Photo>().CountAsync());
         count.Should().Be(1);
@@ -200,9 +201,10 @@ public sealed class GetPhotoFileTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Photo.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
 
         var count = await QueryDbAsync(db => db.Set<Photo>().CountAsync());
         count.Should().Be(1);
@@ -279,9 +281,10 @@ public sealed class GetPhotoFileTests : IntegrationTestBase
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Photo.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
 
         var saved = await QueryDbAsync(db => db.Set<Photo>().AsNoTracking().SingleAsync());
         saved.Id.Should().Be(photo.Id);

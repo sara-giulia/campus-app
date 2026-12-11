@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CampusMarket.Api.Common.Email;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
@@ -134,9 +133,10 @@ public sealed class LiftSuspensionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Member.NotSuspended");
-        error.Type.Should().Be(ErrorType.Conflict);
+        error.Status.Should().Be((int)HttpStatusCode.Conflict);
         (await MemberAsync(ion.Id)).SuspendedAt.Should().BeNull();
     }
 
@@ -155,8 +155,10 @@ public sealed class LiftSuspensionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Member.NotSuspended");
+        error.Status.Should().Be((int)HttpStatusCode.Conflict);
         var saved = await MemberAsync(ion.Id);
         saved.SuspendedAt.Should().Be(now.AddHours(-2));
         saved.SuspendedUntil.Should().Be(now.AddHours(-1));
@@ -175,9 +177,10 @@ public sealed class LiftSuspensionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Member.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
         (await MemberAsync(ion.Id)).SuspensionReason.Should().Be(Reason);
     }
 
@@ -194,6 +197,7 @@ public sealed class LiftSuspensionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Forbidden");
         (await MemberAsync(ion.Id)).SuspensionReason.Should().Be(Reason);
@@ -211,6 +215,7 @@ public sealed class LiftSuspensionTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Unauthorized");
         (await MemberAsync(ion.Id)).SuspensionReason.Should().Be(Reason);

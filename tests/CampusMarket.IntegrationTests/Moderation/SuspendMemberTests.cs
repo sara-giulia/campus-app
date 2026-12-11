@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CampusMarket.Api.Common.Email;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Notifications;
@@ -67,11 +66,14 @@ public sealed class SuspendMemberTests : IntegrationTestBase
         member.SuspendedById.Should().BeNull();
     }
 
-    private async Task<Error> PostAndReadErrorAsync(Guid memberId, SuspendMemberRequest request, HttpStatusCode expected)
+    private async Task<ProblemResponse> PostAndReadErrorAsync(Guid memberId, SuspendMemberRequest request, HttpStatusCode expected)
     {
         var response = await Client.PostAsJsonAsync(SuspendUrl(memberId), request, Json);
         response.StatusCode.Should().Be(expected);
-        return (await response.Content.ReadFromJsonAsync<Error>(Json))!;
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = (await response.Content.ReadFromJsonAsync<ProblemResponse>(Json))!;
+        problem.Status.Should().Be((int)expected);
+        return problem;
     }
 
     [Fact]
@@ -295,7 +297,7 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
         // Assert
         error.Code.Should().Be("Suspension.ReasonEmpty");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         await AssertNotSuspendedAsync(ion.Id);
     }
 
@@ -312,7 +314,7 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
         // Assert
         error.Code.Should().Be("Suspension.ReasonTooLong");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         await AssertNotSuspendedAsync(ion.Id);
     }
 
@@ -330,7 +332,7 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
         // Assert
         error.Code.Should().Be("Suspension.UntilInPast");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         await AssertNotSuspendedAsync(ion.Id);
     }
 
@@ -348,7 +350,7 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
         // Assert
         error.Code.Should().Be("Suspension.TooLong");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         await AssertNotSuspendedAsync(ion.Id);
     }
 
@@ -365,10 +367,10 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/json");
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Suspension.Self");
-        error.Type.Should().Be(ErrorType.Forbidden);
+        error.Status.Should().Be((int)HttpStatusCode.Forbidden);
         await AssertNotSuspendedAsync(admin.Id);
     }
 
@@ -385,9 +387,10 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Member.CannotSuspendAdmin");
-        error.Type.Should().Be(ErrorType.Forbidden);
+        error.Status.Should().Be((int)HttpStatusCode.Forbidden);
         await AssertNotSuspendedAsync(otherAdmin.Id);
     }
 
@@ -406,7 +409,7 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
         // Assert
         error.Code.Should().Be("Member.AlreadySuspended");
-        error.Type.Should().Be(ErrorType.Conflict);
+        error.Status.Should().Be((int)HttpStatusCode.Conflict);
         var saved = await MemberAsync(ion.Id);
         saved.SuspensionReason.Should().Be("Prima suspendare");
         saved.SuspendedAt.Should().Be(now);
@@ -425,7 +428,7 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
         // Assert
         error.Code.Should().Be("Member.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
         await AssertNotSuspendedAsync(ion.Id);
     }
 
@@ -443,6 +446,7 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Forbidden");
         await AssertNotSuspendedAsync(ion.Id);
@@ -460,6 +464,7 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Unauthorized");
         await AssertNotSuspendedAsync(ion.Id);

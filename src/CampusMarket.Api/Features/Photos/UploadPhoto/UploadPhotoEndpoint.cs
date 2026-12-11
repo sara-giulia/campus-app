@@ -2,7 +2,6 @@ using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Http;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Photos;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -20,7 +19,7 @@ public static class UploadPhotoEndpoint
             .DisableAntiforgery();
     }
 
-    private static async Task<Results<CreatedAtRoute<PhotoResponse>, NotFound<Error>, BadRequest<Error>, JsonHttpResult<Error>>> Handle(
+    private static async Task<Results<CreatedAtRoute<PhotoResponse>, ProblemHttpResult>> Handle(
         Guid listingId,
         IFormFile? file,
         ClaimsPrincipal user,
@@ -31,14 +30,10 @@ public static class UploadPhotoEndpoint
         var result = await handler.HandleAsync(new UploadPhotoCommand(user.GetMemberId(), listingId, content), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Forbidden => TypedResults.Json(result.Error, statusCode: StatusCodes.Status403Forbidden),
-                _ when result.Error.Code == "Photo.StorageFailed" =>
-                    TypedResults.Json(result.Error, statusCode: StatusCodes.Status503ServiceUnavailable),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            // The handler reports a storage failure as a Validation error, but it is not the client's fault: 503.
+            return result.Error.Code == "Photo.StorageFailed"
+                ? result.Error.ToProblem(StatusCodes.Status503ServiceUnavailable)
+                : result.Error.ToProblem();
 
         return TypedResults.CreatedAtRoute(result.Value, "GetPhotoFile", new { id = result.Value.Id });
     }

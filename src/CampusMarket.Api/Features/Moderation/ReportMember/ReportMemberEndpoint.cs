@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Moderation.ReportMember;
@@ -15,7 +15,7 @@ public static class ReportMemberEndpoint
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Created<ReportMemberResponse>, NotFound<Error>, BadRequest<Error>, Conflict<Error>>> Handle(
+    private static async Task<Results<Created<ReportMemberResponse>, ProblemHttpResult>> Handle(
         Guid id,
         ReportMemberRequest request,
         ClaimsPrincipal user,
@@ -26,12 +26,7 @@ public static class ReportMemberEndpoint
             new ReportMemberCommand(user.GetMemberId(), id, request.Reason, request.ConversationId), ct);
 
         if (result.IsFailure)
-            return result.Error.Type switch
-            {
-                ErrorType.NotFound => TypedResults.NotFound(result.Error),
-                ErrorType.Conflict => TypedResults.Conflict(result.Error),
-                _ => TypedResults.BadRequest(result.Error)
-            };
+            return result.Error.ToProblem();
 
         // No Location: a member cannot read reports back, only Admins see them (grouped per member).
         return TypedResults.Created((string?)null, result.Value);

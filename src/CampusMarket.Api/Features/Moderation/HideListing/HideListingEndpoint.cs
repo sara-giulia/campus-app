@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
-using CampusMarket.Api.Domain.Common;
+using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Features.Listings;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.OutputCaching;
@@ -17,7 +17,7 @@ public static class HideListingEndpoint
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
         Guid listingId,
         ClaimsPrincipal user,
         ICommandHandler<HideListingCommand, Guid> handler,
@@ -27,9 +27,7 @@ public static class HideListingEndpoint
         var result = await handler.HandleAsync(new HideListingCommand(listingId, user.GetMemberId()), ct);
 
         if (result.IsFailure)
-            return result.Error.Type == ErrorType.NotFound
-                ? TypedResults.NotFound(result.Error)
-                : TypedResults.BadRequest(result.Error);
+            return result.Error.ToProblem();
 
         await ListingsCache.ClearAsync(cache, ct);
 

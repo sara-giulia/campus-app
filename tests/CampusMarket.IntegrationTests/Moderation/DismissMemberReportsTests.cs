@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Reports;
 using CampusMarket.Api.Features.Moderation.GetReportedMembers;
@@ -101,9 +100,10 @@ public sealed class DismissMemberReportsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Report.NoPendingReports");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         (await ReportsAsync()).Should().BeEmpty();
     }
 
@@ -123,8 +123,10 @@ public sealed class DismissMemberReportsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Report.NoPendingReports");
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         var saved = (await ReportsAsync()).Should().ContainSingle().Subject;
         saved.ResolvedById.Should().Be(OtherStudentId);
         saved.ResolvedAt.Should().Be(CreatedAt.AddHours(2));
@@ -144,9 +146,10 @@ public sealed class DismissMemberReportsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Member.NotFound");
-        error.Type.Should().Be(ErrorType.NotFound);
+        error.Status.Should().Be((int)HttpStatusCode.NotFound);
         (await ReportsAsync()).Should().ContainSingle().Which.Resolution.Should().Be(ReportResolution.Pending);
     }
 
@@ -164,6 +167,7 @@ public sealed class DismissMemberReportsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Forbidden");
         (await ReportsAsync()).Should().ContainSingle().Which.Resolution.Should().Be(ReportResolution.Pending);
@@ -182,6 +186,7 @@ public sealed class DismissMemberReportsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.Unauthorized");
         (await ReportsAsync()).Should().ContainSingle().Which.Resolution.Should().Be(ReportResolution.Pending);

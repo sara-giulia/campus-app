@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Notifications;
@@ -9,6 +8,7 @@ using CampusMarket.Api.Features.Offers;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using static CampusMarket.IntegrationTests.Infrastructure.TestHelpers;
 using static CampusMarket.IntegrationTests.Offers.OfferTestData;
 
 namespace CampusMarket.IntegrationTests.Offers;
@@ -116,7 +116,7 @@ public sealed class CounterOfferTests : IntegrationTestBase
         var response = await CounterAsync(_offer.Id, new OfferAmountRequest(80m));
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.Forbidden, "Offer.NotRecipient", ErrorType.Forbidden);
+        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.Forbidden, "Offer.NotRecipient");
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class CounterOfferTests : IntegrationTestBase
         var response = await CounterAsync(_offer.Id, new OfferAmountRequest(80m));
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.Forbidden, "Offer.NotParticipant", ErrorType.Forbidden);
+        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.Forbidden, "Offer.NotParticipant");
     }
 
     [Fact]
@@ -146,9 +146,10 @@ public sealed class CounterOfferTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Offer.NotPending");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         (await GetOfferAsync(_offer.Id)).Status.Should().Be(OfferStatus.Rejected);
         (await QueryDbAsync(db => db.Set<Offer>().CountAsync())).Should().Be(1);
         (await GetNotificationsAsync()).Should().BeEmpty();
@@ -167,7 +168,8 @@ public sealed class CounterOfferTests : IntegrationTestBase
         var response = await CounterAsync(_offer.Id, new OfferAmountRequest(amount));
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountInvalid", ErrorType.Validation);
+        await AssertAmountValidationProblemAsync(response, $"/api/v1/offers/{_offer.Id}/counter");
+        await AssertOfferUnchangedAsync();
     }
 
     [Fact]
@@ -181,7 +183,8 @@ public sealed class CounterOfferTests : IntegrationTestBase
         var response = await CounterAsync(_offer.Id, new OfferAmountRequest(null));
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountInvalid", ErrorType.Validation);
+        await AssertAmountValidationProblemAsync(response, $"/api/v1/offers/{_offer.Id}/counter");
+        await AssertOfferUnchangedAsync();
     }
 
     [Fact]
@@ -195,7 +198,7 @@ public sealed class CounterOfferTests : IntegrationTestBase
         var response = await CounterAsync(_offer.Id, new OfferAmountRequest(Money.MaxAmount + 0.01m));
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountTooHigh", ErrorType.Validation);
+        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.BadRequest, "Offer.AmountTooHigh");
     }
 
     [Fact]
@@ -211,9 +214,10 @@ public sealed class CounterOfferTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be("Offer.ListingNotActive");
-        error.Type.Should().Be(ErrorType.Validation);
+        error.Status.Should().Be((int)HttpStatusCode.BadRequest);
         await AssertOfferUnchangedAsync();
     }
 
@@ -228,7 +232,7 @@ public sealed class CounterOfferTests : IntegrationTestBase
         var response = await CounterAsync(Guid.NewGuid(), new OfferAmountRequest(95m));
 
         // Assert
-        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.NotFound, "Offer.NotFound", ErrorType.NotFound);
+        await AssertErrorAndUnchangedAsync(response, HttpStatusCode.NotFound, "Offer.NotFound");
     }
 
     [Fact]
@@ -251,12 +255,13 @@ public sealed class CounterOfferTests : IntegrationTestBase
         await AssertOfferUnchangedAsync();
     }
 
-    private async Task AssertErrorAndUnchangedAsync(HttpResponseMessage response, HttpStatusCode status, string code, ErrorType type)
+    private async Task AssertErrorAndUnchangedAsync(HttpResponseMessage response, HttpStatusCode status, string code)
     {
         response.StatusCode.Should().Be(status);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         error!.Code.Should().Be(code);
-        error.Type.Should().Be(type);
+        error.Status.Should().Be((int)status);
         await AssertOfferUnchangedAsync();
     }
 

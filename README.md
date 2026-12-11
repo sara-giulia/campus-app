@@ -330,10 +330,10 @@ All endpoints are versioned under `/api/v1/` (see [Design decisions](#design-dec
 | Conversation | `GetMyConversations` | `GET /api/v1/members/me/conversations` | anyone logged in; only their own conversations | 200, 401 |
 | Conversation | `GetUnreadMessages` | `GET /api/v1/members/me/conversations/unread` | anyone logged in; only their own conversations | 200 `{ unreadMessages, unreadConversations }`, 401 |
 | Conversation | `MarkConversationRead` | `POST /api/v1/conversations/{id}/read` | the buyer or the seller | 204 (also when nothing was unread), 401, 403 `Conversation.NotParticipant`, 404 `Conversation.NotFound` |
-| Offer | `MakeOffer` | `POST /api/v1/listings/{id}/offers` (body `{ "amount": 80 }`) | anyone logged in except the seller | 201 `{ conversationId, offer }` + `Location` (the conversation), 400 `Offer.OwnListing` / `Offer.ListingNotActive` / `Offer.AmountInvalid` / `Offer.AmountTooHigh`, 401, 404 `Listing.NotFound`, 409 `Offer.AlreadyPending` |
+| Offer | `MakeOffer` | `POST /api/v1/listings/{id}/offers` (body `{ "amount": 80 }`) | anyone logged in except the seller | 201 `{ conversationId, offer }` + `Location` (the conversation), 400 ValidationProblem `errors.amount` (amount missing, 0 or negative), 400 `Offer.OwnListing` / `Offer.ListingNotActive` / `Offer.AmountTooHigh`, 401, 404 `Listing.NotFound`, 409 `Offer.AlreadyPending` |
 | Offer | `AcceptOffer` | `POST /api/v1/offers/{id}/accept` | the side that did not propose the offer | 200 `{ offer, reservation }` (`reservation.agreedPrice`), 400 `Offer.NotPending` / `Offer.ListingNotActive` / `Offer.BuyerReservationLimit`, 401, 403 `Offer.NotRecipient` / `Offer.NotParticipant`, 404 `Offer.NotFound`, 409 `Concurrency.Conflict` |
 | Offer | `RejectOffer` | `POST /api/v1/offers/{id}/reject` | the side that did not propose the offer | 200 (the offer), 400 `Offer.NotPending`, 401, 403 `Offer.NotRecipient` / `Offer.NotParticipant`, 404 `Offer.NotFound` |
-| Offer | `CounterOffer` | `POST /api/v1/offers/{id}/counter` (body `{ "amount": 90 }`) | the side that did not propose the offer | 200 (the new `Pending` offer), 400 `Offer.NotPending` / `Offer.ListingNotActive` / `Offer.AmountInvalid` / `Offer.AmountTooHigh`, 401, 403 `Offer.NotRecipient` / `Offer.NotParticipant`, 404 `Offer.NotFound` |
+| Offer | `CounterOffer` | `POST /api/v1/offers/{id}/counter` (body `{ "amount": 90 }`) | the side that did not propose the offer | 200 (the new `Pending` offer), 400 ValidationProblem `errors.amount` (amount missing, 0 or negative), 400 `Offer.NotPending` / `Offer.ListingNotActive` / `Offer.AmountTooHigh`, 401, 403 `Offer.NotRecipient` / `Offer.NotParticipant`, 404 `Offer.NotFound` |
 | Offer | `WithdrawOffer` | `POST /api/v1/offers/{id}/withdraw` | the buyer, on their own offer | 200 (the offer), 400 `Offer.NotPending` / `Offer.NotOwnOffer`, 401, 403 `Offer.NotBuyer` / `Offer.NotParticipant`, 404 `Offer.NotFound` |
 | Block | `BlockMember` | `POST /api/v1/members/{id}/block` | anyone logged in | 204 (also when already blocked), 400 `Block.Self`, 401, 403 `Block.Admin` / `Block.ByAdmin`, 404 `Member.NotFound` |
 | Block | `UnblockMember` | `DELETE /api/v1/members/{id}/block` | anyone logged in | 204 (also when not blocked), 401 |
@@ -634,7 +634,7 @@ Transactional emails (password-reset link, "your password was changed" notice) g
 | `Offer.NotFound` | 404 | no offer with that id |
 | `Offer.OwnListing` | 400 | the seller makes an offer on their own listing |
 | `Offer.ListingNotActive` | 400 | the listing is not `Active` when the offer is made, countered or accepted |
-| `Offer.AmountInvalid`, `Offer.AmountTooHigh` | 400 | the amount is missing, 0 or negative, or above 100000 lei |
+| `Offer.AmountTooHigh` | 400 | the amount is above 100000 lei (a missing, 0 or negative amount is refused earlier, with a ValidationProblem `errors.amount`) |
 | `Offer.AlreadyPending` | 409 | the buyer already has a `Pending` offer (theirs or the seller's counter-offer) on this listing |
 | `Offer.NotPending` | 400 | the offer was already accepted, rejected, countered or withdrawn |
 | `Offer.NotParticipant` | 403 | you act on an offer and you are neither its buyer nor its seller |
