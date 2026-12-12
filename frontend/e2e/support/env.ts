@@ -8,8 +8,7 @@ function withoutTrailingSlash(url: string): string {
   return url.slice(0, end)
 }
 
-// The web frontend (Vite dev server locally, `vite preview` in CI). Port 5173 is the only origin
-// the API allows in development (Cors:AllowedOrigins in appsettings.json).
+// The web frontend (Vite dev server locally, `vite preview` in CI); it forwards /api to the API.
 export const BASE_URL = withoutTrailingSlash(process.env.E2E_BASE_URL ?? 'http://localhost:5173')
 
 // The API (launch profile "http"), for creating test data without going through the UI.
@@ -18,6 +17,6 @@ export const API_URL = withoutTrailingSlash(process.env.E2E_API_URL ?? 'http://l
 // Mailpit's HTTP API (docker-compose.yml service "mailpit"): the 2FA codes are read from here.
 export const MAILPIT_URL = withoutTrailingSlash(process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025')
 
-// storageState written by the setup project (a logged-in Student) and reused by the chromium project.
-// The folder is git-ignored: it holds real (test) tokens.
-export const STUDENT_STORAGE_STATE = 'playwright/.auth/student.json'
+// The shared Student, written by the setup project: its email and an access token for the API calls of the tests.
+// The folder is git-ignored: it holds a real (test) token.
+export const STUDENT_FILE = 'playwright/.auth/student.json'

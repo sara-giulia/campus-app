@@ -1,9 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { ro } from '../src/i18n/ro.ts'
 import { createDraftListing, createPublishedListing, studentAccessToken, type NewListing } from './support/api.ts'
 import { text } from './support/session.ts'
 import { mockSuggestions, SUGGESTED } from './support/suggestions.ts'
 import { uniqueTitle } from './support/testData.ts'
+import { test } from './support/test.ts'
 
 function newListing(): NewListing {
   return { title: uniqueTitle('Calculator Casio').title, category: 'Textbook', condition: 'Good', price: 45 }

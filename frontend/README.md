@@ -10,7 +10,9 @@ React 19 + Vite + TypeScript, with React Router. It talks to the CampusMarket AP
 
 Other commands: `npm run build` (type check + production build in `dist/`), `npm run lint` (oxlint).
 
-The API address comes from `VITE_API_URL` (copy `.env.example` to `.env.local`); the default is `http://localhost:5112`. The API must allow the frontend's origin in `Cors:AllowedOrigins`.
+The frontend calls the API on its own origin: Vite forwards `/api` to `http://localhost:5112` (`API_PROXY_TARGET` changes that), in `npm run dev` and `npm run preview`. Leave `VITE_API_URL` unset (and remove it from an old `.env.local`): the HttpOnly refresh cookie does not work across origins.
+
+The access token lives in memory only. After a page load the app gets a new one with `POST /api/v1/auth/refresh`; `localStorage` holds just a "logged in" marker (`campusmarket.session`).
 
 The admin metrics page (`/admin/metrics`, Admin only) shows requests, errors and latency per endpoint, plus the ML predictions; OPTIONS rows are hidden unless you tick the toggle.
 
@@ -18,7 +20,7 @@ The admin metrics page (`/admin/metrics`, Admin only) shows requests, errors and
 
 | Folder | What is there | Who changes it |
 |---|---|---|
-| `src/api/` | the API client: base URL, token, automatic refresh, error format, auth calls | Anca |
+| `src/api/` | the API client: base URL, access token, automatic refresh, error format, auth calls | Anca |
 | `src/app/` | the frame of the app: routes, top menu, login, `useAuth`, `RequireAuth` | Anca (others only add lines, see below) |
 | `src/app/ui/` | the shared UI kit: buttons, fields, cards, alerts, badges, chips, pagination, icons, theme | Anca (ask before changing a component; adding one is fine) |
 | `src/features/<feature>/` | the pages of one feature (`listings/`, `reservations/`, `notifications/`, ...) | the owner of the feature |

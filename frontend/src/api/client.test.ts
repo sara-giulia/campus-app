@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError, openStream, refreshTokens } from './client'
 import { API_PREFIX, API_URL } from './config'
 import { isAccountSuspended } from './suspension'
-import { getTokens, setTokens, type Tokens } from './tokens'
+import { getTokens, hasSession, setTokens, type Tokens } from './tokens'
 
-const FRESH: Tokens = { token: 'access-1', expiresAt: '2999-01-01T00:00:00Z', refreshToken: 'refresh-1' }
-const EXPIRED: Tokens = { token: 'access-old', expiresAt: '2000-01-01T00:00:00Z', refreshToken: 'refresh-1' }
-const RENEWED: Tokens = { token: 'access-2', expiresAt: '2999-01-02T00:00:00Z', refreshToken: 'refresh-2' }
+const FRESH: Tokens = { token: 'access-1', expiresAt: '2999-01-01T00:00:00Z' }
+const EXPIRED: Tokens = { token: 'access-old', expiresAt: '2000-01-01T00:00:00Z' }
+const RENEWED: Tokens = { token: 'access-2', expiresAt: '2999-01-02T00:00:00Z' }
 const LISTING = { id: 'l-1', title: 'Calculator Casio fx-991' }
 const REFRESH_URL = `${API_URL}${API_PREFIX}/auth/refresh`
 
@@ -30,13 +30,15 @@ function server(...responses: (Response | Error | DOMException)[]) {
   return fetchMock
 }
 
-function refreshRequest(refreshToken: string) {
-  return {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
-  }
+// The refresh token is in the HttpOnly cookie: the request has no body, only the guard header.
+const REFRESH_REQUEST = {
+  method: 'POST',
+  headers: { 'X-CampusMarket-Auth': '1' },
+  credentials: 'same-origin',
+  keepalive: true,
 }
+
+const INVALID_REFRESH = { code: 'Auth.InvalidRefreshToken', message: 'The refresh token is not valid.' }
 
 // What fetch gets for a GET; with a token, pass bearer(token) as the extra headers.
 function getRequest(extraHeaders: Record<string, string> = {}) {
@@ -53,6 +55,9 @@ function bearer(token: string): Record<string, string> {
 }
 
 describe('client', () => {
+  // The access token lives in module memory, which a test must not hand to the next one.
+  beforeEach(() => setTokens(null))
+
   it('given a visitor when a json answer comes then returns it without a token', async () => {
     const fetchMock = server(jsonResponse(200, LISTING))
 
@@ -177,13 +182,13 @@ describe('client', () => {
 
     expect(result).toEqual(LISTING)
     expect(getTokens()).toEqual(RENEWED)
-    expect(fetchMock).toHaveBeenNthCalledWith(2, REFRESH_URL, refreshRequest(FRESH.refreshToken))
+    expect(fetchMock).toHaveBeenNthCalledWith(2, REFRESH_URL, REFRESH_REQUEST)
     expect(fetchMock).toHaveBeenNthCalledWith(3, url('/listings/l-1'), getRequest(bearer(RENEWED.token)))
   })
 
   it('given a token the api rejects when the refresh is refused then logs out and throws the 401', async () => {
     setTokens(FRESH)
-    const fetchMock = server(new Response(null, { status: 401 }), new Response(null, { status: 401 }))
+    const fetchMock = server(new Response(null, { status: 401 }), jsonResponse(401, INVALID_REFRESH))
 
     const request = api.get('/members/me')
 
@@ -220,7 +225,7 @@ describe('client', () => {
 
     await api.get('/listings/l-1')
 
-    expect(fetchMock).toHaveBeenNthCalledWith(1, REFRESH_URL, refreshRequest(EXPIRED.refreshToken))
+    expect(fetchMock).toHaveBeenNthCalledWith(1, REFRESH_URL, REFRESH_REQUEST)
     expect(fetchMock).toHaveBeenNthCalledWith(2, url('/listings/l-1'), getRequest(bearer(RENEWED.token)))
   })
 
@@ -232,6 +237,58 @@ describe('client', () => {
 
     expect(getTokens()).toBeNull()
     expect(isAccountSuspended()).toBe(true)
+  })
+
+  it('given a refresh answered 401 Auth.InvalidRefreshToken when it runs then clears the session', async () => {
+    setTokens(FRESH)
+    server(jsonResponse(401, INVALID_REFRESH))
+
+    const refreshed = await refreshTokens()
+
+    expect(refreshed).toBe(false)
+    expect(getTokens()).toBeNull()
+    expect(hasSession()).toBe(false)
+  })
+
+  it.each([
+    ['another 401 code', () => jsonResponse(401, { code: 'Auth.Other', message: 'x' })],
+    ['a 401 without a body', () => new Response(null, { status: 401 })],
+    ['a 429', () => jsonResponse(429, { title: 'Too many requests', status: 429 })],
+    ['a 500', () => jsonResponse(500, { title: 'Server error', status: 500 })],
+    ['a 503 page that is not json', () => new Response('<html>Bad gateway</html>', { status: 503 })],
+    ['a 400 with the invalid code', () => jsonResponse(400, INVALID_REFRESH)],
+  ])('given a refresh answered with %s when it runs then keeps the session', async (_name, answer) => {
+    setTokens(FRESH)
+    server(answer())
+
+    const refreshed = await refreshTokens()
+
+    expect(refreshed).toBe(false)
+    expect(getTokens()).toEqual(FRESH)
+    expect(hasSession()).toBe(true)
+  })
+
+  it('given a refresh that cannot reach the api when it runs then keeps the marker and the token', async () => {
+    setTokens(FRESH)
+    server(new TypeError('Failed to fetch'))
+
+    const refreshed = await refreshTokens()
+
+    expect(refreshed).toBe(false)
+    expect(getTokens()).toEqual(FRESH)
+    expect(hasSession()).toBe(true)
+  })
+
+  it('given only the marker when a request is sent then restores the token from the cookie', async () => {
+    setTokens(FRESH)
+    setTokens(null)
+    localStorage.setItem('campusmarket.session', 'marker')
+    const fetchMock = server(jsonResponse(200, RENEWED), jsonResponse(200, LISTING))
+
+    await api.get('/listings/l-1')
+
+    expect(fetchMock).toHaveBeenNthCalledWith(1, REFRESH_URL, REFRESH_REQUEST)
+    expect(getTokens()).toEqual(RENEWED)
   })
 
   it('given no tokens when a refresh is asked then returns false without calling the api', async () => {
@@ -272,7 +329,7 @@ describe('client', () => {
 
     await openStream('/live', signal)
 
-    expect(fetchMock).toHaveBeenNthCalledWith(1, REFRESH_URL, refreshRequest(EXPIRED.refreshToken))
+    expect(fetchMock).toHaveBeenNthCalledWith(1, REFRESH_URL, REFRESH_REQUEST)
     expect(fetchMock).toHaveBeenNthCalledWith(2, url('/live'), { ...getRequest(bearer(RENEWED.token)), signal })
   })
 
@@ -290,7 +347,7 @@ describe('client', () => {
 
   it('given a stream the api rejects when the refresh is refused then throws the 401', async () => {
     setTokens(FRESH)
-    server(new Response(null, { status: 401 }), new Response(null, { status: 401 }))
+    server(new Response(null, { status: 401 }), jsonResponse(401, INVALID_REFRESH))
 
     const opening = openStream('/live', new AbortController().signal)
 

@@ -19,6 +19,7 @@ public static class VerifyTwoFactorCodeEndpoint
     private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> Handle(
         VerifyTwoFactorCodeRequest request,
         ICommandHandler<VerifyTwoFactorCodeCommand, LoginResponse> handler,
+        HttpContext http,
         CancellationToken ct)
     {
         var result = await handler.HandleAsync(new VerifyTwoFactorCodeCommand(request.ChallengeId, request.Code), ct);
@@ -26,6 +27,9 @@ public static class VerifyTwoFactorCodeEndpoint
         // 403 on a suspended account, 400 on a wrong or expired code (Validation): the default mapping.
         if (result.IsFailure)
             return result.Error.ToProblem();
+
+        // A successful verification always has tokens.
+        RefreshTokenCookie.Append(http, result.Value.RefreshToken!);
 
         return TypedResults.Ok(result.Value);
     }

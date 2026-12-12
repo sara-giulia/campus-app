@@ -157,9 +157,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"has a refresh token\", () => pm.expect(pm.response.json().refreshToken).to.be.a(\"string\").and.not.be.empty);",
+                  "const cookie = pm.response.headers.filter((h) => h.key.toLowerCase() === \"set-cookie\").map((h) => h.value).find((v) => v.startsWith(\"campusmarket_refresh=\"));",
+                  "pm.test(\"sets the HttpOnly refresh cookie\", () => pm.expect(cookie.toLowerCase()).to.include(\"httponly\").and.include(\"samesite=strict\").and.include(\"path=/api/v1/auth\"));",
+                  "pm.test(\"no refresh token in the body\", () => pm.expect(pm.response.json()).to.not.have.property(\"refreshToken\"));",
                   "pm.collectionVariables.set(\"token\", pm.response.json().token);",
-                  "pm.collectionVariables.set(\"refreshToken\", pm.response.json().refreshToken);"
+                  "pm.collectionVariables.set(\"refreshToken\", cookie.split(\";\")[0].split(\"=\")[1]);"
                 ]
               }
             }
@@ -375,8 +377,12 @@
             "method": "POST",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json"
+                "key": "X-CampusMarket-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Cookie",
+                "value": "campusmarket_refresh={{refreshToken}}"
               }
             ],
             "url": {
@@ -390,16 +396,10 @@
                 "auth",
                 "refresh"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
           },
           "event": [
             {
@@ -409,19 +409,22 @@
                 "exec": [
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
+                  "const cookie = pm.response.headers.filter((h) => h.key.toLowerCase() === \"set-cookie\").map((h) => h.value).find((v) => v.startsWith(\"campusmarket_refresh=\"));",
+                  "pm.test(\"sets the HttpOnly refresh cookie\", () => pm.expect(cookie.toLowerCase()).to.include(\"httponly\").and.include(\"samesite=strict\").and.include(\"path=/api/v1/auth\"));",
                   "pm.test(\"new access token and a different refresh token\", () => {",
                   "  pm.expect(body.token).to.be.a(\"string\").and.not.be.empty;",
-                  "  pm.expect(body.refreshToken).to.be.a(\"string\").and.not.eql(pm.collectionVariables.get(\"refreshToken\"));",
+                  "  pm.expect(body).to.not.have.property(\"refreshToken\");",
+                  "  pm.expect(cookie.split(\";\")[0].split(\"=\")[1]).to.not.be.empty.and.not.eql(pm.collectionVariables.get(\"refreshToken\"));",
                   "});",
                   "pm.collectionVariables.set(\"usedRefreshToken\", pm.collectionVariables.get(\"refreshToken\"));",
-                  "pm.collectionVariables.set(\"refreshToken\", body.refreshToken);"
+                  "pm.collectionVariables.set(\"refreshToken\", cookie.split(\";\")[0].split(\"=\")[1]);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Refresh - same token again (401)",
+          "name": "Logout (204)",
           "request": {
             "auth": {
               "type": "noauth"
@@ -429,8 +432,58 @@
             "method": "POST",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json"
+                "key": "X-CampusMarket-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Cookie",
+                "value": "campusmarket_refresh={{refreshToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"clears the refresh cookie\", () => pm.expect(pm.response.headers.get(\"set-cookie\")).to.include(\"campusmarket_refresh=;\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh - after logout (401)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CampusMarket-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Cookie",
+                "value": "campusmarket_refresh={{refreshToken}}"
               }
             ],
             "url": {
@@ -444,16 +497,10 @@
                 "auth",
                 "refresh"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{usedRefreshToken}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
           },
           "event": [
             {
@@ -471,7 +518,7 @@
           ]
         },
         {
-          "name": "Logout (204)",
+          "name": "Refresh - same token again (401)",
           "request": {
             "auth": {
               "type": "noauth"
@@ -479,55 +526,12 @@
             "method": "POST",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/auth/logout",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "auth",
-                "logout"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"204\", () => pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Refresh - after logout (401)",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
+                "key": "X-CampusMarket-Auth",
+                "value": "1"
+              },
               {
-                "key": "Content-Type",
-                "value": "application/json"
+                "key": "Cookie",
+                "value": "campusmarket_refresh={{usedRefreshToken}}"
               }
             ],
             "url": {
@@ -541,16 +545,10 @@
                 "auth",
                 "refresh"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
           },
           "event": [
             {
@@ -576,8 +574,12 @@
             "method": "POST",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json"
+                "key": "X-CampusMarket-Auth",
+                "value": "1"
+              },
+              {
+                "key": "Cookie",
+                "value": "campusmarket_refresh=not-a-real-refresh-token"
               }
             ],
             "url": {
@@ -591,16 +593,10 @@
                 "auth",
                 "logout"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"not-a-real-refresh-token\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
           },
           "event": [
             {

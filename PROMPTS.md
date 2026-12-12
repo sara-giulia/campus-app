@@ -5455,3 +5455,53 @@ Skill written and run by Carina Coman. It generates Vitest unit tests (Testing L
   | 5 | Rule 4 (scoping with `within`) | name the case of a `<select>` with no label of its own inside a `<fieldset>`: scope by the `group` named by its legend | BrowsePage filters. |
   | 6 | 100% for every target file | allow a run's prompt to relax it per file, and say what the entry must record | This run relaxed it for BrowsePage and ListingForm. |
 - **Commits:** ad85f87 (tests), 3475fe2 (skill)
+
+## review-fixes-auth-csp
+
+Code review fixes MIN-03 (refresh token reuse) and the CSP part of MIN-02, backend only, on branch `feature/diana-auth-cookies`, by Diana Preutu-Grigore with Claude Code.
+
+### Run 1
+
+- **Prompt:** "Task (code review fixes MIN-03 and the CSP part of MIN-02), backend only": revoke every active refresh token of the member when a rotated one is presented again, without a migration if possible; a `Content-Security-Policy` that allows only our own scripts and the external ones the app really uses; unit and integration tests; SECURITY.md.
+- **Skill version:** the conventions of the unit-testing and integration-testing skills were followed; no SKILL.md changed.
+- **Result:**
+    - No migration: rotation is the only action that revokes a token and creates one at the same instant (`IRefreshTokenRepository.ExistsCreatedAtAsync`).
+    - CSP on the SPA pages: `script-src` with the hash of the theme script and Google sign-in; `/scalar` keeps the policy without `script-src`.
+    - Postman: "Refresh - same token again (401)" moved after the logout requests, because it now ends every session.
+    - Checked: build (0 errors), 22 architecture tests, 207 unit tests of Auth, 124 integration tests of Auth and Security, 100% lines and branches on the new code; the built frontend in headless Edge under the new CSP (theme and Google button work, no violation). Newman and the Playwright tests were not run.
+
+### Run 2
+
+- **Prompt:** "Task (code review fix MIN-02, cookie part)": move the refresh token out of `localStorage` into an HttpOnly cookie (backend, frontend, integration, unit and e2e tests, Postman, SECURITY.md); keep status and error codes and the reuse detection; keep CSRF in mind.
+- **Skill version:** the conventions of the unit-testing, integration-testing and e2e-testing skills were followed; `e2e-testing/SKILL.md` was updated for the new way of logging in.
+- **Decisions:**
+    - Cookie `campusmarket_refresh`, `Path=/api/v1/auth` (the common prefix of refresh and logout). The handlers still return the token; `[JsonIgnore]` keeps it out of the body.
+    - CSRF guard: the cookie is read only with the header `X-CampusMarket-Auth`, so a request without it gets the same 401 as before, not a new code.
+    - There was no Vite proxy (dev and CI called the API cross-origin), so one was added instead of CORS credentials; `VITE_API_URL` now stays unset.
+    - Refreshes and logout run under a Web Lock, so two tabs never send the same cookie at once (that would trigger the reuse detection).
+    - `localStorage` keeps a marker without any secret, so anonymous visitors cause no refresh call and tabs still follow login and logout.
+    - The e2e specs log in once per test: a saved cookie cannot be shared, it is replaced on each use.
+- **Result:** the e2e run on the production build found that logout from `/logout` landed on `/login`; the token is now cleared after the lock is released.
+
+### Run 3
+
+- **Prompt:** "Fix round after an independent review of this branch": atomic rotation (conditional revoke, exactly 1 affected row), a 30 s grace window for a rotated token presented again, the client logs out only on 401 `Auth.InvalidRefreshToken`, `logout()` always calls the endpoint, a comment in `LogoutEndpoint`, SECURITY.md known limitations, tests with 100% line and branch coverage of the new code; no migration, no commit.
+- **Skill version:** the conventions of the unit-testing, integration-testing and frontend-unit-testing skills were followed; no SKILL.md changed.
+- **Decisions:**
+    - `IRefreshTokenRepository.TryRevokeAsync` is one `UPDATE ... WHERE Id = @id AND RevokedAt IS NULL` (`ExecuteUpdateAsync`), true only for exactly 1 row. The handler runs it and the insert of the new token in `IUnitOfWork.ExecuteInTransactionAsync`, so a failed save also rolls back the revoke. The loser of two concurrent refreshes gets the usual 401 and nothing else happens.
+    - `RefreshToken.ReuseGracePeriod` (30 s): a rotated token presented again less than that after its rotation gets the 401 without revoking the other sessions; from exactly 30 s on it is reuse as before.
+    - `doRefresh` clears the session only for 401 `Auth.InvalidRefreshToken` (or logs out for `Auth.AccountSuspended`); a network error, 429, 5xx or any other answer keeps the marker. `AuthProvider` needed no logic change, only a comment and tests, because it restores through the same `refreshTokens()`.
+    - `logout()` calls the endpoint under the lock even without the localStorage marker, ignores errors, then clears the local state.
+- **Result:** `client.test.ts` still used the old JSON contract (`refreshToken` in the body), so `tsc -b` and 6 tests were already failing; it was moved to the cookie contract. The existing reuse integration tests now move the clock past the grace period (`AdjustableTimeProvider`). New tests: concurrent refresh with the same cookie (exactly one 200), grace window (unit: just before 30 s, exactly 30 s; integration: inside the window and after it), 401-only logout, logout without a marker, session restore. Not covered by this change and left as they were: the other functions of `auth.ts` and the storage-event callback in `client.ts`.
+
+### Run 4
+
+- **Prompt:** "Flaky Playwright test `Given_LoggedInStudent_When_ReloadingAndLoggingOut…`": find the root cause in the app code, make logout always end on the same page, run the test 15 times, then the full suite, build, lint and Vitest.
+- **Root cause:** the `/logout` route was wrapped in `RequireAuth`, and `logout()` clears the user before `LogoutPage` calls `navigate('/')`. Whether React rendered the `/login` redirect or the navigation home first was a race (it failed about half of the runs, also before Run 3).
+- **Fix:** the route is no longer behind `RequireAuth` (`features/auth/routes.tsx`): logging out needs no login, and a visitor or an expired session on `/logout` now ends on `/` too. The test was right and is unchanged. Cookie, CSRF and reuse detection are untouched.
+- **Result:** the single test passed 15 of 15 runs; full Playwright suite 15 of 15; build, lint (one existing warning) and 74 Vitest tests pass.
+
+### Run 5
+
+- **Prompt:** "SonarCloud S2092 on `RefreshTokenCookie.Options`": resolve it with the smallest change, without changing the runtime behavior or weakening a cookie flag.
+- **Decision:** option 1, `// NOSONAR S2092` on the creation and on the `Secure` assignment, with a justification above. Secure is always true outside Development; in Development the API is on plain http behind the Vite proxy, where a Secure cookie would not be sent back, so `Secure = true` unconditionally was not used. SECURITY.md notes it next to the cookie description.

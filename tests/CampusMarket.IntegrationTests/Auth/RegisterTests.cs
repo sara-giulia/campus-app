@@ -24,6 +24,7 @@ public sealed class RegisterTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.FindRefreshCookie().Should().BeNull();
 
         var body = await response.Content.ReadFromJsonAsync<RegisterResponse>(Json);
         body!.Name.Should().Be("Ana Popescu");

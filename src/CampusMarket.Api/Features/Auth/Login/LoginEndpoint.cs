@@ -17,6 +17,7 @@ public static class LoginEndpoint
     private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> Handle(
         LoginRequest request,
         ICommandHandler<LoginCommand, LoginResponse> handler,
+        HttpContext http,
         CancellationToken ct)
     {
         var result = await handler.HandleAsync(new LoginCommand(request.Email, request.Password), ct);
@@ -26,6 +27,10 @@ public static class LoginEndpoint
             return result.Error.Type == ErrorType.Forbidden
                 ? result.Error.ToProblem()
                 : result.Error.ToProblem(StatusCodes.Status401Unauthorized);
+
+        // No refresh token with a two-factor challenge.
+        if (result.Value.RefreshToken is { } refreshToken)
+            RefreshTokenCookie.Append(http, refreshToken);
 
         return TypedResults.Ok(result.Value);
     }

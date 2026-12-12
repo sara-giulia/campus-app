@@ -12,9 +12,9 @@ Generate Playwright tests that check what a user sees and does in the browser, f
 
 ## Project facts (read the real files, do not guess)
 - Playwright `@playwright/test` **1.65.1** (pinned in `frontend/package.json`), **Chromium only**. Config: `frontend/playwright.config.ts`, `testDir: ./e2e`. Scripts: `npm run e2e`, `npm run e2e:ui` (from `frontend/`).
-- Addresses come from `frontend/e2e/support/env.ts`: `BASE_URL` (`E2E_BASE_URL`, default `http://localhost:5173`), `API_URL` (`E2E_API_URL`, default `http://localhost:5112`), `MAILPIT_URL` (`E2E_MAILPIT_URL`, default `http://localhost:8025`), `STUDENT_STORAGE_STATE` (`playwright/.auth/student.json`, git-ignored). Never write an address in a test; import it from `env.ts`.
-- Projects: `setup` (files `*.setup.ts`) runs first; `chromium` (every other file) depends on it and starts with `storageState: STUDENT_STORAGE_STATE`, so every page opens already logged in as the Student created by the setup.
-- Admin-mailbox projects: the specs listed in `ADMIN_MAILBOX_SPECS` (`playwright.config.ts`: `two-factor.spec.ts`, `moderation.spec.ts`) are ignored by `chromium` and run in `admin-mailbox-1`, `admin-mailbox-2`, …, one spec per project, each depending on `setup` and on the previous one. So they never overlap (locally or in CI), while `chromium` runs next to them as before. Same browser and `storageState` as `chromium`. If an earlier Admin-mailbox test fails, the later ones are skipped (Playwright dependencies).
+- Addresses come from `frontend/e2e/support/env.ts`: `BASE_URL` (`E2E_BASE_URL`, default `http://localhost:5173`), `API_URL` (`E2E_API_URL`, default `http://localhost:5112`), `MAILPIT_URL` (`E2E_MAILPIT_URL`, default `http://localhost:8025`), `STUDENT_FILE` (`playwright/.auth/student.json`, git-ignored). Never write an address in a test; import it from `env.ts`.
+- Projects: `setup` (files `*.setup.ts`) runs first; `chromium` (every other file) depends on it. A spec that takes `test` from `e2e/support/test.ts` opens every page logged in as the Student created by the setup.
+- Admin-mailbox projects: the specs listed in `ADMIN_MAILBOX_SPECS` (`playwright.config.ts`: `two-factor.spec.ts`, `moderation.spec.ts`) are ignored by `chromium` and run in `admin-mailbox-1`, `admin-mailbox-2`, …, one spec per project, each depending on `setup` and on the previous one. So they never overlap (locally or in CI), while `chromium` runs next to them as before. Same browser as `chromium`. If an earlier Admin-mailbox test fails, the later ones are skipped (Playwright dependencies).
 - `retries: 0` everywhere, `workers: 1` in CI, `fullyParallel: false`. `trace: 'retain-on-failure'`, `screenshot: 'only-on-failure'`. Locally the config starts `npm run dev` when nothing answers on 5173; in CI the workflow serves the production build with `vite preview` on 5173.
 - Frontend: React + React Router; the default language is **Romanian** (`src/i18n/store.ts`, key `campusmarket.language` in localStorage). Every visible text is a key of `src/i18n/ro.ts` (`export const ro`). The tokens are in localStorage under `campusmarket.tokens` (`src/api/tokens.ts`); the client refreshes them by itself.
 - Routes: `/register`, `/login`, `/listings/new` (logged in), `/my/listings` (logged in), `/listings` (browse and search, `?search=`), `/listings/:id`.
@@ -37,16 +37,16 @@ frontend/
   tsconfig.e2e.json                    # exists: type-checks playwright.config.ts and e2e/ (part of npm run build)
   e2e/
     support/
-      env.ts                           # exists: BASE_URL, API_URL, MAILPIT_URL, STUDENT_STORAGE_STATE
+      env.ts                           # exists: BASE_URL, API_URL, MAILPIT_URL, STUDENT_FILE
       mailpit.ts                       # exists: getLatestTwoFactorCode, deleteMessagesTo, deleteAllMessages
       testData.ts                      # exists: uniqueEmail, uniqueName, uniqueTitle, uniqueToken, TEST_PASSWORD
-      api.ts                           # exists: registerMember, loginThroughApi, studentAccessToken, createPublishedListing, TOKENS_STORAGE_KEY,
+      api.ts                           # exists: registerMember, loginThroughApi, studentAccessToken, createPublishedListing, REFRESH_COOKIE,
                                        #   getMyProfile, reserveListing, getMyReservations, getReservationId, confirmSale,
                                        #   startConversation, reportListing, loginAdminThroughApi (2 permits)
       session.ts                       # exists: newMember (register + API login, 1 permit), openAs (second browser context), text
       admin.ts                         # exists: ADMIN_EMAIL / ADMIN_PASSWORD of the seeded Admin (E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD)
     fixtures/                          # files used by the tests (a small JPEG copied from ml/data/photos)
-    auth.setup.ts                      # the setup project: one Student, one API login, storageState saved
+    auth.setup.ts                      # the setup project: one Student, one API login, STUDENT_FILE saved
     <flow>.spec.ts                     # one file per user flow: register, login, two-factor, create-listing, search,
                                        #   messaging, reservation-sale, review, report-listing, moderation
 ```
@@ -61,12 +61,12 @@ frontend/
   Example: `Given_NewStudent_When_RegisteringThroughTheForm_Then_SeesTheAccountCreatedScreen`
 - Step names (`test.step`) are optional; when used, they are short sentences (`'fill in the listing form'`).
 
-## Login (storageState)
-- The **setup project** (`e2e/auth.setup.ts`) is the only place that creates the shared Student: register it through the API with `uniqueEmail()`/`uniqueName()`/`TEST_PASSWORD`, log in **once** through the API, write `{ token, expiresAt, refreshToken }` to localStorage `campusmarket.tokens` for `BASE_URL` and save `page.context().storageState({ path: STUDENT_STORAGE_STATE })`. One login permit per run.
+## Login (refresh cookie)
+- The **setup project** (`e2e/auth.setup.ts`) is the only place that creates the shared Student: register it through the API with `uniqueEmail()`/`uniqueName()`/`TEST_PASSWORD`, log in **once** through the API and save `{ email, token }` to `STUDENT_FILE`. A spec that starts logged in takes `test` from `e2e/support/test.ts`, which logs the Student in for each test (one login permit each): the refresh token is an HttpOnly cookie that is replaced on every refresh, so a saved `storageState` cannot be shared between tests. Another member: `openAs(browser, tokens)`, once per login.
 - Every test in the `chromium` project is already logged in. It never opens `/login` and never calls `/auth/login`.
 - **Only** `login.spec.ts` and `two-factor.spec.ts` go through the login page. They start logged out: `test.use({ storageState: { cookies: [], origins: [] } })` at the top of the file.
 - `register.spec.ts` also starts logged out (same `test.use`): the register page sends a logged-in user to `/`. It does not log in, so it costs no `login` permit.
-- A test that creates data through the API as the shared Student (for example a published listing to search for) takes the access token with `studentAccessToken()` from `e2e/support/api.ts`. It reads `campusmarket.tokens` from the saved `STUDENT_STORAGE_STATE`, so it costs no `login` permit. Never log the Student in again for that.
+- A test that creates data through the API as the shared Student (for example a published listing to search for) takes the access token with `studentAccessToken()` from `e2e/support/api.ts`. It reads `campusmarket.tokens` from the saved `STUDENT_FILE`, so it costs no `login` permit. Never log the Student in again for that.
 - A test that needs a fresh member (for example one whose listings must not collide with other tests) registers it through the API (register permits are raised) and, if it must be logged in, sets its tokens through the API login, counted in the budget below.
 
 ## Rate-limit rules
@@ -76,7 +76,7 @@ frontend/
 - Never test the 429 of login in e2e (the integration tests do it, on the default of 5).
 - "No 429" is proven by the tests, not by the API log: the API logs `Microsoft.AspNetCore` at `Warning`, the rate limiter logs a rejection only at `Debug`, and there is no line per request with its status, so a grep for 429 finds nothing even when one happens. Every login of the e2e helpers and pages checks success (`loginThroughApi` / `loginAdminThroughApi` throw on any non-2xx answer, the UI logins assert the page they land on), so green runs mean no 429. Report it that way.
 - Never retry a login in a loop and never add `retries` to the config to hide a 429.
-- Still prefer no login at all: the shared Student's `storageState` and `studentAccessToken()` cost nothing; log in a new member only when the test needs a second person (buyer, reporter, seller of someone else's listing).
+- Still prefer no login at all: `studentAccessToken()` costs nothing and the shared Student costs one permit per test; log in a new member only when the test needs a second person (buyer, reporter, seller of someone else's listing).
 
 ## Two-factor (Mailpit)
 - The API must send email through SMTP to Mailpit (`Email__Host`, `Email__Port=1025`, `Email__UseSsl=false`); the commands are in "Run locally". Without Mailpit the 2FA test fails with the helper's message "Mailpit is not reachable…": that is the expected failure, do not skip it silently.
@@ -88,8 +88,8 @@ frontend/
 - The Admin flow through the page (only `two-factor.spec.ts`): import `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `e2e/support/admin.ts` (defaults are the Development seed of `appsettings.Development.json`, overridden with `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`; never write them in a spec). The Admin always has 2FA, so no API login is needed before: `deleteMessagesTo(ADMIN_EMAIL)`, open an Admin page (for example `/admin/moderation`, which sends you to `/login`), log in through the page, type the code from `getLatestTwoFactorCode(ADMIN_EMAIL)`, then assert the Admin page. 2 permits (login + verify-code). Any other Admin test takes its tokens with `loginAdminThroughApi()` and opens them with `openAs(browser, tokens)` (also 2 permits).
 
 ## Two members in one test (buyer and seller, reporter and Admin)
-- The seller is usually the shared Student (default `page`, its token from `studentAccessToken()`). The other member is registered and logged in through the API (1 permit), then opened in a **second browser context** with its tokens in localStorage, without going through `/login`:
-  `browser.newContext({ storageState: { cookies: [], origins: [{ origin: BASE_URL, localStorage: [{ name: TOKENS_STORAGE_KEY, value: JSON.stringify(tokens) }] }] } })`, then `context.newPage()`. Take `browser` from the test arguments.
+- The seller is usually the shared Student (default `page`, its token from `studentAccessToken()`). The other member is registered and logged in through the API (1 permit), then opened in a **second browser context** with its session, without going through `/login`:
+  `openAs(browser, tokens)` from `e2e/support/session.ts` (the refresh cookie and the `campusmarket.session` marker). Take `browser` from the test arguments.
 - **Close the second context** at the end of the test (`await context.close()`): it holds an open live stream (`/members/me/events`).
 - The sale: the buyer reserves through the page (`ro['listingPage.reserve']`); the seller **confirms the sale through the API** (no page exists for it, see Project facts), then the test asserts on the pages (`/my/reservations`, `/listings/:id`).
 - Live messages (`src/features/live`, `fetch` on `GET /api/v1/members/me/events`, not `EventSource`): the conversation page reloads on a live event and only falls back to polling every 5 s when the stream is not connected. Open the page of the member who must **receive** the message first and **wait for its live connection** before the other member sends or replies: `page.waitForResponse((r) => r.url().includes('/members/me/events') && r.ok())`, set up before the `goto` that opens the page. Then assert with `await expect(page.getByText(reply, { exact: true })).toBeVisible()`, never with a delay.

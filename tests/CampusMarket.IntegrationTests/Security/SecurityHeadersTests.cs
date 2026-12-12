@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 using CampusMarket.Api.Domain.Categories;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
@@ -15,13 +18,17 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CampusMarket.IntegrationTests.Security;
 
 // SecurityHeadersMiddleware: the OWASP headers on every response (success, 404, 500), the strict CSP on the
-// API paths and the looser one on the frontend paths, HSTS only in Production, and an endpoint's own value kept.
+// API paths, the script rule on the frontend paths (not on /scalar), HSTS only in Production, and an endpoint's own value kept.
 public sealed class SecurityHeadersTests : IntegrationTestBase
 {
     private const string ApiCsp = "default-src 'none'; frame-ancestors 'none'";
-    private const string PageCsp = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+    private const string DocsCsp = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+    private const string PageCsp =
+        "script-src 'self' 'sha256-qya3Jb5Zg2rNkPkocfE5HBQNgwf5FUIHKizDbvYYyus=' https://accounts.google.com/gsi/client; "
+        + DocsCsp;
     private const string Hsts = "max-age=31536000";
     private const int SeededCategories = 5;
+    private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
 
     private static readonly Guid SellerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
@@ -105,16 +112,56 @@ public sealed class SecurityHeadersTests : IntegrationTestBase
     [InlineData("/profile")]
     [InlineData("/listings/123")]
     [InlineData("/apiary")]
-    [InlineData("/scalar")]
-    public async Task Given_FrontendPath_When_Answered_Then_HasLooserPageCsp(string path)
+    [InlineData("/")]
+    [InlineData("/sw.js")]
+    public async Task Given_FrontendPath_When_Answered_Then_HasPageCspWithScriptRule(string path)
     {
         // Act
         var response = await Client.GetAsync(path);
 
         // Assert
-        // No wwwroot in the tests: the SPA fallback answers 404, /scalar (Development) answers 200.
-        response.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.NotFound);
+        // No wwwroot in the tests: the SPA fallback and the static files answer 404.
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         AssertCommonHeaders(response, PageCsp);
+
+        var listings = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
+        listings.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("/scalar/")]
+    [InlineData("/SCALAR/")]
+    public async Task Given_ScalarPage_When_Answered_Then_HasNoScriptRuleBecauseItUsesAnInlineScript(string path)
+    {
+        // Act
+        var response = await Client.GetAsync(path);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("<script type=\"module\">");
+        AssertCommonHeaders(response, DocsCsp);
+
+        var listings = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
+        listings.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_FrontendIndexHtml_When_ServingAPage_Then_CspAllowsItsInlineScript()
+    {
+        // Arrange: browsers hash the script text with LF line endings, whatever the checkout used.
+        var html = (await File.ReadAllTextAsync(TestHelpers.FindRepoFile("frontend", "index.html")))
+            .ReplaceLineEndings("\n");
+        var script = Regex.Matches(html, "<script>(.*?)</script>", RegexOptions.Singleline, RegexTimeout)
+            .Should().ContainSingle().Which.Groups[1].Value;
+        var hash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(script)));
+
+        // Act
+        var response = await Client.GetAsync("/profile");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        response.Headers.GetValues("Content-Security-Policy").Should().ContainSingle()
+            .Which.Should().Contain($"'sha256-{hash}'");
 
         var listings = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         listings.Should().Be(0);

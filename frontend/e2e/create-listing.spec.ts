@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { ro } from '../src/i18n/ro.ts'
 import { uniqueTitle } from './support/testData.ts'
+import { test } from './support/test.ts'
 
 test.describe('Create listing', () => {
   test('Given_LoggedInStudent_When_PublishingAListingWithAPhoto_Then_SeesItOnItsListingPage', async ({ page }) => {

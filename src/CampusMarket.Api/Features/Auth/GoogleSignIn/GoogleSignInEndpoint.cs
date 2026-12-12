@@ -18,6 +18,7 @@ public static class GoogleSignInEndpoint
     private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> Handle(
         GoogleSignInRequest request,
         ICommandHandler<GoogleSignInCommand, LoginResponse> handler,
+        HttpContext http,
         CancellationToken ct)
     {
         var result = await handler.HandleAsync(new GoogleSignInCommand(request.IdToken), ct);
@@ -27,6 +28,10 @@ public static class GoogleSignInEndpoint
             return result.Error.Type == ErrorType.Forbidden
                 ? result.Error.ToProblem()
                 : result.Error.ToProblem(StatusCodes.Status401Unauthorized);
+
+        // No refresh token with a two-factor challenge.
+        if (result.Value.RefreshToken is { } refreshToken)
+            RefreshTokenCookie.Append(http, refreshToken);
 
         return TypedResults.Ok(result.Value);
     }

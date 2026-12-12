@@ -1,5 +1,5 @@
-// 1 "login" permit (the buyer's API login); the budget of the whole run is at the top of login.spec.ts.
-import { expect, test } from '@playwright/test'
+// 2 "login" permits (the shared Student, the buyer's API login); the budget of the whole run is at the top of login.spec.ts.
+import { expect } from '@playwright/test'
 import { ro } from '../src/i18n/ro.ts'
 import {
   confirmSale,
@@ -11,6 +11,7 @@ import {
 } from './support/api.ts'
 import { newMember, openAs, text } from './support/session.ts'
 import { uniqueTitle, uniqueToken } from './support/testData.ts'
+import { test } from './support/test.ts'
 
 test.describe('Review', () => {
   test('Given_CompletedPurchase_When_BuyerLeavesAReview_Then_SellerProfileShowsIt', async ({ page, browser }) => {

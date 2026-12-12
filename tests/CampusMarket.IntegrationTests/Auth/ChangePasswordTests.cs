@@ -49,7 +49,7 @@ public sealed class ChangePasswordTests : IntegrationTestBase
         var body = (await response.Content.ReadFromJsonAsync<LoginResponse>(Json))!;
         return new Session(
             body.Token ?? throw new InvalidOperationException("The login returned no access token."),
-            body.RefreshToken ?? throw new InvalidOperationException("The login returned no refresh token."));
+            response.ShouldSetRefreshCookie());
     }
 
     private void UseAccessToken(string token) =>
@@ -301,10 +301,10 @@ public sealed class ChangePasswordTests : IntegrationTestBase
         // Arrange
         var (member, otherToken, sessions) = await SeedTwoSessionsAsync();
         await ChangePasswordWithFirstSessionAsync(sessions);
-        var request = new RefreshRequest(sessions[session].RefreshToken);
+        using var client = Factory.CreateCookielessClient();
 
         // Act
-        var response = await Client.PostAsJsonAsync(RefreshUrl, request, Json);
+        var response = await client.PostAuthAsync(RefreshUrl, sessions[session].RefreshToken);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -351,24 +351,25 @@ public sealed class ChangePasswordTests : IntegrationTestBase
         await ChangePasswordWithFirstSessionAsync(sessions);
         var newSession = await LoginAsync(NewPassword);
         newSession.RefreshToken.Should().NotBeNullOrWhiteSpace();
-        var request = new RefreshRequest(newSession.RefreshToken);
+        using var client = Factory.CreateCookielessClient();
 
         // Act
-        var response = await Client.PostAsJsonAsync(RefreshUrl, request, Json);
+        var response = await client.PostAuthAsync(RefreshUrl, newSession.RefreshToken);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content.ReadFromJsonAsync<RefreshResponse>(Json);
         body!.Token.Should().NotBeNullOrWhiteSpace();
-        body.RefreshToken.Should().NotBe(newSession.RefreshToken);
+        var rotated = response.ShouldSetRefreshCookie();
+        rotated.Should().NotBe(newSession.RefreshToken);
 
         var tokens = await LoadTokensAsync(member.Id);
         tokens.Should().HaveCount(4);
         tokens.Single(t => t.TokenHash == RefreshToken.Hash(newSession.RefreshToken))
             .RevokedAt.Should().NotBeNull();
         tokens.Where(t => t.RevokedAt == null).Select(t => t.TokenHash)
-            .Should().Equal(RefreshToken.Hash(body.RefreshToken));
+            .Should().Equal(RefreshToken.Hash(rotated));
     }
 
     [Fact]
