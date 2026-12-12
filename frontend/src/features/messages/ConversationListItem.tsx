@@ -6,48 +6,45 @@ import type { MyConversationItem } from './types'
 
 type Props = {
   conversation: MyConversationItem
-  currentUserId: string | undefined
   isActive: boolean
+  currentUserId: string | undefined
 }
 
-// One row in the conversations sidebar: avatar, peer name + timestamp, listing title, an
-// "unread" chip when any are new, and the last message preview (with the "suspicious" tag when
-// the API flagged it and I'm not the sender). An offer-opened conversation with no message
-// yet shows a localized preview.
-export function ConversationListItem({ conversation, currentUserId, isActive }: Props) {
+export function ConversationListItem({ conversation: c, isActive, currentUserId }: Props) {
   const t = useT()
   const classes = ['conv-item']
-  if (conversation.unreadCount > 0) classes.push('conv-item--unread')
+  if (c.unreadCount > 0) classes.push('conv-item--unread')
   if (isActive) classes.push('conv-item--active')
-
   return (
-    <Link to={`/messages/${conversation.id}`} className={classes.join(' ')}>
-      <Avatar url={conversation.otherMemberAvatarUrl} initials={initial(conversation.otherMemberName)} className="conv-item__avatar" />
-      <span className="conv-item__body">
-        <span className="conv-item__top">
-          <strong>{conversation.otherMemberName} - </strong>
-          <time>{formatDateTime(conversation.lastMessageAt)}</time>
-        </span>
-        <span className="conv-item__listing">{conversation.listingTitle}</span>
-        {conversation.unreadCount > 0 && (
-          <span className="conv-item__unread">{t('messages.unread', { count: conversation.unreadCount })}</span>
-        )}
-        <span className="conv-item__last">
-          {conversation.lastMessageIsSuspicious && conversation.lastMessageSenderId !== currentUserId && (
-            <span className="conv-item__warning">{t('messages.suspiciousShort')} </span>
+    <li>
+      <Link to={`/messages/${c.id}`} className={classes.join(' ')}>
+        <Avatar url={c.otherMemberAvatarUrl} initials={initial(c.otherMemberName)} className="conv-item__avatar" />
+        <span className="conv-item__body">
+          <span className="conv-item__top">
+            <strong>{c.otherMemberName} - </strong>
+            <time>{formatDateTime(c.lastMessageAt)}</time>
+          </span>
+          <span className="conv-item__listing">{c.listingTitle}</span>
+          {c.unreadCount > 0 && (
+            <span className="conv-item__unread">{t('messages.unread', { count: c.unreadCount })}</span>
           )}
-          {conversation.lastMessage === null ? (
-            // Opened by an offer, no message yet: the offer is shown in the conversation.
-            t('messages.offerPreview')
-          ) : (
-            <>
-              {conversation.lastMessageSenderId === currentUserId ? t('messages.you') : ''}
-              {conversation.lastMessage}
-            </>
-          )}
+          <span className="conv-item__last">
+            {c.lastMessageIsSuspicious && c.lastMessageSenderId !== currentUserId && (
+              <span className="conv-item__warning">{t('messages.suspiciousShort')} </span>
+            )}
+            {c.lastMessage === null ? (
+              // Opened by an offer, no message yet: the offer is shown in the conversation.
+              t('messages.offerPreview')
+            ) : (
+              <>
+                {c.lastMessageSenderId === currentUserId ? t('messages.you') : ''}
+                {c.lastMessage}
+              </>
+            )}
+          </span>
         </span>
-      </span>
-    </Link>
+      </Link>
+    </li>
   )
 }
 

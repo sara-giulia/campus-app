@@ -4,14 +4,21 @@ import { errorMessage, isAbort } from '../../app/errorMessage'
 import { useLiveEvents } from '../live/LiveEventsContext'
 import type { GetMyConversationsResponse, MyConversationItem } from './types'
 
-// My conversations (as buyer and seller, newest first) plus an in-memory search filter.
-// Bumped on a live message event so a new conversation or a new last message shows up at once,
-// on a read event so a conversation read in another tab stops being marked, and when the stream
-// opens again after a break so what was sent meanwhile shows up.
-export function useMyConversations() {
+export type UseMyConversationsResult = {
+  data: GetMyConversationsResponse | null
+  error: string | null
+  search: string
+  setSearch: (value: string) => void
+  filtered: MyConversationItem[]
+}
+
+export function useMyConversations(): UseMyConversationsResult {
   const [data, setData] = useState<GetMyConversationsResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  // Bumped on a live message event, so a new conversation or a new last message shows up at once,
+  // on a read event, so a conversation read in another tab stops being marked, and when the stream
+  // opens again after a break, so what was sent meanwhile shows up.
   const [version, setVersion] = useState(0)
 
   useLiveEvents((event) => {
