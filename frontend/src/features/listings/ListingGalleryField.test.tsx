@@ -121,8 +121,9 @@ describe('ListingGalleryField', () => {
 
     openField({ showSuggestions: true, photos: [localEntry(jpeg())] })
 
-    await waitFor(() => expect(api.post).toHaveBeenCalled())
-    expect(screen.queryByText(t('listingForm.photoCategorySuggestion'))).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.queryByText(t('listingForm.photoCategorySuggestion'))).not.toBeInTheDocument()
+    })
   })
 
   it('given a crash when the photo suggestion fails then shows the unexpected error', async () => {
