@@ -18,7 +18,7 @@ jobs:
       DOTNET_NOLOGO: 'true'
       DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -26,7 +26,7 @@ jobs:
 
       # The model of the search by meaning is not in git; the evaluation in ML.Tests needs it.
       - name: Cache the search model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ml/models/semantic-search
           key: search-model-${{ hashFiles('ml/scripts/download-search-model.sh') }}
@@ -36,7 +36,7 @@ jobs:
 
       # The image and text parts of CLIP (category from a photo); the evaluation and the prompt checks need both.
       - name: Cache the photo model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ml/models/photo-category
           key: photo-model-${{ hashFiles('ml/scripts/download-photo-model.sh') }}

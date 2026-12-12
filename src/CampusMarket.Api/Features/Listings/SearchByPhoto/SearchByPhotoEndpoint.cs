@@ -16,7 +16,8 @@ public static class SearchByPhotoEndpoint
         // works for anyone (no login required); the token is only used to apply the viewer's blocks.
         group.MapPost("/search/photo", Handle)
             .WithName("SearchByPhoto")
-            .DisableAntiforgery();
+            .DisableAntiforgery()
+            .RequireRateLimiting("photo-search");
     }
 
     private static async Task<Results<Ok<SearchByPhotoResponse>, ProblemHttpResult>> Handle(

@@ -23,7 +23,7 @@ jobs:
       DOTNET_NOLOGO: 'true'
       DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
@@ -31,7 +31,7 @@ jobs:
 
       # The model of the search by meaning is not in git; the evaluation in ML.Tests needs it.
       - name: Cache the search model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ml/models/semantic-search
           key: search-model-${{ hashFiles('ml/scripts/download-search-model.sh') }}
@@ -41,7 +41,7 @@ jobs:
 
       # The image and text parts of CLIP (category from a photo); the evaluation and the prompt checks need both.
       - name: Cache the photo model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ml/models/photo-category
           key: photo-model-${{ hashFiles('ml/scripts/download-photo-model.sh') }}
@@ -68,17 +68,17 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # Two tags: `latest` for the Render pull, and the full commit SHA so we
       # can always point Render at an exact build when we need to roll back.
