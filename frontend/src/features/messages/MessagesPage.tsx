@@ -1,12 +1,12 @@
 import { useParams } from 'react-router'
 import { useAuth } from '../../app/auth/AuthContext'
 import { Alert, ButtonLink, EmptyState, Loading, PageHeader } from '../../app/ui'
-import { useT } from '../../i18n/LanguageContext'
 import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
-import { ConversationList } from './ConversationList'
 import { ConversationPane } from './ConversationPage'
+import { ConversationsSidebar } from './ConversationsSidebar'
 import { useMyConversations } from './useMyConversations'
 import './messages.css'
+import { useT } from '../../i18n/LanguageContext'
 
 // My conversations, as buyer and as seller, the one with the latest message first.
 // Two-pane layout: the list on the left, and (when an id is in the URL) the active conversation on the right.
@@ -33,12 +33,12 @@ export function MessagesPage() {
       )}
       {showSplit && (
         <div className="messages__layout">
-          <ConversationList
+          <ConversationsSidebar
             conversations={filtered}
-            search={search}
-            onSearchChange={setSearch}
             activeId={activeId}
             currentUserId={user?.id}
+            search={search}
+            onSearchChange={setSearch}
           />
           <section className="messages__pane" aria-label={t('messages.title')}>
             {activeId ? (

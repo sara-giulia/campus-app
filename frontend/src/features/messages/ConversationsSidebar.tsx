@@ -4,15 +4,13 @@ import type { MyConversationItem } from './types'
 
 type Props = {
   conversations: MyConversationItem[]
-  search: string
-  onSearchChange: (value: string) => void
   activeId: string | undefined
   currentUserId: string | undefined
+  search: string
+  onSearchChange: (value: string) => void
 }
 
-// The left-hand column of the two-pane messages layout: the sidebar heading, the search box,
-// and the list of conversations (or a "no matches" line when the search filters them all out).
-export function ConversationList({ conversations, search, onSearchChange, activeId, currentUserId }: Props) {
+export function ConversationsSidebar({ conversations, activeId, currentUserId, search, onSearchChange }: Props) {
   const t = useT()
   return (
     <aside className="messages__sidebar" aria-label={t('messages.conversations')}>
@@ -39,9 +37,12 @@ export function ConversationList({ conversations, search, onSearchChange, active
       ) : (
         <ul className="conv-list">
           {conversations.map((c) => (
-            <li key={c.id}>
-              <ConversationListItem conversation={c} currentUserId={currentUserId} isActive={c.id === activeId} />
-            </li>
+            <ConversationListItem
+              key={c.id}
+              conversation={c}
+              isActive={c.id === activeId}
+              currentUserId={currentUserId}
+            />
           ))}
         </ul>
       )}
