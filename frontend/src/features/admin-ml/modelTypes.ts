@@ -130,10 +130,10 @@ export function isOpenRun(run: RetrainingRunItem | null): boolean {
 // The metrics JSON is free-form on the API side: use it only when it has the expected shape.
 export function readMetrics(metrics: unknown): VersionMetrics | null {
   if (typeof metrics !== 'object' || metrics === null) return null
-  const m = metrics as Partial<VersionMetrics>
-  if (!m.current?.evaluation?.validation || !m.current.evaluation.external) return null
-  if (!m.candidate?.validation || !m.candidate.external) return null
-  return m as VersionMetrics
+  const candidateMetrics = metrics as Partial<VersionMetrics>
+  if (!candidateMetrics.current?.evaluation?.validation || !candidateMetrics.current.evaluation.external) return null
+  if (!candidateMetrics.candidate?.validation || !candidateMetrics.candidate.external) return null
+  return candidateMetrics as VersionMetrics
 }
 
 export const MODEL_LABELS: Record<MlModel, TKey> = {

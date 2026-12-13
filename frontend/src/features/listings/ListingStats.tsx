@@ -42,9 +42,9 @@ function BarChart({ daily, metric, label }: { daily: StatsDay[]; metric: Metric;
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={translate('stats.byDay', { label })} preserveAspectRatio="none">
         <line x1="0" y1={H} x2={W} y2={H} className="stats__axis" />
         {daily.map((d, i) => {
-          const h = (d[metric] / scale) * (H - 4)
+          const barHeight = (d[metric] / scale) * (H - 4)
           return (
-            <rect key={d.date} x={i * slot + (slot - barW) / 2} y={H - h} width={barW} height={h} className="stats__bar">
+            <rect key={d.date} x={i * slot + (slot - barW) / 2} y={H - barHeight} width={barW} height={barHeight} className="stats__bar">
               <title>{`${dayLabel(d.date)}: ${d[metric]}`}</title>
             </rect>
           )
