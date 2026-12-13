@@ -30,9 +30,9 @@ export function BrowsePage() {
     setParams(new URLSearchParams())
   }
 
-  function goToPage(p: number) {
+  function goToPage(targetPage: number) {
     const next = new URLSearchParams(params)
-    next.set('page', String(p))
+    next.set('page', String(targetPage))
     setParams(next)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }

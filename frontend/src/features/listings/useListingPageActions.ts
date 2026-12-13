@@ -71,9 +71,9 @@ export function useListingPageActions({ id, favorite, setListing, setFavorite }:
 
   const reserve = () =>
     run('reserve', async () => {
-      const r = await api.post<ReserveListingResponse>(`/listings/${id}/reservations`)
+      const reservation = await api.post<ReserveListingResponse>(`/listings/${id}/reservations`)
       setListing(await api.get<ListingDetail>(`/listings/${id}`))
-      setNotice(t('listingPage.reserved', { date: formatDateTime(r.expiresAt) }))
+      setNotice(t('listingPage.reserved', { date: formatDateTime(reservation.expiresAt) }))
     })
 
   // Starts the same Stripe Checkout flow as the "Promovează" button on /my/listings, so the seller

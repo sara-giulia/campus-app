@@ -24,19 +24,19 @@ export function readForm(params: URLSearchParams): BrowseFormState {
 }
 
 export function buildQuery(params: URLSearchParams, page: number): string {
-  const q = new URLSearchParams()
+  const query = new URLSearchParams()
   for (const key of FILTER_KEYS) {
     const value = params.get(key)
-    if (value) q.set(key, value)
+    if (value) query.set(key, value)
   }
-  q.set('page', String(page))
-  q.set('pageSize', String(PAGE_SIZE))
-  return q.toString()
+  query.set('page', String(page))
+  query.set('pageSize', String(PAGE_SIZE))
+  return query.toString()
 }
 
 export function parsePrice(value: string, fallback: number): number {
   if (value === '') return fallback
-  const n = Number(value)
-  if (!Number.isFinite(n)) return fallback
-  return Math.max(0, Math.min(PRICE_MAX, Math.round(n)))
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return fallback
+  return Math.max(0, Math.min(PRICE_MAX, Math.round(parsed)))
 }
