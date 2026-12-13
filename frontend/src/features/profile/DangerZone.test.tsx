@@ -11,10 +11,7 @@ function open() {
   return renderPage(<DangerZone />, { member: STUDENT })
 }
 
-async function fillAndSubmit(
-  user: ReturnType<typeof renderPage>['user'],
-  values: { current?: string; next?: string; confirm?: string } = {},
-) {
+async function fillAndSubmit(user: ReturnType<typeof renderPage>['user'], values: { current?: string; next?: string; confirm?: string } = {}) {
   await user.type(screen.getByLabelText(t('profile.password.current')), values.current ?? 'old-pass')
   await user.type(screen.getByLabelText(t('profile.password.new')), values.next ?? 'new-pass')
   await user.type(screen.getByLabelText(t('profile.password.confirm')), values.confirm ?? 'new-pass')

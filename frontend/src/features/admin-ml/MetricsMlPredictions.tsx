@@ -18,8 +18,12 @@ export function MetricsMlPredictions({ predictions }: Props) {
       <thead>
         <tr>
           <th scope="col">{t('metrics.model')}</th>
-          <th scope="col" className="admin-ml__num">{t('metrics.predictions')}</th>
-          <th scope="col" className="admin-ml__num">{t('metrics.average')}</th>
+          <th scope="col" className="admin-ml__num">
+            {t('metrics.predictions')}
+          </th>
+          <th scope="col" className="admin-ml__num">
+            {t('metrics.average')}
+          </th>
         </tr>
       </thead>
       <tbody>

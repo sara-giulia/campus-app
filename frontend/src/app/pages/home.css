@@ -69,10 +69,18 @@
   box-shadow: var(--shadow-sm);
 }
 
-.home__tile--blue { background: var(--tile-blue); }
-.home__tile--yellow { background: var(--tile-yellow); }
-.home__tile--green { background: var(--tile-green); }
-.home__tile--peach { background: var(--tile-peach); }
+.home__tile--blue {
+  background: var(--tile-blue);
+}
+.home__tile--yellow {
+  background: var(--tile-yellow);
+}
+.home__tile--green {
+  background: var(--tile-green);
+}
+.home__tile--peach {
+  background: var(--tile-peach);
+}
 
 @media (max-width: 900px) {
   .home {

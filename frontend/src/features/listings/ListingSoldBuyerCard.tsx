@@ -22,9 +22,7 @@ export function ListingSoldBuyerCard({ listing, purchase, initialReviewing, onPu
 
   return (
     <Card className="listing-page__actions">
-      <p className="listing-page__sold-for">
-        {t('listingPage.soldFor', { price: formatPrice(purchase.agreedPrice ?? purchase.price) })}
-      </p>
+      <p className="listing-page__sold-for">{t('listingPage.soldFor', { price: formatPrice(purchase.agreedPrice ?? purchase.price) })}</p>
       {!purchase.reviewed && !reviewing && (
         <div className="listing-page__buttons">
           <Button onClick={() => setReviewing(true)}>{t('listingPage.leaveReview')}</Button>

@@ -95,11 +95,7 @@ function ModelCard({ item }: Readonly<{ item: MlModelItem }>) {
     <li className="models-catalog__item">
       <div className="models-catalog__head">
         <h3 className="models-catalog__name">{t(MODEL_NAMES[item.key])}</h3>
-        {item.loaded ? (
-          <Badge tone="success">{t('models.catalog.loaded')}</Badge>
-        ) : (
-          <Badge tone="warning">{t('models.catalog.notLoaded')}</Badge>
-        )}
+        {item.loaded ? <Badge tone="success">{t('models.catalog.loaded')}</Badge> : <Badge tone="warning">{t('models.catalog.notLoaded')}</Badge>}
       </div>
       {description && <p className="models-catalog__desc">{t(description)}</p>}
       {hasMetadata ? (

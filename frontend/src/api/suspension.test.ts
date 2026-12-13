@@ -1,12 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  accountSuspended,
-  ACCOUNT_SUSPENDED,
-  clearAccountSuspended,
-  isAccountSuspended,
-  isSuspendedResponse,
-  onAccountSuspendedChange,
-} from './suspension'
+import { accountSuspended, ACCOUNT_SUSPENDED, clearAccountSuspended, isAccountSuspended, isSuspendedResponse, onAccountSuspendedChange } from './suspension'
 import { setTokens, type Tokens } from './tokens'
 
 const TOKENS: Tokens = { token: 't', expiresAt: '2999-01-01T00:00:00Z' }

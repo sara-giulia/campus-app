@@ -21,7 +21,5 @@ export function formatRelativeTime(iso: string, now: Date = new Date()): string 
 
 export function formatAbsoluteDateTime(iso: string): string {
   const date = new Date(iso)
-  return Number.isNaN(date.getTime())
-    ? iso
-    : formatDate(date, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return Number.isNaN(date.getTime()) ? iso : formatDate(date, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }

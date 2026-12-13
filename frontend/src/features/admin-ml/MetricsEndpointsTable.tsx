@@ -22,8 +22,12 @@ export function MetricsEndpointsTable({ rows, sortKey, onSort }: Props) {
             <th scope="col">{t('metrics.route')}</th>
             <SortHeader label={t('metrics.requests')} column="requests" active={sortKey} onSort={onSort} />
             <SortHeader label={t('metrics.errors')} column="errors" active={sortKey} onSort={onSort} />
-            <th scope="col" className="admin-ml__num">{t('metrics.errorRate')}</th>
-            <th scope="col" className="admin-ml__num">{t('metrics.average')}</th>
+            <th scope="col" className="admin-ml__num">
+              {t('metrics.errorRate')}
+            </th>
+            <th scope="col" className="admin-ml__num">
+              {t('metrics.average')}
+            </th>
             <SortHeader label={t('metrics.p95')} column="p95Ms" active={sortKey} onSort={onSort} />
             <th scope="col">{t('metrics.statusCodes')}</th>
           </tr>

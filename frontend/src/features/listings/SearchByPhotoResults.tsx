@@ -9,8 +9,7 @@ import type { PhotoMatchItem, SearchByPhotoState } from './searchByPhotoTypes'
 export function SearchByPhotoResults({ state }: { state: SearchByPhotoState }) {
   const t = useT()
   if (state.status === 'loading') return <Loading text={t('searchByPhoto.loading')} />
-  if (state.status === 'error')
-    return <Alert tone="error">{state.unavailable ? t('searchByPhoto.unavailable') : state.message}</Alert>
+  if (state.status === 'error') return <Alert tone="error">{state.unavailable ? t('searchByPhoto.unavailable') : state.message}</Alert>
   if (state.status !== 'done') return null
 
   if (state.visualMatches.length === 0 && state.titleMatches.length === 0) {
@@ -23,10 +22,20 @@ export function SearchByPhotoResults({ state }: { state: SearchByPhotoState }) {
   return (
     <>
       {state.visualMatches.length > 0 && (
-        <MatchSection id="search-photo-visual-heading" heading={t('searchByPhoto.visualHeading')} count={t('searchByPhoto.visualCount', { count: state.visualMatches.length })} items={state.visualMatches} />
+        <MatchSection
+          id="search-photo-visual-heading"
+          heading={t('searchByPhoto.visualHeading')}
+          count={t('searchByPhoto.visualCount', { count: state.visualMatches.length })}
+          items={state.visualMatches}
+        />
       )}
       {state.titleMatches.length > 0 && (
-        <MatchSection id="search-photo-title-heading" heading={t('searchByPhoto.titleHeading')} count={t('searchByPhoto.titleCount', { count: state.titleMatches.length })} items={state.titleMatches} />
+        <MatchSection
+          id="search-photo-title-heading"
+          heading={t('searchByPhoto.titleHeading')}
+          count={t('searchByPhoto.titleCount', { count: state.titleMatches.length })}
+          items={state.titleMatches}
+        />
       )}
     </>
   )

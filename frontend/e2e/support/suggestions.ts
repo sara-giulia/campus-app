@@ -17,11 +17,5 @@ export async function mockSuggestions(page: Page): Promise<void> {
     'category-suggestion': { category: SUGGESTED.textCategory, confidence: 0.9 },
     'category-suggestion/photo': { category: SUGGESTED.photoCategory, confidence: 0.8 },
   }
-  await Promise.all(
-    Object.entries(answers).map(([path, json]) =>
-      page.route(`${BASE_URL}/api/v1/listings/${path}`, (route) =>
-        route.fulfill({ json }),
-      ),
-    ),
-  )
+  await Promise.all(Object.entries(answers).map(([path, json]) => page.route(`${BASE_URL}/api/v1/listings/${path}`, (route) => route.fulfill({ json }))))
 }

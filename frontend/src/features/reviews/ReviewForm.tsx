@@ -65,11 +65,7 @@ export function ReviewForm({ listingId, listingTitle, onReviewed, onCancel }: Re
       <fieldset className="review-form__stars" onMouseLeave={() => setHover(0)}>
         <legend className="review-form__legend">{t('reviews.form.rating')}</legend>
         {[1, 2, 3, 4, 5].map((value) => (
-          <label
-            key={value}
-            className={value <= shown ? 'review-form__star review-form__star--on' : 'review-form__star'}
-            onMouseEnter={() => setHover(value)}
-          >
+          <label key={value} className={value <= shown ? 'review-form__star review-form__star--on' : 'review-form__star'} onMouseEnter={() => setHover(value)}>
             <input
               type="radio"
               name={ratingName}

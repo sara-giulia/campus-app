@@ -35,14 +35,14 @@ export function MyReservationsPage() {
 
   return (
     <div className="listings-page">
-      <PageHeader
-        eyebrow={t('myListings.eyebrow')}
-        title={t('myReservations.title')}
-        lead={t('myReservations.lead')}
-      />
+      <PageHeader eyebrow={t('myListings.eyebrow')} title={t('myReservations.title')} lead={t('myReservations.lead')} />
 
       {all.length === 0 ? (
-        <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('myReservations.emptyTitle')} action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}>
+        <EmptyState
+          illustration={EMPTY_ILLUSTRATION}
+          title={t('myReservations.emptyTitle')}
+          action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}
+        >
           {t('myReservations.emptyText')}
         </EmptyState>
       ) : (

@@ -35,9 +35,7 @@ export function OfferBubble({ offer, currentUserId, listingPrice, busy, onAccept
   const kind = offer.parentOfferId ? t('offers.card.counter') : t('offers.card.offer')
   const showAsking = listingPrice !== null && listingPrice !== offer.amount
 
-  const classes = ['offer-bubble', mine && 'offer-bubble--mine', `offer-bubble--${offer.status.toLowerCase()}`]
-    .filter(Boolean)
-    .join(' ')
+  const classes = ['offer-bubble', mine && 'offer-bubble--mine', `offer-bubble--${offer.status.toLowerCase()}`].filter(Boolean).join(' ')
 
   return (
     <div className={classes}>

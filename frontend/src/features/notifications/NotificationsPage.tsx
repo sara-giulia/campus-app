@@ -83,7 +83,11 @@ export function NotificationsPage() {
       {error && <Alert tone="error">{error}</Alert>}
       {!error && data === null && <Loading text={t('notifications.loading')} />}
 
-      {data !== null && data.totalCount === 0 && <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('notifications.emptyTitle')}>{t('notifications.emptyText')}</EmptyState>}
+      {data !== null && data.totalCount === 0 && (
+        <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('notifications.emptyTitle')}>
+          {t('notifications.emptyText')}
+        </EmptyState>
+      )}
 
       {data !== null && data.totalCount > 0 && (
         <>

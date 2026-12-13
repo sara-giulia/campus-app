@@ -25,9 +25,7 @@ export function ConversationListItem({ conversation: c, isActive, currentUserId 
             <time>{formatDateTime(c.lastMessageAt)}</time>
           </span>
           <span className="conv-item__listing">{c.listingTitle}</span>
-          {c.unreadCount > 0 && (
-            <span className="conv-item__unread">{t('messages.unread', { count: c.unreadCount })}</span>
-          )}
+          {c.unreadCount > 0 && <span className="conv-item__unread">{t('messages.unread', { count: c.unreadCount })}</span>}
           <span className="conv-item__last">
             {c.lastMessageIsSuspicious && c.lastMessageSenderId !== currentUserId && (
               <span className="conv-item__warning">{t('messages.suspiciousShort')} </span>

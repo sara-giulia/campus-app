@@ -48,11 +48,7 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
 
 // Returns a human-readable label for a pair of coordinates, or null when Nominatim has nothing
 // for that point (middle of a lake, say). The seller edits it afterwards.
-export async function reverseGeocode(
-  latitude: number,
-  longitude: number,
-  signal?: AbortSignal,
-): Promise<string | null> {
+export async function reverseGeocode(latitude: number, longitude: number, signal?: AbortSignal): Promise<string | null> {
   const url = `${NOMINATIM_BASE}/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=0`
   const response = await fetch(url, { signal, headers: { Accept: 'application/json' } })
   if (!response.ok) throw new Error(`Nominatim reverse failed with ${response.status}`)
