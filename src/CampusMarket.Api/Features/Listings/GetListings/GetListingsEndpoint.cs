@@ -4,6 +4,7 @@ using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Http;
 using CampusMarket.Api.Domain.Listings;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CampusMarket.Api.Features.Listings.GetListings;
 
@@ -19,17 +20,19 @@ public static class GetListingsEndpoint
     // The search filters, paging and language come in as query-string parameters. They are grouped here so
     // minimal APIs still bind each one from the query (through [AsParameters]) while the handler keeps a
     // short signature. Primitive and enum types in a record bind from the query by default.
+    // The explicit [FromQuery(Name = ...)] keeps the camelCase names the OpenAPI document publishes
+    // (minPrice, pageSize, ...); without it [AsParameters] would publish the property names (MinPrice).
     public sealed record GetListingsParams(
-        Category? Category,
-        decimal? MinPrice,
-        decimal? MaxPrice,
-        string? Search,
-        Condition? Condition,
-        string? Sort,
-        int? Page,
-        int? PageSize,
-        string? Lang,
-        Guid? PickupPointId);
+        [FromQuery(Name = "category")] Category? Category,
+        [FromQuery(Name = "minPrice")] decimal? MinPrice,
+        [FromQuery(Name = "maxPrice")] decimal? MaxPrice,
+        [FromQuery(Name = "search")] string? Search,
+        [FromQuery(Name = "condition")] Condition? Condition,
+        [FromQuery(Name = "sort")] string? Sort,
+        [FromQuery(Name = "page")] int? Page,
+        [FromQuery(Name = "pageSize")] int? PageSize,
+        [FromQuery(Name = "lang")] string? Lang,
+        [FromQuery(Name = "pickupPointId")] Guid? PickupPointId);
 
     private static async Task<Results<Ok<GetListingsResponse>, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,

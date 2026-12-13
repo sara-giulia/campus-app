@@ -150,6 +150,58 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
         (await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync())).SuspendedAt.Should().NotBeNull();
     }
 
+    // Smells report, PR B4: the same access token works, the member is suspended through the API, and the very
+    // next request with it is refused with today's exact answer (status, media type, WWW-Authenticate, code, type).
+    [Fact]
+    public async Task Given_TokenThatWorked_When_TheMemberIsSuspendedThroughTheApi_Then_TheNextRequestReturns401AccountSuspended()
+    {
+        // Arrange
+        var ion = MemberWithPassword("Ion Ionescu", "ion@student.ro");
+        await SeedAsync(ion);
+        var token = TestTokens.Create(ion.Id);
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        (await Client.GetAsync("/api/v1/members/me")).StatusCode.Should().Be(HttpStatusCode.OK);
+        await SuspendThroughApiAsync(ion.Id);
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        // Act
+        var response = await Client.GetAsync("/api/v1/members/me");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/json");
+        response.Headers.WwwAuthenticate.ToString().Should()
+            .Be("Bearer error=\"invalid_token\", error_description=\"The account is suspended\"");
+        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
+        error!.Code.Should().Be("Auth.AccountSuspended");
+        error.Type.Should().Be(ErrorType.Forbidden);
+        (await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync())).SuspendedAt.Should().NotBeNull();
+    }
+
+    // Smells report, PR B4: the suspension check rejects only the suspended member; another member's token,
+    // checked by the same host right after the suspension, still authenticates.
+    [Fact]
+    public async Task Given_AnotherMemberWasSuspended_When_ANonSuspendedMemberCallsAnAuthenticatedEndpoint_Then_Returns200()
+    {
+        // Arrange
+        var ion = MemberWithPassword("Ion Ionescu", "ion@student.ro");
+        var dan = MemberWithPassword("Dan Pop", "dan@student.ro");
+        await SeedAsync(ion, dan);
+        await SuspendThroughApiAsync(ion.Id);
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create(dan.Id));
+
+        // Act
+        var response = await Client.GetAsync("/api/v1/members/me");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.WwwAuthenticate.Should().BeEmpty();
+        (await response.Content.ReadFromJsonAsync<GetMyProfileResponse>(Json))!.Id.Should().Be(dan.Id);
+        var members = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().ToListAsync());
+        members.Single(m => m.Id == ion.Id).SuspendedAt.Should().NotBeNull();
+        members.Single(m => m.Id == dan.Id).SuspendedAt.Should().BeNull();
+    }
+
     [Fact]
     public async Task Given_AccessTokenOfASuspendedMember_When_CallingAPublicEndpoint_Then_TheRequestIsAnonymous()
     {
