@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { api } from '../../api/client'
-import { errorMessage, isAbort } from '../../app/errorMessage'
 import { Alert, Avatar, EmptyState, Loading, PageHeader, Pagination } from '../../app/ui'
+import { useListQuery } from '../../app/useListQuery'
 import { EMPTY_ILLUSTRATION } from '../../shared/illustrations'
 import { formatDate } from '../listings/publicTypes'
 import { useT } from '../../i18n/LanguageContext'
@@ -33,8 +32,14 @@ export function MemberSearchPage() {
   const page = Math.max(1, Number(params.get('page')) || 1)
 
   const [text, setText] = useState(searchText)
-  const [data, setData] = useState<GetMembersResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
+
+  const path = useMemo(() => {
+    const query = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE), sort })
+    if (searchText) query.set('q', searchText)
+    return `/members?${query}`
+  }, [searchText, sort, page])
+
+  const { data, error } = useListQuery<GetMembersResponse>(path, [path])
 
   function update(next: { q?: string; sort?: MemberSort; page?: number }, replace = false) {
     const nextQuery = next.q ?? searchText
@@ -55,22 +60,6 @@ export function MemberSearchPage() {
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, searchText])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const query = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE), sort })
-    if (searchText) query.set('q', searchText)
-    api
-      .get<GetMembersResponse>(`/members?${query}`, { signal: controller.signal })
-      .then((result) => {
-        setData(result)
-        setError(null)
-      })
-      .catch((err: unknown) => {
-        if (!isAbort(err)) setError(errorMessage(err))
-      })
-    return () => controller.abort()
-  }, [searchText, sort, page])
 
   return (
     <div className="member-search">

@@ -24,6 +24,7 @@ export function useLiveEvents(onEvent: LiveEventListener): boolean {
   const { connected, subscribe } = useLiveEventsState()
   const handler = useRef(onEvent)
 
+  // Latest-ref pattern; no deps array on purpose.
   useEffect(() => {
     handler.current = onEvent
   })

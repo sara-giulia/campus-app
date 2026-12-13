@@ -23,7 +23,8 @@ public static class UpdateMemberEndpoint
         ICommandHandler<UpdateMemberCommand, Guid> handler,
         CancellationToken ct)
     {
-        var command = new UpdateMemberCommand(id, user.GetMemberId(), user.IsAdmin(), request.Name, request.Email);
+        var caller = user.AsCurrentMember();
+        var command = new UpdateMemberCommand(id, caller.MemberId, caller.IsAdmin, request.Name, request.Email);
 
         var result = await handler.HandleAsync(command, ct);
 

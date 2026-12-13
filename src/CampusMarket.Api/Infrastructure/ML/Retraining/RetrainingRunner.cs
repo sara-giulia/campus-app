@@ -126,6 +126,8 @@ public sealed partial class RetrainingRunner(
         finally
         {
             // The training allocates a few hundred MB of short-lived arrays; give them back now, not at the next GC.
+            // In-process mode runs inside the API (Render free plan, small RAM limit): compact the LOH after a run
+            // so the working set drops back. Added in cf2b55bf; not related to the CI OOM fix (e62246d7).
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         }
     }

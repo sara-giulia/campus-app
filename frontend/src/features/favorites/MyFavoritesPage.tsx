@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../api/client'
-import { errorMessage, isAbort } from '../../app/errorMessage'
+import { errorMessage } from '../../app/errorMessage'
+import { useListQuery } from '../../app/useListQuery'
 import { Alert, Badge, Button, EmptyState, ButtonLink, Loading, PageHeader, Pagination } from '../../app/ui'
 import { EMPTY_ILLUSTRATION, categoryIllustration } from '../../shared/illustrations'
 import { formatPrice, type GetMyFavoritesResponse } from '../listings/publicTypes'
@@ -18,33 +19,19 @@ export function MyFavoritesPage() {
   const t = useT()
   const { labelOf } = useCategories()
   const [page, setPage] = useState(1)
-  const [data, setData] = useState<GetMyFavoritesResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
 
-  // Bumped after a change, to load the page again.
-  const [version, setVersion] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    api
-      .get<GetMyFavoritesResponse>(`/members/me/favorites?page=${page}&pageSize=${PAGE_SIZE}`, { signal: controller.signal })
-      .then((result) => {
-        setData(result)
-        setError(null)
-      })
-      .catch((err: unknown) => {
-        if (!isAbort(err)) setError(errorMessage(err))
-      })
-    return () => controller.abort()
-  }, [page, version])
+  const { data, error, reload, setError } = useListQuery<GetMyFavoritesResponse>(
+    `/members/me/favorites?page=${page}&pageSize=${PAGE_SIZE}`,
+    [page],
+  )
 
   async function remove(listingId: string) {
     setRemoving(listingId)
     try {
       await api.delete(`/members/me/favorites/${listingId}`)
       if (data && data.items.length === 1 && page > 1) setPage(page - 1)
-      else setVersion((v) => v + 1)
+      else reload()
     } catch (err) {
       setError(errorMessage(err))
     } finally {
