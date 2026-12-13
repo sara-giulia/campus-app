@@ -51,10 +51,15 @@ public sealed partial class UploadPhotoHandler(
             await storage.SaveAsync(listing.Id, photo.FileName, processed.Value.Image, photo.ContentType, ct);
             await storage.SaveAsync(listing.Id, photo.ThumbnailFileName!, processed.Value.Thumbnail, photo.ContentType, ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        // Only what the storage throws for a failed save (IPhotoStorage.SaveAsync): anything else is a bug
+        // and must reach the exception handler; a cancelled request is not a storage failure either.
+        catch (IOException ex)
         {
-            return Result<PhotoResponse>.Failure(
-                Error.Validation("Photo.StorageFailed", "The photo could not be saved. Try again later."));
+            return StorageFailed(photo.Id, listing.Id, ex);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StorageFailed(photo.Id, listing.Id, ex);
         }
 
         generated.ForEach(photos.Delete);
@@ -84,6 +89,18 @@ public sealed partial class UploadPhotoHandler(
         return PhotoResponse.From(photo);
     }
 
+    // Same answer as before the log was added: 503 Photo.StorageFailed, the details stay in the log.
+    private Result<PhotoResponse> StorageFailed(Guid photoId, Guid listingId, Exception exception)
+    {
+        LogStorageFailed(logger, photoId, listingId, exception);
+        return Result<PhotoResponse>.Failure(
+            Error.Validation("Photo.StorageFailed", "The photo could not be saved. Try again later."));
+    }
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "Photo {PhotoId} saved without a search-by-photo vector ({Code}: {Reason}); backfill will pick it up")]
     private static partial void LogEmbedFailed(ILogger logger, Guid photoId, string code, string reason);
+
+    // Warning: the client gets 503 and can try again; the exception keeps the details server-side.
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Photo {PhotoId} of listing {ListingId} could not be stored")]
+    private static partial void LogStorageFailed(ILogger logger, Guid photoId, Guid listingId, Exception exception);
 }

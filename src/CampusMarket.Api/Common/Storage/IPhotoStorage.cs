@@ -7,6 +7,9 @@ namespace CampusMarket.Api.Common.Storage;
 public interface IPhotoStorage
 {
     // contentType is kept by a bucket and sent back with the file; the disk does not need it.
+    // A failed save throws IOException (or UnauthorizedAccessException for a disk without write access),
+    // whatever the storage behind it, so the callers catch only those; a cancelled call throws
+    // OperationCanceledException.
     Task SaveAsync(Guid listingId, string fileName, byte[] content, string contentType, CancellationToken ct = default);
 
     // Null when the file is not there.

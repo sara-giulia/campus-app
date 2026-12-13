@@ -12,7 +12,7 @@ namespace CampusMarket.Api.Infrastructure.Push;
 
 // IPushSender over Lib.Net.Http.WebPush (payload encryption and the VAPID header).
 // The endpoint and the keys of a subscription are never logged: they allow sending to that browser.
-public sealed class WebPushSender(HttpClient http, IOptions<PushOptions> options, ILogger<WebPushSender> logger) : IPushSender
+public sealed partial class WebPushSender(HttpClient http, IOptions<PushOptions> options, ILogger<WebPushSender> logger) : IPushSender
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly PushOptions _options = options.Value;
@@ -43,11 +43,16 @@ public sealed class WebPushSender(HttpClient http, IOptions<PushOptions> options
         {
             return PushSendResult.Gone;
         }
-        catch (Exception ex)
+        // A cancelled ct (the request aborted, the app stopping) is not a failed push: it propagates.
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             // Wrong keys, a refused or unreachable push service, a timeout.
-            logger.LogWarning("A push notification was not sent ({Error}).", ex.GetType().Name);
+            // Only the type: the message can contain the subscription endpoint (a secret URL).
+            LogNotSent(logger, ex.GetType().Name);
             return PushSendResult.Failed;
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A push notification was not sent ({Error})")]
+    private static partial void LogNotSent(ILogger logger, string error);
 }

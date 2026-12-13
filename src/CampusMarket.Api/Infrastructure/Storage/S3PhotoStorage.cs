@@ -1,4 +1,5 @@
 using System.Net;
+using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using CampusMarket.Api.Common.Storage;
@@ -36,8 +37,28 @@ public sealed class S3PhotoStorage : IPhotoStorage
             DisablePayloadSigning = true,
             DisableDefaultChecksumValidation = true
         };
-        await _s3.PutObjectAsync(request, ct);
+        try
+        {
+            await _s3.PutObjectAsync(request, ct);
+        }
+        // The SDK's own errors (a refused request, a network failure after its retries) become the IOException
+        // the IPhotoStorage contract promises; the original stays as InnerException for the log.
+        catch (AmazonServiceException ex)
+        {
+            throw SaveFailed(request.Key, ex);
+        }
+        catch (AmazonClientException ex)
+        {
+            throw SaveFailed(request.Key, ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw SaveFailed(request.Key, ex);
+        }
     }
+
+    private static IOException SaveFailed(string key, Exception inner) =>
+        new($"Saving '{key}' to the photo bucket failed.", inner);
 
     public async Task<Stream?> OpenReadAsync(Guid listingId, string fileName, CancellationToken ct = default)
     {

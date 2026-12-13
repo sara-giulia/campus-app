@@ -10,13 +10,15 @@ namespace CampusMarket.Api.Infrastructure.Background;
 // it waits for ListingIndexSignal: a save that touched a listing (publish, edit) rings it. No timer:
 // nothing runs while nobody changes listings, so the database (Neon) can sleep.
 // After new vectors the cached search results are cleared, so the new listings show up at once.
+// ITextEmbedder is an optional singleton: the container passes null (the default value) when the model is
+// not loaded, and the service logs off.
 public sealed partial class ListingIndexService(
-    IServiceProvider services,
     IServiceScopeFactory scopeFactory,
     ListingIndexSignal signal,
     IListingsCache listingsCache,
     IOptions<SemanticSearchOptions> options,
-    ILogger<ListingIndexService> logger)
+    ILogger<ListingIndexService> logger,
+    ITextEmbedder? textEmbedder = null)
     : BackgroundService
 {
     // A publish is followed by the photo uploads and the order call; one pass after them is enough.
@@ -24,7 +26,7 @@ public sealed partial class ListingIndexService(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (services.GetService<ITextEmbedder>() is null)
+        if (textEmbedder is null)
         {
             LogOff(logger, options.Value.Enabled ? $"the model files are missing in {options.Value.FullModelPath}" : "SemanticSearch:Enabled is false");
             return;
