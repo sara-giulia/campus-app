@@ -10,12 +10,12 @@ public static class SendMessageEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/messages", Handle)
+        group.MapPost("/{id:guid}/messages", HandleAsync)
             .WithName("SendMessage")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<MessageResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<MessageResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         SendMessageRequest request,
         ClaimsPrincipal user,

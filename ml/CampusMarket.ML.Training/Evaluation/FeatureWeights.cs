@@ -74,8 +74,8 @@ public static class FeatureWeights
         predictor.Model.GetWeights(ref weights, out var classCount);
 
         var result = new SortedDictionary<string, IReadOnlyList<WeightedFeature>>(StringComparer.Ordinal);
-        for (var c = 0; c < classCount; c++)
-            result[classes[c]] = Top(names, Dense(weights[c]), count);
+        for (var classIndex = 0; classIndex < classCount; classIndex++)
+            result[classes[classIndex]] = Top(names, Dense(weights[classIndex]), count);
         return result;
     }
 
@@ -145,8 +145,8 @@ public static class FeatureWeights
         return sb.ToString().TrimEnd();
     }
 
-    private static string Label(WeightedFeature? f) => f is null ? string.Empty : $"{f.Feature} ({f.Source[0]})";
+    private static string Label(WeightedFeature? feature) => feature is null ? string.Empty : $"{feature.Feature} ({feature.Source[0]})";
 
-    private static string Format(WeightedFeature f) =>
-        string.Create(CultureInfo.InvariantCulture, $"{f.Feature} ({f.Source[0]}, {f.Weight:0.00})");
+    private static string Format(WeightedFeature feature) =>
+        string.Create(CultureInfo.InvariantCulture, $"{feature.Feature} ({feature.Source[0]}, {feature.Weight:0.00})");
 }

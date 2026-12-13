@@ -12,12 +12,12 @@ public static class SuspendMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{memberId:guid}/suspend", Handle)
+        group.MapPost("/{memberId:guid}/suspend", HandleAsync)
             .WithName("SuspendMember")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid memberId,
         SuspendMemberRequest request,
         ClaimsPrincipal user,

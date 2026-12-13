@@ -8,12 +8,12 @@ public static class GetRetrainingRunsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/retraining/runs", Handle)
+        group.MapGet("/retraining/runs", HandleAsync)
             .WithName("GetRetrainingRuns")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<Ok<GetRetrainingRunsResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetRetrainingRunsResponse>, ProblemHttpResult>> HandleAsync(
         int? page,
         int? pageSize,
         IQueryHandler<GetRetrainingRunsQuery, GetRetrainingRunsResponse> handler,

@@ -10,11 +10,11 @@ public static class GetListingShareEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{id:guid}/share", Handle)
+        group.MapGet("/{id:guid}/share", HandleAsync)
             .WithName("GetListingShare");
     }
 
-    private static async Task<Results<Ok<GetListingShareResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetListingShareResponse>, ProblemHttpResult>> HandleAsync(
         [AsParameters] GetListingShareRequest request,
         ClaimsPrincipal user,
         IQueryHandler<GetListingShareQuery, GetListingShareResponse> handler,

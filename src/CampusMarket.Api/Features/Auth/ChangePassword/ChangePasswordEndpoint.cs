@@ -10,12 +10,12 @@ public static class ChangePasswordEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/change-password", Handle)
+        group.MapPost("/change-password", HandleAsync)
             .WithName("ChangePassword")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         ChangePasswordRequest request,
         ClaimsPrincipal user,
         ICommandHandler<ChangePasswordCommand, Guid> handler,

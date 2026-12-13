@@ -11,12 +11,12 @@ public static class GetListingsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/", Handle)
+        group.MapGet("/", HandleAsync)
             .WithName("GetListings")
             .CacheOutput(p => p.Expire(TimeSpan.FromSeconds(30)).SetVaryByQuery("*").Tag(ListingsCache.Tag));
     }
 
-    private static async Task<Results<Ok<GetListingsResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetListingsResponse>, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetListingsQuery, GetListingsResponse> handler,
         Category? category,

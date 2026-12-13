@@ -8,12 +8,12 @@ public static class RegisterEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/register", Handle)
+        group.MapPost("/register", HandleAsync)
             .WithName("Register")
             .RequireRateLimiting("register");
     }
 
-    private static async Task<Results<CreatedAtRoute<RegisterResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<RegisterResponse>, ProblemHttpResult>> HandleAsync(
         RegisterRequest request,
         ICommandHandler<RegisterCommand, RegisterResponse> handler,
         CancellationToken ct)

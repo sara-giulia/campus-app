@@ -8,11 +8,11 @@ public static class GetCategoriesEndpoint
     public static void Map(RouteGroupBuilder group)
     {
         // Public: the create and edit forms and the search filters need the list without a token.
-        group.MapGet("/", Handle)
+        group.MapGet("/", HandleAsync)
             .WithName("GetCategories");
     }
 
-    private static async Task<Ok<GetCategoriesResponse>> Handle(
+    private static async Task<Ok<GetCategoriesResponse>> HandleAsync(
         IQueryHandler<GetCategoriesQuery, GetCategoriesResponse> handler,
         CancellationToken ct)
     {

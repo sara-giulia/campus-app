@@ -9,12 +9,12 @@ public static class CreateMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/", Handle)
+        group.MapPost("/", HandleAsync)
             .WithName("CreateMember")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<CreatedAtRoute<CreateMemberResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<CreateMemberResponse>, ProblemHttpResult>> HandleAsync(
         CreateMemberRequest request,
         ICommandHandler<CreateMemberCommand, CreateMemberResponse> handler,
         CancellationToken ct)

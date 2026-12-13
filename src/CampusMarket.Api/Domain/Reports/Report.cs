@@ -27,7 +27,7 @@ public sealed class Report
 
     // The spam model flagged the listing and no Admin has looked at it yet. A confirmed report hides the
     // listing; a dismissed one means it is not spam.
-    public bool FlagsSpam => IsAutomatic && IsPending;
+    public bool IsOpenSpamFlag => IsAutomatic && IsPending;
 
     private Report() { }
 

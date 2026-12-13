@@ -10,12 +10,12 @@ public static class DeletePhotoEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapDelete("/{listingId:guid}/photos/{photoId:guid}", Handle)
+        group.MapDelete("/{listingId:guid}/photos/{photoId:guid}", HandleAsync)
             .WithName("DeletePhoto")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid listingId,
         Guid photoId,
         ClaimsPrincipal user,

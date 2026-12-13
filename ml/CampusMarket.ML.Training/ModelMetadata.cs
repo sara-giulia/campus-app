@@ -149,9 +149,9 @@ public static class ModelMetadata
     private static string Escape(string value)
     {
         var sb = new StringBuilder(value.Length);
-        foreach (var c in value)
+        foreach (var character in value)
         {
-            switch (c)
+            switch (character)
             {
                 case '\\': sb.Append("\\\\"); break;
                 case '"': sb.Append("\\\""); break;
@@ -161,10 +161,10 @@ public static class ModelMetadata
                 case '\r': sb.Append("\\r"); break;
                 case '\t': sb.Append("\\t"); break;
                 default:
-                    if (c < 0x20)
-                        sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                    if (character < 0x20)
+                        sb.Append("\\u").Append(((int)character).ToString("x4", CultureInfo.InvariantCulture));
                     else
-                        sb.Append(c);
+                        sb.Append(character);
                     break;
             }
         }

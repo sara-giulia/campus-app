@@ -9,12 +9,12 @@ public static class GetMyConversationsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/me/conversations", Handle)
+        group.MapGet("/me/conversations", HandleAsync)
             .WithName("GetMyConversations")
             .RequireAuthorization();
     }
 
-    private static async Task<Ok<GetMyConversationsResponse>> Handle(
+    private static async Task<Ok<GetMyConversationsResponse>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetMyConversationsQuery, GetMyConversationsResponse> handler,
         CancellationToken ct)

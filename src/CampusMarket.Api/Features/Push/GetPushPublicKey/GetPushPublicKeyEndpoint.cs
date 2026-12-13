@@ -9,11 +9,11 @@ public static class GetPushPublicKeyEndpoint
     // Public: the key is meant to be known by every browser.
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/public-key", Handle)
+        group.MapGet("/public-key", HandleAsync)
             .WithName("GetPushPublicKey");
     }
 
-    private static async Task<Results<Ok<GetPushPublicKeyResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetPushPublicKeyResponse>, ProblemHttpResult>> HandleAsync(
         IQueryHandler<GetPushPublicKeyQuery, GetPushPublicKeyResponse> handler,
         CancellationToken ct)
     {

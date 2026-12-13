@@ -1,58 +1,10 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Threading.Channels;
 using CampusMarket.Api.Common.ML;
 using CampusMarket.Api.Domain.Common;
 using Microsoft.Extensions.Options;
 
 namespace CampusMarket.Api.Infrastructure.ML.Retraining;
-
-internal static class RetrainingExecutorErrors
-{
-    public static Error Disabled(string why) => Error.Unavailable("Retraining.Disabled", why);
-
-    public static Error DispatchFailed(string why) => Error.Unavailable("Retraining.DispatchFailed", why);
-}
-
-// Ml:Retraining:Enabled is false: every start is a 503.
-public sealed class DisabledRetrainingExecutor : IRetrainingExecutor
-{
-    public Error? Unavailable() =>
-        RetrainingExecutorErrors.Disabled("Retraining is switched off on this server (Ml:Retraining:Enabled).");
-
-    public Task<Result<Guid>> DispatchAsync(Guid runId, CancellationToken ct) =>
-        Task.FromResult(Result<Guid>.Failure(Unavailable()!));
-}
-
-// The queue between the start handler and InProcessRetrainingService: capacity 1, because at most one run is open.
-public sealed class RetrainingQueue
-{
-    private readonly Channel<Guid> _channel = Channel.CreateBounded<Guid>(
-        new BoundedChannelOptions(1) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
-
-    public bool TryEnqueue(Guid runId) => _channel.Writer.TryWrite(runId);
-
-    // The channel is never completed: the read only ends with the cancellation of ct.
-    public ValueTask<Guid> ReadAsync(CancellationToken ct) => _channel.Reader.ReadAsync(ct);
-}
-
-// InProcess: the run is trained by InProcessRetrainingService in this API process.
-public sealed class InProcessRetrainingExecutor(RetrainingQueue queue, IOptions<RetrainingOptions> options) : IRetrainingExecutor
-{
-    public Error? Unavailable()
-    {
-        var dataPath = Path.Combine(AppContext.BaseDirectory, options.Value.DataPath);
-        if (!File.Exists(Path.Combine(dataPath, "listings.csv")) || !File.Exists(Path.Combine(dataPath, "external.csv")))
-            return RetrainingExecutorErrors.Disabled(
-                "The training data (listings.csv and external.csv) is not on this server (Ml:Retraining:DataPath).");
-        return null;
-    }
-
-    public Task<Result<Guid>> DispatchAsync(Guid runId, CancellationToken ct) =>
-        Task.FromResult(queue.TryEnqueue(runId)
-            ? Result<Guid>.Success(runId)
-            : Result<Guid>.Failure(RetrainingExecutorErrors.DispatchFailed("The retraining queue is full.")));
-}
 
 // GitHubActions: POST /repos/{owner}/{repo}/actions/workflows/{workflow}/dispatches with the run id as input;
 // the retrain.yml workflow runs ml/CampusMarket.ML.Retrainer, which moves the run on in the database.

@@ -15,7 +15,7 @@ export function PhotoPicker({ photos, onChange, disabled = false }: PhotoPickerP
   const t = useT()
   const [problems, setProblems] = useState<string[]>([])
 
-  // The local previews are freed when the form goes away.
+  // The local previews are freed when the form goes away (latest-ref pattern; no deps array on purpose).
   const latest = useRef(photos)
   useEffect(() => {
     latest.current = photos

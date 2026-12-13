@@ -10,12 +10,12 @@ public static class GetMyFavoritesEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/", Handle)
+        group.MapGet("/", HandleAsync)
             .WithName("GetMyFavorites")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetMyFavoritesResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetMyFavoritesResponse>, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetMyFavoritesQuery, GetMyFavoritesResponse> handler,
         int? page,

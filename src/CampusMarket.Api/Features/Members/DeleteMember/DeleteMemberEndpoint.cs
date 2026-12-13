@@ -11,18 +11,19 @@ public static class DeleteMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapDelete("/{id:guid}", Handle)
+        group.MapDelete("/{id:guid}", HandleAsync)
             .WithName("DeleteMember")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         [AsParameters] DeleteMemberRequest request,
         ClaimsPrincipal user,
         ICommandHandler<DeleteMemberCommand, Guid> handler,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(new DeleteMemberCommand(request.Id, user.GetMemberId(), user.IsAdmin()), ct);
+        var caller = user.AsCurrentMember();
+        var result = await handler.HandleAsync(new DeleteMemberCommand(request.Id, caller.MemberId, caller.IsAdmin), ct);
 
         if (result.IsFailure)
             return result.Error.ToProblem();

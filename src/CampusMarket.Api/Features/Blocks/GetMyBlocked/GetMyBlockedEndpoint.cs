@@ -9,12 +9,12 @@ public static class GetMyBlockedEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/me/blocked", Handle)
+        group.MapGet("/me/blocked", HandleAsync)
             .WithName("GetMyBlocked")
             .RequireAuthorization();
     }
 
-    private static async Task<Ok<GetMyBlockedResponse>> Handle(
+    private static async Task<Ok<GetMyBlockedResponse>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetMyBlockedQuery, GetMyBlockedResponse> handler,
         CancellationToken ct)

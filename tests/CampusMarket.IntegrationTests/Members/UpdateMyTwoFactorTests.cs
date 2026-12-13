@@ -63,7 +63,7 @@ public sealed class UpdateMyTwoFactorTests : IntegrationTestBase
         (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
 
         var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync(m => m.Id == member.Id));
-        saved.TwoFactorEnabled.Should().BeTrue();
+        saved.IsTwoFactorEnabled.Should().BeTrue();
 
         var profileResponse = await Client.GetAsync(ProfileUrl);
         profileResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -108,7 +108,7 @@ public sealed class UpdateMyTwoFactorTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync(m => m.Id == member.Id));
-        saved.TwoFactorEnabled.Should().BeFalse();
+        saved.IsTwoFactorEnabled.Should().BeFalse();
 
         var profileResponse = await Client.GetAsync(ProfileUrl);
         var profile = await profileResponse.Content.ReadFromJsonAsync<GetMyProfileResponse>(Json);
@@ -143,7 +143,7 @@ public sealed class UpdateMyTwoFactorTests : IntegrationTestBase
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
         problem!.Code.Should().Be("Auth.InvalidCredentials");
         var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync(m => m.Id == member.Id));
-        saved.TwoFactorEnabled.Should().BeTrue();
+        saved.IsTwoFactorEnabled.Should().BeTrue();
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class UpdateMyTwoFactorTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync(m => m.Id == member.Id));
-        saved.TwoFactorEnabled.Should().BeTrue();
+        saved.IsTwoFactorEnabled.Should().BeTrue();
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public sealed class UpdateMyTwoFactorTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var saved = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().SingleAsync(m => m.Id == admin.Id));
-        saved.TwoFactorEnabled.Should().BeFalse();
+        saved.IsTwoFactorEnabled.Should().BeFalse();
 
         var profileResponse = await Client.GetAsync(ProfileUrl);
         var profile = await profileResponse.Content.ReadFromJsonAsync<GetMyProfileResponse>(Json);

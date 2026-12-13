@@ -10,12 +10,12 @@ public static class CreatePickupPointEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/", Handle)
+        group.MapPost("/", HandleAsync)
             .WithName("CreatePickupPoint")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<Created<CreatePickupPointResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Created<CreatePickupPointResponse>, ProblemHttpResult>> HandleAsync(
         CreatePickupPointRequest request,
         ClaimsPrincipal user,
         ICommandHandler<CreatePickupPointCommand, CreatePickupPointResponse> handler,

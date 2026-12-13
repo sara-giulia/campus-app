@@ -9,12 +9,12 @@ public static class GetMyListingsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/me/listings", Handle)
+        group.MapGet("/me/listings", HandleAsync)
             .WithName("GetMyListings")
             .RequireAuthorization();
     }
 
-    private static async Task<Ok<GetMyListingsResponse>> Handle(
+    private static async Task<Ok<GetMyListingsResponse>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetMyListingsQuery, GetMyListingsResponse> handler,
         CancellationToken ct)

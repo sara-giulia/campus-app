@@ -54,8 +54,8 @@ public sealed class PriceAccuracyHandler(ISaleRecordRepository saleRecords)
     private static decimal MeanAbsoluteError(List<SaleRecord> records)
     {
         decimal sum = 0m;
-        foreach (var r in records)
-            sum += Math.Abs(r.SuggestedPrice - r.SoldPrice);
+        foreach (var saleRecord in records)
+            sum += Math.Abs(saleRecord.SuggestedPrice - saleRecord.SoldPrice);
         return Math.Round(sum / records.Count, 2);
     }
 
@@ -65,8 +65,8 @@ public sealed class PriceAccuracyHandler(ISaleRecordRepository saleRecords)
     private static decimal MeanAbsolutePercentageError(List<SaleRecord> records)
     {
         decimal sum = 0m;
-        foreach (var r in records)
-            sum += Math.Abs(r.SuggestedPrice - r.SoldPrice) / r.SoldPrice;
+        foreach (var saleRecord in records)
+            sum += Math.Abs(saleRecord.SuggestedPrice - saleRecord.SoldPrice) / saleRecord.SoldPrice;
         return Math.Round(100m * sum / records.Count, 2);
     }
 }

@@ -27,62 +27,62 @@ internal static class SuspensionEmails
     // zone null: the UTC time is shown, marked as such, rather than failing the email.
     internal static string SuspendedBody(Member member, string reason, TimeZoneInfo? zone)
     {
-        var nl = Environment.NewLine;
+        var newLine = Environment.NewLine;
 
-        string ro, en;
+        string romanianText, englishText;
         if (member.SuspendedUntil is { } until)
         {
             var when = LocalTime(until, zone);
-            ro =
-                $"Salut {member.Name},{nl}{nl}" +
-                $"Contul tău CampusMarket a fost suspendat până la {when} (ora României).{nl}" +
-                $"Motiv: {reason}{nl}{nl}" +
+            romanianText =
+                $"Salut {member.Name},{newLine}{newLine}" +
+                $"Contul tău CampusMarket a fost suspendat până la {when} (ora României).{newLine}" +
+                $"Motiv: {reason}{newLine}{newLine}" +
                 $"Până atunci nu te poți autentifica, iar anunțurile tale nu sunt vizibile. " +
-                $"Rezervările și ofertele în curs au fost anulate. După această dată contul și anunțurile revin automat.{nl}" +
+                $"Rezervările și ofertele în curs au fost anulate. După această dată contul și anunțurile revin automat.{newLine}" +
                 "Dacă crezi că este o greșeală, contactează un administrator CampusMarket.";
-            en =
-                $"Hello {member.Name},{nl}{nl}" +
-                $"Your CampusMarket account was suspended until {when} (Romania time).{nl}" +
-                $"Reason: {reason}{nl}{nl}" +
+            englishText =
+                $"Hello {member.Name},{newLine}{newLine}" +
+                $"Your CampusMarket account was suspended until {when} (Romania time).{newLine}" +
+                $"Reason: {reason}{newLine}{newLine}" +
                 $"Until then you cannot sign in and your listings are not visible. " +
-                $"Your ongoing reservations and offers were cancelled. After this date your account and your listings come back automatically.{nl}" +
+                $"Your ongoing reservations and offers were cancelled. After this date your account and your listings come back automatically.{newLine}" +
                 "If you think this is a mistake, contact a CampusMarket administrator.";
         }
         else
         {
-            ro =
-                $"Salut {member.Name},{nl}{nl}" +
-                $"Contul tău CampusMarket a fost suspendat definitiv.{nl}" +
-                $"Motiv: {reason}{nl}{nl}" +
+            romanianText =
+                $"Salut {member.Name},{newLine}{newLine}" +
+                $"Contul tău CampusMarket a fost suspendat definitiv.{newLine}" +
+                $"Motiv: {reason}{newLine}{newLine}" +
                 $"Nu te mai poți autentifica, iar anunțurile tale nu mai sunt vizibile. " +
-                $"Rezervările și ofertele în curs au fost anulate.{nl}" +
+                $"Rezervările și ofertele în curs au fost anulate.{newLine}" +
                 "Dacă crezi că este o greșeală, contactează un administrator CampusMarket.";
-            en =
-                $"Hello {member.Name},{nl}{nl}" +
-                $"Your CampusMarket account was suspended permanently.{nl}" +
-                $"Reason: {reason}{nl}{nl}" +
+            englishText =
+                $"Hello {member.Name},{newLine}{newLine}" +
+                $"Your CampusMarket account was suspended permanently.{newLine}" +
+                $"Reason: {reason}{newLine}{newLine}" +
                 $"You can no longer sign in and your listings are no longer visible. " +
-                $"Your ongoing reservations and offers were cancelled.{nl}" +
+                $"Your ongoing reservations and offers were cancelled.{newLine}" +
                 "If you think this is a mistake, contact a CampusMarket administrator.";
         }
 
-        return $"{ro}{nl}{nl}{Separator}{nl}{nl}{en}{nl}";
+        return $"{romanianText}{newLine}{newLine}{Separator}{newLine}{newLine}{englishText}{newLine}";
     }
 
     // myListingsLink: {Frontend:BaseUrl}/my/listings (a plain page link, it does not log in).
     public static string LiftedBody(Member member, string myListingsLink)
     {
-        var nl = Environment.NewLine;
-        var ro =
-            $"Salut {member.Name},{nl}{nl}" +
+        var newLine = Environment.NewLine;
+        var romanianText =
+            $"Salut {member.Name},{newLine}{newLine}" +
             $"Suspendarea contului tău CampusMarket a fost ridicată. Te poți autentifica din nou, " +
-            $"iar anunțurile tale sunt din nou vizibile:{nl}{myListingsLink}";
-        var en =
-            $"Hello {member.Name},{nl}{nl}" +
+            $"iar anunțurile tale sunt din nou vizibile:{newLine}{myListingsLink}";
+        var englishText =
+            $"Hello {member.Name},{newLine}{newLine}" +
             $"The suspension of your CampusMarket account was lifted. You can sign in again " +
-            $"and your listings are visible again:{nl}{myListingsLink}";
+            $"and your listings are visible again:{newLine}{myListingsLink}";
 
-        return $"{ro}{nl}{nl}{Separator}{nl}{nl}{en}{nl}";
+        return $"{romanianText}{newLine}{newLine}{Separator}{newLine}{newLine}{englishText}{newLine}";
     }
 
     private static TimeZoneInfo? FindRomaniaZone()

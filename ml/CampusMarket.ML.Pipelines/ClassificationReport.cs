@@ -37,24 +37,24 @@ public static class ClassificationReport
     {
         var index = labels.Select((label, i) => (label, i)).ToDictionary(x => x.label, x => x.i, StringComparer.Ordinal);
         var confusion = new int[labels.Count, labels.Count];
-        foreach (var p in predictions)
+        foreach (var prediction in predictions)
         {
-            if (!index.TryGetValue(p.Actual, out var row))
-                throw new ArgumentException($"Actual label '{p.Actual}' is not in the label list.", nameof(predictions));
-            if (!index.TryGetValue(p.Predicted, out var column))
-                throw new ArgumentException($"Predicted label '{p.Predicted}' is not in the label list.", nameof(predictions));
+            if (!index.TryGetValue(prediction.Actual, out var row))
+                throw new ArgumentException($"Actual label '{prediction.Actual}' is not in the label list.", nameof(predictions));
+            if (!index.TryGetValue(prediction.Predicted, out var column))
+                throw new ArgumentException($"Predicted label '{prediction.Predicted}' is not in the label list.", nameof(predictions));
             confusion[row, column]++;
         }
 
         var perClass = new List<ClassMetrics>(labels.Count);
-        for (var c = 0; c < labels.Count; c++)
+        for (var classIndex = 0; classIndex < labels.Count; classIndex++)
         {
-            var truePositives = confusion[c, c];
-            var support = Enumerable.Range(0, labels.Count).Sum(k => confusion[c, k]);
-            var predicted = Enumerable.Range(0, labels.Count).Sum(k => confusion[k, c]);
+            var truePositives = confusion[classIndex, classIndex];
+            var support = Enumerable.Range(0, labels.Count).Sum(k => confusion[classIndex, k]);
+            var predicted = Enumerable.Range(0, labels.Count).Sum(k => confusion[k, classIndex]);
             var precision = Ratio(truePositives, predicted);
             var recall = Ratio(truePositives, support);
-            perClass.Add(new ClassMetrics(labels[c], support, predicted, precision, recall, F1(precision, recall)));
+            perClass.Add(new ClassMetrics(labels[classIndex], support, predicted, precision, recall, F1(precision, recall)));
         }
 
         var counted = perClass.Where(m => m.Support > 0 || m.PredictedCount > 0).ToList();
@@ -98,12 +98,12 @@ public static class ClassificationReport
         int calibrationBins = DefaultCalibrationBins)
     {
         int tp = 0, fp = 0, tn = 0, fn = 0;
-        foreach (var p in predictions)
+        foreach (var prediction in predictions)
         {
-            var positive = p.Probability >= threshold;
-            if (positive && p.Actual) tp++;
+            var positive = prediction.Probability >= threshold;
+            if (positive && prediction.Actual) tp++;
             else if (positive) fp++;
-            else if (p.Actual) fn++;
+            else if (prediction.Actual) fn++;
             else tn++;
         }
 
@@ -162,11 +162,11 @@ public static class ClassificationReport
 
         var result = new List<CalibrationBin>(bins);
         double weightedGap = 0;
-        for (var b = 0; b < bins; b++)
+        for (var binIndex = 0; binIndex < bins; binIndex++)
         {
-            var lower = (double)b / bins;
-            var upper = (double)(b + 1) / bins;
-            if (!groups.TryGetValue(b, out var inBin))
+            var lower = (double)binIndex / bins;
+            var upper = (double)(binIndex + 1) / bins;
+            if (!groups.TryGetValue(binIndex, out var inBin))
             {
                 result.Add(new CalibrationBin(lower, upper, 0, 0, 0));
                 continue;
@@ -193,19 +193,19 @@ public static class ClassificationReport
         sb.Append("|---|");
         foreach (var _ in report.Labels) sb.Append("---|");
         sb.AppendLine();
-        for (var r = 0; r < report.Labels.Count; r++)
+        for (var rowIndex = 0; rowIndex < report.Labels.Count; rowIndex++)
         {
-            sb.Append("| ").Append(report.Labels[r]).Append(" |");
-            for (var c = 0; c < report.Labels.Count; c++)
-                sb.Append(' ').Append(report.Confusion[r][c].ToString(CultureInfo.InvariantCulture)).Append(" |");
+            sb.Append("| ").Append(report.Labels[rowIndex]).Append(" |");
+            for (var columnIndex = 0; columnIndex < report.Labels.Count; columnIndex++)
+                sb.Append(' ').Append(report.Confusion[rowIndex][columnIndex].ToString(CultureInfo.InvariantCulture)).Append(" |");
             sb.AppendLine();
         }
 
         sb.AppendLine();
         sb.AppendLine("| Class | Support | Precision | Recall | F1 |");
         sb.AppendLine("|---|---|---|---|---|");
-        foreach (var m in report.PerClass)
-            sb.AppendLine(Inv($"| {m.Label} | {m.Support} | {m.Precision:0.000} | {m.Recall:0.000} | {m.F1:0.000} |"));
+        foreach (var classMetrics in report.PerClass)
+            sb.AppendLine(Inv($"| {classMetrics.Label} | {classMetrics.Support} | {classMetrics.Precision:0.000} | {classMetrics.Recall:0.000} | {classMetrics.F1:0.000} |"));
         sb.AppendLine(Inv($"| **Macro-F1** | | | | **{report.MacroF1:0.000}** |"));
         sb.AppendLine(Inv($"Accuracy: {report.Accuracy:0.000}"));
 

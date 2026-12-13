@@ -94,8 +94,8 @@ public static class ThresholdSelection
         var sb = new StringBuilder();
         sb.AppendLine("| Min confidence | Shown | Coverage | Accuracy of shown |");
         sb.AppendLine("|---|---|---|---|");
-        foreach (var r in table)
-            sb.AppendLine(Row(r.Threshold, chosen, $"{r.Shown} | {r.Coverage:0.000} | {r.Accuracy:0.000}"));
+        foreach (var row in table)
+            sb.AppendLine(Row(row.Threshold, chosen, $"{row.Shown} | {row.Coverage:0.000} | {row.Accuracy:0.000}"));
         return sb.ToString().TrimEnd();
     }
 
@@ -104,8 +104,8 @@ public static class ThresholdSelection
         var sb = new StringBuilder();
         sb.AppendLine("| Threshold | Precision | Recall | F1 | Good flagged (FP) | Spam missed (FN) |");
         sb.AppendLine("|---|---|---|---|---|---|");
-        foreach (var r in table)
-            sb.AppendLine(Row(r.Threshold, chosen, $"{r.Precision:0.000} | {r.Recall:0.000} | {r.F1:0.000} | {r.FalsePositives} | {r.FalseNegatives}"));
+        foreach (var row in table)
+            sb.AppendLine(Row(row.Threshold, chosen, $"{row.Precision:0.000} | {row.Recall:0.000} | {row.F1:0.000} | {row.FalsePositives} | {row.FalseNegatives}"));
         return sb.ToString().TrimEnd();
     }
 

@@ -10,12 +10,12 @@ public static class UpdateMyWeeklyDigestEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPut("", Handle)
+        group.MapPut("", HandleAsync)
             .WithName("UpdateMyWeeklyDigest")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         UpdateMyWeeklyDigestRequest request,
         ClaimsPrincipal user,
         ICommandHandler<UpdateMyWeeklyDigestCommand, Guid> handler,

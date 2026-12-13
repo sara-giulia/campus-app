@@ -52,7 +52,7 @@ public class TranslatorsAndQueueTests
     [Fact]
     public async Task Given_BackgroundDisabled_When_Enqueuing_Then_NothingIsRead()
     {
-        var queue = new TranslationQueue(Options.Create(new TranslationOptions { BackgroundEnabled = false }));
+        var queue = new TranslationQueue(Options.Create(new TranslationOptions { IsBackgroundEnabled = false }));
 
         queue.Enqueue(Guid.NewGuid());
         queue.Complete();
@@ -63,7 +63,7 @@ public class TranslatorsAndQueueTests
     [Fact]
     public async Task Given_BackgroundEnabled_When_Enqueuing_Then_IdsComeOutInOrderUntilComplete()
     {
-        var queue = new TranslationQueue(Options.Create(new TranslationOptions { BackgroundEnabled = true }));
+        var queue = new TranslationQueue(Options.Create(new TranslationOptions { IsBackgroundEnabled = true }));
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
 

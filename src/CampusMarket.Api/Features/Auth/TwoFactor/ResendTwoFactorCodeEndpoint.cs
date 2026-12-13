@@ -8,12 +8,12 @@ public static class ResendTwoFactorCodeEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/login/resend-code", Handle)
+        group.MapPost("/login/resend-code", HandleAsync)
             .WithName("ResendTwoFactorCode")
             .RequireRateLimiting("login");
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         ResendTwoFactorCodeRequest request,
         ICommandHandler<ResendTwoFactorCodeCommand, Guid> handler,
         CancellationToken ct)

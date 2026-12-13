@@ -10,12 +10,12 @@ public static class GetMyNotificationsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/", Handle)
+        group.MapGet("/", HandleAsync)
             .WithName("GetMyNotifications")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetMyNotificationsResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetMyNotificationsResponse>, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetMyNotificationsQuery, GetMyNotificationsResponse> handler,
         bool? unreadOnly,

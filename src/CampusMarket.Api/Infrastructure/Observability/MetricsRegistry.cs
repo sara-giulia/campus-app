@@ -121,18 +121,18 @@ internal sealed class EndpointBucket(int reservoirSize)
     private double? ComputeP95()
     {
         double[] samples;
-        int n;
+        int count;
         lock (_reservoirLock)
         {
-            n = _reservoirCount;
-            if (n == 0)
+            count = _reservoirCount;
+            if (count == 0)
                 return null;
-            samples = new double[n];
-            Array.Copy(_reservoir, 0, samples, 0, n);
+            samples = new double[count];
+            Array.Copy(_reservoir, 0, samples, 0, count);
         }
 
         Array.Sort(samples);
-        var rank = Math.Clamp((int)Math.Ceiling(0.95 * n) - 1, 0, n - 1);
+        var rank = Math.Clamp((int)Math.Ceiling(0.95 * count) - 1, 0, count - 1);
         return samples[rank];
     }
 

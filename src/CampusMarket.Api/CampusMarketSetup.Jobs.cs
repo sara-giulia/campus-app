@@ -118,7 +118,7 @@ public static partial class CampusMarketSetup
 
         var options = new TranslationOptions();
         configuration.GetSection(TranslationOptions.SectionName).Bind(options);
-        if (options.BackgroundEnabled)
+        if (options.IsBackgroundEnabled)
         {
             services.AddHostedService<TranslationService>();
             services.AddHostedService<TranslationBackfillService>();

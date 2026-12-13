@@ -13,13 +13,13 @@ public static class UploadPhotoEndpoint
     {
         // multipart/form-data with the image in the "file" field. The token is in the Authorization
         // header (no cookies), so the antiforgery check of forms is not needed.
-        group.MapPost("/{listingId:guid}/photos", Handle)
+        group.MapPost("/{listingId:guid}/photos", HandleAsync)
             .WithName("UploadPhoto")
             .RequireAuthorization()
             .DisableAntiforgery();
     }
 
-    private static async Task<Results<CreatedAtRoute<PhotoResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<PhotoResponse>, ProblemHttpResult>> HandleAsync(
         Guid listingId,
         IFormFile? file,
         ClaimsPrincipal user,

@@ -10,12 +10,12 @@ public static class UpdateMyTwoFactorEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPut("/me/two-factor", Handle)
+        group.MapPut("/me/two-factor", HandleAsync)
             .WithName("UpdateMyTwoFactor")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         UpdateMyTwoFactorRequest request,
         ClaimsPrincipal user,
         ICommandHandler<UpdateMyTwoFactorCommand, Guid> handler,

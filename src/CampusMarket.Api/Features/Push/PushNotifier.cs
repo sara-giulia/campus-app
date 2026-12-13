@@ -4,8 +4,6 @@ using CampusMarket.Api.Domain.Push;
 
 namespace CampusMarket.Api.Features.Push;
 
-public sealed record PushDelivery(int Sent, int Removed);
-
 // Sends a notification to every browser of a member and deletes the subscriptions the push service no longer
 // knows. It never throws: push is an extra, the action that triggered it has already succeeded.
 // It commits the unit of work, so a handler calls it only after its own commit.

@@ -20,18 +20,20 @@ export const ROLE_TONES: Record<AuditActorRole, 'neutral' | 'accent' | 'warning'
 
 // "2026-11-30" → that day's local midnight (or its last millisecond), as an ISO moment for the API.
 export function localDayBound(day: string, end: boolean): string {
-  const [y = 0, m = 1, d = 1] = day.split('-').map(Number)
-  const date = end ? new Date(y, m - 1, d, 23, 59, 59, 999) : new Date(y, m - 1, d)
+  const [year = 0, month = 1, dayOfMonth = 1] = day.split('-').map(Number)
+  const date = end
+    ? new Date(year, month - 1, dayOfMonth, 23, 59, 59, 999)
+    : new Date(year, month - 1, dayOfMonth)
   return date.toISOString()
 }
 
 export function buildQuery(filters: Filters, page: number): string {
-  const q = new URLSearchParams()
-  q.set('page', String(page))
-  q.set('pageSize', String(PAGE_SIZE))
-  if (filters.action) q.set('action', filters.action)
-  if (filters.targetType) q.set('targetType', filters.targetType)
-  if (filters.from) q.set('from', localDayBound(filters.from, false))
-  if (filters.to) q.set('to', localDayBound(filters.to, true))
-  return q.toString()
+  const params = new URLSearchParams()
+  params.set('page', String(page))
+  params.set('pageSize', String(PAGE_SIZE))
+  if (filters.action) params.set('action', filters.action)
+  if (filters.targetType) params.set('targetType', filters.targetType)
+  if (filters.from) params.set('from', localDayBound(filters.from, false))
+  if (filters.to) params.set('to', localDayBound(filters.to, true))
+  return params.toString()
 }

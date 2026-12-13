@@ -6,7 +6,7 @@ import { setTokens } from './tokens'
 
 export const ACCOUNT_SUSPENDED = 'Auth.AccountSuspended'
 
-let suspended = false
+let isSuspended = false
 type Listener = () => void
 const listeners = new Set<Listener>()
 
@@ -14,19 +14,19 @@ const listeners = new Set<Listener>()
 // (RequireAuth sends to /login) already see it; the listeners (AccountSuspendedRedirect) run last,
 // when the user is already logged out.
 export function accountSuspended(): void {
-  suspended = true
+  isSuspended = true
   setTokens(null)
   listeners.forEach((listener) => listener())
 }
 
 export function isAccountSuspended(): boolean {
-  return suspended
+  return isSuspended
 }
 
 // After a successful login the message is no longer needed.
 export function clearAccountSuspended(): void {
-  if (!suspended) return
-  suspended = false
+  if (!isSuspended) return
+  isSuspended = false
   listeners.forEach((listener) => listener())
 }
 

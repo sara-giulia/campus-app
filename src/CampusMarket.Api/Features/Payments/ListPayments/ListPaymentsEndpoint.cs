@@ -7,12 +7,12 @@ public static class ListPaymentsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/", Handle)
+        group.MapGet("/", HandleAsync)
             .WithName("ListPayments")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Ok<ListPaymentsResponse>> Handle(
+    private static async Task<Ok<ListPaymentsResponse>> HandleAsync(
         IQueryHandler<ListPaymentsQuery, ListPaymentsResponse> handler,
         CancellationToken ct)
     {

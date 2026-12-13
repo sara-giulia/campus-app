@@ -12,13 +12,13 @@ public static class UploadMyAvatarEndpoint
     public static void Map(RouteGroupBuilder group)
     {
         // multipart/form-data with the image in the "file" field, like the listing photos.
-        group.MapPut("/me/avatar", Handle)
+        group.MapPut("/me/avatar", HandleAsync)
             .WithName("UploadMyAvatar")
             .RequireAuthorization()
             .DisableAntiforgery();
     }
 
-    private static async Task<Results<Ok<UploadMyAvatarResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<UploadMyAvatarResponse>, ProblemHttpResult>> HandleAsync(
         IFormFile? file,
         ClaimsPrincipal user,
         ICommandHandler<UploadMyAvatarCommand, UploadMyAvatarResponse> handler,

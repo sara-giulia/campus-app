@@ -67,8 +67,8 @@ public sealed class LoginHandler(
         member.ClearFailedLogins();
         repository.Update(member);
 
-        // Admin is always 2FA; every other member follows the TwoFactorEnabled flag they chose in the profile.
-        if (member.TwoFactorRequired)
+        // Admin is always 2FA; every other member follows the IsTwoFactorEnabled flag they chose in the profile.
+        if (member.IsTwoFactorRequired)
         {
             var (challenge, plain) = TwoFactorChallenge.Create(member.Id, now);
             twoFactorChallenges.Add(challenge);

@@ -10,12 +10,12 @@ public static class PriceFeedbackEndpoint
 
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/price-feedback", Handle)
+        group.MapGet("/price-feedback", HandleAsync)
             .WithName("GetPriceFeedback")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<FileContentHttpResult> Handle(
+    private static async Task<FileContentHttpResult> HandleAsync(
         IQueryHandler<PriceFeedbackQuery, PriceFeedbackResponse> handler,
         CancellationToken ct)
     {
