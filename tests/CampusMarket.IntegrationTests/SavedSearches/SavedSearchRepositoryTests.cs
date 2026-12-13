@@ -18,7 +18,7 @@ public sealed class SavedSearchRepositoryTests : IntegrationTestBase
     private readonly Member _ion = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
 
     private SavedSearch SearchOfAna(string keyword) =>
-        SavedSearch.Create(_ana.Id, keyword, null, null, null, null, CreatedAt).Value;
+        SavedSearch.Create(new SavedSearch.NewSavedSearch(_ana.Id, keyword, null, null, null, null, CreatedAt)).Value;
 
     [Fact]
     public async Task Given_TwoSearchesWithMatchesAndOneWithout_When_GettingMatchedListingIds_Then_ReturnsEachOnesListingsAndLeavesOutTheThird()

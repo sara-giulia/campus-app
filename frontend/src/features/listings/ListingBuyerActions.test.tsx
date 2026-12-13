@@ -88,7 +88,7 @@ describe('ListingBuyerActions', () => {
 
     await user.click(screen.getByRole('button', { name: t('offers.panel.make') }))
     const cancels = screen.getAllByRole('button', { name: t('offers.form.cancel') })
-    await user.click(cancels[0])
+    await user.click(cancels[0]!)
 
     expect(handlers.onClearOfferError).toHaveBeenCalled()
   })

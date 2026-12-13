@@ -135,7 +135,7 @@ public static class DemoListings
             var sellerId = sellerIds[template.SellerIndex % sellerIds.Count];
             var createdAt = now.AddDays(-template.AgeDays);
 
-            var created = Listing.Create(sellerId, template.Title, template.Category, template.Condition, template.Price, createdAt, template.Description);
+            var created = Listing.Create(new Listing.NewListing(sellerId, template.Title, template.Category, template.Condition, template.Price, createdAt, template.Description));
             if (created.IsFailure)
                 continue;
 

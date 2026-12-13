@@ -5,7 +5,7 @@ namespace CampusMarket.UnitTests.Features.Listings.CreateListing;
 
 // Unit tests for the shape checks of CreateListingRequest (IValidatable). They only cover the
 // request shape (title not blank, title/description max lengths, price ≥ 0 when present);
-// the business rules of Listing.Create (required Category/Condition/Price on publish, price upper bound)
+// the business rules of Listing.Create (new Listing.NewListing(required Category/Condition/Price on publish, price upper bound))
 // are tested by the handler and domain tests.
 public class CreateListingRequestValidateTests
 {

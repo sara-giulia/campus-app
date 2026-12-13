@@ -123,7 +123,7 @@ public sealed class CorsTests : IntegrationTestBase
     public async Task Given_UnexpectedException_When_PublishingFromFrontend_Then_Returns500ProblemDetailsWithAllowOrigin()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         await using var factory = Factory.WithWebHostBuilder(b =>
             b.ConfigureTestServices(s => s.AddScoped<IUnitOfWork, ThrowingUnitOfWork>()));

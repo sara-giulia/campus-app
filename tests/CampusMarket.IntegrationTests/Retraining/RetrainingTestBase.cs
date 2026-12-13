@@ -164,7 +164,7 @@ public abstract class RetrainingTestBase : IntegrationTestBase
     {
         while (true)
         {
-            var listing = Listing.Create(SellerId, title, category, Condition.Good, price, CreatedAt, description).Value;
+            var listing = Listing.Create(new Listing.NewListing(SellerId, title, category, Condition.Good, price, CreatedAt, description)).Value;
             if (ModelRetrainer.IsHoldout(listing.Id, HoldoutPercent) == holdout)
                 return listing;
         }

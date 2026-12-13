@@ -12,7 +12,7 @@ public class TrainingExamplesHandlerTests
     private static readonly Guid AdminId = new("22222222-2222-2222-2222-222222222222");
 
     private static Listing BuildListing(Category category = Category.Textbook) =>
-        Listing.Create(SellerId, "Algebra book", category, Condition.Good, 25m, Now, "Second edition").Value;
+        Listing.Create(new Listing.NewListing(SellerId, "Algebra book", category, Condition.Good, 25m, Now, "Second edition")).Value;
 
     private static TrainingExample BuildSpamExample(bool isSpam, DateTimeOffset createdAt) =>
         TrainingExample.ForSpamDecision(BuildListing(), isSpam, AdminId, createdAt).Value;

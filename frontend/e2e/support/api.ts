@@ -61,7 +61,7 @@ async function signIn(path: string, body: unknown): Promise<Tokens> {
   const cookie = response.headers.getSetCookie().find((value) => value.startsWith(prefix))
   if (!cookie) throw new Error(`POST ${path} set no ${REFRESH_COOKIE} cookie.`)
   const { token, expiresAt } = (await response.json()) as { token: string; expiresAt: string }
-  return { token, expiresAt, refreshCookie: cookie.slice(prefix.length).split(';')[0] }
+  return { token, expiresAt, refreshCookie: cookie.slice(prefix.length).split(';')[0] ?? '' }
 }
 
 // POST /auth/login for a member without 2FA. Takes one "login" permit.

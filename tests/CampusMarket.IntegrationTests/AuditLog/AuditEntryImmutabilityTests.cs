@@ -21,11 +21,11 @@ public sealed class AuditEntryImmutabilityTests : IntegrationTestBase
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
 
     private static AuditEntry NewEntry() =>
-        AuditEntry.Create(CreatedAt, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden,
-            AuditTargetType.Listing, SellerId.ToString(), "reportsConfirmed=0").Value;
+        AuditEntry.Create(new AuditEntry.NewAuditEntry(CreatedAt, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden,
+            AuditTargetType.Listing, SellerId.ToString(), "reportsConfirmed=0")).Value;
 
     private static Listing NewListing() =>
-        Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
 
     private Task<List<AuditEntry>> EntriesAsync() =>
         QueryDbAsync(db => db.Set<AuditEntry>().AsNoTracking().ToListAsync());

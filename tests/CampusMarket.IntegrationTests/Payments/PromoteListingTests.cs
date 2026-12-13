@@ -18,7 +18,7 @@ public sealed class PromoteListingTests : IntegrationTestBase
 
     private static Listing ActiveListing()
     {
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(CreatedAt.AddDays(30));
         return listing;
     }
@@ -101,7 +101,7 @@ public sealed class PromoteListingTests : IntegrationTestBase
     public async Task Given_DraftListing_When_SellerPromotes_Then_Returns400AndSavesNothing()
     {
         // Arrange
-        var draft = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var draft = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(draft);
         AuthenticateAs(SellerId);
 

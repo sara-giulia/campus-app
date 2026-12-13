@@ -32,7 +32,7 @@ public class ReportMemberHandlerTests
 
     private Conversation SeedConversation(Member buyer, Member seller)
     {
-        var listing = Listing.Create(seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var conversation = Conversation.Start(buyer.Id, listing, "Mai e disponibil?", Now).Value;
         _conversations.Items.Add(conversation);

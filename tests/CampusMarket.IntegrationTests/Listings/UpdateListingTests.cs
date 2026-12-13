@@ -23,7 +23,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_ValidChanges_When_UpdatingListing_Then_Returns204AndSavesChanges()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var request = new UpdateListingRequest("Notite POO", Category.Notes, Condition.Worn, 30m);
@@ -47,7 +47,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_ZeroPrice_When_UpdatingListing_Then_Returns400AndKeepsListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var request = new UpdateListingRequest("Manual POO", Category.Textbook, Condition.Good, 0m);
@@ -69,7 +69,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_NoToken_When_UpdatingListing_Then_Returns401AndKeepsListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         var request = new UpdateListingRequest("Notite POO", Category.Notes, Condition.Worn, 30m);
 
@@ -94,7 +94,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_AnotherStudent_When_UpdatingListing_Then_Returns403AndKeepsListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(OtherStudentId);
         var request = new UpdateListingRequest("Notite POO", Category.Notes, Condition.Worn, 30m);
@@ -116,7 +116,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_AdminWhoIsNotTheSeller_When_UpdatingListing_Then_Returns204AndSavesChanges()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(AdminId, "Admin");
         var request = new UpdateListingRequest("Notite POO", Category.Notes, Condition.Worn, 30m);
@@ -141,7 +141,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_NewDescription_When_UpdatingListing_Then_Returns204AndSavesDescription()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var request = new UpdateListingRequest(
@@ -162,7 +162,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_UnknownId_When_UpdatingListing_Then_Returns404()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(OtherStudentId);
         var request = new UpdateListingRequest("Notite POO", Category.Notes, Condition.Worn, 30m);
@@ -185,7 +185,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     {
         // Arrange
         // A published listing keeps its category and condition (only a draft may lack them).
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(CreatedAt.AddDays(30));
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
@@ -209,7 +209,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     {
         // Arrange
         // A published listing keeps its category and condition (only a draft may lack them).
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(CreatedAt.AddDays(30));
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
@@ -232,7 +232,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_SellerChoosesAnotherCategoryThanSuggested_When_UpdatingListing_Then_Returns204AndRecordsCategoryExample()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var request = new UpdateListingRequest("Notite POO", Category.Notes, Condition.Worn, 30m, SuggestedCategory: "Textbook");
@@ -266,7 +266,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_MissingInvalidOrSameSuggestion_When_UpdatingListing_Then_Returns204AndRecordsNoExample(string? suggested)
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var request = new UpdateListingRequest("Notite POO", Category.Notes, Condition.Worn, 30m, SuggestedCategory: suggested);
@@ -292,7 +292,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_ExampleFromFirstEdit_When_SellerEditsAgain_Then_RelabelsTheSameExample()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var first = await Client.PutAsJsonAsync(
@@ -326,7 +326,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_AdminEditWithSuggestion_When_UpdatingListing_Then_Returns204AndRecordsNoExample()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(AdminId, "Admin");
         var request = new UpdateListingRequest("Notite POO", Category.Notes, Condition.Worn, 30m, SuggestedCategory: "Textbook");
@@ -350,7 +350,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     {
         // Arrange
         var point = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(point, listing);
         AuthenticateAs(SellerId);
         var request = new UpdateListingRequest(
@@ -370,7 +370,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_MovingToUnknownPickupPoint_When_UpdatingListing_Then_Returns404AndKeepsListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var unknownId = Guid.NewGuid();
@@ -398,7 +398,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
         // Arrange
         var point = PickupPoint.Create(
             "Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt, isActive: false).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(point, listing);
         AuthenticateAs(SellerId);
         var request = new UpdateListingRequest(
@@ -423,7 +423,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     public async Task Given_MovingToCustomPickup_When_UpdatingListing_Then_Returns204AndSavesCustomPickup()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var request = new UpdateListingRequest(
@@ -447,9 +447,9 @@ public sealed class UpdateListingTests : IntegrationTestBase
     {
         // Arrange
         var point = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
-        var listing = Listing.Create(
+        var listing = Listing.Create(new Listing.NewListing(
             SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt,
-            pickupPointId: point.Id).Value;
+            PickupPointId: point.Id)).Value;
         await SeedAsync(point, listing);
         AuthenticateAs(SellerId);
         var request = new UpdateListingRequest(
@@ -473,7 +473,7 @@ public sealed class UpdateListingTests : IntegrationTestBase
     {
         // Arrange
         var point = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(point, listing);
         AuthenticateAs(SellerId);
         var request = new UpdateListingRequest(

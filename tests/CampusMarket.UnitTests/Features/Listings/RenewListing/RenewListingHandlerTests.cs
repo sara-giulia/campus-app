@@ -24,7 +24,7 @@ public class RenewListingHandlerTests
 
     private Listing AddExpiredListing()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now.AddDays(-60)).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now.AddDays(-60))).Value;
         listing.Publish(Now.AddDays(-30));
         listing.Expire(Now.AddDays(-30)).Should().BeTrue();
         _repository.Items[listing.Id] = listing;
@@ -33,7 +33,7 @@ public class RenewListingHandlerTests
 
     private Listing AddActiveListing()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(10));
         _repository.Items[listing.Id] = listing;
         return listing;

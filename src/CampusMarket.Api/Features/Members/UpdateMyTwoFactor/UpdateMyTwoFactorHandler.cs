@@ -33,10 +33,10 @@ public sealed class UpdateMyTwoFactorHandler(
         member.SetTwoFactorEnabled(command.Enabled);
         repository.Update(member);
         if (changed)
-            auditLog.AddIfValid(AuditEntry.Create(
+            auditLog.AddIfValid(AuditEntry.Create(new AuditEntry.NewAuditEntry(
                 timeProvider.GetUtcNow(), member.Id, AuditActorRole.Member,
                 command.Enabled ? AuditAction.TwoFactorEnabled : AuditAction.TwoFactorDisabled,
-                AuditTargetType.Member, member.Id.ToString()));
+                AuditTargetType.Member, member.Id.ToString())));
         await unitOfWork.CommitAsync(ct);
 
         return member.Id;

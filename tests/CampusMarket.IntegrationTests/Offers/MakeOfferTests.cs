@@ -242,7 +242,7 @@ public sealed class MakeOfferTests : IntegrationTestBase
     {
         // Arrange
         var listing = status == ListingStatus.Draft
-            ? Listing.Create(_seller.Id, "Manual POO", Category.Textbook, Condition.Good, 100m, CreatedAt).Value
+            ? Listing.Create(new Listing.NewListing(_seller.Id, "Manual POO", Category.Textbook, Condition.Good, 100m, CreatedAt)).Value
             : ActiveListing(_seller.Id);
         if (status == ListingStatus.Reserved)
             listing.Reserve(_otherBuyer.Id, CreatedAt);

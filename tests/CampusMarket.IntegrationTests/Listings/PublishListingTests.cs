@@ -19,7 +19,7 @@ public sealed class PublishListingTests : IntegrationTestBase
     public async Task Given_Seller_When_PublishingListing_Then_Returns204AndSavesActive()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
 
@@ -39,7 +39,7 @@ public sealed class PublishListingTests : IntegrationTestBase
     public async Task Given_AnotherStudent_When_PublishingListing_Then_Returns403AndKeepsDraft()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(OtherStudentId);
 
@@ -61,7 +61,7 @@ public sealed class PublishListingTests : IntegrationTestBase
     public async Task Given_Admin_When_PublishingListing_Then_Returns204AndSavesActive()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(AdminId, "Admin");
 
@@ -81,7 +81,7 @@ public sealed class PublishListingTests : IntegrationTestBase
     public async Task Given_UnknownId_When_PublishingListing_Then_Returns404()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(OtherStudentId);
 
@@ -102,7 +102,7 @@ public sealed class PublishListingTests : IntegrationTestBase
     public async Task Given_ActiveListing_When_PublishingListing_Then_Returns400NotDraft()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
@@ -125,7 +125,7 @@ public sealed class PublishListingTests : IntegrationTestBase
     public async Task Given_NoToken_When_PublishingListing_Then_Returns401AndKeepsDraft()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
 
         // Act
@@ -150,7 +150,7 @@ public sealed class PublishListingTests : IntegrationTestBase
     public async Task Given_Seller_When_PublishingListing_Then_SavesExpiresAtThirtyDaysAhead()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         var before = DateTimeOffset.UtcNow;

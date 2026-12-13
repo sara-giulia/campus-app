@@ -74,9 +74,9 @@ public sealed class ActivateModelVersionHandler(
             if (activated.IsFailure)
                 throw new InvalidOperationException(activated.Error.Message);
 
-            auditLog.AddIfValid(AuditEntry.Create(
+            auditLog.AddIfValid(AuditEntry.Create(new AuditEntry.NewAuditEntry(
                 now, adminId, AuditActorRole.Admin, AuditAction.ModelVersionActivated,
-                AuditTargetType.ModelVersion, to.Id.ToString(), details));
+                AuditTargetType.ModelVersion, to.Id.ToString(), details)));
             await unitOfWork.CommitAsync(ct);
         }, ct);
     }

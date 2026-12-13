@@ -199,7 +199,7 @@ public sealed class ReorderPhotosTests : IntegrationTestBase
     private async Task<(Member Seller, Listing Listing, List<Photo> Photos)> SeedPhotosAsync(bool published)
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         if (published)
             listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var photos = Enumerable.Range(0, 3)

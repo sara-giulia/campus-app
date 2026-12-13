@@ -40,9 +40,9 @@ public sealed partial class LiftSuspensionHandler(
             return Result<Guid>.Failure(lifted.Error);
 
         members.Update(member);
-        auditLog.AddIfValid(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(new AuditEntry.NewAuditEntry(
             now, command.AdminId, AuditActorRole.Admin, AuditAction.MemberSuspensionLifted,
-            AuditTargetType.Member, member.Id.ToString(), $"wasUntil={wasUntil}"));
+            AuditTargetType.Member, member.Id.ToString(), $"wasUntil={wasUntil}")));
         await unitOfWork.CommitAsync(ct);
 
         suspensionCheck.Invalidate();

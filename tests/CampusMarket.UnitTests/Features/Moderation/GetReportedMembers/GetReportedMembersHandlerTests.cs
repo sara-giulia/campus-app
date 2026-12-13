@@ -42,7 +42,7 @@ public class GetReportedMembersHandlerTests
 
     private Listing SeedListing(Guid sellerId, bool hidden)
     {
-        var listing = Listing.Create(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now.AddDays(-5)).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now.AddDays(-5))).Value;
         listing.Publish(Now.AddDays(30));
         if (hidden)
             listing.Hide();
@@ -70,7 +70,7 @@ public class GetReportedMembersHandlerTests
     public async Task Given_MemberWithTwoReports_When_Handling_Then_ReturnsOneItemWithEveryField()
     {
         var member = SeedMember("Ion Ionescu", "Ion@Campus.ro");
-        var listing = Listing.Create(member.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(member.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var conversation = Conversation.Start(ReporterId, listing, "Salut", Now).Value;
         var older = SeedReport(ReporterId, member.Id, "Rude messages", Now.AddHours(-2), conversation);

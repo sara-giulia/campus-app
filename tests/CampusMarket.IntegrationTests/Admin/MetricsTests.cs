@@ -172,7 +172,7 @@ public sealed class MetricsTests : IntegrationTestBase
     public async Task Given_RequestThatFailsWith500_When_AdminGetsMetrics_Then_CountsItAsError()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         await using var factory = Factory.WithWebHostBuilder(b =>
             b.ConfigureTestServices(s => s.AddScoped<IUnitOfWork, ThrowingUnitOfWork>()));

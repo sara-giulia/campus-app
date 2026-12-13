@@ -15,7 +15,7 @@ public class PriceFeedbackHandlerTests
 
     private static Listing SeedListing(FakeListingRepository listings, string title, string? description, decimal price = 150m)
     {
-        var listing = Listing.Create(SellerId, title, Category.Electronics, Condition.Good, price, Now, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, title, Category.Electronics, Condition.Good, price, Now, description)).Value;
         listings.Items[listing.Id] = listing;
         return listing;
     }

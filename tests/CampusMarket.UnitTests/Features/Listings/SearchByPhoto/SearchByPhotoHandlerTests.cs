@@ -39,7 +39,7 @@ public class SearchByPhotoHandlerTests
 
     private Listing AddActiveListing(string title, Guid? sellerId = null, string? description = null, Category category = Category.Textbook, decimal price = 25m)
     {
-        var listing = Listing.Create(sellerId ?? DefaultSellerId, title, category, Condition.Good, price, Now.AddHours(-1), description).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId ?? DefaultSellerId, title, category, Condition.Good, price, Now.AddHours(-1), description)).Value;
         listing.Publish(Now.AddDays(30));
         _listings.Items[listing.Id] = listing;
         return listing;

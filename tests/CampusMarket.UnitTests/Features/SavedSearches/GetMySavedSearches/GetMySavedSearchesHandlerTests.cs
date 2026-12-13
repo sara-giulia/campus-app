@@ -14,7 +14,7 @@ public class GetMySavedSearchesHandlerTests
 
     private static SavedSearch AddSearch(FakeSavedSearchRepository repository, Guid memberId, string keyword, DateTimeOffset createdAt)
     {
-        var search = SavedSearch.Create(memberId, keyword, Category.Electronics, Condition.Good, 5m, 50m, createdAt).Value;
+        var search = SavedSearch.Create(new SavedSearch.NewSavedSearch(memberId, keyword, Category.Electronics, Condition.Good, 5m, 50m, createdAt)).Value;
         repository.Add(search);
         return search;
     }

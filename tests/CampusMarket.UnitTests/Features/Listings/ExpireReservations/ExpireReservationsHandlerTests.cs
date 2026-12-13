@@ -14,7 +14,7 @@ public class ExpireReservationsHandlerTests
 
     private static Listing DraftListing(string title = "Algebra book")
     {
-        return Listing.Create(SellerId, title, Category.Textbook, Condition.Good, 25m, Now).Value;
+        return Listing.Create(new Listing.NewListing(SellerId, title, Category.Textbook, Condition.Good, 25m, Now)).Value;
     }
 
     private static Listing ReservedListing(Guid buyerId, string title = "Algebra book")

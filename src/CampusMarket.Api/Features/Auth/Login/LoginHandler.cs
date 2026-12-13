@@ -52,9 +52,9 @@ public sealed class LoginHandler(
             repository.Update(member);
             // Nobody is signed in when the lock happens, so the actor is the System; the target is the member.
             if (locked)
-                auditLog.AddIfValid(AuditEntry.Create(
+                auditLog.AddIfValid(AuditEntry.Create(new AuditEntry.NewAuditEntry(
                     now, null, AuditActorRole.System, AuditAction.AccountLocked,
-                    AuditTargetType.Member, member.Id.ToString(), $"lockedUntil={member.LockedUntil:O}"));
+                    AuditTargetType.Member, member.Id.ToString(), $"lockedUntil={member.LockedUntil:O}")));
             await unitOfWork.CommitAsync(ct);
             return Result<LoginResponse>.Failure(InvalidCredentials);
         }

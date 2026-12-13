@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
 
@@ -82,7 +82,7 @@ jobs:
       # Upload both the zipped models and their JSON sidecars so a run's
       # artifacts show exactly what the metric comparison just approved.
       - name: Upload the trained models and their metadata
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ml-models
           path: |

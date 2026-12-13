@@ -13,78 +13,60 @@ public static class ModelMetadata
 {
     private const int MetricDecimals = 6;
     private const string DateFormat = "yyyy-MM-ddTHH:mm:ssZ";
-    private const string SplitDescription = "70/15/15 grouped by TemplateId";
+    public const string DefaultSplitDescription = "70/15/15 grouped by TemplateId";
 
-    public static void Save(
-        string modelFilePath,
-        string modelName,
-        string algorithm,
-        IReadOnlyDictionary<string, double> testMetrics,
-        string csvPath,
-        int trainRowCount,
-        int validationRowCount,
-        int testRowCount,
-        IReadOnlyDictionary<string, double>? settings = null,
-        string split = SplitDescription)
+    // How many rows the three parts of the split hold.
+    public sealed record DatasetCounts(int Train, int Validation, int Test);
+
+    // Everything one model's .json needs: which model, how it was trained, which data it saw and the
+    // metrics on the test part. Settings and Split have defaults so a caller only has to set what differs.
+    public sealed record Input(
+        string ModelFilePath,
+        string ModelName,
+        string Algorithm,
+        IReadOnlyDictionary<string, double> TestMetrics,
+        string CsvPath,
+        DatasetCounts Rows,
+        IReadOnlyDictionary<string, double>? Settings = null,
+        string Split = DefaultSplitDescription);
+
+    public static void Save(Input input)
     {
-        var json = Build(
-            modelName,
-            Path.GetFileName(modelFilePath),
-            algorithm,
-            testMetrics,
-            csvPath,
-            trainRowCount,
-            validationRowCount,
-            testRowCount,
-            DateTimeOffset.UtcNow,
-            settings,
-            split);
-
-        var jsonPath = Path.ChangeExtension(modelFilePath, ".json");
+        var json = Build(input, DateTimeOffset.UtcNow);
+        var jsonPath = Path.ChangeExtension(input.ModelFilePath, ".json");
         File.WriteAllText(jsonPath, json);
     }
 
-    public static string Build(
-        string modelName,
-        string modelFileName,
-        string algorithm,
-        IReadOnlyDictionary<string, double> testMetrics,
-        string csvPath,
-        int trainRowCount,
-        int validationRowCount,
-        int testRowCount,
-        DateTimeOffset trainedAt,
-        IReadOnlyDictionary<string, double>? settings = null,
-        string split = SplitDescription)
+    public static string Build(Input input, DateTimeOffset trainedAt)
     {
-        var sha = ComputeSha256(csvPath);
+        var sha = ComputeSha256(input.CsvPath);
         var trainedAtText = trainedAt.ToUniversalTime().ToString(DateFormat, CultureInfo.InvariantCulture);
         var gitCommit = Environment.GetEnvironmentVariable("GITHUB_SHA");
 
         var sb = new StringBuilder();
         sb.Append('{').Append('\n');
 
-        AppendString(sb, 1, "algorithm", algorithm, comma: true);
+        AppendString(sb, 1, "algorithm", input.Algorithm, comma: true);
 
         sb.Append(Indent(1)).Append("\"dataset\": {").Append('\n');
-        AppendInt(sb, 2, "rowCountTest", testRowCount, comma: true);
-        AppendInt(sb, 2, "rowCountTrain", trainRowCount, comma: true);
-        AppendInt(sb, 2, "rowCountValidation", validationRowCount, comma: true);
+        AppendInt(sb, 2, "rowCountTest", input.Rows.Test, comma: true);
+        AppendInt(sb, 2, "rowCountTrain", input.Rows.Train, comma: true);
+        AppendInt(sb, 2, "rowCountValidation", input.Rows.Validation, comma: true);
         AppendString(sb, 2, "sha256", sha, comma: false);
         sb.Append(Indent(1)).Append("},").Append('\n');
 
         AppendStringOrNull(sb, 1, "gitCommit", gitCommit, comma: true);
-        AppendString(sb, 1, "modelFileName", modelFileName, comma: true);
-        AppendString(sb, 1, "modelName", modelName, comma: true);
+        AppendString(sb, 1, "modelFileName", Path.GetFileName(input.ModelFilePath), comma: true);
+        AppendString(sb, 1, "modelName", input.ModelName, comma: true);
         AppendInt(sb, 1, "seed", DatasetSplit.Seed, comma: true);
 
         // Values chosen during training that the API must use (only models that have some).
-        if (settings is { Count: > 0 })
-            AppendDoubles(sb, "settings", settings);
+        if (input.Settings is { Count: > 0 })
+            AppendDoubles(sb, "settings", input.Settings);
 
-        AppendString(sb, 1, "split", split, comma: true);
+        AppendString(sb, 1, "split", input.Split, comma: true);
 
-        AppendDoubles(sb, "testMetrics", testMetrics);
+        AppendDoubles(sb, "testMetrics", input.TestMetrics);
 
         AppendString(sb, 1, "trainedAt", trainedAtText, comma: false);
 

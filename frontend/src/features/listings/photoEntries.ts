@@ -54,7 +54,7 @@ export async function uploadPending(
   const current = [...photos]
   for (let i = 0; i < current.length; i++) {
     const entry = current[i]
-    if (entry.kind !== 'local') continue
+    if (!entry || entry.kind !== 'local') continue
     try {
       const form = new FormData()
       form.append('file', entry.file)

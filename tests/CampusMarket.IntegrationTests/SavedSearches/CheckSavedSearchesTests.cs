@@ -25,7 +25,7 @@ public sealed class CheckSavedSearchesTests : IntegrationTestBase
     private readonly Member _elena = Member.Create("Elena Radu", "elena@student.ro", CreatedAt).Value;
 
     private static SavedSearch CasioSearchOf(Member member) =>
-        SavedSearch.Create(member.Id, "casio", null, null, null, null, CreatedAt).Value;
+        SavedSearch.Create(new SavedSearch.NewSavedSearch(member.Id, "casio", null, null, null, null, CreatedAt)).Value;
 
     private Listing CasioListing() => ExpiryListings.Active(_ion.Id, Title, Category.Electronics);
 
@@ -111,7 +111,7 @@ public sealed class CheckSavedSearchesTests : IntegrationTestBase
     {
         // Arrange
         var byKeyword = CasioSearchOf(_ana);
-        var byCategory = SavedSearch.Create(_ana.Id, null, Category.Electronics, null, null, 100m, CreatedAt).Value;
+        var byCategory = SavedSearch.Create(new SavedSearch.NewSavedSearch(_ana.Id, null, Category.Electronics, null, null, 100m, CreatedAt)).Value;
         var listing = CasioListing();
         await SeedAsync(_ana, _ion, byKeyword, byCategory, listing);
 

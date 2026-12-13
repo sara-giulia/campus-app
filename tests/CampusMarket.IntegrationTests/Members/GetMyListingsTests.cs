@@ -16,7 +16,7 @@ public sealed class GetMyListingsTests : IntegrationTestBase
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
 
     private static Listing BuildDraft(Guid sellerId, string title, DateTimeOffset createdAt) =>
-        Listing.Create(sellerId, title, Category.Textbook, Condition.Good, 50m, createdAt).Value;
+        Listing.Create(new Listing.NewListing(sellerId, title, Category.Textbook, Condition.Good, 50m, createdAt)).Value;
 
     [Fact]
     public async Task Given_NoToken_When_GettingMyListings_Then_Returns401()

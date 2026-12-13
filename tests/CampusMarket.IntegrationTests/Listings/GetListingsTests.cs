@@ -20,8 +20,8 @@ public sealed class GetListingsTests : IntegrationTestBase
     public async Task Given_TwoListings_When_GettingListings_Then_Returns200WithBothListings()
     {
         // Arrange
-        var manual = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
-        var calculator = Listing.Create(SellerId, "Calculator stiintific", Category.Electronics, Condition.New, 120m, CreatedAt).Value;
+        var manual = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
+        var calculator = Listing.Create(new Listing.NewListing(SellerId, "Calculator stiintific", Category.Electronics, Condition.New, 120m, CreatedAt)).Value;
         manual.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         calculator.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(manual, calculator);
@@ -63,8 +63,8 @@ public sealed class GetListingsTests : IntegrationTestBase
     public async Task Given_OneDraftAndOnePublished_When_GettingListings_Then_Returns200WithOnlyThePublishedOne()
     {
         // Arrange
-        var draft = Listing.Create(SellerId, "Draft listing", Category.Textbook, Condition.Good, 30m, CreatedAt).Value;
-        var published = Listing.Create(SellerId, "Published listing", Category.Textbook, Condition.Good, 40m, CreatedAt.AddHours(1)).Value;
+        var draft = Listing.Create(new Listing.NewListing(SellerId, "Draft listing", Category.Textbook, Condition.Good, 30m, CreatedAt)).Value;
+        var published = Listing.Create(new Listing.NewListing(SellerId, "Published listing", Category.Textbook, Condition.Good, 40m, CreatedAt.AddHours(1))).Value;
         published.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(draft, published);
 
@@ -302,8 +302,8 @@ public sealed class GetListingsTests : IntegrationTestBase
 
     private async Task<(Listing good, Listing worn)> SeedGoodAndWornListingsAsync()
     {
-        var good = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
-        var worn = Listing.Create(SellerId, "Culegere analiza", Category.Textbook, Condition.Worn, 20m, CreatedAt.AddHours(1)).Value;
+        var good = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
+        var worn = Listing.Create(new Listing.NewListing(SellerId, "Culegere analiza", Category.Textbook, Condition.Worn, 20m, CreatedAt.AddHours(1))).Value;
         good.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         worn.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(good, worn);
@@ -312,9 +312,9 @@ public sealed class GetListingsTests : IntegrationTestBase
 
     private async Task<(Listing oopTextbook, Listing oopProblemSet, Listing calculator)> SeedThreeListingsAsync()
     {
-        var oopTextbook = Listing.Create(SellerId, "OOP textbook", Category.Textbook, Condition.Good, 40m, CreatedAt).Value;
-        var oopProblemSet = Listing.Create(SellerId, "oop problem set", Category.Textbook, Condition.Good, 15m, CreatedAt.AddHours(1)).Value;
-        var calculator = Listing.Create(SellerId, "Scientific calculator", Category.Electronics, Condition.New, 120m, CreatedAt.AddHours(2)).Value;
+        var oopTextbook = Listing.Create(new Listing.NewListing(SellerId, "OOP textbook", Category.Textbook, Condition.Good, 40m, CreatedAt)).Value;
+        var oopProblemSet = Listing.Create(new Listing.NewListing(SellerId, "oop problem set", Category.Textbook, Condition.Good, 15m, CreatedAt.AddHours(1))).Value;
+        var calculator = Listing.Create(new Listing.NewListing(SellerId, "Scientific calculator", Category.Electronics, Condition.New, 120m, CreatedAt.AddHours(2))).Value;
         oopTextbook.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         oopProblemSet.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         calculator.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
@@ -326,9 +326,9 @@ public sealed class GetListingsTests : IntegrationTestBase
     public async Task Given_ListingsWithDifferentPrices_When_SortingByPriceAscending_Then_Returns200InAscendingOrder()
     {
         // Arrange
-        var expensive = Listing.Create(SellerId, "Expensive book", Category.Textbook, Condition.Good, 90m, CreatedAt).Value;
-        var cheap = Listing.Create(SellerId, "Cheap book", Category.Textbook, Condition.Good, 10m, CreatedAt.AddHours(1)).Value;
-        var medium = Listing.Create(SellerId, "Medium book", Category.Textbook, Condition.Good, 40m, CreatedAt.AddHours(2)).Value;
+        var expensive = Listing.Create(new Listing.NewListing(SellerId, "Expensive book", Category.Textbook, Condition.Good, 90m, CreatedAt)).Value;
+        var cheap = Listing.Create(new Listing.NewListing(SellerId, "Cheap book", Category.Textbook, Condition.Good, 10m, CreatedAt.AddHours(1))).Value;
+        var medium = Listing.Create(new Listing.NewListing(SellerId, "Medium book", Category.Textbook, Condition.Good, 40m, CreatedAt.AddHours(2))).Value;
         expensive.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         cheap.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         medium.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
@@ -352,7 +352,7 @@ public sealed class GetListingsTests : IntegrationTestBase
     public async Task Given_UnknownSort_When_GettingListings_Then_Returns400InvalidSort()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
 
@@ -426,10 +426,10 @@ public sealed class GetListingsTests : IntegrationTestBase
         // Arrange
         var library = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
         var dorm = PickupPoint.Create("Căminul", PickupPointKind.Dorm, 45.74, 21.22, CreatedAt).Value;
-        var atLibrary = Listing.Create(
-            SellerId, "At library", Category.Textbook, Condition.Good, 30m, CreatedAt, pickupPointId: library.Id).Value;
-        var atDorm = Listing.Create(
-            SellerId, "At dorm", Category.Textbook, Condition.Good, 30m, CreatedAt.AddHours(1), pickupPointId: dorm.Id).Value;
+        var atLibrary = Listing.Create(new Listing.NewListing(
+            SellerId, "At library", Category.Textbook, Condition.Good, 30m, CreatedAt, PickupPointId: library.Id)).Value;
+        var atDorm = Listing.Create(new Listing.NewListing(
+            SellerId, "At dorm", Category.Textbook, Condition.Good, 30m, CreatedAt.AddHours(1), PickupPointId: dorm.Id)).Value;
         atLibrary.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         atDorm.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(library, dorm, atLibrary, atDorm);
@@ -450,8 +450,8 @@ public sealed class GetListingsTests : IntegrationTestBase
     public async Task Given_PromotedListingOlderThanAnother_When_GettingListings_Then_PromotedComesFirstWithFlag()
     {
         // Arrange
-        var olderPromoted = Listing.Create(SellerId, "Manual POO vechi", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
-        var newer = Listing.Create(SellerId, "Manual POO nou", Category.Textbook, Condition.Good, 60m, CreatedAt.AddHours(1)).Value;
+        var olderPromoted = Listing.Create(new Listing.NewListing(SellerId, "Manual POO vechi", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
+        var newer = Listing.Create(new Listing.NewListing(SellerId, "Manual POO nou", Category.Textbook, Condition.Good, 60m, CreatedAt.AddHours(1))).Value;
         olderPromoted.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         newer.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         olderPromoted.Promote(DateTimeOffset.UtcNow.AddDays(7).ToMicroseconds());
@@ -474,8 +474,8 @@ public sealed class GetListingsTests : IntegrationTestBase
     public async Task Given_ExpiredPromotion_When_GettingListings_Then_OrdersByCreatedAtOnly()
     {
         // Arrange
-        var olderOnce = Listing.Create(SellerId, "Manual A", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
-        var newer = Listing.Create(SellerId, "Manual B", Category.Textbook, Condition.Good, 60m, CreatedAt.AddHours(1)).Value;
+        var olderOnce = Listing.Create(new Listing.NewListing(SellerId, "Manual A", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
+        var newer = Listing.Create(new Listing.NewListing(SellerId, "Manual B", Category.Textbook, Condition.Good, 60m, CreatedAt.AddHours(1))).Value;
         olderOnce.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         newer.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         olderOnce.Promote(DateTimeOffset.UtcNow.AddDays(-1).ToMicroseconds());
@@ -543,8 +543,8 @@ public sealed class GetListingsTests : IntegrationTestBase
 
     private static Listing AtPickupPoint(string title, Category category, Condition condition, decimal price, Guid pickupPointId, int hours)
     {
-        var listing = Listing.Create(
-            SellerId, title, category, condition, price, CreatedAt.AddHours(hours), pickupPointId: pickupPointId).Value;
+        var listing = Listing.Create(new Listing.NewListing(
+            SellerId, title, category, condition, price, CreatedAt.AddHours(hours), PickupPointId: pickupPointId)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }

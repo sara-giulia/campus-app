@@ -94,8 +94,8 @@ public sealed class PriceFeedbackTests : IntegrationTestBase
     {
         // Arrange
         var buyer = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(
-            SellerId, "Manual POO", Category.Textbook, Condition.Good, 45m, CreatedAt, "Putin folosit").Value;
+        var listing = Listing.Create(new Listing.NewListing(
+            SellerId, "Manual POO", Category.Textbook, Condition.Good, 45m, CreatedAt, "Putin folosit")).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var reservation = listing.Reserve(buyer.Id, DateTimeOffset.UtcNow).Value;
         await SeedAsync(buyer, listing);
@@ -127,9 +127,9 @@ public sealed class PriceFeedbackTests : IntegrationTestBase
     public async Task Given_SeededSaleRecord_When_AdminGetsPriceFeedback_Then_RowUsesRecordValuesAndEscapedListingText()
     {
         // Arrange
-        var listing = Listing.Create(
+        var listing = Listing.Create(new Listing.NewListing(
             SellerId, "Osciloscop \"Rigol\"", Category.Electronics, Condition.New, 150m, CreatedAt,
-            "Merge bine, cu sonde").Value;
+            "Merge bine, cu sonde")).Value;
         var record = SaleRecord.Create(listing.Id, Category.LabEquipment, Condition.Worn, 200m, 99.5m, CreatedAt).Value;
         await SeedAsync(listing, record);
         AuthenticateAs(AdminId, "Admin");
@@ -153,7 +153,7 @@ public sealed class PriceFeedbackTests : IntegrationTestBase
     public async Task Given_RecordOfDeletedListing_When_AdminGetsPriceFeedback_Then_RecordIsNotExported()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         var exported = SaleRecord.Create(listing.Id, Category.Textbook, Condition.Good, 60m, 50m, CreatedAt).Value;
         var orphan = SaleRecord.Create(DeletedListingId, Category.Notes, Condition.Worn, 20m, 15m, CreatedAt.AddHours(1)).Value;
         await SeedAsync(listing, exported, orphan);

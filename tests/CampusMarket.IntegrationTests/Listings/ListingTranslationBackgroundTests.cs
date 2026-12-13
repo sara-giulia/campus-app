@@ -37,7 +37,7 @@ public sealed class ListingTranslationBackgroundTests : IntegrationTestBase
 
     private Listing NewListing(string title, bool publish)
     {
-        var listing = Listing.Create(_seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt, "Stare buna").Value;
+        var listing = Listing.Create(new Listing.NewListing(_seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt, "Stare buna")).Value;
         if (publish)
             listing.Publish(CreatedAt.AddDays(30));
         return listing;

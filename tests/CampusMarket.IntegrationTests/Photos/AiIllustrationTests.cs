@@ -142,7 +142,7 @@ public sealed class AiIllustrationTests : IntegrationTestBase
         Member seller, string title = BikeTitle, string? description = null, bool published = false,
         Category category = Category.Other)
     {
-        var listing = Listing.Create(seller.Id, title, category, Condition.Good, 300m, CreatedAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, title, category, Condition.Good, 300m, CreatedAt, description)).Value;
         if (published)
             listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;

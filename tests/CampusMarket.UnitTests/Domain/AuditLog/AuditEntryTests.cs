@@ -12,9 +12,9 @@ public class AuditEntryTests
     [Fact]
     public void Given_ValidAdminEntry_When_Creating_Then_ReturnsEntryWithEveryField()
     {
-        var result = AuditEntry.Create(
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
             Now, AdminId, AuditActorRole.Admin, AuditAction.MemberSuspended,
-            AuditTargetType.Member, TargetId, "reportsConfirmed=2");
+            AuditTargetType.Member, TargetId, "reportsConfirmed=2"));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Id.Should().NotBeEmpty();
@@ -30,8 +30,8 @@ public class AuditEntryTests
     [Fact]
     public void Given_MemberEntry_When_Creating_Then_ReturnsMemberRole()
     {
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Member, AuditAction.PasswordChanged, AuditTargetType.Member, TargetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Member, AuditAction.PasswordChanged, AuditTargetType.Member, TargetId));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.ActorRole.Should().Be(AuditActorRole.Member);
@@ -40,8 +40,8 @@ public class AuditEntryTests
     [Fact]
     public void Given_SystemEntryWithoutActor_When_Creating_Then_ReturnsEntryWithNullActor()
     {
-        var result = AuditEntry.Create(
-            Now, null, AuditActorRole.System, AuditAction.PaymentSucceeded, AuditTargetType.Payment, TargetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, null, AuditActorRole.System, AuditAction.PaymentSucceeded, AuditTargetType.Payment, TargetId));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.ActorId.Should().BeNull();
@@ -51,8 +51,8 @@ public class AuditEntryTests
     [Fact]
     public void Given_NoDetails_When_Creating_Then_DetailsIsNull()
     {
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Details.Should().BeNull();
@@ -63,8 +63,8 @@ public class AuditEntryTests
     {
         var local = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.FromHours(2));
 
-        var result = AuditEntry.Create(
-            local, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            local, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.OccurredAt.Should().Be(Now);
@@ -74,8 +74,8 @@ public class AuditEntryTests
     [Fact]
     public void Given_TargetIdWithSpaces_When_Creating_Then_StoresItTrimmed()
     {
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.CategoryUpdated, AuditTargetType.Category, "  Textbook  ");
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.CategoryUpdated, AuditTargetType.Category, "  Textbook  "));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.TargetId.Should().Be("Textbook");
@@ -84,10 +84,10 @@ public class AuditEntryTests
     [Fact]
     public void Given_TwoEntries_When_Creating_Then_IdsAreDifferent()
     {
-        var first = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId);
-        var second = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId);
+        var first = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId));
+        var second = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId));
 
         first.Value.Id.Should().NotBe(second.Value.Id);
     }
@@ -95,8 +95,8 @@ public class AuditEntryTests
     [Fact]
     public void Given_UndefinedActorRole_When_Creating_Then_ReturnsActorRoleInvalid()
     {
-        var result = AuditEntry.Create(
-            Now, AdminId, (AuditActorRole)99, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, (AuditActorRole)99, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -107,8 +107,8 @@ public class AuditEntryTests
     [Fact]
     public void Given_UndefinedAction_When_Creating_Then_ReturnsActionInvalid()
     {
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, (AuditAction)99, AuditTargetType.Listing, TargetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, (AuditAction)99, AuditTargetType.Listing, TargetId));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -119,8 +119,8 @@ public class AuditEntryTests
     [Fact]
     public void Given_UndefinedTargetType_When_Creating_Then_ReturnsTargetTypeInvalid()
     {
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, (AuditTargetType)99, TargetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, (AuditTargetType)99, TargetId));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -131,8 +131,8 @@ public class AuditEntryTests
     [Fact]
     public void Given_SystemEntryWithActor_When_Creating_Then_ReturnsSystemWithActor()
     {
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.System, AuditAction.PaymentFailed, AuditTargetType.Payment, TargetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.System, AuditAction.PaymentFailed, AuditTargetType.Payment, TargetId));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -145,8 +145,8 @@ public class AuditEntryTests
     [InlineData(AuditActorRole.Member)]
     public void Given_NullActorForSignedInRole_When_Creating_Then_ReturnsActorEmpty(AuditActorRole role)
     {
-        var result = AuditEntry.Create(
-            Now, null, role, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, null, role, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -159,8 +159,8 @@ public class AuditEntryTests
     [InlineData(AuditActorRole.Member)]
     public void Given_EmptyActorForSignedInRole_When_Creating_Then_ReturnsActorEmpty(AuditActorRole role)
     {
-        var result = AuditEntry.Create(
-            Now, Guid.Empty, role, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, Guid.Empty, role, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -174,8 +174,8 @@ public class AuditEntryTests
     [InlineData("   ")]
     public void Given_EmptyTargetId_When_Creating_Then_ReturnsTargetEmpty(string? targetId)
     {
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, targetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, targetId));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -188,8 +188,8 @@ public class AuditEntryTests
     {
         var targetId = new string('a', AuditEntry.MaxTargetIdLength);
 
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, targetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, targetId));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.TargetId.Should().Be(targetId);
@@ -200,8 +200,8 @@ public class AuditEntryTests
     {
         var targetId = new string('a', AuditEntry.MaxTargetIdLength);
 
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, $"  {targetId}  ");
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, $"  {targetId}  "));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.TargetId.Should().Be(targetId);
@@ -212,8 +212,8 @@ public class AuditEntryTests
     {
         var targetId = new string('a', AuditEntry.MaxTargetIdLength + 1);
 
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, targetId);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, targetId));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -224,8 +224,8 @@ public class AuditEntryTests
     [Fact]
     public void Given_UndefinedActionAndEmptyTarget_When_Creating_Then_ReturnsActionInvalid()
     {
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, (AuditAction)99, AuditTargetType.Listing, "");
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, (AuditAction)99, AuditTargetType.Listing, ""));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("AuditEntry.ActionInvalid");
@@ -234,8 +234,8 @@ public class AuditEntryTests
     [Fact]
     public void Given_EmptyActorAndEmptyTarget_When_Creating_Then_ReturnsActorEmpty()
     {
-        var result = AuditEntry.Create(
-            Now, Guid.Empty, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, "");
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, Guid.Empty, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, ""));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("AuditEntry.ActorEmpty");
@@ -244,9 +244,9 @@ public class AuditEntryTests
     [Fact]
     public void Given_DetailsWithSpaces_When_Creating_Then_StoresThemTrimmed()
     {
-        var result = AuditEntry.Create(
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
             Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId,
-            "  reportsConfirmed=1  ");
+            "  reportsConfirmed=1  "));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Details.Should().Be("reportsConfirmed=1");
@@ -257,8 +257,8 @@ public class AuditEntryTests
     [InlineData("   ")]
     public void Given_BlankDetails_When_Creating_Then_DetailsIsNull(string details)
     {
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId, details);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId, details));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Details.Should().BeNull();
@@ -269,8 +269,8 @@ public class AuditEntryTests
     {
         var details = new string('d', AuditEntry.MaxDetailsLength);
 
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId, details);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId, details));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Details.Should().Be(details);
@@ -281,8 +281,8 @@ public class AuditEntryTests
     {
         var details = new string('d', AuditEntry.MaxDetailsLength) + "xyz";
 
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId, details);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId, details));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Details.Should().Be(new string('d', AuditEntry.MaxDetailsLength));
@@ -293,8 +293,8 @@ public class AuditEntryTests
     {
         var details = "   " + new string('d', AuditEntry.MaxDetailsLength) + "   ";
 
-        var result = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId, details);
+        var result = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId, details));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Details.Should().Be(new string('d', AuditEntry.MaxDetailsLength));
