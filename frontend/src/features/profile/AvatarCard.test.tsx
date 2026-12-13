@@ -69,6 +69,12 @@ function makeJpeg(bytes = 1): File {
   return new File([new Uint8Array(bytes)], 'photo.jpg', { type: 'image/jpeg' })
 }
 
+// The member picks a photo; the file input is hidden and has no accessible name, so it is reached by its type.
+async function choosePhoto(user: ReturnType<typeof open>['user']) {
+  await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]') as HTMLInputElement, makeJpeg())
+  return screen.findByRole('button', { name: t('profile.avatar.save') })
+}
+
 describe('AvatarCard', () => {
   beforeEach(() => {
     // Stub URL object url helpers (jsdom has them but keep deterministic).
@@ -250,5 +256,77 @@ describe('AvatarCard', () => {
     await pickFile(input, makeJpeg())
 
     expect(input.value).toBe('')
+  })
+
+  it('given the browser gives no 2d canvas when saving then shows the unexpected error, sends nothing and keeps the crop open', async () => {
+    fakeImageAutoload()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const { user } = open()
+    const save = await choosePhoto(user)
+
+    await user.click(save)
+
+    expect(await screen.findByText(t('common.unexpectedError'))).toBeVisible()
+    expect(api.put).not.toHaveBeenCalled()
+    expect(screen.getByRole('img', { name: t('profile.avatar.preview') })).toBeVisible()
+    expect(screen.getByRole('button', { name: t('profile.avatar.save') })).toBeEnabled()
+  })
+
+  it('given a picked photo when the crop opens then the zoom slider is enabled', async () => {
+    fakeImageAutoload()
+    const { user } = open()
+
+    await choosePhoto(user)
+
+    expect(screen.getByLabelText(t('profile.avatar.zoom'))).toBeEnabled()
+  })
+
+  it.each([
+    { name: 'horizontal', label: 'profile.avatar.horizontal' },
+    { name: 'vertical', label: 'profile.avatar.vertical' },
+  ] as const)('given a picked photo at zoom 1 when the crop opens then the $name slider is disabled and dimmed', async ({ label }) => {
+    fakeImageAutoload()
+    const { user } = open()
+
+    await choosePhoto(user)
+
+    const slider = screen.getByLabelText<HTMLInputElement>(t(label))
+    expect(slider).toBeDisabled()
+    expect(slider.labels?.[0]).toHaveClass('avatar-crop__slider--disabled')
+  })
+
+  it.each([
+    { name: 'horizontal', label: 'profile.avatar.horizontal' },
+    { name: 'vertical', label: 'profile.avatar.vertical' },
+  ] as const)('given a picked photo when the member zooms in then the $name slider is enabled', async ({ label }) => {
+    fakeImageAutoload()
+    const { user } = open()
+    await choosePhoto(user)
+
+    fireEvent.change(screen.getByLabelText(t('profile.avatar.zoom')), { target: { value: '2' } })
+
+    const slider = screen.getByLabelText<HTMLInputElement>(t(label))
+    expect(slider).toBeEnabled()
+    expect(slider.labels?.[0]).not.toHaveClass('avatar-crop__slider--disabled')
+  })
+
+  it('given the upload fails with something other than an api error when saving then shows the unexpected error', async () => {
+    fakeImageAutoload()
+    vi.mocked(api.put).mockRejectedValue(new TypeError('Failed to fetch'))
+    const { user } = open()
+    const save = await choosePhoto(user)
+
+    await user.click(save)
+
+    expect(await screen.findByText(t('common.unexpectedError'))).toBeVisible()
+  })
+
+  it('given no avatar when the member clicks upload then the file picker opens', async () => {
+    const openPicker = vi.spyOn(HTMLInputElement.prototype, 'click')
+    const { user } = open({ avatarUrl: null })
+
+    await user.click(screen.getByRole('button', { name: t('profile.avatar.upload') }))
+
+    expect(openPicker).toHaveBeenCalled()
   })
 })

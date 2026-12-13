@@ -19,6 +19,27 @@ const ERROR_KEYS: Record<string, TKey> = {
   'Photo.TooManyPixels': 'profile.avatar.error.pixels',
 }
 
+interface CropSliderProps {
+  readonly label: TKey
+  readonly value: number
+  readonly onChange: (value: number) => void
+  readonly min: number
+  readonly max: number
+  readonly step: number
+  readonly disabled?: boolean
+}
+
+// One range input of the crop controls; disabled (and dimmed) while it has nothing to move.
+function CropSlider({ label, value, onChange, min, max, step, disabled = false }: CropSliderProps) {
+  const t = useT()
+  return (
+    <label className={`avatar-crop__slider${disabled ? ' avatar-crop__slider--disabled' : ''}`}>
+      <span>{t(label)}</span>
+      <input type="range" min={min} max={max} step={step} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} />
+    </label>
+  )
+}
+
 interface Picked {
   src: string
   image: HTMLImageElement
@@ -104,7 +125,9 @@ export function AvatarCard({
       const output = Math.max(1, Math.round(Math.min(OUTPUT, side)))
       canvas.width = output
       canvas.height = output
-      canvas.getContext('2d')!.drawImage(picked.image, left, top, side, side, 0, 0, output, output)
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return setError(t('common.unexpectedError'))
+      ctx.drawImage(picked.image, left, top, side, side, 0, 0, output, output)
       // A browser that cannot write WebP gives a PNG, which the API accepts too.
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.9))
       if (!blob) return setError(t('common.unexpectedError'))
@@ -136,13 +159,6 @@ export function AvatarCard({
     }
   }
 
-  const slider = (label: TKey, value: number, set: (v: number) => void, min: number, max: number, step: number, disabled = false) => (
-    <label className={`avatar-crop__slider${disabled ? ' avatar-crop__slider--disabled' : ''}`}>
-      <span>{t(label)}</span>
-      <input type="range" min={min} max={max} step={step} value={value} disabled={disabled} onChange={(e) => set(Number(e.target.value))} />
-    </label>
-  )
-
   return (
     <Card className="profile__card">
       <h2 className="profile__card-title">{t('profile.avatar.title')}</h2>
@@ -160,9 +176,9 @@ export function AvatarCard({
                 }}
               />
             </div>
-            {slider('profile.avatar.zoom', zoom, changeZoom, 1, 3, 0.05)}
-            {slider('profile.avatar.horizontal', focusX, setFocusX, 0, 100, 1, zoom === 1)}
-            {slider('profile.avatar.vertical', focusY, setFocusY, 0, 100, 1, zoom === 1)}
+            <CropSlider label="profile.avatar.zoom" value={zoom} onChange={changeZoom} min={1} max={3} step={0.05} />
+            <CropSlider label="profile.avatar.horizontal" value={focusX} onChange={setFocusX} min={0} max={100} step={1} disabled={zoom === 1} />
+            <CropSlider label="profile.avatar.vertical" value={focusY} onChange={setFocusY} min={0} max={100} step={1} disabled={zoom === 1} />
             {zoom === 1 && <p className="profile__two-factor-hint">{t('profile.avatar.zoomToMove')}</p>}
           </div>
         ) : (

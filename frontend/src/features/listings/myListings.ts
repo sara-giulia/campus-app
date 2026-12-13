@@ -54,7 +54,7 @@ export function expiryText(expiresAt: string): string {
   return translate(days < 20 ? 'myListings.expiresIn' : 'myListings.expiresInDe', { days })
 }
 
-export function isPromoted(promotedUntil: string | null): boolean {
+export function isPromoted(promotedUntil: string | null): promotedUntil is string {
   return promotedUntil !== null && new Date(promotedUntil).getTime() > Date.now()
 }
 

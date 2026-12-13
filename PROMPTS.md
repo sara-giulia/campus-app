@@ -5548,6 +5548,48 @@ Skill written and run by Carina Coman. It generates Vitest unit tests (Testing L
   | 6 | 100% for every target file | allow a run's prompt to relax it per file, and say what the entry must record | This run relaxed it for BrowsePage and ListingForm. |
 - **Commits:** ad85f87 (tests), 3475fe2 (skill)
 
+### Run 2, skill v2 (Feature: code review F1, AvatarCard getContext guard, CropSlider, isPromoted type guard)
+
+- **Prompt:**
+  > VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git mv, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. Only read-only git commands are allowed. I will stage and commit everything myself. No Co-Authored-By. Do not delete, move or rename any file.
+  >
+  > Use the frontend-unit-testing skill.
+  > On this branch (git log main..HEAD) code review F1 changed: AvatarCard save() now guards getContext('2d') returning null; the slider helper became a CropSlider component with a readonly props object; isPromoted in myListings.ts is now a type guard and ListingRowMeta lost its non-null assertion.
+  > Add tests (behaviour the user sees, as the skill says):
+  > - AvatarCard: getContext returns null → the unexpected-error message is shown, no upload request is sent, the crop view stays open and the save button is usable again; the existing success path still works;
+  > - CropSlider through AvatarCard: zoom slider enabled; horizontal/vertical sliders disabled (with the disabled class) at zoom 1 and enabled once zoom > 1;
+  > - isPromoted / ListingRowMeta: null, past date, future date → promoted badge shown only for the future date.
+  > 100% line/branch coverage on myListings.ts and ListingRowMeta.tsx; for AvatarCard.tsx cover at least every line this branch changed (say if 100% of the file is reachable). Run npm run lint, typecheck, npm run test:coverage. Add the PROMPTS.md entry as the skill says (leave the Commits line for me).
+- **Skill version:** v2, commit 3475fe27
+- **Note:** the prompt relaxed the 100% rule for `AvatarCard.tsx` (at least every line changed on the branch); it still applied to `myListings.ts` and `ListingRowMeta.tsx`.
+- **Result:**
+  - Changed: `frontend/src/features/profile/AvatarCard.test.tsx` (+8 tests: getContext null → unexpected error, no `api.put`, preview still shown, Save enabled again; zoom slider enabled; horizontal/vertical disabled with `avatar-crop__slider--disabled` at zoom 1 (`it.each`, 2); horizontal/vertical enabled without that class at zoom 2 (`it.each`, 2); a non-`ApiError` failure on upload → unexpected error; Upload opens the file picker), `frontend/src/features/listings/ListingRowMeta.test.tsx` (+3 tests: future date → badge with the formatted date; null and past date → no promoted badge, `it.each`). `myListings.test.ts` unchanged: it already had `isPromoted` for null, past and future.
+  - The existing success-path test (`given a valid image when saved then uploads the crop and calls onChange`) still passes unchanged.
+  - Whole suite: 48 files, 481 tests, `npm run test:coverage` and `npm test` green twice (about 31–44 s), no `act(...)` warning.
+  - Coverage (statements / branches / functions / lines): `myListings.ts` 100 / 100 / 100 / 100; `ListingRowMeta.tsx` 100 / 100 / 100 / 100; `AvatarCard.tsx` 98.87 / 97.77 / 100 / 100, every line changed on the branch covered. The one branch left is `if (!picked) return` at the start of `save()` (line 120): Save only renders while a photo is picked, so the user cannot reach it. 100% of the file is not reachable.
+  - `npm run lint`: exit 0, no warning. `npm run typecheck`: passes.
+- **Problems seen (bad output):**
+  1. First draft did not type-check: `screen.getByLabelText(t(label)).labels` → `TS2339: Property 'labels' does not exist on type 'HTMLElement'`. Fixed with `getByLabelText<HTMLInputElement>(...)`.
+  2. The skill's rules could not be fully kept for these tests:
+     - The file input is `hidden` and has no accessible name, so the new `choosePhoto` helper reaches it with `document.querySelector('input[type="file"]')` (rule 2), then uses `user.upload`. Production fix to consider: an `aria-label` on the input, or a `<label>` around the Upload button.
+     - user-event cannot move a range input, so zooming in uses `fireEvent.change(zoom, { target: { value: '2' } })` (rule 5, "never fireEvent").
+     - The prompt asked for the disabled class, which rule 4 forbids (no CSS class assertions). The test checks it through the slider's own label: `expect(slider.labels?.[0]).toHaveClass('avatar-crop__slider--disabled')`.
+     - "The file picker opens" is checked with `vi.spyOn(HTMLInputElement.prototype, 'click')`, because jsdom shows no dialog.
+  3. Already in the existing tests (kept, rule 14): `fireEvent` and `querySelector` in `AvatarCard.test.tsx`, regex texts (`/Lipsește/`, `/Promovat până la/`) and `tagName` in `ListingRowMeta.test.tsx`, nested `describe`s and its own fake-timer `afterEach` in `myListings.test.ts`.
+- **Change to SKILL.md (v2 → v3) and why:** made after the run, from the problems in point 2 above:
+
+  | What | Before | After |
+  |---|---|---|
+  | Status line | `Status: v2.`, with the v2 changes | `Status: v3.`, plus a "v3 (after Run 2)" sentence listing the four changes |
+  | Selectors 5 (user-event only) | Never `fireEvent` | one exception: `fireEvent.change(slider, { target: { value: '2' } })` on an `<input type="range">` found by its label; nothing else uses `fireEvent` |
+  | Selectors 2 (no `querySelector`) | no case for a hidden file input | a `hidden` `<input type="file">` opened by a button is reached by its type in one helper (`document.querySelector<HTMLInputElement>('input[type="file"]')`), then `user.upload`; the missing name is reported as a production fix; "opens the file picker" is checked with `vi.spyOn(HTMLInputElement.prototype, 'click')` |
+  | Rule 4 (no CSS class assertions) | never | only when the run's prompt names the class: `toHaveClass` on the element reached by role or label, or on the control's own label (`.labels?.[0]`), never via `parentElement`/`closest`, next to the user-facing check; the entry records it under **Problems seen** |
+  | Coverage (relaxed file) | the **Note:** line names each relaxed file | also: the **Result** names each branch the user cannot reach by file and line, with why, and says whether 100% of the file is reachable |
+  | Never do | `fireEvent`, `container.querySelector` banned outright | the same, with the two exceptions above pointed to |
+
+  Why: in this run user-event could not move the zoom range input, the hidden file input had no accessible name, the prompt asked for a CSS class that rule 4 forbade, and the unreachable `if (!picked) return` (`AvatarCard.tsx` line 120) had no fixed place in the entry. v2 gave no answer for these, so the run had to break its rules without guidance.
+- **Commits:** e735ad8 (tests), 3863f8e (skill)
+
 ## review-fixes-auth-csp
 
 Code review fixes MIN-03 (refresh token reuse) and the CSP part of MIN-02, backend only, on branch `feature/diana-auth-cookies`, by Diana Preutu-Grigore with Claude Code.
