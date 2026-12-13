@@ -12,14 +12,14 @@ public static class CreateListingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/", Handle)
+        group.MapPost("/", HandleAsync)
             .WithName("CreateListing")
             // Shape validation at the edge: the handler only sees a well-formed CreateListingRequest.
             .AddEndpointFilter<ValidationFilter<CreateListingRequest>>()
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<CreateListingResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<CreateListingResponse>, ProblemHttpResult>> HandleAsync(
         CreateListingRequest request,
         ClaimsPrincipal user,
         ICommandHandler<CreateListingCommand, CreateListingResponse> handler,

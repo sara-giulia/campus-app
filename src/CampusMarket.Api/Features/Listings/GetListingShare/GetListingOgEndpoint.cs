@@ -16,11 +16,11 @@ public static class GetListingOgEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapMethods("/{id:guid}/og", [HttpMethods.Get, HttpMethods.Head], Handle)
+        group.MapMethods("/{id:guid}/og", [HttpMethods.Get, HttpMethods.Head], HandleAsync)
             .WithName("GetListingOg");
     }
 
-    private static async Task<Results<ContentHttpResult, ProblemHttpResult>> Handle(
+    private static async Task<Results<ContentHttpResult, ProblemHttpResult>> HandleAsync(
         [AsParameters] GetListingShareRequest request,
         ClaimsPrincipal user,
         IQueryHandler<GetListingShareQuery, GetListingShareResponse> handler,

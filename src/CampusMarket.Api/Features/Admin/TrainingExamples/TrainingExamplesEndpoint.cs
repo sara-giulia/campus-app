@@ -7,12 +7,12 @@ public static class TrainingExamplesEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/training-examples", Handle)
+        group.MapGet("/training-examples", HandleAsync)
             .WithName("GetTrainingExamples")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Ok<TrainingExamplesResponse>> Handle(
+    private static async Task<Ok<TrainingExamplesResponse>> HandleAsync(
         IQueryHandler<TrainingExamplesQuery, TrainingExamplesResponse> handler,
         CancellationToken ct)
     {

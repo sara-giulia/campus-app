@@ -3,10 +3,6 @@ using CampusMarket.Api.Domain.Listings;
 
 namespace CampusMarket.Api.Features.Listings.GetListings;
 
-// How a listing was found by the search: its title contains the searched words (Text), or only its
-// meaning is close to the search (Meaning, from ISemanticSearch).
-public enum SearchMatch { Text, Meaning }
-
 // The search of GET /listings: first the listings whose title contains the search (case and diacritics
 // ignored, the newest first, as before), then the ones found only by meaning, the closest first.
 // Inside each of those two groups, every currently promoted listing (PromotedUntil > now) is pulled

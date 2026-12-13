@@ -38,10 +38,10 @@ public static partial class Baselines
 
         var globalMean = train.Average(r => (double)r.Price);
 
-        double Predict(ListingRow r)
+        double Predict(ListingRow row)
         {
-            if (catCondMean.TryGetValue((r.Category, r.Condition), out var v)) return v;
-            if (catMean.TryGetValue(r.Category, out var cv)) return cv;
+            if (catCondMean.TryGetValue((row.Category, row.Condition), out var categoryConditionMean)) return categoryConditionMean;
+            if (catMean.TryGetValue(row.Category, out var categoryMean)) return categoryMean;
             return globalMean;
         }
 
@@ -72,9 +72,9 @@ public static partial class Baselines
         return Multiclass(test.Select(r => r.Category), test.Select(KeywordCategory));
     }
 
-    private static string KeywordCategory(ListingRow r)
+    private static string KeywordCategory(ListingRow row)
     {
-        var text = ((r.Title ?? string.Empty) + " " + (r.Description ?? string.Empty)).ToLowerInvariant();
+        var text = ((row.Title ?? string.Empty) + " " + (row.Description ?? string.Empty)).ToLowerInvariant();
         if (ContainsAny(text, "carte", "manual", "curs")) return "Textbook";
         if (ContainsAny(text, "notite", "rezumat")) return "Notes";
         if (ContainsAny(text, "laptop", "telefon", "casti")) return "Electronics";
@@ -102,15 +102,15 @@ public static partial class Baselines
     [GeneratedRegex(@"!{3,}", RegexOptions.Compiled, matchTimeoutMilliseconds: 1000)]
     internal static partial Regex ExclRegex();
 
-    private static bool IsSpamByRule(ListingRow r)
+    private static bool IsSpamByRule(ListingRow row)
     {
-        var text = (r.Title ?? string.Empty) + " " + (r.Description ?? string.Empty);
+        var text = (row.Title ?? string.Empty) + " " + (row.Description ?? string.Empty);
         var lower = text.ToLowerInvariant();
         if (PhoneRegex().IsMatch(text)) return true;
         if (LinkRegex().IsMatch(text)) return true;
         if (lower.Contains("whatsapp") || lower.Contains("telegram")) return true;
         if (ExclRegex().IsMatch(text)) return true;
-        if (r.Price <= 5f) return true;
+        if (row.Price <= 5f) return true;
         return false;
     }
 
@@ -186,27 +186,27 @@ public static partial class Baselines
 
     private static CategoryMetrics Multiclass(IEnumerable<string> actual, IEnumerable<string> predicted)
     {
-        var a = actual.ToList();
-        var p = predicted.ToList();
+        var actualLabels = actual.ToList();
+        var predictedLabels = predicted.ToList();
         var correct = 0;
-        for (var i = 0; i < a.Count; i++)
+        for (var i = 0; i < actualLabels.Count; i++)
         {
-            if (a[i] == p[i]) correct++;
+            if (actualLabels[i] == predictedLabels[i]) correct++;
         }
-        var micro = a.Count > 0 ? (double)correct / a.Count : 0;
+        var micro = actualLabels.Count > 0 ? (double)correct / actualLabels.Count : 0;
 
-        var classes = a.Distinct().ToList();
+        var classes = actualLabels.Distinct().ToList();
         double macroSum = 0;
         var seen = 0;
-        foreach (var c in classes)
+        foreach (var label in classes)
         {
             var total = 0;
             var good = 0;
-            for (var i = 0; i < a.Count; i++)
+            for (var i = 0; i < actualLabels.Count; i++)
             {
-                if (a[i] != c) continue;
+                if (actualLabels[i] != label) continue;
                 total++;
-                if (p[i] == c) good++;
+                if (predictedLabels[i] == label) good++;
             }
             if (total > 0)
             {
@@ -241,9 +241,9 @@ public static partial class Baselines
 
     private static bool ContainsAny(string text, params string[] words)
     {
-        foreach (var w in words)
+        foreach (var word in words)
         {
-            if (text.Contains(w)) return true;
+            if (text.Contains(word)) return true;
         }
         return false;
     }

@@ -3,14 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace CampusMarket.ML.DatasetGenerator;
 
-public sealed record ItemTemplate(
-    string Id,
-    Category Category,
-    string[] Titles,
-    string[] DescriptionLines,
-    int BasePriceMin,
-    int BasePriceMax);
-
 // Loads the per-category JSON files committed in ml/data/catalog/ so the dataset generator
 // is driven by data instead of hard-coded C# arrays. The JSON layout is described in
 // ml/data/README.md; one file per category, named textbook.json / notes.json / electronics.json

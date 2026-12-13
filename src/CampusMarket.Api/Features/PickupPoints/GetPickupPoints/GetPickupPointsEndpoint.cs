@@ -10,11 +10,11 @@ public static class GetPickupPointsEndpoint
     {
         // Public: the listing form, the browse filter and the listing map all need the list
         // without a token. Admins see the deactivated points too by passing ?includeInactive=true.
-        group.MapGet("/", Handle)
+        group.MapGet("/", HandleAsync)
             .WithName("GetPickupPoints");
     }
 
-    private static async Task<Ok<GetPickupPointsResponse>> Handle(
+    private static async Task<Ok<GetPickupPointsResponse>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetPickupPointsQuery, GetPickupPointsResponse> handler,
         CancellationToken ct,

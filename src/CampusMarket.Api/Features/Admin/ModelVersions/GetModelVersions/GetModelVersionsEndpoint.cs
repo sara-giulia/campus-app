@@ -8,12 +8,12 @@ public static class GetModelVersionsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/models/{model}/versions", Handle)
+        group.MapGet("/models/{model}/versions", HandleAsync)
             .WithName("GetModelVersions")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<Ok<GetModelVersionsResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetModelVersionsResponse>, ProblemHttpResult>> HandleAsync(
         string model,
         IQueryHandler<GetModelVersionsQuery, GetModelVersionsResponse> handler,
         CancellationToken ct)

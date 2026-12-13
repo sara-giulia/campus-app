@@ -10,12 +10,12 @@ public static class CreateSavedSearchEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/", Handle)
+        group.MapPost("/", HandleAsync)
             .WithName("CreateSavedSearch")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<SavedSearchResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<SavedSearchResponse>, ProblemHttpResult>> HandleAsync(
         CreateSavedSearchRequest request,
         ClaimsPrincipal user,
         ICommandHandler<CreateSavedSearchCommand, SavedSearchResponse> handler,

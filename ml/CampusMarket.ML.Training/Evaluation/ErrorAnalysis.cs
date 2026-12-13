@@ -63,8 +63,8 @@ public static class ErrorAnalysis
         var sb = new StringBuilder();
         sb.AppendLine("| Title | True | Predicted | Confidence |");
         sb.AppendLine("|---|---|---|---|");
-        foreach (var m in mistakes)
-            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"| {Clean(m.Title)} | {m.Actual} | {m.Predicted} | {m.Confidence:0.00} |"));
+        foreach (var mistake in mistakes)
+            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"| {Clean(mistake.Title)} | {mistake.Actual} | {mistake.Predicted} | {mistake.Confidence:0.00} |"));
         return sb.ToString().TrimEnd();
     }
 
@@ -85,8 +85,8 @@ public static class ErrorAnalysis
 
         sb.AppendLine("| Title | Description | Price | Probability |");
         sb.AppendLine("|---|---|---|---|");
-        foreach (var r in rows)
-            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"| {Clean(r.Title)} | {Clean(r.Description, 70)} | {r.Price:0} | {r.Probability:0.00} |"));
+        foreach (var row in rows)
+            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"| {Clean(row.Title)} | {Clean(row.Description, 70)} | {row.Price:0} | {row.Probability:0.00} |"));
     }
 
     private static string Clean(string? text, int max = 80)

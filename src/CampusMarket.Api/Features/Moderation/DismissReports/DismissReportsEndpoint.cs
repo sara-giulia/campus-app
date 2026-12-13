@@ -10,13 +10,13 @@ public static class DismissReportsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{listingId:guid}/dismiss-reports", Handle)
+        group.MapPost("/{listingId:guid}/dismiss-reports", HandleAsync)
             .WithName("DismissReports")
             .RequireAuthorization("Admin");
     }
 
     // The listing itself does not change, so the listings cache is not cleared.
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid listingId,
         ClaimsPrincipal user,
         ICommandHandler<DismissReportsCommand, Guid> handler,

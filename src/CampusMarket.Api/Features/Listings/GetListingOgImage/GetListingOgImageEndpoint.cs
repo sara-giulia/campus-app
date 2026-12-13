@@ -13,11 +13,11 @@ public static class GetListingOgImageEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapMethods("/{id:guid}/og-image", [HttpMethods.Get, HttpMethods.Head], Handle)
+        group.MapMethods("/{id:guid}/og-image", [HttpMethods.Get, HttpMethods.Head], HandleAsync)
             .WithName("GetListingOgImage");
     }
 
-    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> Handle(
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> HandleAsync(
         [AsParameters] GetListingShareRequest request,
         HttpContext context,
         ClaimsPrincipal user,

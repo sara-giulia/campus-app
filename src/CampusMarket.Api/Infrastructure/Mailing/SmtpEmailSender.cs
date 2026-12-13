@@ -37,11 +37,11 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSend
 
     private async Task SendMessageAsync(MailMessage message, CancellationToken ct)
     {
-        var o = options.Value;
+        var smtpOptions = options.Value;
 
-        using var client = new SmtpClient(o.Host!, o.Port)
+        using var client = new SmtpClient(smtpOptions.Host!, smtpOptions.Port)
         {
-            EnableSsl = o.UseSsl, // NOSONAR: TLS is set by config, STARTTLS on port 587
+            EnableSsl = smtpOptions.UseSsl, // NOSONAR: TLS is set by config, STARTTLS on port 587
             DeliveryMethod = SmtpDeliveryMethod.Network,
         };
 

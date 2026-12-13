@@ -10,12 +10,12 @@ public static class StartConversationEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{listingId:guid}/conversations", Handle)
+        group.MapPost("/{listingId:guid}/conversations", HandleAsync)
             .WithName("StartConversation")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<MessageResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<MessageResponse>, ProblemHttpResult>> HandleAsync(
         Guid listingId,
         SendMessageRequest request,
         ClaimsPrincipal user,

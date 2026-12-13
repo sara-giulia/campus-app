@@ -27,8 +27,8 @@ function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T
 
 function price(value: string | null): number | null {
   if (value === null || value.trim() === '') return null
-  const n = Number(value)
-  return Number.isFinite(n) ? n : null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
 }
 
 // The criteria of the search shown on /listings (its address), or null when it has none:
@@ -47,11 +47,11 @@ export function criteriaFromParams(params: URLSearchParams): SavedSearchCriteria
 
 // The /listings address that shows the saved search again.
 export function browseLink(criteria: SavedSearchCriteria): string {
-  const q = new URLSearchParams()
-  if (criteria.keyword) q.set('search', criteria.keyword)
-  if (criteria.category) q.set('category', criteria.category)
-  if (criteria.condition) q.set('condition', criteria.condition)
-  if (criteria.minPrice !== null) q.set('minPrice', String(criteria.minPrice))
-  if (criteria.maxPrice !== null) q.set('maxPrice', String(criteria.maxPrice))
-  return `/listings?${q.toString()}`
+  const params = new URLSearchParams()
+  if (criteria.keyword) params.set('search', criteria.keyword)
+  if (criteria.category) params.set('category', criteria.category)
+  if (criteria.condition) params.set('condition', criteria.condition)
+  if (criteria.minPrice !== null) params.set('minPrice', String(criteria.minPrice))
+  if (criteria.maxPrice !== null) params.set('maxPrice', String(criteria.maxPrice))
+  return `/listings?${params.toString()}`
 }

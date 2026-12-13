@@ -37,10 +37,10 @@ public sealed record ModelVersionItem(
     DateTimeOffset? ActivatedAt,
     Guid? ActivatedBy)
 {
-    public static ModelVersionItem From(ModelVersion v, bool available) => new(
-        v.Id, v.Version, v.Status, v.IsActive, available, v.RunId, v.CreatedAt, v.CreatedBy, v.Algorithm, v.Settings,
-        ParseMetrics(v.Metrics), v.GateReasonList(), v.TrainRowCount, v.FeedbackRowCount, v.DatasetSha256,
-        v.ModelSha256, v.ActivatedAt, v.ActivatedBy);
+    public static ModelVersionItem From(ModelVersion version, bool available) => new(
+        version.Id, version.Version, version.Status, version.IsActive, available, version.RunId, version.CreatedAt, version.CreatedBy, version.Algorithm, version.Settings,
+        ParseMetrics(version.Metrics), version.GateReasonList(), version.TrainRowCount, version.FeedbackRowCount, version.DatasetSha256,
+        version.ModelSha256, version.ActivatedAt, version.ActivatedBy);
 
     // The column is jsonb, so the text is valid JSON; anything else is shown as no metrics.
     private static JsonElement? ParseMetrics(string? metrics)

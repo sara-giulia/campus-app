@@ -12,12 +12,12 @@ public static class GetListingDuplicatesEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{id:guid}/duplicates", Handle)
+        group.MapGet("/{id:guid}/duplicates", HandleAsync)
             .WithName("GetListingDuplicates")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetListingDuplicatesResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetListingDuplicatesResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         IQueryHandler<GetListingDuplicatesQuery, GetListingDuplicatesResponse> handler,

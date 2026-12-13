@@ -10,16 +10,16 @@ public static class GetPhotoFileEndpoint
     {
         // Public, so an <img src> can load it without a token.
         group.MapGet("/{id:guid}", (Guid id, HttpContext context, IQueryHandler<GetPhotoFileQuery, PhotoFile> handler, CancellationToken ct) =>
-                Handle(new GetPhotoFileQuery(id), context, handler, ct))
+                HandleAsync(new GetPhotoFileQuery(id), context, handler, ct))
             .WithName("GetPhotoFile");
 
         // The small version for the cards and lists (the image itself when the photo has no thumbnail).
         group.MapGet("/{id:guid}/thumbnail", (Guid id, HttpContext context, IQueryHandler<GetPhotoFileQuery, PhotoFile> handler, CancellationToken ct) =>
-                Handle(new GetPhotoFileQuery(id, Thumbnail: true), context, handler, ct))
+                HandleAsync(new GetPhotoFileQuery(id, Thumbnail: true), context, handler, ct))
             .WithName("GetPhotoThumbnail");
     }
 
-    private static async Task<Results<FileStreamHttpResult, RedirectHttpResult, ProblemHttpResult>> Handle(
+    private static async Task<Results<FileStreamHttpResult, RedirectHttpResult, ProblemHttpResult>> HandleAsync(
         GetPhotoFileQuery query,
         HttpContext context,
         IQueryHandler<GetPhotoFileQuery, PhotoFile> handler,

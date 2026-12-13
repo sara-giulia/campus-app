@@ -17,11 +17,11 @@ public sealed class EfListingTranslationRepository(CampusMarketDbContext db) : I
 
     // INSERT ... ON CONFLICT DO UPDATE on the unique key: a translation made twice at the same moment
     // (a request and the background service) cannot fail.
-    public async Task SaveAsync(ListingTranslation t, CancellationToken ct = default) =>
+    public async Task SaveAsync(ListingTranslation translation, CancellationToken ct = default) =>
         await db.Database.ExecuteSqlAsync(
             $"""
              INSERT INTO "ListingTranslations" ("ListingId", "TargetLanguage", "Title", "Description", "SourceLanguage", "SourceHash", "CreatedAt")
-             VALUES ({t.ListingId}, {t.TargetLanguage}, {t.Title}, {t.Description}, {t.SourceLanguage}, {t.SourceHash}, {t.CreatedAt})
+             VALUES ({translation.ListingId}, {translation.TargetLanguage}, {translation.Title}, {translation.Description}, {translation.SourceLanguage}, {translation.SourceHash}, {translation.CreatedAt})
              ON CONFLICT ("ListingId", "TargetLanguage") DO UPDATE SET
                  "Title" = EXCLUDED."Title", "Description" = EXCLUDED."Description",
                  "SourceLanguage" = EXCLUDED."SourceLanguage", "SourceHash" = EXCLUDED."SourceHash",

@@ -71,8 +71,8 @@ const PATTERNS: { type: NotificationItem['type']; match: RegExp; text: (m: RegEx
 export function messageText(notification: NotificationItem): string {
   for (const pattern of PATTERNS) {
     if (pattern.type !== notification.type) continue
-    const m = pattern.match.exec(notification.message)
-    if (m) return pattern.text(m)
+    const match = pattern.match.exec(notification.message)
+    if (match) return pattern.text(match)
   }
   return notification.message
 }

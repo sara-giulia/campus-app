@@ -10,12 +10,12 @@ public static class UpdatePickupPointEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPut("/{id:guid}", Handle)
+        group.MapPut("/{id:guid}", HandleAsync)
             .WithName("UpdatePickupPoint")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         UpdatePickupPointRequest request,
         ClaimsPrincipal user,

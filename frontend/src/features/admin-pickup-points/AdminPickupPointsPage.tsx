@@ -168,8 +168,8 @@ function Editor({ initial, pointId, onClose }: { initial: EditorState; pointId: 
             max={90}
             value={String(state.latitude)}
             onChange={(e: ChangeEvent<HTMLInputElement>) => {
-              const v = Number(e.target.value)
-              if (Number.isFinite(v)) setState({ ...state, latitude: v })
+              const latitude = Number(e.target.value)
+              if (Number.isFinite(latitude)) setState({ ...state, latitude })
             }}
             error={fieldErrors.latitude}
           />
@@ -181,8 +181,8 @@ function Editor({ initial, pointId, onClose }: { initial: EditorState; pointId: 
             max={180}
             value={String(state.longitude)}
             onChange={(e: ChangeEvent<HTMLInputElement>) => {
-              const v = Number(e.target.value)
-              if (Number.isFinite(v)) setState({ ...state, longitude: v })
+              const longitude = Number(e.target.value)
+              if (Number.isFinite(longitude)) setState({ ...state, longitude })
             }}
             error={fieldErrors.longitude}
           />

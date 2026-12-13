@@ -27,39 +27,39 @@ const SORT_LABELS: Record<MemberSort, TKey> = {
 export function MemberSearchPage() {
   const t = useT()
   const [params, setParams] = useSearchParams()
-  const q = params.get('q') ?? ''
+  const searchText = params.get('q') ?? ''
   const sortParam = params.get('sort')
   const sort: MemberSort = isMemberSort(sortParam) ? sortParam : 'name'
   const page = Math.max(1, Number(params.get('page')) || 1)
 
-  const [text, setText] = useState(q)
+  const [text, setText] = useState(searchText)
   const [data, setData] = useState<GetMembersResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   function update(next: { q?: string; sort?: MemberSort; page?: number }, replace = false) {
-    const nq = next.q ?? q
-    const nsort = next.sort ?? sort
-    const npage = next.page ?? 1
+    const nextQuery = next.q ?? searchText
+    const nextSort = next.sort ?? sort
+    const nextPage = next.page ?? 1
     const query = new URLSearchParams()
-    if (nq) query.set('q', nq)
-    if (nsort !== 'name') query.set('sort', nsort)
-    if (npage > 1) query.set('page', String(npage))
+    if (nextQuery) query.set('q', nextQuery)
+    if (nextSort !== 'name') query.set('sort', nextSort)
+    if (nextPage > 1) query.set('page', String(nextPage))
     setParams(query, { replace })
   }
 
   // Typing changes the search after a pause; the address is replaced, not pushed, for every word.
   useEffect(() => {
     const trimmed = text.trim()
-    if (trimmed === q) return
+    if (trimmed === searchText) return
     const timer = setTimeout(() => update({ q: trimmed }, true), TYPING_DELAY_MS)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, q])
+  }, [text, searchText])
 
   useEffect(() => {
     const controller = new AbortController()
     const query = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE), sort })
-    if (q) query.set('q', q)
+    if (searchText) query.set('q', searchText)
     api
       .get<GetMembersResponse>(`/members?${query}`, { signal: controller.signal })
       .then((result) => {
@@ -70,7 +70,7 @@ export function MemberSearchPage() {
         if (!isAbort(err)) setError(errorMessage(err))
       })
     return () => controller.abort()
-  }, [q, sort, page])
+  }, [searchText, sort, page])
 
   return (
     <div className="member-search">
@@ -109,7 +109,7 @@ export function MemberSearchPage() {
       {!error && data === null && <Loading text={t('memberSearch.loading')} />}
       {!error && data !== null && data.totalCount === 0 && (
         <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('memberSearch.emptyTitle')}>
-          {q ? t('memberSearch.emptyText', { q }) : t('memberSearch.emptyAll')}
+          {searchText ? t('memberSearch.emptyText', { q: searchText }) : t('memberSearch.emptyAll')}
         </EmptyState>
       )}
       {!error && data !== null && data.totalCount > 0 && (

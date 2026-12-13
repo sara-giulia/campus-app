@@ -10,14 +10,14 @@ public static class ActivateModelVersionEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/models/{model}/versions/{versionId:guid}/activate", Handle)
+        group.MapPost("/models/{model}/versions/{versionId:guid}/activate", HandleAsync)
             .WithName("ActivateModelVersion")
             .RequireAuthorization("Admin");
     }
 
     // 204; 404 ModelVersion.NotFound; 400 ModelVersion.Rejected or ModelVersion.Unavailable; 409 ModelVersion.AlreadyActive.
     // An unexpected load failure is a 500 (the handler puts the previous version back first).
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         string model,
         Guid versionId,
         ClaimsPrincipal user,

@@ -7,12 +7,12 @@ public static class ForgotPasswordEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/forgot-password", Handle)
+        group.MapPost("/forgot-password", HandleAsync)
             .WithName("ForgotPassword")
             .RequireRateLimiting("login");
     }
 
-    private static async Task<Accepted<ForgotPasswordResponse>> Handle(
+    private static async Task<Accepted<ForgotPasswordResponse>> HandleAsync(
         ForgotPasswordRequest request,
         ICommandHandler<ForgotPasswordCommand, ForgotPasswordResponse> handler,
         CancellationToken ct)

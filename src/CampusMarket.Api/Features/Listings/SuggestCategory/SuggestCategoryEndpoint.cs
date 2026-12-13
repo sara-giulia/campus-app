@@ -8,12 +8,12 @@ public static class SuggestCategoryEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/category-suggestion", Handle)
+        group.MapPost("/category-suggestion", HandleAsync)
             .WithName("SuggestCategory")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<SuggestCategoryResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<SuggestCategoryResponse>, ProblemHttpResult>> HandleAsync(
         SuggestCategoryRequest request,
         IQueryHandler<SuggestCategoryQuery, SuggestCategoryResponse> handler,
         CancellationToken ct)

@@ -91,7 +91,7 @@ public sealed partial class TranslationBackfillService(
             .ToDictionary(t => t.ListingId);
 
         return listings
-            .Where(l => !stored.TryGetValue(l.Id, out var t) || t.SourceHash != ListingTranslation.HashOf(l.Title, l.Description))
+            .Where(l => !stored.TryGetValue(l.Id, out var translation) || translation.SourceHash != ListingTranslation.HashOf(l.Title, l.Description))
             .OrderByDescending(l => l.CreatedAt)
             .Select(l => l.Id)
             .ToList();

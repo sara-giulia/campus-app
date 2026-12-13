@@ -11,12 +11,12 @@ public static class UpdateCategoryEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPut("/{category}", Handle)
+        group.MapPut("/{category}", HandleAsync)
             .WithName("UpdateCategory")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         string category,
         UpdateCategoryRequest request,
         ClaimsPrincipal user,

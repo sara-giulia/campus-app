@@ -9,12 +9,12 @@ public static class GetAuditLogEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/", Handle)
+        group.MapGet("/", HandleAsync)
             .WithName("GetAuditLog")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<Ok<GetAuditLogResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetAuditLogResponse>, ProblemHttpResult>> HandleAsync(
         [AsParameters] GetAuditLogRequest request,
         IQueryHandler<GetAuditLogQuery, GetAuditLogResponse> handler,
         CancellationToken ct)

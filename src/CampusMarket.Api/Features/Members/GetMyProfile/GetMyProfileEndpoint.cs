@@ -10,12 +10,12 @@ public static class GetMyProfileEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/me", Handle)
+        group.MapGet("/me", HandleAsync)
             .WithName("GetMyProfile")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetMyProfileResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetMyProfileResponse>, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetMyProfileQuery, GetMyProfileResponse> handler,
         CancellationToken ct)

@@ -335,12 +335,12 @@ public sealed partial class RetrainingRunner(
         return run.Status;
     }
 
-    private static CategoryGateMetrics ToGate(CategoryEvaluation e) => new(
-        e.Validation.MicroAccuracy, e.Validation.MacroF1, e.Validation.AccuracyAtMinConfidence, e.External.MicroAccuracy);
+    private static CategoryGateMetrics ToGate(CategoryEvaluation evaluation) => new(
+        evaluation.Validation.MicroAccuracy, evaluation.Validation.MacroF1, evaluation.Validation.AccuracyAtMinConfidence, evaluation.External.MicroAccuracy);
 
-    private static SpamGateMetrics ToGate(SpamEvaluation e) => new(
-        e.Validation.Auc ?? double.NaN, e.Validation.F1AtThreshold, e.External.FalsePositives, e.External.FalseNegatives,
-        e.External.F1AtThreshold);
+    private static SpamGateMetrics ToGate(SpamEvaluation evaluation) => new(
+        evaluation.Validation.Auc ?? double.NaN, evaluation.Validation.F1AtThreshold, evaluation.External.FalsePositives, evaluation.External.FalseNegatives,
+        evaluation.External.F1AtThreshold);
 
     private static string KeyCategoryMetrics(CategoryEvaluation current, CategoryEvaluation candidate) => string.Join(", ",
         Inv($"V.microAccuracy {candidate.Validation.MicroAccuracy:0.000} (active {current.Validation.MicroAccuracy:0.000})"),

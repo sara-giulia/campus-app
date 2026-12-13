@@ -10,12 +10,12 @@ public static class RejectOfferEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/reject", Handle)
+        group.MapPost("/{id:guid}/reject", HandleAsync)
             .WithName("RejectOffer")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<OfferResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<OfferResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<RejectOfferCommand, OfferResponse> handler,

@@ -76,17 +76,17 @@ function money(collected: DashboardCollected): string {
 
 export function ListingsCard({ listings }: Readonly<{ listings: DashboardListings }>) {
   const t = useT()
-  const s = listings.byStatus
+  const byStatus = listings.byStatus
   return (
     <DashboardCard title={t('dashboard.listings.title')} links={[{ to: '/admin/moderation', label: 'menu.moderation' }]}>
       <Stats>
         <Stat label={t('dashboard.listings.new')}>{count(listings.new)}</Stat>
-        <Stat label={t('dashboard.listings.active')}>{count(s.active)}</Stat>
-        <Stat label={t('dashboard.listings.reserved')}>{count(s.reserved)}</Stat>
-        <Stat label={t('dashboard.listings.sold')}>{count(s.sold)}</Stat>
-        <Stat label={t('dashboard.listings.draft')}>{count(s.draft)}</Stat>
-        <Stat label={t('dashboard.listings.hidden')}>{count(s.hidden)}</Stat>
-        <Stat label={t('dashboard.listings.expired')}>{count(s.expired)}</Stat>
+        <Stat label={t('dashboard.listings.active')}>{count(byStatus.active)}</Stat>
+        <Stat label={t('dashboard.listings.reserved')}>{count(byStatus.reserved)}</Stat>
+        <Stat label={t('dashboard.listings.sold')}>{count(byStatus.sold)}</Stat>
+        <Stat label={t('dashboard.listings.draft')}>{count(byStatus.draft)}</Stat>
+        <Stat label={t('dashboard.listings.hidden')}>{count(byStatus.hidden)}</Stat>
+        <Stat label={t('dashboard.listings.expired')}>{count(byStatus.expired)}</Stat>
         <Stat label={t('dashboard.listings.promotedNow')}>{count(listings.promotedNow)}</Stat>
       </Stats>
     </DashboardCard>

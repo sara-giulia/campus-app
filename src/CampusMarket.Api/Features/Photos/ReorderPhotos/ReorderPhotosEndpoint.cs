@@ -11,12 +11,12 @@ public static class ReorderPhotosEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPut("/{listingId:guid}/photos/order", Handle)
+        group.MapPut("/{listingId:guid}/photos/order", HandleAsync)
             .WithName("ReorderPhotos")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetListingPhotosResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetListingPhotosResponse>, ProblemHttpResult>> HandleAsync(
         Guid listingId,
         ReorderPhotosRequest request,
         ClaimsPrincipal user,

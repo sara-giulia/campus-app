@@ -10,12 +10,12 @@ public static class GetListingStatsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{id:guid}/stats", Handle)
+        group.MapGet("/{id:guid}/stats", HandleAsync)
             .WithName("GetListingStats")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetListingStatsResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetListingStatsResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         IQueryHandler<GetListingStatsQuery, GetListingStatsResponse> handler,
