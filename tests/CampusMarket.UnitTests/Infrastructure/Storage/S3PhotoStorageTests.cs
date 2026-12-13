@@ -109,7 +109,7 @@ public sealed class S3PhotoStorageTests
         nameof(TaskCanceledException)
     };
 
-    private static Exception Cancellation(string name) => name switch
+    private static OperationCanceledException Cancellation(string name) => name switch
     {
         nameof(OperationCanceledException) => new OperationCanceledException(),
         nameof(TaskCanceledException) => new TaskCanceledException(),
