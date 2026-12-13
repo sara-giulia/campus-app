@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { formatDate } from '../../i18n/format'
 import { renderPage, t } from '../../test/render'
 import { ListingRowMeta } from './ListingRowMeta'
 import type { MyListingItem } from './myListings'
@@ -88,5 +89,22 @@ describe('ListingRowMeta', () => {
     render({ promotedUntil: '2026-07-01T00:00:00Z' })
 
     expect(screen.getByText(/Promovat până la/)).toBeInTheDocument()
+  })
+
+  it('given a promotion until a future date when rendered then the badge shows that date', () => {
+    render({ promotedUntil: '2026-07-01T00:00:00Z' })
+
+    expect(screen.getByText(t('myListings.promotedUntil', { date: formatDate('2026-07-01T00:00:00Z', { day: '2-digit', month: 'short' }) }))).toBeVisible()
+  })
+
+  it.each([
+    { name: 'no promotion', promotedUntil: null },
+    { name: 'a promotion that ended', promotedUntil: '2026-05-01T00:00:00Z' },
+  ])('given $name when rendered then no promoted badge is shown', ({ promotedUntil }) => {
+    const promotedPrefix = t('myListings.promotedUntil', { date: '' })
+
+    render({ promotedUntil })
+
+    expect(screen.queryByText((text) => text.startsWith(promotedPrefix))).not.toBeInTheDocument()
   })
 })
