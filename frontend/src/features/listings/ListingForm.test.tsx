@@ -199,7 +199,7 @@ describe('ListingForm', () => {
       <ListingForm onSubmit={onSubmit} actions={singleAction} photos={[]} onPhotosChange={vi.fn()} />,
       { route: '/listings/l-1/edit', member: STUDENT },
     )
-    await screen.findByRole('option', { name: CATEGORIES.items[1].displayName })
+    await screen.findByRole('option', { name: CATEGORIES.items[1]!.displayName })
 
     await user.click(screen.getByRole('button', { name: t('listings.action.saveChanges') }))
 
@@ -237,7 +237,7 @@ describe('ListingForm', () => {
       />,
       { route: '/listings/l-1/edit', member: STUDENT },
     )
-    await screen.findByRole('option', { name: CATEGORIES.items[1].displayName })
+    await screen.findByRole('option', { name: CATEGORIES.items[1]!.displayName })
 
     await user.click(screen.getByRole('button', { name: t('listings.action.saveDraft') }))
 
@@ -287,7 +287,7 @@ describe('ListingForm', () => {
       />,
       { route: '/listings/new', member: STUDENT },
     )
-    await screen.findByRole('option', { name: CATEGORIES.items[1].displayName })
+    await screen.findByRole('option', { name: CATEGORIES.items[1]!.displayName })
     await user.type(field('listingForm.title'), TITLE)
 
     await user.click(screen.getByRole('button', { name: t('listingForm.suggestCategory') }))

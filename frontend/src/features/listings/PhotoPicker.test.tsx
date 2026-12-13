@@ -48,9 +48,9 @@ describe('PhotoPicker', () => {
     await user.upload(screen.getByLabelText(t('listings.photo.add')), jpegFile())
 
     expect(onChange).toHaveBeenCalledTimes(1)
-    const next = onChange.mock.calls[0][0]
+    const next = onChange.mock.calls[0]![0]
     expect(next).toHaveLength(1)
-    expect(next[0].kind).toBe('local')
+    expect(next[0]!.kind).toBe('local')
   })
 
   it('given a text file when the seller picks it then shows the invalid type alert and sends nothing', async () => {
