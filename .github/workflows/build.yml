@@ -59,7 +59,7 @@ jobs:
           /d:sonar.host.url="https://sonarcloud.io"
           /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
           /d:sonar.coverage.exclusions="**/Program.cs,ml/**,**/Migrations/**,load-tests/**,frontend/**"
-          /d:sonar.cpd.exclusions="ml/**,**/Migrations/**"
+          /d:sonar.cpd.exclusions="ml/**,**/Migrations/**,frontend/src/i18n/**"
           /d:sonar.exclusions="frontend/e2e/**,frontend/playwright.config.ts"
           /d:sonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
           /d:sonar.qualitygate.timeout=300

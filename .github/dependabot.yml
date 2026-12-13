@@ -6,8 +6,9 @@ version: 2
 
 updates:
   # .NET: CampusMarket.sln in the root references all ten projects (src/, tests/ and ml/), and
-  # Directory.Build.props is in the root too, so "/" covers every .csproj. There is no
-  # Directory.Packages.props (no central package management): versions live in each .csproj.
+  # Directory.Build.props is in the root too, so "/" covers every .csproj. Versions are centralized
+  # in Directory.Packages.props (CI-bonus-d: ManagePackageVersionsCentrally); Dependabot updates
+  # the <PackageVersion /> entries there.
   - package-ecosystem: "nuget"
     directory: "/"
     schedule:

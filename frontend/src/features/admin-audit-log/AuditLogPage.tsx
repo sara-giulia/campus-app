@@ -38,7 +38,10 @@ export function AuditLogPage() {
 
       {error && <Alert tone="error">{error}</Alert>}
       {loading && data === null && <Loading text={t('auditLog.loading')} />}
-      {!error && !loading && !rangeInvalid && data?.totalCount === 0 &&
+      {!error &&
+        !loading &&
+        !rangeInvalid &&
+        data?.totalCount === 0 &&
         (hasFilters ? (
           <EmptyState title={t('auditLog.noMatchTitle')}>{t('auditLog.noMatchText')}</EmptyState>
         ) : (

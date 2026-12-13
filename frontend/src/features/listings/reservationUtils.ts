@@ -18,7 +18,5 @@ export function reservationTone(status: ReservationStatus): 'neutral' | 'success
 
 export function formatReservationDate(iso: string): string {
   const date = new Date(iso)
-  return Number.isNaN(date.getTime())
-    ? iso
-    : formatLocalDate(date, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return Number.isNaN(date.getTime()) ? iso : formatLocalDate(date, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }

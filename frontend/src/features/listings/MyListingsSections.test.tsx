@@ -26,7 +26,11 @@ function listing(id: string, partial: Partial<MyListingItem> = {}): MyListingIte
   }
 }
 
-const renderRow = (l: MyListingItem) => <div key={l.id} data-testid={`row-${l.id}`}>{l.title}</div>
+const renderRow = (l: MyListingItem) => (
+  <div key={l.id} data-testid={`row-${l.id}`}>
+    {l.title}
+  </div>
+)
 
 function render(items: MyListingItem[], page = 1, onPageChange = vi.fn()) {
   return { onPageChange, ...renderPage(<MyListingsSections items={items} page={page} onPageChange={onPageChange} renderRow={renderRow} />) }
@@ -70,10 +74,7 @@ describe('MyListingsSections', () => {
   })
 
   it('given sold listings when rendered then shows the sold section at the bottom', () => {
-    render([
-      listing('a-1', { status: 'Active' }),
-      listing('s-1', { status: 'Sold' }),
-    ])
+    render([listing('a-1', { status: 'Active' }), listing('s-1', { status: 'Sold' })])
 
     expect(screen.getByRole('region', { name: t('myListings.soldTitle', { count: 1 }) })).toBeVisible()
   })

@@ -1,16 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './client'
-import {
-  forgotPassword,
-  googleSignIn,
-  login,
-  logout,
-  register,
-  resendTwoFactorCode,
-  resetPassword,
-  updateTwoFactor,
-  verifyTwoFactorCode,
-} from './auth'
+import { forgotPassword, googleSignIn, login, logout, register, resendTwoFactorCode, resetPassword, updateTwoFactor, verifyTwoFactorCode } from './auth'
 import { disablePush } from '../push/subscription'
 import { getTokens, hasSession, setTokens, SESSION_KEY } from './tokens'
 
@@ -197,11 +187,7 @@ describe('register', () => {
     })
 
     expect(result).toEqual(member)
-    expect(api.post).toHaveBeenCalledWith(
-      '/auth/register',
-      { name: 'Ana', email: 'a@b.c', password: 'pass', confirmPassword: 'pass' },
-      { auth: false },
-    )
+    expect(api.post).toHaveBeenCalledWith('/auth/register', { name: 'Ana', email: 'a@b.c', password: 'pass', confirmPassword: 'pass' }, { auth: false })
   })
 })
 
@@ -222,11 +208,7 @@ describe('resetPassword', () => {
 
     await resetPassword({ token: 't', newPassword: 'n', confirmNewPassword: 'n' })
 
-    expect(api.post).toHaveBeenCalledWith(
-      '/auth/reset-password',
-      { token: 't', newPassword: 'n', confirmNewPassword: 'n' },
-      { auth: false },
-    )
+    expect(api.post).toHaveBeenCalledWith('/auth/reset-password', { token: 't', newPassword: 'n', confirmNewPassword: 'n' }, { auth: false })
   })
 })
 

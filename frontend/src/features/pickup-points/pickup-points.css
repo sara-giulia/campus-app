@@ -29,7 +29,9 @@
   border-radius: 50%;
   background: #1a73e8;
   border: 3px solid #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.2),
+    0 1px 4px rgba(0, 0, 0, 0.3);
   animation: pickup-map__me-pulse 2s ease-out infinite;
 }
 

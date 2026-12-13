@@ -21,37 +21,37 @@ export function HomePage() {
 
   return (
     <>
-    <section className="home">
-      <div className="home__text">
-        <h1 className="home__title">{t('home.title')}</h1>
-        <p className="home__lead">{t('home.lead')}</p>
+      <section className="home">
+        <div className="home__text">
+          <h1 className="home__title">{t('home.title')}</h1>
+          <p className="home__lead">{t('home.lead')}</p>
 
-        <div className="home__actions">
-          <ButtonLink to="/listings" size="lg">
-            {t('home.seeListings')} <ArrowRightIcon size={18} />
-          </ButtonLink>
-          {user ? (
-            <ButtonLink to="/listings/new" size="lg" variant="secondary">
-              {t('home.publish')}
+          <div className="home__actions">
+            <ButtonLink to="/listings" size="lg">
+              {t('home.seeListings')} <ArrowRightIcon size={18} />
             </ButtonLink>
-          ) : (
-            <ButtonLink to="/login" size="lg" variant="secondary">
-              {t('layout.login')}
-            </ButtonLink>
-          )}
-        </div>
-      </div>
-
-      <div className="home__collage" aria-hidden="true">
-        {tiles.map((tile) => (
-          <div key={tile.label} className={`home__tile home__tile--${tile.tone}`}>
-            <img src={categoryIllustration(tile.category)} alt="" />
-            <span>{t(tile.label)}</span>
+            {user ? (
+              <ButtonLink to="/listings/new" size="lg" variant="secondary">
+                {t('home.publish')}
+              </ButtonLink>
+            ) : (
+              <ButtonLink to="/login" size="lg" variant="secondary">
+                {t('layout.login')}
+              </ButtonLink>
+            )}
           </div>
-        ))}
-      </div>
-    </section>
-    <LatestListings />
+        </div>
+
+        <div className="home__collage" aria-hidden="true">
+          {tiles.map((tile) => (
+            <div key={tile.label} className={`home__tile home__tile--${tile.tone}`}>
+              <img src={categoryIllustration(tile.category)} alt="" />
+              <span>{t(tile.label)}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+      <LatestListings />
     </>
   )
 }

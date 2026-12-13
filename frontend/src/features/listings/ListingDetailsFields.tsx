@@ -11,13 +11,7 @@ interface Props {
   fieldErrors: FieldErrors
 }
 
-export function ListingDetailsFields({
-  title,
-  onTitleChange,
-  description,
-  onDescriptionChange,
-  fieldErrors,
-}: Props): ReactNode {
+export function ListingDetailsFields({ title, onTitleChange, description, onDescriptionChange, fieldErrors }: Props): ReactNode {
   const t = useT()
   const descriptionId = useId()
   const descriptionError = fieldErrors.description
@@ -34,7 +28,9 @@ export function ListingDetailsFields({
       />
 
       <div className={descriptionError ? 'field field--error' : 'field'}>
-        <label className="field__label" htmlFor={descriptionId}>{t('listingForm.description')}</label>
+        <label className="field__label" htmlFor={descriptionId}>
+          {t('listingForm.description')}
+        </label>
         <textarea
           id={descriptionId}
           className="listings-form__textarea"
@@ -45,7 +41,9 @@ export function ListingDetailsFields({
           aria-describedby={descriptionError ? `${descriptionId}-error` : undefined}
         />
         {descriptionError ? (
-          <span id={`${descriptionId}-error`} className="field__error">{descriptionError}</span>
+          <span id={`${descriptionId}-error`} className="field__error">
+            {descriptionError}
+          </span>
         ) : (
           <span className="field__hint">{t('listingForm.descriptionHint')}</span>
         )}

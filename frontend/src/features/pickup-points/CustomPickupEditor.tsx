@@ -37,7 +37,9 @@ export function CustomPickupEditor({ latitude, longitude, labelDraft, focus, onP
         onPick={(coords) => onPick(coords, false)}
       />
       <div className="field">
-        <label className="field__label" htmlFor={labelId}>{t('customPickup.label')}</label>
+        <label className="field__label" htmlFor={labelId}>
+          {t('customPickup.label')}
+        </label>
         <input
           id={labelId}
           type="text"

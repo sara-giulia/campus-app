@@ -19,11 +19,7 @@ export function PromotedBanner() {
 
   return (
     <div className="listing-row__banner">
-      {promoted === '1' ? (
-        <Alert tone="success">{t('myListings.promoteSuccess')}</Alert>
-      ) : (
-        <Alert tone="info">{t('myListings.promoteCancelled')}</Alert>
-      )}
+      {promoted === '1' ? <Alert tone="success">{t('myListings.promoteSuccess')}</Alert> : <Alert tone="info">{t('myListings.promoteCancelled')}</Alert>}
       <Button variant="secondary" size="sm" onClick={dismiss}>
         {t('myListings.dismissBanner')}
       </Button>

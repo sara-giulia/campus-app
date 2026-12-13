@@ -46,7 +46,10 @@ test('still shows a notification without a readable payload', async () => {
   await worker.dispatch('push', { data: null })
   await worker.dispatch('push', { data: { json: () => JSON.parse('not json') } })
 
-  assert.deepEqual(worker.showNotification.mock.calls.map((call) => call.arguments[0]), ['CampusMarket', 'CampusMarket'])
+  assert.deepEqual(
+    worker.showNotification.mock.calls.map((call) => call.arguments[0]),
+    ['CampusMarket', 'CampusMarket'],
+  )
 })
 
 test('focuses the tab that already shows the page', async () => {
