@@ -18,12 +18,12 @@ The admin metrics page (`/admin/metrics`, Admin only) shows requests, errors and
 
 ## Folders
 
-| Folder | What is there | Who changes it |
-|---|---|---|
-| `src/api/` | the API client: base URL, access token, automatic refresh, error format, auth calls | Anca |
-| `src/app/` | the frame of the app: routes, top menu, login, `useAuth`, `RequireAuth` | Anca (others only add lines, see below) |
-| `src/app/ui/` | the shared UI kit: buttons, fields, cards, alerts, badges, chips, pagination, icons, theme | Anca (ask before changing a component; adding one is fine) |
-| `src/features/<feature>/` | the pages of one feature (`listings/`, `reservations/`, `notifications/`, ...) | the owner of the feature |
+| Folder                    | What is there                                                                              | Who changes it                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `src/api/`                | the API client: base URL, access token, automatic refresh, error format, auth calls        | Anca                                                       |
+| `src/app/`                | the frame of the app: routes, top menu, login, `useAuth`, `RequireAuth`                    | Anca (others only add lines, see below)                    |
+| `src/app/ui/`             | the shared UI kit: buttons, fields, cards, alerts, badges, chips, pagination, icons, theme | Anca (ask before changing a component; adding one is fine) |
+| `src/features/<feature>/` | the pages of one feature (`listings/`, `reservations/`, `notifications/`, ...)             | the owner of the feature                                   |
 
 ## Look and UI kit
 
@@ -32,16 +32,16 @@ The look follows Sara's page sketches (`Campus Hub – schițe pagini.html`, out
 - Colours, radii and shadows are CSS variables in `src/index.css` (`--accent`, `--surface`, `--line`, `--muted`, ...). Use the variables, never fixed colours, so both themes work.
 - Build pages from the components in `src/app/ui/`: `import { Button, Card, TextField, Alert, Pagination } from '../../app/ui'`.
 
-| Component | Use |
-|---|---|
-| `Button`, `ButtonLink` | `variant` primary / secondary / ghost / danger, `size` sm / md / lg, `loading`, `block` |
-| `TextField` | label, `hint`, `error`; `type="password"` gets a show/hide button |
-| `Card`, `PageHeader` | a white panel; a page title with a small label above it and actions on the right |
-| `Alert`, `Badge`, `EmptyState` | messages (`tone` error / success / info), small status labels, "nothing here yet" |
-| `Chip` | a rounded label for categories and filters (`active` for the selected one) |
-| `Loading`, `Spinner` | waiting for the API |
-| `Pagination` | page numbers for the paged API answers |
-| icons in `Icons.tsx` | line icons, 24×24, `size` prop |
+| Component                      | Use                                                                                     |
+| ------------------------------ | --------------------------------------------------------------------------------------- |
+| `Button`, `ButtonLink`         | `variant` primary / secondary / ghost / danger, `size` sm / md / lg, `loading`, `block` |
+| `TextField`                    | label, `hint`, `error`; `type="password"` gets a show/hide button                       |
+| `Card`, `PageHeader`           | a white panel; a page title with a small label above it and actions on the right        |
+| `Alert`, `Badge`, `EmptyState` | messages (`tone` error / success / info), small status labels, "nothing here yet"       |
+| `Chip`                         | a rounded label for categories and filters (`active` for the selected one)              |
+| `Loading`, `Spinner`           | waiting for the API                                                                     |
+| `Pagination`                   | page numbers for the paged API answers                                                  |
+| icons in `Icons.tsx`           | line icons, 24×24, `size` prop                                                          |
 
 - Page styles go in a `.css` file next to the page (see `src/app/pages/home.css`), with class names that start with the page name.
 
@@ -56,7 +56,14 @@ The "nothing here yet" block is `EmptyState` in `src/app/ui/`; pass `illustratio
 1. Create `src/features/<feature>/` with the page components and a `routes.tsx`:
    ```tsx
    export const reservationsRoutes: RouteObject[] = [
-     { path: 'reservations', element: <RequireAuth><MyReservationsPage /></RequireAuth> },
+     {
+       path: 'reservations',
+       element: (
+         <RequireAuth>
+           <MyReservationsPage />
+         </RequireAuth>
+       ),
+     },
    ]
    ```
 2. In `src/app/router.tsx`, import it and add `...reservationsRoutes` to `featureRoutes` (one line).
@@ -85,18 +92,18 @@ await api.post('/listings/' + id + '/reservations')
 
 The top bar has Acasă, Anunțuri, Publică anunț, Mesaje and Notificări; the personal pages and the Admin pages (`place: 'account'` in `src/app/menu.ts`) are in the menu that opens from the avatar, and everything is in the phone menu below 900px.
 
-| Address | Page | Who |
-|---|---|---|
-| `/` | landing + the newest listings | everyone |
-| `/listings?search=&category=&condition=&minPrice=&maxPrice=&sort=&page=` | search with filters, sorting and pages (the filters are in the address) | everyone |
-| `/listings/:id` | photos, details, seller, similar listings; reserve, save, write to the seller, report | everyone (actions need login) |
-| `/members/:id` | a seller's active listings and reviews | everyone |
-| `/messages`, `/messages/:id` | my conversations and one conversation (refreshed every 5 seconds) | logged in |
-| `/my/favorites` | the listings I saved | logged in |
-| `/admin/moderation` | reported listings, hide one | Admin |
-| `/admin/categories` | the 5 base categories: change the display name, the description and the active flag | Admin |
-| `/admin/price-accuracy` | how close the suggested prices were to the sold prices: number of sales, MAE, MAPE, per category, the last 10 sales | Admin |
-| `/listings/new`, `/my/listings`, `/my/listings/:id/edit`, `/my/reservations`, `/profile`, `/register`, `/forgot-password`, `/reset-password` | publish and edit, my listings, my reservations, my profile, account pages (Sara) | see the routes |
+| Address                                                                                                                                      | Page                                                                                                                | Who                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `/`                                                                                                                                          | landing + the newest listings                                                                                       | everyone                      |
+| `/listings?search=&category=&condition=&minPrice=&maxPrice=&sort=&page=`                                                                     | search with filters, sorting and pages (the filters are in the address)                                             | everyone                      |
+| `/listings/:id`                                                                                                                              | photos, details, seller, similar listings; reserve, save, write to the seller, report                               | everyone (actions need login) |
+| `/members/:id`                                                                                                                               | a seller's active listings and reviews                                                                              | everyone                      |
+| `/messages`, `/messages/:id`                                                                                                                 | my conversations and one conversation (refreshed every 5 seconds)                                                   | logged in                     |
+| `/my/favorites`                                                                                                                              | the listings I saved                                                                                                | logged in                     |
+| `/admin/moderation`                                                                                                                          | reported listings, hide one                                                                                         | Admin                         |
+| `/admin/categories`                                                                                                                          | the 5 base categories: change the display name, the description and the active flag                                 | Admin                         |
+| `/admin/price-accuracy`                                                                                                                      | how close the suggested prices were to the sold prices: number of sales, MAE, MAPE, per category, the last 10 sales | Admin                         |
+| `/listings/new`, `/my/listings`, `/my/listings/:id/edit`, `/my/reservations`, `/profile`, `/register`, `/forgot-password`, `/reset-password` | publish and edit, my listings, my reservations, my profile, account pages (Sara)                                    | see the routes                |
 
 ### Publish with photos
 

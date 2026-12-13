@@ -99,8 +99,7 @@ function LayoutShell() {
   // Notifications and messages each have their own badge; the one on "Mesaje" is red.
   const badge = (item: MenuItem) => {
     if (item.to === '/notifications') return countBadge(unreadCount, 'nav__badge', t('layout.unreadNotifications', { count: unreadCount ?? 0 }))
-    if (item.to === '/messages')
-      return countBadge(unreadMessages, 'nav__badge nav__badge--danger', t('layout.unreadMessages', { count: unreadMessages ?? 0 }))
+    if (item.to === '/messages') return countBadge(unreadMessages, 'nav__badge nav__badge--danger', t('layout.unreadMessages', { count: unreadMessages ?? 0 }))
     return null
   }
 

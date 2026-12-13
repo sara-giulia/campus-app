@@ -56,8 +56,10 @@ export function parseMetrics(body: unknown): MetricsResponse | null {
       : [],
   )
   const predictions = Array.isArray(body.mlPredictions) ? body.mlPredictions : []
-  const mlPredictions = predictions.filter(isObject).flatMap((row): MlPredictionMetric[] =>
-    typeof row.model === 'string' ? [{ model: row.model, count: count(row.count), averageMs: ms(row.averageMs) }] : [],
-  )
+  const mlPredictions = predictions
+    .filter(isObject)
+    .flatMap((row): MlPredictionMetric[] =>
+      typeof row.model === 'string' ? [{ model: row.model, count: count(row.count), averageMs: ms(row.averageMs) }] : [],
+    )
   return { endpoints, mlPredictions }
 }

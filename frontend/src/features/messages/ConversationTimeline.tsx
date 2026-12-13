@@ -6,9 +6,7 @@ import { OfferBubble } from '../offers/OfferBubble'
 import type { Offer } from '../offers/types'
 import type { ConversationDetail, ConversationMessage } from './types'
 
-type TimelineItem =
-  | { kind: 'message'; at: number; message: ConversationMessage }
-  | { kind: 'offer'; at: number; offer: Offer }
+type TimelineItem = { kind: 'message'; at: number; message: ConversationMessage } | { kind: 'offer'; at: number; offer: Offer }
 
 // Messages and offers in one timeline, the oldest first. An offer made without a conversation starts
 // it with a message at the same moment: on a tie the message comes first.
@@ -32,15 +30,7 @@ type Props = {
 
 // The scrollable chat timeline: text bubbles (with the "suspicious" note when the API flagged them)
 // and OfferBubble cards. Scrolls to the newest item whenever the message or offer count changes.
-export function ConversationTimeline({
-  conversation,
-  currentUserId,
-  otherName,
-  otherAvatar,
-  offerBusy,
-  onAnswer,
-  onCounter,
-}: Props) {
+export function ConversationTimeline({ conversation, currentUserId, otherName, otherAvatar, offerBusy, onAnswer, onCounter }: Props) {
   const t = useT()
   const endRef = useRef<HTMLDivElement>(null)
   const lastCount = useRef(0)
@@ -59,9 +49,7 @@ export function ConversationTimeline({
       {timeline(conversation).map((item) =>
         item.kind === 'message' ? (
           <div key={item.message.id} className={item.message.senderId === currentUserId ? 'bubble bubble--mine' : 'bubble'}>
-            {item.message.senderId !== currentUserId && (
-              <Avatar url={otherAvatar} initials={otherName.slice(0, 1).toUpperCase()} className="bubble__avatar" />
-            )}
+            {item.message.senderId !== currentUserId && <Avatar url={otherAvatar} initials={otherName.slice(0, 1).toUpperCase()} className="bubble__avatar" />}
             <div className="bubble__content">
               {item.message.isSuspicious && (
                 <p className="bubble__warning" role="note">

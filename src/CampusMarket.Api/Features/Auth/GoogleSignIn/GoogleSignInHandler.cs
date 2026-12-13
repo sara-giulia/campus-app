@@ -70,9 +70,9 @@ public sealed class GoogleSignInHandler(
 
         // Saved by the CommitAsync of IssueTokensAsync, with the new member. Signing in with Google to an
         // existing account is a login: not recorded (logins are traffic, too frequent for the audit log).
-        auditLog.AddIfValid(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(new AuditEntry.NewAuditEntry(
             now, member.Id, AuditActorRole.Member, AuditAction.GoogleAccountCreated,
-            AuditTargetType.Member, member.Id.ToString()));
+            AuditTargetType.Member, member.Id.ToString())));
 
         return await IssueTokensAsync(member, now, ct);
     }

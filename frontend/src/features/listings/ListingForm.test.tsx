@@ -6,13 +6,7 @@ import { renderPage, STUDENT, t } from '../../test/render'
 import type { GetPickupPointsResponse } from '../pickup-points/types'
 import type { GetCategoriesResponse } from './categories'
 import { placeListingError } from './errors'
-import {
-  ListingForm,
-  type ListingFormAction,
-  type ListingFormIntent,
-  type ListingFormSubmitResult,
-  type ListingFormValues,
-} from './ListingForm'
+import { ListingForm, type ListingFormAction, type ListingFormIntent, type ListingFormSubmitResult, type ListingFormValues } from './ListingForm'
 
 vi.mock('../../api/client', () => import('../../test/apiClient'))
 
@@ -36,10 +30,10 @@ type Submit = (values: ListingFormValues, intent: ListingFormIntent) => Promise<
 
 async function openForm(onSubmit = vi.fn<Submit>()) {
   answer('get', { '/categories': CATEGORIES, '/pickup-points': NO_POINTS })
-  const rendered = renderPage(
-    <ListingForm onSubmit={onSubmit} actions={ACTIONS} photos={[]} onPhotosChange={vi.fn()} cancelTo="/my/listings" />,
-    { route: '/listings/new', member: STUDENT },
-  )
+  const rendered = renderPage(<ListingForm onSubmit={onSubmit} actions={ACTIONS} photos={[]} onPhotosChange={vi.fn()} cancelTo="/my/listings" />, {
+    route: '/listings/new',
+    member: STUDENT,
+  })
   await screen.findByRole('option', { name: CATEGORIES.items[1]!.displayName })
   return { ...rendered, onSubmit }
 }
@@ -173,9 +167,7 @@ describe('ListingForm', () => {
 
   it('given a server failure without field or form error details when the seller saves then clears every placed error', async () => {
     const placed = placeListingError(new ApiError(400, 'Listing.TitleTooLong', 'Title too long.'))
-    const first = vi.fn<Submit>()
-      .mockResolvedValueOnce({ ok: false, fieldErrors: placed.fields, formError: placed.form })
-      .mockResolvedValueOnce({ ok: false })
+    const first = vi.fn<Submit>().mockResolvedValueOnce({ ok: false, fieldErrors: placed.fields, formError: placed.form }).mockResolvedValueOnce({ ok: false })
     const { user } = await openForm(first)
     await user.type(field('listingForm.title'), TITLE)
 
@@ -195,10 +187,10 @@ describe('ListingForm', () => {
       { intent: 'save', label: 'listings.action.saveChanges', submittingLabel: 'listings.action.saving', requires: 'all' },
     ]
     answer('get', { '/categories': CATEGORIES, '/pickup-points': NO_POINTS })
-    const { user } = renderPage(
-      <ListingForm onSubmit={onSubmit} actions={singleAction} photos={[]} onPhotosChange={vi.fn()} />,
-      { route: '/listings/l-1/edit', member: STUDENT },
-    )
+    const { user } = renderPage(<ListingForm onSubmit={onSubmit} actions={singleAction} photos={[]} onPhotosChange={vi.fn()} />, {
+      route: '/listings/l-1/edit',
+      member: STUDENT,
+    })
     await screen.findByRole('option', { name: CATEGORIES.items[1]!.displayName })
 
     await user.click(screen.getByRole('button', { name: t('listings.action.saveChanges') }))
@@ -228,21 +220,14 @@ describe('ListingForm', () => {
     const onSubmit = vi.fn<Submit>()
     answer('get', { '/categories': CATEGORIES, '/pickup-points': NO_POINTS })
     const { user } = renderPage(
-      <ListingForm
-        initialValues={{ title: TITLE, price: 'not-a-number' }}
-        onSubmit={onSubmit}
-        actions={ACTIONS}
-        photos={[]}
-        onPhotosChange={vi.fn()}
-      />,
+      <ListingForm initialValues={{ title: TITLE, price: 'not-a-number' }} onSubmit={onSubmit} actions={ACTIONS} photos={[]} onPhotosChange={vi.fn()} />,
       { route: '/listings/l-1/edit', member: STUDENT },
     )
     await screen.findByRole('option', { name: CATEGORIES.items[1]!.displayName })
 
     await user.click(screen.getByRole('button', { name: t('listings.action.saveDraft') }))
 
-    expect(screen.getByRole('spinbutton', { name: t('listingForm.price') }))
-      .toHaveAccessibleDescription(t('listings.error.Money'))
+    expect(screen.getByRole('spinbutton', { name: t('listingForm.price') })).toHaveAccessibleDescription(t('listings.error.Money'))
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -266,10 +251,7 @@ describe('ListingForm', () => {
     await user.click(screen.getByRole('radio', { name: t('customPickup.toggleOfficial') }))
     await user.click(screen.getByRole('button', { name: t('listings.action.saveDraft') }))
 
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ pickupPointId: null, customPickup: null }),
-      'save',
-    )
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ pickupPointId: null, customPickup: null }), 'save')
   })
 
   it('given suggestions are shown when the seller accepts a category suggestion then sends that suggested key with the publish call', async () => {
@@ -277,16 +259,10 @@ describe('ListingForm', () => {
     answer('get', { '/categories': CATEGORIES, '/pickup-points': NO_POINTS })
     answer('post', { '/listings/category-suggestion': { category: 'Electronics', confidence: 0.8 } })
 
-    const { user } = renderPage(
-      <ListingForm
-        onSubmit={onSubmit}
-        actions={ACTIONS}
-        photos={[]}
-        onPhotosChange={vi.fn()}
-        showSuggestions
-      />,
-      { route: '/listings/new', member: STUDENT },
-    )
+    const { user } = renderPage(<ListingForm onSubmit={onSubmit} actions={ACTIONS} photos={[]} onPhotosChange={vi.fn()} showSuggestions />, {
+      route: '/listings/new',
+      member: STUDENT,
+    })
     await screen.findByRole('option', { name: CATEGORIES.items[1]!.displayName })
     await user.type(field('listingForm.title'), TITLE)
 
@@ -297,9 +273,6 @@ describe('ListingForm', () => {
     await user.type(screen.getByRole('spinbutton', { name: t('listingForm.price') }), '50')
     await user.click(screen.getByRole('button', { name: t('listings.action.publish') }))
 
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ suggestedCategory: 'Electronics', category: 'Electronics' }),
-      'publish',
-    )
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ suggestedCategory: 'Electronics', category: 'Electronics' }), 'publish')
   })
 })

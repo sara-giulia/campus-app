@@ -25,7 +25,7 @@ public class PromoteListingHandlerAuditTests
 
     private static Listing SeedListing(FakeListingRepository listings, bool publish = true)
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         if (publish)
             listing.Publish(Now.AddDays(30));
         listings.Items[listing.Id] = listing;

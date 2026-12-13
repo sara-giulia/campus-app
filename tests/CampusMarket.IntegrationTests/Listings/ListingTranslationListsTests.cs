@@ -29,7 +29,7 @@ public sealed class ListingTranslationListsTests : IntegrationTestBase
 
     private Listing Active(string title, int minutesAgo)
     {
-        var listing = Listing.Create(_seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt.AddMinutes(-minutesAgo), "Stare buna").Value;
+        var listing = Listing.Create(new Listing.NewListing(_seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt.AddMinutes(-minutesAgo), "Stare buna")).Value;
         listing.Publish(CreatedAt.AddDays(30));
         return listing;
     }

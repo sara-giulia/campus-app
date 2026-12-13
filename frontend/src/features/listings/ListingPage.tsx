@@ -30,10 +30,8 @@ function ListingView({ id }: { id: string }) {
   const { user } = useAuth()
   const [searchParams] = useSearchParams()
 
-  const { listing, setListing, loadError, photos, seller, similar, favorite, setFavorite, purchase, setPurchase, isSeller } =
-    useListingData(id)
-  const { translation, showTranslated, setShowTranslated, translating, translationError, translateToEnglish } =
-    useListingPageTranslation(id, language)
+  const { listing, setListing, loadError, photos, seller, similar, favorite, setFavorite, purchase, setPurchase, isSeller } = useListingData(id)
+  const { translation, showTranslated, setShowTranslated, translating, translationError, translateToEnglish } = useListingPageTranslation(id, language)
   const actions = useListingPageActions({ id, favorite, setListing, setFavorite })
 
   const [current, setCurrent] = useState(0)
@@ -63,14 +61,7 @@ function ListingView({ id }: { id: string }) {
       </Link>
 
       <div className="listing-page__top">
-        <ListingGallery
-          title={title}
-          category={listing.category}
-          categoryLabel={categoryLabel}
-          photos={photos}
-          current={current}
-          onSelect={setCurrent}
-        />
+        <ListingGallery title={title} category={listing.category} categoryLabel={categoryLabel} photos={photos} current={current} onSelect={setCurrent} />
 
         <div className="listing-page__info">
           <ListingSummary

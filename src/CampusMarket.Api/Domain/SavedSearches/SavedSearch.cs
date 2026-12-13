@@ -24,15 +24,20 @@ public sealed class SavedSearch
 
     private SavedSearch() { }
 
-    public static Result<SavedSearch> Create(
-        Guid memberId,
-        string? keyword,
-        Category? category,
-        Condition? condition,
-        decimal? minPrice,
-        decimal? maxPrice,
-        DateTimeOffset createdAt)
+    // The criteria a member picks when saving a search. At least one of the four optional criteria
+    // (keyword, category, condition, min/max price) must be set; Create refuses an all-null input.
+    public sealed record NewSavedSearch(
+        Guid MemberId,
+        string? Keyword,
+        Category? Category,
+        Condition? Condition,
+        decimal? MinPrice,
+        decimal? MaxPrice,
+        DateTimeOffset CreatedAt);
+
+    public static Result<SavedSearch> Create(NewSavedSearch input)
     {
+        var (memberId, keyword, category, condition, minPrice, maxPrice, createdAt) = input;
         if (memberId == Guid.Empty)
             return Result<SavedSearch>.Failure(
                 Error.Validation("SavedSearch.MemberEmpty", "Member id must not be empty."));

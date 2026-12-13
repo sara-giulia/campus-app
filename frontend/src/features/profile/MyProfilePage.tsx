@@ -96,17 +96,9 @@ export function MyProfilePage() {
         </dl>
       </Card>
 
-      <AvatarCard
-        userId={profile.id}
-        name={profile.name}
-        avatarUrl={profile.avatarUrl}
-        onChange={(avatarUrl) => setProfile((p) => p && { ...p, avatarUrl })}
-      />
+      <AvatarCard userId={profile.id} name={profile.name} avatarUrl={profile.avatarUrl} onChange={(avatarUrl) => setProfile((p) => p && { ...p, avatarUrl })} />
 
-      <DetailsForm
-        name={profile.name}
-        onChange={(name) => setProfile((p) => p && { ...p, name })}
-      />
+      <DetailsForm name={profile.name} onChange={(name) => setProfile((p) => p && { ...p, name })} />
 
       <DangerZone />
 
@@ -114,17 +106,12 @@ export function MyProfilePage() {
         role={profile.role}
         enabled={profile.twoFactorEnabled}
         required={profile.twoFactorRequired}
-        onToggled={(twoFactorEnabled, twoFactorRequired) =>
-          setProfile((p) => p && { ...p, twoFactorEnabled, twoFactorRequired })
-        }
+        onToggled={(twoFactorEnabled, twoFactorRequired) => setProfile((p) => p && { ...p, twoFactorEnabled, twoFactorRequired })}
       />
 
       <NotificationsCard />
 
-      <WeeklyDigestCard
-        enabled={profile.weeklyDigestEnabled}
-        onChange={(weeklyDigestEnabled) => setProfile((p) => p && { ...p, weeklyDigestEnabled })}
-      />
+      <WeeklyDigestCard enabled={profile.weeklyDigestEnabled} onChange={(weeklyDigestEnabled) => setProfile((p) => p && { ...p, weeklyDigestEnabled })} />
 
       <SavedSearchesCard />
 

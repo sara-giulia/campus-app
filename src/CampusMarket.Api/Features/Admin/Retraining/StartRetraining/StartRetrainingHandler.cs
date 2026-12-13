@@ -67,9 +67,9 @@ public sealed class StartRetrainingHandler(
         var run = queued.Value;
 
         runs.Add(run);
-        auditLog.AddIfValid(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(new AuditEntry.NewAuditEntry(
             now, command.AdminId, AuditActorRole.Admin, AuditAction.ModelRetrainingStarted,
-            AuditTargetType.RetrainingRun, run.Id.ToString(), Describe(counts, problems, settings.Executor)));
+            AuditTargetType.RetrainingRun, run.Id.ToString(), Describe(counts, problems, settings.Executor))));
 
         try
         {

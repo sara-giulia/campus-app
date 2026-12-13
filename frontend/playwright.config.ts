@@ -21,9 +21,7 @@ export default defineConfig({
   retries: 0,
   workers: isCI ? 1 : undefined,
   fullyParallel: false,
-  reporter: isCI
-    ? [['github'], ['html', { open: 'never' }]]
-    : [['list'], ['html', { open: 'never' }]],
+  reporter: isCI ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',

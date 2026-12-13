@@ -96,7 +96,7 @@ public sealed class SearchByMeaningTests : IntegrationTestBase
 
     private static Listing Published(string title, Category category, decimal price, DateTimeOffset createdAt, string? description = null)
     {
-        var listing = Listing.Create(SellerId, title, category, Condition.Good, price, createdAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, title, category, Condition.Good, price, createdAt, description)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }
@@ -124,7 +124,7 @@ public sealed class SearchByMeaningTests : IntegrationTestBase
         // Arrange
         var first = Published("Laptop Dell Latitude", Category.Electronics, 1500m, CreatedAt, "16GB RAM");
         var second = Published("Casti wireless", Category.Electronics, 200m, CreatedAt.AddHours(1));
-        var draft = Listing.Create(SellerId, "Bike MTB rosie", Category.Other, Condition.Good, 800m, CreatedAt).Value;
+        var draft = Listing.Create(new Listing.NewListing(SellerId, "Bike MTB rosie", Category.Other, Condition.Good, 800m, CreatedAt)).Value;
         var hidden = Published("Geaca de iarna", Category.Other, 150m, CreatedAt);
         hidden.Hide();
         await SeedAsync(first, second, draft, hidden);
@@ -173,7 +173,7 @@ public sealed class SearchByMeaningTests : IntegrationTestBase
     public async Task Given_CachedEmptySearch_When_DraftIsPublishedAndIndexed_Then_TheSameSearchFindsItByMeaning()
     {
         // Arrange
-        var bike = Listing.Create(SellerId, "Bike MTB rosie", Category.Other, Condition.Good, 800m, CreatedAt).Value;
+        var bike = Listing.Create(new Listing.NewListing(SellerId, "Bike MTB rosie", Category.Other, Condition.Good, 800m, CreatedAt)).Value;
         await SeedAsync(bike);
         await using var app = WithSearch();
         using var anonymous = app.CreateClient();
@@ -528,7 +528,7 @@ public sealed class SearchByMeaningTests : IntegrationTestBase
     {
         // Arrange
         var active = Published("Laptop Dell Latitude", Category.Electronics, 1500m, CreatedAt);
-        var draft = Listing.Create(SellerId, "Bike MTB rosie", Category.Other, Condition.Good, 800m, CreatedAt).Value;
+        var draft = Listing.Create(new Listing.NewListing(SellerId, "Bike MTB rosie", Category.Other, Condition.Good, 800m, CreatedAt)).Value;
         await SeedAsync(active, draft);
         _embedder.ThrowOnListing = true;
         await using var app = WithSearch();

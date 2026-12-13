@@ -24,7 +24,7 @@ public class CounterOfferHandlerBlockedTests
 
     public CounterOfferHandlerBlockedTests()
     {
-        var listing = Listing.Create(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 100m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 100m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var listings = new FakeListingRepository();
         listings.Items[listing.Id] = listing;

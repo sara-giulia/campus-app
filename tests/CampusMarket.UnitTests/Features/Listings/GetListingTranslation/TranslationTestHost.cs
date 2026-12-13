@@ -38,7 +38,7 @@ public sealed class TranslationTestHost : IDisposable
 
     public Listing Add(string title, DateTimeOffset createdAt, bool publish = true, string? description = "Stare buna")
     {
-        var listing = Listing.Create(Seller.Id, title, Category.Textbook, Condition.Good, 30m, createdAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(Seller.Id, title, Category.Textbook, Condition.Good, 30m, createdAt, description)).Value;
         if (publish)
             listing.Publish(Now.AddDays(30));
         Listings.Items[listing.Id] = listing;

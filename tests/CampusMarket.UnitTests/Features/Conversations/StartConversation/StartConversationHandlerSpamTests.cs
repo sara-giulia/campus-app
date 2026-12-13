@@ -29,9 +29,9 @@ public class StartConversationHandlerSpamTests
 
     public StartConversationHandlerSpamTests()
     {
-        _listing = Listing.Create(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        _listing = Listing.Create(new Listing.NewListing(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         _listing.Publish(Now.AddDays(30));
-        _draft = Listing.Create(_seller.Id, "Physics book", Category.Textbook, Condition.Good, 30m, Now).Value;
+        _draft = Listing.Create(new Listing.NewListing(_seller.Id, "Physics book", Category.Textbook, Condition.Good, 30m, Now)).Value;
         _listings.Items[_listing.Id] = _listing;
         _listings.Items[_draft.Id] = _draft;
         _members.Items[_seller.Id] = _seller;

@@ -19,7 +19,7 @@ public sealed class DeleteListingTests : IntegrationTestBase
     public async Task Given_ExistingListing_When_DeletingListing_Then_Returns204AndRemovesListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
 
@@ -38,7 +38,7 @@ public sealed class DeleteListingTests : IntegrationTestBase
     public async Task Given_UnknownId_When_DeletingListing_Then_Returns404()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(OtherStudentId);
 
@@ -59,7 +59,7 @@ public sealed class DeleteListingTests : IntegrationTestBase
     public async Task Given_NoToken_When_DeletingListing_Then_Returns401AndKeepsListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
 
         // Act
@@ -83,7 +83,7 @@ public sealed class DeleteListingTests : IntegrationTestBase
     public async Task Given_AnotherStudent_When_DeletingListing_Then_Returns403AndKeepsListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(OtherStudentId);
 
@@ -104,7 +104,7 @@ public sealed class DeleteListingTests : IntegrationTestBase
     public async Task Given_Admin_When_DeletingListing_Then_Returns204AndRemovesListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(AdminId, "Admin");
 

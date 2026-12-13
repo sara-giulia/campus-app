@@ -81,12 +81,7 @@ export async function studentAccessToken(): Promise<string> {
 
 // POST /listings. Returns the id of the new draft.
 export async function createDraftListing(token: string, listing: NewListing): Promise<string> {
-  const { id } = await call<{ id: string }>(
-    'POST',
-    '/listings',
-    { ...listing, description: null, pickupPointId: null, customPickup: null },
-    token,
-  )
+  const { id } = await call<{ id: string }>('POST', '/listings', { ...listing, description: null, pickupPointId: null, customPickup: null }, token)
   return id
 }
 
@@ -145,12 +140,7 @@ export async function confirmSale(token: string, listingId: string, reservationI
 
 // POST /listings/{id}/conversations: the first message to the seller. Returns the conversation id.
 export async function startConversation(token: string, listingId: string, text: string): Promise<string> {
-  const { conversationId } = await call<{ conversationId: string }>(
-    'POST',
-    `/listings/${listingId}/conversations`,
-    { text },
-    token,
-  )
+  const { conversationId } = await call<{ conversationId: string }>('POST', `/listings/${listingId}/conversations`, { text }, token)
   return conversationId
 }
 

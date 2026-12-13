@@ -44,12 +44,7 @@ export function useAdminMetrics() {
   }, [])
 
   const sorted = useMemo(
-    () =>
-      data
-        ? data.endpoints
-            .filter((e) => showOptions || !isOptionsRoute(e.route))
-            .sort((a, b) => (b[sortKey] ?? -1) - (a[sortKey] ?? -1))
-        : [],
+    () => (data ? data.endpoints.filter((e) => showOptions || !isOptionsRoute(e.route)).sort((a, b) => (b[sortKey] ?? -1) - (a[sortKey] ?? -1)) : []),
     [data, sortKey, showOptions],
   )
 

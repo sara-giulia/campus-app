@@ -159,7 +159,10 @@ describe('usePickupLocation pickOnMap', () => {
   it('given a second map click when the first reverse geocode is still pending then ignores the stale answer', async () => {
     let resolveFirst: ((value: string | null) => void) | undefined
     reverseGeocodeMock.mockImplementationOnce(
-      () => new Promise<string | null>((resolve) => { resolveFirst = resolve }),
+      () =>
+        new Promise<string | null>((resolve) => {
+          resolveFirst = resolve
+        }),
     )
     reverseGeocodeMock.mockResolvedValueOnce('Second resolved')
     const { result } = setup({ customPickup: CUSTOM })
@@ -183,12 +186,10 @@ describe('usePickupLocation pickOnMap', () => {
 describe('usePickupLocation unmount', () => {
   it('given a pending reverse geocode when the component unmounts then aborts the controller', async () => {
     let signal: AbortSignal | undefined
-    reverseGeocodeMock.mockImplementationOnce(
-      (_lat, _lng, s) => {
-        signal = s
-        return new Promise<string | null>(() => {})
-      },
-    )
+    reverseGeocodeMock.mockImplementationOnce((_lat, _lng, s) => {
+      signal = s
+      return new Promise<string | null>(() => {})
+    })
     const { result, unmount } = setup({ customPickup: CUSTOM })
 
     act(() => {

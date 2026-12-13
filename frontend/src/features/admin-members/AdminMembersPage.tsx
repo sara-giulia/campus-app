@@ -56,10 +56,7 @@ export function AdminMembersPage() {
 
   // Returns nothing: errors are handled inside, so the buttons can just call it.
   function run(member: ReportedMemberItem, action: Action) {
-    const question =
-      action === 'dismiss'
-        ? t('adminMembers.confirmDismiss', { name: member.name })
-        : t('adminMembers.confirmLift', { name: member.name })
+    const question = action === 'dismiss' ? t('adminMembers.confirmDismiss', { name: member.name }) : t('adminMembers.confirmLift', { name: member.name })
     if (!window.confirm(question)) return
     setBusy({ memberId: member.memberId, action })
     setError(null)
@@ -122,9 +119,7 @@ export function AdminMembersPage() {
                     )}
                     {member.hiddenListingsCount > 0 && (
                       <Badge tone="warning">
-                        {member.hiddenListingsCount === 1
-                          ? t('adminMembers.hiddenOne')
-                          : t('adminMembers.hiddenMany', { count: member.hiddenListingsCount })}
+                        {member.hiddenListingsCount === 1 ? t('adminMembers.hiddenOne') : t('adminMembers.hiddenMany', { count: member.hiddenListingsCount })}
                       </Badge>
                     )}
                   </div>
@@ -149,13 +144,7 @@ export function AdminMembersPage() {
                 </div>
                 <div className="listing-row__actions">
                   {member.reportCount > 0 && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => run(member, 'dismiss')}
-                      loading={isBusy(member, 'dismiss')}
-                      disabled={busy !== null}
-                    >
+                    <Button variant="secondary" size="sm" onClick={() => run(member, 'dismiss')} loading={isBusy(member, 'dismiss')} disabled={busy !== null}>
                       {t('adminMembers.dismiss')}
                     </Button>
                   )}
@@ -171,9 +160,7 @@ export function AdminMembersPage() {
                     )
                   )}
                 </div>
-                {suspending === member.memberId && (
-                  <SuspendForm member={member} onDone={() => suspended(member)} onCancel={() => setSuspending(null)} />
-                )}
+                {suspending === member.memberId && <SuspendForm member={member} onDone={() => suspended(member)} onCancel={() => setSuspending(null)} />}
               </article>
             ))}
           </div>

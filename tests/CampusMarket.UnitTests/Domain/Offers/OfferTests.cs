@@ -13,7 +13,7 @@ public class OfferTests
     private static readonly Guid StrangerId = new("44444444-4444-4444-4444-444444444444");
 
     private static Listing DraftListing() =>
-        Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 100m, Now).Value;
+        Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 100m, Now)).Value;
 
     private static Listing ActiveListing()
     {

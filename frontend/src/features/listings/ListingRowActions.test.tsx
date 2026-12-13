@@ -43,9 +43,7 @@ function render(partial: Partial<MyListingItem> = {}, busy: Partial<RowBusy> = {
     toggleStats: vi.fn(),
     reload: vi.fn(),
   }
-  const r = renderPage(
-    <ListingRowActions listing={listing(partial)} busy={busyAll(busy)} statsOpen={statsOpen} actions={actions} />,
-  )
+  const r = renderPage(<ListingRowActions listing={listing(partial)} busy={busyAll(busy)} statsOpen={statsOpen} actions={actions} />)
   return { ...r, actions }
 }
 

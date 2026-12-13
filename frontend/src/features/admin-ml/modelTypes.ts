@@ -9,13 +9,7 @@ export type MlModel = (typeof ML_MODELS)[number]
 
 export type RetrainingRunStatus = 'Queued' | 'Running' | 'Succeeded' | 'Failed' | 'Interrupted'
 
-export type RetrainingStage =
-  | 'Loading'
-  | 'TrainingCategory'
-  | 'EvaluatingCategory'
-  | 'TrainingSpam'
-  | 'EvaluatingSpam'
-  | 'Saving'
+export type RetrainingStage = 'Loading' | 'TrainingCategory' | 'EvaluatingCategory' | 'TrainingSpam' | 'EvaluatingSpam' | 'Saving'
 
 export type ModelVersionStatus = 'BuiltIn' | 'Accepted' | 'Rejected'
 
@@ -181,14 +175,7 @@ export const VERSION_STATUS_TONES: Record<ModelVersionStatus, 'neutral' | 'succe
 // GET /api/v1/admin/ml/models (src/CampusMarket.Api/Features/Admin/ModelCatalog/GetMlModels/GetMlModelsResponse.cs):
 // every ML model of the API, read-only. Algorithm, trainedAt and metrics come from the model's metadata .json and
 // are null/empty when there is none (the two ONNX models).
-export type MlModelKey =
-  | 'Category'
-  | 'Spam'
-  | 'MessageSpam'
-  | 'PriceRegression'
-  | 'SimilarListings'
-  | 'PhotoCategory'
-  | 'SemanticSearch'
+export type MlModelKey = 'Category' | 'Spam' | 'MessageSpam' | 'PriceRegression' | 'SimilarListings' | 'PhotoCategory' | 'SemanticSearch'
 
 export interface MlModelMetricItem {
   // The name in the metadata .json: f1AtThreshold, auc, precision, mae, mape, r2, precisionAt5, ...

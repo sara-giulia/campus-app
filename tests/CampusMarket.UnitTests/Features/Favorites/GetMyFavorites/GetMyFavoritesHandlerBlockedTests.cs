@@ -33,7 +33,7 @@ public class GetMyFavoritesHandlerBlockedTests
 
     private static Listing Active(Guid sellerId, string title)
     {
-        var listing = Listing.Create(sellerId, title, Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, title, Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         return listing;
     }

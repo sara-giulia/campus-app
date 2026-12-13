@@ -21,25 +21,21 @@ export function MessagesPage() {
 
   return (
     <div className={`messages${hasActive ? ' messages--split' : ''}`}>
-      {!hasActive && (
-        <PageHeader eyebrow={t('myListings.eyebrow')} title={t('messages.title')} lead={t('messages.lead')} />
-      )}
+      {!hasActive && <PageHeader eyebrow={t('myListings.eyebrow')} title={t('messages.title')} lead={t('messages.lead')} />}
       {error && <Alert tone="error">{error}</Alert>}
       {!error && data === null && <Loading text={t('messages.loading')} />}
       {data !== null && data.count === 0 && !hasActive && (
-        <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('messages.emptyTitle')} action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}>
+        <EmptyState
+          illustration={EMPTY_ILLUSTRATION}
+          title={t('messages.emptyTitle')}
+          action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}
+        >
           {t('messages.emptyText')}
         </EmptyState>
       )}
       {showSplit && (
         <div className="messages__layout">
-          <ConversationsSidebar
-            conversations={filtered}
-            activeId={activeId}
-            currentUserId={user?.id}
-            search={search}
-            onSearchChange={setSearch}
-          />
+          <ConversationsSidebar conversations={filtered} activeId={activeId} currentUserId={user?.id} search={search} onSearchChange={setSearch} />
           <section className="messages__pane" aria-label={t('messages.title')}>
             {activeId ? (
               <ConversationPane key={activeId} id={activeId} />

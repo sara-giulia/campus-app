@@ -40,9 +40,9 @@ public sealed class UpdateCategoryHandler(
             return Result<Category>.Failure(updated.Error);
 
         repository.Update(category);
-        auditLog.AddIfValid(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(new AuditEntry.NewAuditEntry(
             timeProvider.GetUtcNow(), command.AdminId, AuditActorRole.Admin, AuditAction.CategoryUpdated,
-            AuditTargetType.Category, category.Key.ToString(), Changes(before, category)));
+            AuditTargetType.Category, category.Key.ToString(), Changes(before, category))));
         await unitOfWork.CommitAsync(ct);
 
         return category.Key;

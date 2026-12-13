@@ -7,9 +7,7 @@ import type { ListingDetail } from './types'
 
 vi.mock('../../api/client', () => import('../../test/apiClient'))
 vi.mock('./ConfirmSaleButton', () => ({
-  ConfirmSaleButton: ({ onConfirmed }: { onConfirmed: () => void }) => (
-    <button onClick={onConfirmed}>mock-confirm</button>
-  ),
+  ConfirmSaleButton: ({ onConfirmed }: { onConfirmed: () => void }) => <button onClick={onConfirmed}>mock-confirm</button>,
 }))
 
 function listing(partial: Partial<ListingDetail> = {}): ListingDetail {

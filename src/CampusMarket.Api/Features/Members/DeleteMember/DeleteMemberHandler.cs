@@ -31,10 +31,10 @@ public sealed class DeleteMemberHandler(
         // The entry keeps only the ids (no name or email), and has no foreign key, so it outlives the member.
         // Deleting someone else needs the Admin rights; deleting oneself is a Member action, even for an Admin.
         var byAdmin = member.Id != command.RequesterId;
-        auditLog.AddIfValid(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(new AuditEntry.NewAuditEntry(
             timeProvider.GetUtcNow(), command.RequesterId,
             byAdmin ? AuditActorRole.Admin : AuditActorRole.Member, AuditAction.MemberDeleted,
-            AuditTargetType.Member, member.Id.ToString(), byAdmin ? "by=admin" : "by=self"));
+            AuditTargetType.Member, member.Id.ToString(), byAdmin ? "by=admin" : "by=self")));
         await unitOfWork.CommitAsync(ct);
 
         // The profile picture is not left behind. Not cancelled: the member is already deleted.

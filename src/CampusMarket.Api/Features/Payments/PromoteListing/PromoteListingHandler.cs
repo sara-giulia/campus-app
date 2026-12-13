@@ -61,9 +61,9 @@ public sealed class PromoteListingHandler(
 
         await payments.AddAsync(payment.Value, ct);
         // The target is our Payment id, never the Stripe session id.
-        auditLog.AddIfValid(AuditEntry.Create(
+        auditLog.AddIfValid(AuditEntry.Create(new AuditEntry.NewAuditEntry(
             now, command.RequesterId, AuditActorRole.Member, AuditAction.PromotionCheckoutStarted,
-            AuditTargetType.Payment, payment.Value.Id.ToString(), PaymentAudit.Details(payment.Value)));
+            AuditTargetType.Payment, payment.Value.Id.ToString(), PaymentAudit.Details(payment.Value))));
         await unitOfWork.CommitAsync(ct);
 
         return session;

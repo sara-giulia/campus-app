@@ -21,7 +21,7 @@ public class RecordViewHandlerSuspendedTests
     {
         var members = new FakeMemberRepository();
         members.Items[_seller.Id] = _seller;
-        _listing = Listing.Create(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        _listing = Listing.Create(new Listing.NewListing(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         _listing.Publish(Now.AddDays(30));
         var listings = new FakeListingRepository();
         listings.Items[_listing.Id] = _listing;

@@ -128,7 +128,7 @@ public sealed class GetListingPhotosTests : IntegrationTestBase
 
     private static Listing PublishedListing(Member seller, string title)
     {
-        var listing = Listing.Create(seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }
@@ -153,7 +153,7 @@ public sealed class GetListingPhotosTests : IntegrationTestBase
     private async Task<(Listing Listing, Photo Photo)> SeedDraftWithPhotoAsync()
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         var photo = Photo.Create(listing, new ProcessedPhoto([1], [1]), CreatedAt);
         await SeedAsync(seller, listing, photo);
         return (listing, photo);

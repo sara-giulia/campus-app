@@ -22,7 +22,7 @@ public class WithdrawOfferHandlerTests
 
     public WithdrawOfferHandlerTests()
     {
-        _listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 100m, Now).Value;
+        _listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 100m, Now)).Value;
         _listing.Publish(Now.AddDays(30));
         _offer = Offer.Make(_listing, BuyerId, 90m, Now).Value;
         _offers.Add(_offer);

@@ -18,7 +18,7 @@ public class StartConversationHandlerTests
         Member.Create("Ana Pop", "ana@campus.ro", Now).Value;
 
     private static Listing BuildDraftListing(Guid sellerId) =>
-        Listing.Create(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        Listing.Create(new Listing.NewListing(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
 
     private static Listing BuildActiveListing(Guid sellerId)
     {

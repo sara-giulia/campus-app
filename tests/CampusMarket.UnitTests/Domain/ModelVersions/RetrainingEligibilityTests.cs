@@ -18,7 +18,7 @@ public class RetrainingEligibilityTests
     private static readonly string[] CategoryLabelsInOrder = ["Electronics", "Notes", "Textbook"];
 
     private static Listing BuildListing(Category category = Category.Textbook) =>
-        Listing.Create(SellerId, "Algebra book", category, Condition.Good, 25m, Now, "Second edition").Value;
+        Listing.Create(new Listing.NewListing(SellerId, "Algebra book", category, Condition.Good, 25m, Now, "Second edition")).Value;
 
     private static TrainingExample Spam(bool isSpam, DateTimeOffset createdAt) =>
         TrainingExample.ForSpamDecision(BuildListing(), isSpam, AdminId, createdAt).Value;

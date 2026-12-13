@@ -90,7 +90,7 @@ public sealed class RetrainingUnitOfWorkTests : IntegrationTestBase
     public async Task Given_AConcurrentEdit_When_Committing_Then_TheDbUpdateConcurrencyExceptionIsKept()
     {
         // Arrange: the listing is loaded, another user changes it, then this scope saves its own change.
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         await using var scope = Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CampusMarketDbContext>();

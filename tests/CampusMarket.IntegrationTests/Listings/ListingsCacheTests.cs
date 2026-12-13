@@ -27,7 +27,7 @@ public sealed class ListingsCacheTests : IntegrationTestBase
     {
         // Arrange
         await EmptyCacheAsync();
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
         using var anonymous = Factory.CreateClient();
@@ -76,7 +76,7 @@ public sealed class ListingsCacheTests : IntegrationTestBase
     {
         // Arrange
         await EmptyCacheAsync();
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
         using var anonymous = Factory.CreateClient();
@@ -102,7 +102,7 @@ public sealed class ListingsCacheTests : IntegrationTestBase
         // Arrange
         await EmptyCacheAsync();
         var buyer = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(buyer, listing);
         using var anonymous = Factory.CreateClient();

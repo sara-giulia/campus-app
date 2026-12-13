@@ -33,7 +33,7 @@ public class GetListingsHandlerSuspendedTests
 
     private Listing Active(Guid sellerId, string title, DateTimeOffset createdAt)
     {
-        var listing = Listing.Create(sellerId, title, Category.Textbook, Condition.Good, 25m, createdAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, title, Category.Textbook, Condition.Good, 25m, createdAt)).Value;
         listing.Publish(Now.AddDays(30));
         _repository.Items[listing.Id] = listing;
         return listing;

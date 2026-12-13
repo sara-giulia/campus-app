@@ -29,8 +29,15 @@ public static class MessageSpamTraining
 
         var modelPath = Path.Combine(modelsDir, MessageSpamTrainer.ModelFileName);
         mlContext.Model.Save(result.Model, data.Schema, modelPath);
-        ModelMetadata.Save(modelPath, MessageSpamTrainer.Name, result.Algorithm, result.TestMetrics, csvPath,
-            trainCount, validationRowCount: 0, testCount, result.Settings, MessageSplit.Description);
+        ModelMetadata.Save(new ModelMetadata.Input(
+            ModelFilePath: modelPath,
+            ModelName: MessageSpamTrainer.Name,
+            Algorithm: result.Algorithm,
+            TestMetrics: result.TestMetrics,
+            CsvPath: csvPath,
+            Rows: new ModelMetadata.DatasetCounts(trainCount, Validation: 0, testCount),
+            Settings: result.Settings,
+            Split: MessageSplit.Description));
         Console.WriteLine($"Saved model to {modelPath}");
 
         var externalPath = Path.Combine(mlDir, "data", "messages-external.csv");

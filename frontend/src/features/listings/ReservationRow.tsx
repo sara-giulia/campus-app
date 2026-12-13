@@ -20,16 +20,7 @@ type Props = {
 
 // One reservation on the buyer's /my/reservations list: thumb, title, status + price + dates,
 // the right-hand action buttons and the inline review form or row error when they are open.
-export function ReservationRow({
-  reservation,
-  cancellingId,
-  rowError,
-  reviewingId,
-  onAskCancel,
-  onStartReview,
-  onCancelReview,
-  onReviewed,
-}: Props) {
+export function ReservationRow({ reservation, cancellingId, rowError, reviewingId, onAskCancel, onStartReview, onCancelReview, onReviewed }: Props) {
   const t = useT()
   const cancelling = cancellingId === reservation.reservationId
   const reviewing = reviewingId === reservation.reservationId
@@ -48,9 +39,7 @@ export function ReservationRow({
           {reservation.agreedPrice !== null && reservation.agreedPrice !== reservation.price ? (
             <>
               <span className="listing-row__price">{formatRon(reservation.agreedPrice)}</span>
-              <span>
-                {t('myReservations.negotiated', { price: formatRon(reservation.price) })}
-              </span>
+              <span>{t('myReservations.negotiated', { price: formatRon(reservation.price) })}</span>
             </>
           ) : (
             <span className="listing-row__price">{formatRon(reservation.price)}</span>
@@ -63,13 +52,7 @@ export function ReservationRow({
       </div>
       <div className="listing-row__actions">
         {reservation.status === 'Active' && (
-          <Button
-            variant="danger"
-            size="sm"
-            disabled={cancelling}
-            loading={cancelling}
-            onClick={() => onAskCancel(reservation)}
-          >
+          <Button variant="danger" size="sm" disabled={cancelling} loading={cancelling} onClick={() => onAskCancel(reservation)}>
             {cancelling ? t('myReservations.cancelling') : t('myReservations.cancel')}
           </Button>
         )}

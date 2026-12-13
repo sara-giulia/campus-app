@@ -28,7 +28,7 @@ public class SendMessageHandlerSuspendedTests
         members.Items[_seller.Id] = _seller;
         members.Items[_buyer.Id] = _buyer;
         members.Items[_stranger.Id] = _stranger;
-        var listing = Listing.Create(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         _conversation = Conversation.Start(_buyer.Id, listing, "Mai e disponibil?", Now.AddMinutes(-10)).Value;
         var conversations = new FakeConversationRepository();

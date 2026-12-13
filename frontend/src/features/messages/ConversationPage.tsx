@@ -89,12 +89,7 @@ export function ConversationPane({ id }: { id: string }) {
 
   return (
     <div className="chat">
-      <ConversationHeader
-        conversation={conversation}
-        otherId={otherId}
-        otherName={otherName}
-        otherAvatar={otherAvatar}
-      />
+      <ConversationHeader conversation={conversation} otherId={otherId} otherName={otherName} otherAvatar={otherAvatar} />
 
       <ConversationTimeline
         conversation={conversation}

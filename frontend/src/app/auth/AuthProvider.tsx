@@ -1,10 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import {
-  googleSignIn as apiGoogleSignIn,
-  login as apiLogin,
-  logout as apiLogout,
-  verifyTwoFactorCode as apiVerifyTwoFactorCode,
-} from '../../api/auth'
+import { googleSignIn as apiGoogleSignIn, login as apiLogin, logout as apiLogout, verifyTwoFactorCode as apiVerifyTwoFactorCode } from '../../api/auth'
 import { refreshTokens } from '../../api/client'
 import { readUser, type CurrentUser } from '../../api/jwt'
 import { getTokens, hasSession, onTokensChange } from '../../api/tokens'
@@ -43,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verifyTwoFactorCode: apiVerifyTwoFactorCode,
       logout: apiLogout,
     }),
-    [user]
+    [user],
   )
 
   return <AuthContext.Provider value={value}>{restoring ? null : children}</AuthContext.Provider>

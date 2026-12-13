@@ -35,7 +35,7 @@ public sealed class RecordViewTests : IntegrationTestBase
     {
         var listing = ActiveListing(_seller.Id);
         if (status == ListingStatus.Draft)
-            listing = Listing.Create(_seller.Id, "Manual POO", Category.Textbook, Condition.Good, 100m, CreatedAt).Value;
+            listing = Listing.Create(new Listing.NewListing(_seller.Id, "Manual POO", Category.Textbook, Condition.Good, 100m, CreatedAt)).Value;
 
         switch (status)
         {
