@@ -31,7 +31,8 @@ function visible(item: MenuItem, user: CurrentUser | null): boolean {
 
 // "ana.pop@student.ro" → "AP"
 function initials(email: string): string {
-  const parts = email.split('@')[0].split(/[._-]+/).filter(Boolean)
+  const local = email.split('@')[0] ?? ''
+  const parts = local.split(/[._-]+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase()
 }
 
@@ -98,8 +99,7 @@ function LayoutShell() {
   // Notifications and messages each have their own badge; the one on "Mesaje" is red.
   const badge = (item: MenuItem) => {
     if (item.to === '/notifications') return countBadge(unreadCount, 'nav__badge', t('layout.unreadNotifications', { count: unreadCount ?? 0 }))
-    if (item.to === '/messages')
-      return countBadge(unreadMessages, 'nav__badge nav__badge--danger', t('layout.unreadMessages', { count: unreadMessages ?? 0 }))
+    if (item.to === '/messages') return countBadge(unreadMessages, 'nav__badge nav__badge--danger', t('layout.unreadMessages', { count: unreadMessages ?? 0 }))
     return null
   }
 

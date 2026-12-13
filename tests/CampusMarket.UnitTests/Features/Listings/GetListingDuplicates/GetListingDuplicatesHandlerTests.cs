@@ -25,7 +25,7 @@ public class GetListingDuplicatesHandlerTests
     private static double[] VectorWithSimilarity(double similarity) => [similarity, Math.Sqrt(1 - similarity * similarity)];
 
     private static Listing BuildDraft(Guid? sellerId = null, string title = DraftTitle) =>
-        Listing.Create(sellerId ?? SellerId, title, Category.Electronics, Condition.Good, 1500m, Now, DraftDescription).Value;
+        Listing.Create(new Listing.NewListing(sellerId ?? SellerId, title, Category.Electronics, Condition.Good, 1500m, Now, DraftDescription)).Value;
 
     private static Listing BuildListing(
         ListingStatus status,
@@ -35,7 +35,7 @@ public class GetListingDuplicatesHandlerTests
         decimal price = 1400m,
         string? description = "Merge perfect.")
     {
-        var listing = Listing.Create(sellerId ?? SellerId, title, Category.Electronics, Condition.Good, price, createdAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId ?? SellerId, title, Category.Electronics, Condition.Good, price, createdAt, description)).Value;
         if (status == ListingStatus.Draft)
             return listing;
 

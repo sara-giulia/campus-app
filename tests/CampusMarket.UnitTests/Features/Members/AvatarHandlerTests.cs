@@ -302,7 +302,7 @@ public class AvatarHandlerTests
         var buyer = Member.Create("Ana", "ana@ubb.ro", Now).Value;
         buyer.SetAvatar(OldAvatarId);
         _members.Items[buyer.Id] = buyer;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var reservation = listing.Reserve(buyer.Id, Now).Value;
         listing.ConfirmSale(reservation.Id, Now);

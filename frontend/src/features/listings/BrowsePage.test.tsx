@@ -45,9 +45,7 @@ function results(items: ListingSummary[]): GetListingsResponse {
 }
 
 // The API: no listing without filters, LISTING for the filtered query the test expects.
-function serve(
-  listings: Record<string, GetListingsResponse | GetPickupPointsResponse | GetListingPhotosResponse | Error>,
-) {
+function serve(listings: Record<string, GetListingsResponse | GetPickupPointsResponse | GetListingPhotosResponse | Error>) {
   answer('get', { '/categories': CATEGORIES, '/pickup-points': NO_POINTS, '/listings/l-1/photos': NO_PHOTOS, ...listings })
 }
 
@@ -250,7 +248,7 @@ describe('BrowsePage', () => {
     }
 
     it('given a pickup point when the filters are applied then asks for that point and puts it in the address', async () => {
-      const points: GetPickupPointsResponse = { items: [pickup('p-1', 47.16, 27.60, 'Cămin T1')], count: 1 }
+      const points: GetPickupPointsResponse = { items: [pickup('p-1', 47.16, 27.6, 'Cămin T1')], count: 1 }
       const path = '/listings?pickupPointId=p-1&page=1&pageSize=12'
       serve({ [ALL]: results([]), '/pickup-points': points, [path]: results([LISTING]) })
       await reloadPickupPoints()
@@ -382,14 +380,11 @@ describe('BrowsePage', () => {
     it('given a ready geolocation when the viewer asks for the closest then sorts the results by distance', async () => {
       setGeolocation({
         getCurrentPosition: (success) => {
-          success({ coords: { latitude: 47.16, longitude: 27.60 } } as GeolocationPosition)
+          success({ coords: { latitude: 47.16, longitude: 27.6 } } as GeolocationPosition)
         },
       })
       const points: GetPickupPointsResponse = {
-        items: [
-          pickup('p-near', 47.16, 27.60, 'Aproape'),
-          pickup('p-far', 47.80, 27.60, 'Departe'),
-        ],
+        items: [pickup('p-near', 47.16, 27.6, 'Aproape'), pickup('p-far', 47.8, 27.6, 'Departe')],
         count: 2,
       }
       const far: ListingSummary = { ...LISTING, id: 'l-far', title: 'Calculator departe', pickupPointId: 'p-far' }

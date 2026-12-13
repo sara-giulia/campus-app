@@ -23,7 +23,7 @@ public sealed class GetConversationTests : IntegrationTestBase
 
     public GetConversationTests()
     {
-        _listing = Listing.Create(_seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        _listing = Listing.Create(new Listing.NewListing(_seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         _listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
 
         // Three messages: buyer, seller, buyer.
@@ -179,7 +179,7 @@ public sealed class GetConversationTests : IntegrationTestBase
         var first = Offer.Make(_listing, _buyer.Id, 40m, CreatedAt.AddMinutes(1)).Value;
         var counter = first.Counter(_seller.Id, _listing, 45m, CreatedAt.AddMinutes(2)).Value;
         var otherBuyersOffer = Offer.Make(_listing, _otherMember.Id, 30m, CreatedAt.AddMinutes(3)).Value;
-        var otherListing = Listing.Create(_seller.Id, "Calculator", Category.Electronics, Condition.Good, 80m, CreatedAt).Value;
+        var otherListing = Listing.Create(new Listing.NewListing(_seller.Id, "Calculator", Category.Electronics, Condition.Good, 80m, CreatedAt)).Value;
         otherListing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var offerOnOtherListing = Offer.Make(otherListing, _buyer.Id, 60m, CreatedAt.AddMinutes(4)).Value;
         await SeedAsync(_seller, _buyer, _otherMember, _listing, otherListing, _conversation,

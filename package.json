@@ -1,0 +1,11 @@
+{
+  "name": "campusmarket",
+  "private": true,
+  "description": "Root package: hosts Husky so git-hooks are installed on `npm install` at the repo root. The frontend (ESLint, Prettier, lint-staged config) lives in frontend/.",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}

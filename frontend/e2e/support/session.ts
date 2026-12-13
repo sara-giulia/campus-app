@@ -2,7 +2,7 @@
 // of the setup project. newMember takes one "login" permit; count it in the budget at the top of e2e/login.spec.ts.
 
 import type { Browser, BrowserContextOptions, Page } from '@playwright/test'
-import { ro, type TKey } from '../../src/i18n/ro.ts'
+import { ro, type TKey } from '../../src/i18n/ro/index.ts'
 import { getMyProfile, loginThroughApi, REFRESH_COOKIE, registerMember, type Tokens } from './api.ts'
 import { BASE_URL } from './env.ts'
 import { TEST_PASSWORD, uniqueEmail, uniqueName } from './testData.ts'

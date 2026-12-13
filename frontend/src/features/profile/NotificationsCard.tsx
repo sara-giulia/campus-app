@@ -38,9 +38,7 @@ export function NotificationsCard() {
       <p className="profile__two-factor-hint">{t('push.hint')}</p>
       {error && <Alert tone="error">{error}</Alert>}
       {state === null && <Loading text={t('push.loading')} />}
-      {(state === 'unsupported' || state === 'unavailable' || state === 'denied') && (
-        <Alert tone="info">{t(`push.${state}`)}</Alert>
-      )}
+      {(state === 'unsupported' || state === 'unavailable' || state === 'denied') && <Alert tone="info">{t(`push.${state}`)}</Alert>}
       {(state === 'on' || state === 'off') && (
         <>
           <p className="profile__two-factor-status">{t(`push.${state}`)}</p>

@@ -39,10 +39,7 @@ async function mailpit(path: string, init?: RequestInit): Promise<Response> {
   try {
     response = await fetch(`${MAILPIT_URL}${path}`, init)
   } catch (error) {
-    throw new Error(
-      `Mailpit is not reachable at ${MAILPIT_URL} (start it with "docker compose up -d mailpit", or set E2E_MAILPIT_URL).`,
-      { cause: error },
-    )
+    throw new Error(`Mailpit is not reachable at ${MAILPIT_URL} (start it with "docker compose up -d mailpit", or set E2E_MAILPIT_URL).`, { cause: error })
   }
   if (!response.ok) throw new Error(`Mailpit ${init?.method ?? 'GET'} ${path} answered ${response.status}.`)
   return response
@@ -70,7 +67,7 @@ export async function getLatestTwoFactorCode(email: string, options: WaitForCode
     if (latest) {
       const message = (await (await mailpit(`/api/v1/message/${latest.ID}`)).json()) as MailpitMessage
       const match = CODE_PATTERN.exec(message.Text)
-      if (!match) throw new Error(`The 2FA email to ${email} has no 6-digit code.`)
+      if (!match || !match[1]) throw new Error(`The 2FA email to ${email} has no 6-digit code.`)
       return match[1]
     }
     await delay(intervalMs)

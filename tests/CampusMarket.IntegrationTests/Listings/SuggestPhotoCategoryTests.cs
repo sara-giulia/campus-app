@@ -144,7 +144,7 @@ public sealed class SuggestPhotoCategoryTests : IntegrationTestBase
     {
         // Arrange
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(seller, listing);
         await using var app = WithFake(new FakePhotoCategorySuggester());
         var client = LoggedInClient(app, seller.Id);

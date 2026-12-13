@@ -110,7 +110,7 @@ public sealed class SpamRulesTests : IntegrationTestBase
     private async Task<Guid> SeedDraftAsync(string title, string description)
     {
         var seller = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, title, Category.Other, Condition.Good, Price, CreatedAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, title, Category.Other, Condition.Good, Price, CreatedAt, description)).Value;
         await SeedAsync(seller, listing);
         AuthenticateAs(seller.Id);
         return listing.Id;

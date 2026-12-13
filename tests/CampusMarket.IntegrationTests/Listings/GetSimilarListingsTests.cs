@@ -122,9 +122,9 @@ public sealed class GetSimilarListingsTests : IntegrationTestBase
     {
         // Arrange
         var target = Published("Manual Analiza matematica, editia 2", Category.Textbook, 40m, CreatedAt);
-        var draft = Listing.Create(
+        var draft = Listing.Create(new Listing.NewListing(
             SellerId, "Manual Analiza matematica, editia 1", Category.Textbook, Condition.Worn, 25m,
-            CreatedAt.AddHours(1)).Value;
+            CreatedAt.AddHours(1))).Value;
         await SeedAsync(target, draft);
 
         // Act
@@ -178,9 +178,9 @@ public sealed class GetSimilarListingsTests : IntegrationTestBase
                 "Notite curs Structuri de date", Category.Notes, 20m, CreatedAt.AddHours(4),
                 "Notite scrise de mana, cursurile din anul II."),
             Bicycle: Published("Bicicleta de oras", Category.Other, 300m, CreatedAt.AddHours(5)),
-            DraftTextbook: Listing.Create(
+            DraftTextbook: Listing.Create(new Listing.NewListing(
                 SellerId, "Manual Analiza matematica, editia 1", Category.Textbook, Condition.Good, 25m,
-                CreatedAt.AddHours(6), description: "Editie mai veche, cu sublinieri.").Value);
+                CreatedAt.AddHours(6), Description: "Editie mai veche, cu sublinieri.")).Value);
 
         await SeedAsync(
             listings.AnalysisTextbook, listings.AnalysisWorkbook, listings.LenovoLaptop, listings.DellLaptop,
@@ -191,7 +191,7 @@ public sealed class GetSimilarListingsTests : IntegrationTestBase
     private static Listing Published(
         string title, Category category, decimal price, DateTimeOffset createdAt, string? description = null)
     {
-        var listing = Listing.Create(SellerId, title, category, Condition.Good, price, createdAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, title, category, Condition.Good, price, createdAt, description)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }

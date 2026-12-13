@@ -55,14 +55,14 @@ public class SendWeeklyDigestsHandlerTests
 
     private Listing AddListing(string title = "Casio calculator", decimal price = 25m)
     {
-        var listing = Listing.Create(_seller.Id, title, Category.Electronics, Condition.Good, price, Now.AddDays(-10)).Value;
+        var listing = Listing.Create(new Listing.NewListing(_seller.Id, title, Category.Electronics, Condition.Good, price, Now.AddDays(-10))).Value;
         listing.Publish(Now.AddDays(30));
         _listings.Items[listing.Id] = listing;
         return listing;
     }
 
     private static void ChangePrice(Listing listing, decimal price) =>
-        listing.UpdateDetails(listing.Title, listing.Category, listing.Condition, price);
+        listing.UpdateDetails(new Listing.ListingEdits(listing.Title, listing.Category, listing.Condition, price));
 
     private Favorite AddFavorite(Member member, Listing listing)
     {

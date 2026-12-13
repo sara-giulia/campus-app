@@ -30,11 +30,7 @@ export function ListingGallery({ title, category, categoryLabel, photos, current
   return (
     <div className="gallery">
       <div className={`gallery__main lcard__image--${(category ?? 'Other').toLowerCase()}`}>
-        {photo ? (
-          <PhotoWithFallback src={photoSrc(photo.url)} alt={title} fallback={galleryArt} />
-        ) : (
-          galleryArt
-        )}
+        {photo ? <PhotoWithFallback src={photoSrc(photo.url)} alt={title} fallback={galleryArt} /> : galleryArt}
         {photo?.isGenerated && (
           <span className="generated-badge" title={t('listingPage.aiGeneratedHint')}>
             {t('listings.card.aiGenerated')}

@@ -62,9 +62,9 @@ public sealed class UpdateListingHandler(
             customPickup = built.Value;
         }
 
-        var updated = listing.UpdateDetails(
+        var updated = listing.UpdateDetails(new Listing.ListingEdits(
             command.Title, command.Category, command.Condition, command.Price, command.Description,
-            command.PickupPointId, customPickup);
+            command.PickupPointId, customPickup));
 
         if (updated.IsFailure)
             return Result<Guid>.Failure(updated.Error);

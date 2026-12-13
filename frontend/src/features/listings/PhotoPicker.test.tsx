@@ -19,13 +19,7 @@ function jpegFile(name = 'camera.jpg', bytes = 1024): File {
 
 function openPicker(overrides: { photos?: PhotoEntry[]; disabled?: boolean } = {}) {
   const onChange = vi.fn<(photos: PhotoEntry[]) => void>()
-  const rendered = renderPage(
-    <PhotoPicker
-      photos={overrides.photos ?? []}
-      onChange={onChange}
-      disabled={overrides.disabled}
-    />,
-  )
+  const rendered = renderPage(<PhotoPicker photos={overrides.photos ?? []} onChange={onChange} disabled={overrides.disabled} />)
   return { ...rendered, onChange }
 }
 
@@ -59,10 +53,7 @@ describe('PhotoPicker', () => {
     // lets us test the component's own type check (checkPhotoFile) past the browser-level filter.
     const permissive = userEvent.setup({ applyAccept: false })
 
-    await permissive.upload(
-      screen.getByLabelText(t('listings.photo.add')),
-      new File(['x'], 'note.txt', { type: 'text/plain' }),
-    )
+    await permissive.upload(screen.getByLabelText(t('listings.photo.add')), new File(['x'], 'note.txt', { type: 'text/plain' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent(t('listings.photo.invalidType', { name: 'note.txt' }))
     expect(onChange).not.toHaveBeenCalled()
@@ -92,10 +83,7 @@ describe('PhotoPicker', () => {
     const photos: PhotoEntry[] = Array.from({ length: MAX_PHOTOS - 1 }, (_, i) => localEntry(jpegFile(`p${i}.jpg`)))
     const { user, onChange } = openPicker({ photos })
 
-    await user.upload(
-      screen.getByLabelText(t('listings.photo.add')),
-      [jpegFile('extra1.jpg'), jpegFile('extra2.jpg')],
-    )
+    await user.upload(screen.getByLabelText(t('listings.photo.add')), [jpegFile('extra1.jpg'), jpegFile('extra2.jpg')])
 
     expect(screen.getByRole('alert')).toHaveTextContent(t('listings.photo.limit', { max: MAX_PHOTOS }))
     const sent = onChange.mock.calls.at(-1)?.[0] ?? []

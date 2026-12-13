@@ -9,25 +9,21 @@ import type { CustomPickup } from '../listings/types'
 
 vi.mock('../../api/client', () => import('../../test/apiClient'))
 vi.mock('./PickupPointMap', () => ({
-  PickupPointMap: ({
-    markers,
-    onPick,
-  }: {
-    markers: { id: string; label: string }[]
-    onPick?: (coords: { latitude: number; longitude: number }) => void
-  }) => (
+  PickupPointMap: ({ markers, onPick }: { markers: { id: string; label: string }[]; onPick?: (coords: { latitude: number; longitude: number }) => void }) => (
     <div data-testid="pickup-map">
-      {markers.map((m) => <span key={m.id}>{m.label}</span>)}
-      {onPick && <button type="button" onClick={() => onPick({ latitude: 48.5, longitude: 28.7 })}>map-click</button>}
+      {markers.map((m) => (
+        <span key={m.id}>{m.label}</span>
+      ))}
+      {onPick && (
+        <button type="button" onClick={() => onPick({ latitude: 48.5, longitude: 28.7 })}>
+          map-click
+        </button>
+      )}
     </div>
   ),
 }))
 vi.mock('./MapPickerControls', () => ({
-  MapPickerControls: ({
-    onPick,
-  }: {
-    onPick: (coords: { latitude: number; longitude: number; label?: string }) => void
-  }) => (
+  MapPickerControls: ({ onPick }: { onPick: (coords: { latitude: number; longitude: number; label?: string }) => void }) => (
     <button type="button" onClick={() => onPick({ latitude: 49.9, longitude: 29.9, label: 'Picked' })}>
       controls-pick
     </button>
@@ -83,9 +79,7 @@ describe('PickupLocationSection interactions', () => {
     await loadPoints()
     const onChange = vi.fn()
 
-    const { user } = renderPage(
-      <PickupLocationSection pickupPointId={null} customPickup={null} onChange={onChange} />,
-    )
+    const { user } = renderPage(<PickupLocationSection pickupPointId={null} customPickup={null} onChange={onChange} />)
     await user.click(screen.getByRole('radio', { name: t('customPickup.toggleOfficial') }))
     await user.selectOptions(screen.getByRole('combobox'), DORM.id)
 
@@ -96,9 +90,7 @@ describe('PickupLocationSection interactions', () => {
     await loadPoints()
     const onChange = vi.fn()
 
-    const { user } = renderPage(
-      <PickupLocationSection pickupPointId={null} customPickup={CUSTOM} onChange={onChange} />,
-    )
+    const { user } = renderPage(<PickupLocationSection pickupPointId={null} customPickup={CUSTOM} onChange={onChange} />)
     await user.click(screen.getByText('controls-pick'))
 
     expect(onChange).toHaveBeenLastCalledWith({

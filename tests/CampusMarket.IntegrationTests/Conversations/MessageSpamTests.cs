@@ -34,7 +34,7 @@ public sealed class MessageSpamTests : IntegrationTestBase
 
     public MessageSpamTests()
     {
-        _listing = Listing.Create(_seller.Id, "Calculator Casio fx-991", Category.Electronics, Condition.Good, 80m, CreatedAt).Value;
+        _listing = Listing.Create(new Listing.NewListing(_seller.Id, "Calculator Casio fx-991", Category.Electronics, Condition.Good, 80m, CreatedAt)).Value;
         _listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
     }
 

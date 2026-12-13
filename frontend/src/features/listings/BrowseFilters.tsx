@@ -24,16 +24,7 @@ type Props = {
 // and order. On phones the whole sidebar is hidden behind a toggle button whose label counts
 // the applied filters (from the address), so the viewer knows the filters are on without
 // opening the panel.
-export function BrowseFilters({
-  form,
-  onFormChange,
-  activePickupPoints,
-  closestOn,
-  onClosestChange,
-  activeFilters,
-  onApply,
-  onReset,
-}: Props) {
+export function BrowseFilters({ form, onFormChange, activePickupPoints, closestOn, onClosestChange, activeFilters, onApply, onReset }: Props) {
   const t = useT()
   const { labelOf } = useCategories()
   // Only for phones: the CSS shows the filters all the time on wider screens.
@@ -119,11 +110,7 @@ export function BrowseFilters({
             ))}
           </SelectField>
           <label className="browse__closest">
-            <input
-              type="checkbox"
-              checked={closestOn}
-              onChange={(e) => onClosestChange(e.target.checked)}
-            />
+            <input type="checkbox" checked={closestOn} onChange={(e) => onClosestChange(e.target.checked)} />
             <span>{t('pickupPoints.browse.sortClosest')}</span>
           </label>
         </fieldset>

@@ -4,6 +4,8 @@
   "ignorePatterns": ["test-results/**", "playwright-report/**", "blob-report/**", "playwright/.auth/**"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/refs": "off",
+    "react/set-state-in-effect": "off"
   }
 }

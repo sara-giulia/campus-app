@@ -21,10 +21,7 @@ export function MyFavoritesPage() {
   const [page, setPage] = useState(1)
   const [removing, setRemoving] = useState<string | null>(null)
 
-  const { data, error, reload, setError } = useListQuery<GetMyFavoritesResponse>(
-    `/members/me/favorites?page=${page}&pageSize=${PAGE_SIZE}`,
-    [page],
-  )
+  const { data, error, reload, setError } = useListQuery<GetMyFavoritesResponse>(`/members/me/favorites?page=${page}&pageSize=${PAGE_SIZE}`, [page])
 
   async function remove(listingId: string) {
     setRemoving(listingId)
@@ -47,7 +44,11 @@ export function MyFavoritesPage() {
       {error && <Alert tone="error">{error}</Alert>}
       {!error && data === null && <Loading text={t('favorites.loading')} />}
       {data !== null && data.totalCount === 0 && (
-        <EmptyState illustration={EMPTY_ILLUSTRATION} title={t('favorites.emptyTitle')} action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}>
+        <EmptyState
+          illustration={EMPTY_ILLUSTRATION}
+          title={t('favorites.emptyTitle')}
+          action={<ButtonLink to="/listings">{t('messages.emptyAction')}</ButtonLink>}
+        >
           {t('favorites.emptyText')}
         </EmptyState>
       )}
@@ -59,7 +60,9 @@ export function MyFavoritesPage() {
                 <img className="listing-row__thumb listing-row__thumb--art" src={categoryIllustration(f.category)} alt="" loading="lazy" />
                 <div>
                   <h2 className="listing-row__title">
-                    <Link to={`/listings/${f.listingId}`} className="listing-row__title-link">{f.title}</Link>
+                    <Link to={`/listings/${f.listingId}`} className="listing-row__title-link">
+                      {f.title}
+                    </Link>
                   </h2>
                   <div className="listing-row__meta">
                     {f.status !== 'Active' && <Badge tone="warning">{LISTING_STATUS_LABELS[f.status]}</Badge>}

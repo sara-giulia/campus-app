@@ -28,12 +28,14 @@ export function useSearchByPhoto() {
     const lang = language === 'en' ? '?lang=en' : ''
     api
       .post<SearchByPhotoResponse>(`/listings/search/photo${lang}`, form, { signal: controller.signal })
-      .then((answer) => setState({
-        status: 'done',
-        previewUrl,
-        visualMatches: answer.visualMatches,
-        titleMatches: answer.titleMatches,
-      }))
+      .then((answer) =>
+        setState({
+          status: 'done',
+          previewUrl,
+          visualMatches: answer.visualMatches,
+          titleMatches: answer.titleMatches,
+        }),
+      )
       .catch((err: unknown) => {
         if (isAbort(err)) return
         const unavailable = err instanceof ApiError && err.status === 503

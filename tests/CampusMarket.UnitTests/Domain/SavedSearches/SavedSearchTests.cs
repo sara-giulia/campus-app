@@ -13,22 +13,22 @@ public class SavedSearchTests
     private static SavedSearch Build(
         string? keyword = "Casio", Category? category = Category.Electronics, Condition? condition = Condition.Good,
         decimal? minPrice = 10m, decimal? maxPrice = 50m) =>
-        SavedSearch.Create(MemberId, keyword, category, condition, minPrice, maxPrice, Now).Value;
+        SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, keyword, category, condition, minPrice, maxPrice, Now)).Value;
 
     private static Listing PublishedListing(Category category = Category.Electronics, Condition condition = Condition.Good, decimal price = 25m)
     {
-        var listing = Listing.Create(SellerId, "Casio calculator", category, condition, price, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Casio calculator", category, condition, price, Now)).Value;
         listing.Publish(Now.AddDays(30));
         return listing;
     }
 
     private static Listing DraftWithoutPrice() =>
-        Listing.Create(SellerId, "Casio calculator", Category.Electronics, Condition.Good, null, Now).Value;
+        Listing.Create(new Listing.NewListing(SellerId, "Casio calculator", Category.Electronics, Condition.Good, null, Now)).Value;
 
     [Fact]
     public void Given_AllCriteria_When_Creating_Then_KeepsEveryValue()
     {
-        var result = SavedSearch.Create(MemberId, "  Casio  ", Category.Electronics, Condition.Good, 10m, 50m, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, "  Casio  ", Category.Electronics, Condition.Good, 10m, 50m, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Id.Should().NotBe(Guid.Empty);
@@ -53,7 +53,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_EmptyMember_When_Creating_Then_ReturnsMemberEmpty()
     {
-        var result = SavedSearch.Create(Guid.Empty, "Casio", null, null, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(Guid.Empty, "Casio", null, null, null, null, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(new Error("SavedSearch.MemberEmpty", "Member id must not be empty.", ErrorType.Validation));
@@ -64,7 +64,7 @@ public class SavedSearchTests
     {
         var keyword = new string('a', SavedSearch.MaxKeywordLength);
 
-        var result = SavedSearch.Create(MemberId, $"  {keyword}  ", null, null, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, $"  {keyword}  ", null, null, null, null, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Keyword.Should().Be(keyword);
@@ -73,7 +73,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_KeywordOf101Characters_When_Creating_Then_ReturnsKeywordTooLong()
     {
-        var result = SavedSearch.Create(MemberId, new string('a', SavedSearch.MaxKeywordLength + 1), null, null, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, new string('a', SavedSearch.MaxKeywordLength + 1), null, null, null, null, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(new Error("SavedSearch.KeywordTooLong", "Keyword must have at most 100 characters.", ErrorType.Validation));
@@ -85,7 +85,7 @@ public class SavedSearchTests
     [InlineData("   ")]
     public void Given_BlankKeywordAndCategory_When_Creating_Then_StoresNullKeyword(string? keyword)
     {
-        var result = SavedSearch.Create(MemberId, keyword, Category.Notes, null, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, keyword, Category.Notes, null, null, null, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Keyword.Should().BeNull();
@@ -94,7 +94,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_OnlySpacesAsKeyword_When_Creating_Then_ReturnsNoCriteria()
     {
-        var result = SavedSearch.Create(MemberId, "   ", null, null, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, "   ", null, null, null, null, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(new Error(
@@ -104,7 +104,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_UndefinedCategory_When_Creating_Then_ReturnsInvalidCategory()
     {
-        var result = SavedSearch.Create(MemberId, null, (Category)99, null, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, (Category)99, null, null, null, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(new Error("SavedSearch.InvalidCategory", "Unknown category.", ErrorType.Validation));
@@ -113,7 +113,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_UndefinedCondition_When_Creating_Then_ReturnsInvalidCondition()
     {
-        var result = SavedSearch.Create(MemberId, null, null, (Condition)99, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, (Condition)99, null, null, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(new Error("SavedSearch.InvalidCondition", "Unknown condition.", ErrorType.Validation));
@@ -122,7 +122,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_NegativeMinPrice_When_Creating_Then_ReturnsInvalidPrice()
     {
-        var result = SavedSearch.Create(MemberId, null, null, null, -0.01m, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, null, -0.01m, null, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(new Error("SavedSearch.InvalidPrice", "Prices must not be negative.", ErrorType.Validation));
@@ -131,7 +131,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_NegativeMaxPrice_When_Creating_Then_ReturnsInvalidPrice()
     {
-        var result = SavedSearch.Create(MemberId, null, null, null, null, -0.01m, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, null, null, -0.01m, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(new Error("SavedSearch.InvalidPrice", "Prices must not be negative.", ErrorType.Validation));
@@ -140,7 +140,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_MinPriceZero_When_Creating_Then_Succeeds()
     {
-        var result = SavedSearch.Create(MemberId, null, null, null, 0m, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, null, 0m, null, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.MinPrice.Should().Be(0m);
@@ -149,7 +149,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_MaxPriceZero_When_Creating_Then_Succeeds()
     {
-        var result = SavedSearch.Create(MemberId, null, null, null, null, 0m, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, null, null, 0m, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.MaxPrice.Should().Be(0m);
@@ -158,7 +158,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_MinEqualToMax_When_Creating_Then_Succeeds()
     {
-        var result = SavedSearch.Create(MemberId, null, null, null, 10m, 10m, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, null, 10m, 10m, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.MinPrice.Should().Be(10m);
@@ -168,7 +168,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_MinAboveMax_When_Creating_Then_ReturnsInvalidPriceRange()
     {
-        var result = SavedSearch.Create(MemberId, null, null, null, 10m, 9.99m, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, null, 10m, 9.99m, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(new Error(
@@ -178,7 +178,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_NoCriteria_When_Creating_Then_ReturnsNoCriteria()
     {
-        var result = SavedSearch.Create(MemberId, null, null, null, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, null, null, null, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("SavedSearch.NoCriteria");
@@ -188,7 +188,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_OnlyKeyword_When_Creating_Then_Succeeds()
     {
-        var result = SavedSearch.Create(MemberId, "Casio", null, null, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, "Casio", null, null, null, null, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Keyword.Should().Be("Casio");
@@ -197,7 +197,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_OnlyCategory_When_Creating_Then_Succeeds()
     {
-        var result = SavedSearch.Create(MemberId, null, Category.Textbook, null, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, Category.Textbook, null, null, null, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Category.Should().Be(Category.Textbook);
@@ -206,7 +206,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_OnlyCondition_When_Creating_Then_Succeeds()
     {
-        var result = SavedSearch.Create(MemberId, null, null, Condition.New, null, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, Condition.New, null, null, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Condition.Should().Be(Condition.New);
@@ -215,7 +215,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_OnlyMinPrice_When_Creating_Then_Succeeds()
     {
-        var result = SavedSearch.Create(MemberId, null, null, null, 5m, null, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, null, 5m, null, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.MinPrice.Should().Be(5m);
@@ -225,7 +225,7 @@ public class SavedSearchTests
     [Fact]
     public void Given_OnlyMaxPrice_When_Creating_Then_Succeeds()
     {
-        var result = SavedSearch.Create(MemberId, null, null, null, null, 5m, Now);
+        var result = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, null, null, null, null, 5m, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.MaxPrice.Should().Be(5m);

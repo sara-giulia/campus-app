@@ -1,14 +1,7 @@
 // 2 "login" permits (the shared Student, the buyer's API login); the budget of the whole run is at the top of login.spec.ts.
 import { expect } from '@playwright/test'
-import { ro } from '../src/i18n/ro.ts'
-import {
-  confirmSale,
-  createPublishedListing,
-  getMyProfile,
-  getReservationId,
-  reserveListing,
-  studentAccessToken,
-} from './support/api.ts'
+import { ro } from '../src/i18n/ro/index.ts'
+import { confirmSale, createPublishedListing, getMyProfile, getReservationId, reserveListing, studentAccessToken } from './support/api.ts'
 import { newMember, openAs, text } from './support/session.ts'
 import { uniqueTitle, uniqueToken } from './support/testData.ts'
 import { test } from './support/test.ts'

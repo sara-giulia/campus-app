@@ -30,7 +30,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
         new("  Calculator  ", Category.Electronics, Condition.Good, 10m, 100m);
 
     private static SavedSearch SearchOf(Member member, string keyword, DateTimeOffset createdAt) =>
-        SavedSearch.Create(member.Id, keyword, null, null, null, null, createdAt).Value;
+        SavedSearch.Create(new SavedSearch.NewSavedSearch(member.Id, keyword, null, null, null, null, createdAt)).Value;
 
     private Task<int> CountSearchesAsync() => QueryDbAsync(db => db.Set<SavedSearch>().CountAsync());
 
@@ -114,7 +114,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
         // Arrange
         var matching = ExpiryListings.Active(_ion.Id, "Calculator Casio", Category.Electronics);
         var own = ExpiryListings.Active(_ana.Id, "Calculator vechi", Category.Electronics);
-        var draft = Listing.Create(_ion.Id, "Calculator nou", Category.Electronics, Condition.Good, 50m, CreatedAt).Value;
+        var draft = Listing.Create(new Listing.NewListing(_ion.Id, "Calculator nou", Category.Electronics, Condition.Good, 50m, CreatedAt)).Value;
         var other = ExpiryListings.Active(_ion.Id, "Manual POO");
         await SeedAsync(_ana, _ion, matching, own, draft, other);
         AuthenticateAs(_ana.Id);
@@ -240,7 +240,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
     public async Task Given_SameCriteriaWithKeywordInAnotherCase_When_CreatingSavedSearch_Then_Returns409AndKeepsTheFirst()
     {
         // Arrange
-        var existing = SavedSearch.Create(_ana.Id, "Calculator", Category.Electronics, Condition.Good, 10m, 100m, CreatedAt).Value;
+        var existing = SavedSearch.Create(new SavedSearch.NewSavedSearch(_ana.Id, "Calculator", Category.Electronics, Condition.Good, 10m, 100m, CreatedAt)).Value;
         await SeedAsync(_ana, existing);
         AuthenticateAs(_ana.Id);
 
@@ -274,7 +274,7 @@ public sealed class SavedSearchesTests : IntegrationTestBase
     public async Task Given_SearchesOfTwoMembers_When_GettingMySavedSearches_Then_Returns200WithOnlyMineNewestFirst()
     {
         // Arrange
-        var older = SavedSearch.Create(_ana.Id, "Manual", Category.Textbook, Condition.Worn, 5m, 30m, CreatedAt).Value;
+        var older = SavedSearch.Create(new SavedSearch.NewSavedSearch(_ana.Id, "Manual", Category.Textbook, Condition.Worn, 5m, 30m, CreatedAt)).Value;
         var newer = SearchOf(_ana, "Calculator", CreatedAt.AddHours(1));
         var ions = SearchOf(_ion, "Notite", CreatedAt.AddHours(2));
         await SeedAsync(_ana, _ion, older, newer, ions);

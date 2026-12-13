@@ -38,6 +38,7 @@ public static partial class CampusMarketSetup
         // Suspension check on every authenticated request (SuspensionJwtEvents), cached for 30 seconds.
         services.AddMemoryCache();
         services.AddScoped<ISuspensionCheck, CachedSuspensionCheck>();
+        services.AddScoped<SuspensionJwtEvents>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -54,7 +55,7 @@ public static partial class CampusMarketSetup
                     RoleClaimType = "role"
                 };
                 // A token issued before a suspension stops working at once (not after 15 minutes).
-                options.Events = SuspensionJwtEvents.Create();
+                options.EventsType = typeof(SuspensionJwtEvents);
             });
 
         services.AddAuthorizationBuilder()

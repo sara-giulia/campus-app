@@ -28,8 +28,8 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_RepositoryWithTwoListings_When_Handling_Then_ReturnsThemAndLeavesRepositoryUnchanged()
     {
-        var first = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
-        var second = Listing.Create(Guid.NewGuid(), "Lab coat", Category.LabEquipment, Condition.New, 60m, Now).Value;
+        var first = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
+        var second = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Lab coat", Category.LabEquipment, Condition.New, 60m, Now)).Value;
         first.Publish(Now.AddDays(30));
         second.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
@@ -54,10 +54,10 @@ public class GetListingsHandlerTests
     {
         var sellerId = Guid.NewGuid();
         var buyerId = Guid.NewGuid();
-        var draft = Listing.Create(sellerId, "Draft book", Category.Textbook, Condition.Good, 10m, Now).Value;
-        var active = Listing.Create(sellerId, "Active book", Category.Textbook, Condition.Good, 20m, Now.AddHours(1)).Value;
+        var draft = Listing.Create(new Listing.NewListing(sellerId, "Draft book", Category.Textbook, Condition.Good, 10m, Now)).Value;
+        var active = Listing.Create(new Listing.NewListing(sellerId, "Active book", Category.Textbook, Condition.Good, 20m, Now.AddHours(1))).Value;
         active.Publish(Now.AddDays(30));
-        var reserved = Listing.Create(sellerId, "Reserved book", Category.Textbook, Condition.Good, 30m, Now.AddHours(2)).Value;
+        var reserved = Listing.Create(new Listing.NewListing(sellerId, "Reserved book", Category.Textbook, Condition.Good, 30m, Now.AddHours(2))).Value;
         reserved.Publish(Now.AddDays(30));
         reserved.Reserve(buyerId, Now.AddHours(3));
         var repository = new FakeListingRepository();
@@ -187,9 +187,9 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_CategoryFilter_When_Handling_Then_ReturnsOnlyThatCategory()
     {
-        var textbook = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var textbook = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         textbook.Publish(Now.AddDays(30));
-        var electronics = Listing.Create(Guid.NewGuid(), "Calculator", Category.Electronics, Condition.New, 40m, Now.AddHours(1)).Value;
+        var electronics = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Calculator", Category.Electronics, Condition.New, 40m, Now.AddHours(1))).Value;
         electronics.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[textbook.Id] = textbook;
@@ -209,9 +209,9 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_MinPriceFilter_When_Handling_Then_IsInclusive()
     {
-        var below = Listing.Create(Guid.NewGuid(), "Cheap book", Category.Textbook, Condition.Good, 9m, Now).Value;
+        var below = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Cheap book", Category.Textbook, Condition.Good, 9m, Now)).Value;
         below.Publish(Now.AddDays(30));
-        var atLimit = Listing.Create(Guid.NewGuid(), "Limit book", Category.Textbook, Condition.Good, 10m, Now.AddHours(1)).Value;
+        var atLimit = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Limit book", Category.Textbook, Condition.Good, 10m, Now.AddHours(1))).Value;
         atLimit.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[below.Id] = below;
@@ -231,9 +231,9 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_MaxPriceFilter_When_Handling_Then_IsInclusive()
     {
-        var atLimit = Listing.Create(Guid.NewGuid(), "Limit book", Category.Textbook, Condition.Good, 50m, Now).Value;
+        var atLimit = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Limit book", Category.Textbook, Condition.Good, 50m, Now)).Value;
         atLimit.Publish(Now.AddDays(30));
-        var above = Listing.Create(Guid.NewGuid(), "Pricey book", Category.Textbook, Condition.Good, 51m, Now.AddHours(1)).Value;
+        var above = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Pricey book", Category.Textbook, Condition.Good, 51m, Now.AddHours(1))).Value;
         above.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[atLimit.Id] = atLimit;
@@ -253,9 +253,9 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_SearchPartialAndDifferentCase_When_Handling_Then_Matches()
     {
-        var listing = Listing.Create(Guid.NewGuid(), "OOP textbook", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "OOP textbook", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
-        var other = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 15m, Now.AddHours(1)).Value;
+        var other = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 15m, Now.AddHours(1))).Value;
         other.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
@@ -275,7 +275,7 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_SearchWithSurroundingSpaces_When_Handling_Then_StillMatches()
     {
-        var listing = Listing.Create(Guid.NewGuid(), "OOP textbook", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "OOP textbook", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
@@ -295,9 +295,9 @@ public class GetListingsHandlerTests
     [InlineData("   ")]
     public async Task Given_SearchEmptyOrWhitespace_When_Handling_Then_DoesNotFilter(string search)
     {
-        var first = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var first = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         first.Publish(Now.AddDays(30));
-        var second = Listing.Create(Guid.NewGuid(), "Lab coat", Category.LabEquipment, Condition.New, 60m, Now.AddHours(1)).Value;
+        var second = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Lab coat", Category.LabEquipment, Condition.New, 60m, Now.AddHours(1))).Value;
         second.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[first.Id] = first;
@@ -316,7 +316,7 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_SearchMatchesNothing_When_Handling_Then_ReturnsEmpty()
     {
-        var listing = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
@@ -335,11 +335,11 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_CategoryAndSearchTogether_When_Handling_Then_ReturnsOnlyMatchesBoth()
     {
-        var textbookMatch = Listing.Create(Guid.NewGuid(), "OOP textbook", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var textbookMatch = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "OOP textbook", Category.Textbook, Condition.Good, 25m, Now)).Value;
         textbookMatch.Publish(Now.AddDays(30));
-        var textbookNoMatch = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 20m, Now.AddHours(1)).Value;
+        var textbookNoMatch = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 20m, Now.AddHours(1))).Value;
         textbookNoMatch.Publish(Now.AddDays(30));
-        var electronicsMatch = Listing.Create(Guid.NewGuid(), "OOP calculator", Category.Electronics, Condition.New, 40m, Now.AddHours(2)).Value;
+        var electronicsMatch = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "OOP calculator", Category.Electronics, Condition.New, 40m, Now.AddHours(2))).Value;
         electronicsMatch.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[textbookMatch.Id] = textbookMatch;
@@ -360,11 +360,11 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_ListingsWithDifferentCreatedAt_When_Handling_Then_OrdersNewestFirst()
     {
-        var oldest = Listing.Create(Guid.NewGuid(), "Oldest", Category.Textbook, Condition.Good, 10m, Now).Value;
+        var oldest = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Oldest", Category.Textbook, Condition.Good, 10m, Now)).Value;
         oldest.Publish(Now.AddDays(30));
-        var middle = Listing.Create(Guid.NewGuid(), "Middle", Category.Textbook, Condition.Good, 20m, Now.AddHours(1)).Value;
+        var middle = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Middle", Category.Textbook, Condition.Good, 20m, Now.AddHours(1))).Value;
         middle.Publish(Now.AddDays(30));
-        var newest = Listing.Create(Guid.NewGuid(), "Newest", Category.Textbook, Condition.Good, 30m, Now.AddHours(2)).Value;
+        var newest = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Newest", Category.Textbook, Condition.Good, 30m, Now.AddHours(2))).Value;
         newest.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[oldest.Id] = oldest;
@@ -383,11 +383,11 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_ListingsWithSameCreatedAt_When_Handling_Then_OrdersByIdAscending()
     {
-        var first = Listing.Create(Guid.NewGuid(), "First", Category.Textbook, Condition.Good, 10m, Now).Value;
+        var first = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "First", Category.Textbook, Condition.Good, 10m, Now)).Value;
         first.Publish(Now.AddDays(30));
-        var second = Listing.Create(Guid.NewGuid(), "Second", Category.Textbook, Condition.Good, 20m, Now).Value;
+        var second = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Second", Category.Textbook, Condition.Good, 20m, Now)).Value;
         second.Publish(Now.AddDays(30));
-        var third = Listing.Create(Guid.NewGuid(), "Third", Category.Textbook, Condition.Good, 30m, Now).Value;
+        var third = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Third", Category.Textbook, Condition.Good, 30m, Now)).Value;
         third.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[first.Id] = first;
@@ -406,11 +406,11 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_ThreeListings_When_PageOneSizeTwo_Then_ReturnsTwoNewest()
     {
-        var oldest = Listing.Create(Guid.NewGuid(), "Oldest", Category.Textbook, Condition.Good, 10m, Now).Value;
+        var oldest = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Oldest", Category.Textbook, Condition.Good, 10m, Now)).Value;
         oldest.Publish(Now.AddDays(30));
-        var middle = Listing.Create(Guid.NewGuid(), "Middle", Category.Textbook, Condition.Good, 20m, Now.AddHours(1)).Value;
+        var middle = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Middle", Category.Textbook, Condition.Good, 20m, Now.AddHours(1))).Value;
         middle.Publish(Now.AddDays(30));
-        var newest = Listing.Create(Guid.NewGuid(), "Newest", Category.Textbook, Condition.Good, 30m, Now.AddHours(2)).Value;
+        var newest = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Newest", Category.Textbook, Condition.Good, 30m, Now.AddHours(2))).Value;
         newest.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[oldest.Id] = oldest;
@@ -433,11 +433,11 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_ThreeListings_When_PageTwoSizeTwo_Then_ReturnsOldest()
     {
-        var oldest = Listing.Create(Guid.NewGuid(), "Oldest", Category.Textbook, Condition.Good, 10m, Now).Value;
+        var oldest = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Oldest", Category.Textbook, Condition.Good, 10m, Now)).Value;
         oldest.Publish(Now.AddDays(30));
-        var middle = Listing.Create(Guid.NewGuid(), "Middle", Category.Textbook, Condition.Good, 20m, Now.AddHours(1)).Value;
+        var middle = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Middle", Category.Textbook, Condition.Good, 20m, Now.AddHours(1))).Value;
         middle.Publish(Now.AddDays(30));
-        var newest = Listing.Create(Guid.NewGuid(), "Newest", Category.Textbook, Condition.Good, 30m, Now.AddHours(2)).Value;
+        var newest = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Newest", Category.Textbook, Condition.Good, 30m, Now.AddHours(2))).Value;
         newest.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[oldest.Id] = oldest;
@@ -459,11 +459,11 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_ThreeListings_When_PageBeyondEnd_Then_ReturnsEmptyItemsButKeepsTotalCount()
     {
-        var oldest = Listing.Create(Guid.NewGuid(), "Oldest", Category.Textbook, Condition.Good, 10m, Now).Value;
+        var oldest = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Oldest", Category.Textbook, Condition.Good, 10m, Now)).Value;
         oldest.Publish(Now.AddDays(30));
-        var middle = Listing.Create(Guid.NewGuid(), "Middle", Category.Textbook, Condition.Good, 20m, Now.AddHours(1)).Value;
+        var middle = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Middle", Category.Textbook, Condition.Good, 20m, Now.AddHours(1))).Value;
         middle.Publish(Now.AddDays(30));
-        var newest = Listing.Create(Guid.NewGuid(), "Newest", Category.Textbook, Condition.Good, 30m, Now.AddHours(2)).Value;
+        var newest = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Newest", Category.Textbook, Condition.Good, 30m, Now.AddHours(2))).Value;
         newest.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[oldest.Id] = oldest;
@@ -499,13 +499,13 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_FilterAndPagingTogether_When_Handling_Then_TotalCountReflectsFilter()
     {
-        var textbookOne = Listing.Create(Guid.NewGuid(), "Textbook one", Category.Textbook, Condition.Good, 10m, Now).Value;
+        var textbookOne = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Textbook one", Category.Textbook, Condition.Good, 10m, Now)).Value;
         textbookOne.Publish(Now.AddDays(30));
-        var textbookTwo = Listing.Create(Guid.NewGuid(), "Textbook two", Category.Textbook, Condition.Good, 20m, Now.AddHours(1)).Value;
+        var textbookTwo = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Textbook two", Category.Textbook, Condition.Good, 20m, Now.AddHours(1))).Value;
         textbookTwo.Publish(Now.AddDays(30));
-        var textbookThree = Listing.Create(Guid.NewGuid(), "Textbook three", Category.Textbook, Condition.Good, 30m, Now.AddHours(2)).Value;
+        var textbookThree = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Textbook three", Category.Textbook, Condition.Good, 30m, Now.AddHours(2))).Value;
         textbookThree.Publish(Now.AddDays(30));
-        var electronics = Listing.Create(Guid.NewGuid(), "Calculator", Category.Electronics, Condition.New, 40m, Now.AddHours(3)).Value;
+        var electronics = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Calculator", Category.Electronics, Condition.New, 40m, Now.AddHours(3))).Value;
         electronics.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[textbookOne.Id] = textbookOne;
@@ -527,11 +527,11 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_ListingsWithDifferentConditions_When_FilteringByCondition_Then_ReturnsOnlyThatCondition()
     {
-        var newBook = Listing.Create(Guid.NewGuid(), "New book", Category.Textbook, Condition.New, 10m, Now).Value;
+        var newBook = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "New book", Category.Textbook, Condition.New, 10m, Now)).Value;
         newBook.Publish(Now.AddDays(30));
-        var goodBook = Listing.Create(Guid.NewGuid(), "Good book", Category.Textbook, Condition.Good, 20m, Now.AddHours(1)).Value;
+        var goodBook = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Good book", Category.Textbook, Condition.Good, 20m, Now.AddHours(1))).Value;
         goodBook.Publish(Now.AddDays(30));
-        var wornBook = Listing.Create(Guid.NewGuid(), "Worn book", Category.Textbook, Condition.Worn, 30m, Now.AddHours(2)).Value;
+        var wornBook = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Worn book", Category.Textbook, Condition.Worn, 30m, Now.AddHours(2))).Value;
         wornBook.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[newBook.Id] = newBook;
@@ -551,11 +551,11 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_CategoryAndConditionTogether_When_Handling_Then_ReturnsOnlyMatchesBoth()
     {
-        var goodTextbook = Listing.Create(Guid.NewGuid(), "Good textbook", Category.Textbook, Condition.Good, 10m, Now).Value;
+        var goodTextbook = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Good textbook", Category.Textbook, Condition.Good, 10m, Now)).Value;
         goodTextbook.Publish(Now.AddDays(30));
-        var wornTextbook = Listing.Create(Guid.NewGuid(), "Worn textbook", Category.Textbook, Condition.Worn, 20m, Now.AddHours(1)).Value;
+        var wornTextbook = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Worn textbook", Category.Textbook, Condition.Worn, 20m, Now.AddHours(1))).Value;
         wornTextbook.Publish(Now.AddDays(30));
-        var goodCalculator = Listing.Create(Guid.NewGuid(), "Good calculator", Category.Electronics, Condition.Good, 30m, Now.AddHours(2)).Value;
+        var goodCalculator = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Good calculator", Category.Electronics, Condition.Good, 30m, Now.AddHours(2))).Value;
         goodCalculator.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[goodTextbook.Id] = goodTextbook;
@@ -577,11 +577,11 @@ public class GetListingsHandlerTests
     {
         var pickupPointId = Guid.NewGuid();
         var otherPickupPointId = Guid.NewGuid();
-        var atPickup = Listing.Create(Guid.NewGuid(), "At pickup", Category.Textbook, Condition.Good, 10m, Now, pickupPointId: pickupPointId).Value;
+        var atPickup = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "At pickup", Category.Textbook, Condition.Good, 10m, Now, PickupPointId: pickupPointId)).Value;
         atPickup.Publish(Now.AddDays(30));
-        var atOther = Listing.Create(Guid.NewGuid(), "At other", Category.Textbook, Condition.Good, 20m, Now.AddHours(1), pickupPointId: otherPickupPointId).Value;
+        var atOther = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "At other", Category.Textbook, Condition.Good, 20m, Now.AddHours(1), PickupPointId: otherPickupPointId)).Value;
         atOther.Publish(Now.AddDays(30));
-        var noPickup = Listing.Create(Guid.NewGuid(), "No pickup", Category.Textbook, Condition.Good, 30m, Now.AddHours(2)).Value;
+        var noPickup = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "No pickup", Category.Textbook, Condition.Good, 30m, Now.AddHours(2))).Value;
         noPickup.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[atPickup.Id] = atPickup;
@@ -602,11 +602,11 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_NoConditionFilter_When_Handling_Then_ReturnsEveryActiveListing()
     {
-        var newBook = Listing.Create(Guid.NewGuid(), "New book", Category.Textbook, Condition.New, 10m, Now).Value;
+        var newBook = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "New book", Category.Textbook, Condition.New, 10m, Now)).Value;
         newBook.Publish(Now.AddDays(30));
-        var goodBook = Listing.Create(Guid.NewGuid(), "Good book", Category.Textbook, Condition.Good, 20m, Now.AddHours(1)).Value;
+        var goodBook = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Good book", Category.Textbook, Condition.Good, 20m, Now.AddHours(1))).Value;
         goodBook.Publish(Now.AddDays(30));
-        var wornBook = Listing.Create(Guid.NewGuid(), "Worn book", Category.Textbook, Condition.Worn, 30m, Now.AddHours(2)).Value;
+        var wornBook = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Worn book", Category.Textbook, Condition.Worn, 30m, Now.AddHours(2))).Value;
         wornBook.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();
         repository.Items[newBook.Id] = newBook;
@@ -639,9 +639,9 @@ public class GetListingsHandlerTests
     public async Task Given_ListingsPriced30_10_20_When_SortingByPriceAscending_Then_ReturnsCheapestFirst()
     {
         var repository = RepositoryWithActiveListings(
-            Listing.Create(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 30m, Now).Value,
-            Listing.Create(Guid.NewGuid(), "Book B", Category.Textbook, Condition.Good, 10m, Now.AddHours(1)).Value,
-            Listing.Create(Guid.NewGuid(), "Book C", Category.Textbook, Condition.Good, 20m, Now.AddHours(2)).Value);
+            Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 30m, Now)).Value,
+            Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book B", Category.Textbook, Condition.Good, 10m, Now.AddHours(1))).Value,
+            Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book C", Category.Textbook, Condition.Good, 20m, Now.AddHours(2))).Value);
         var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
         var query = new GetListingsQuery(Sort: "price_asc");
 
@@ -656,9 +656,9 @@ public class GetListingsHandlerTests
     public async Task Given_ListingsPriced30_10_20_When_SortingByPriceDescending_Then_ReturnsMostExpensiveFirst()
     {
         var repository = RepositoryWithActiveListings(
-            Listing.Create(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 30m, Now).Value,
-            Listing.Create(Guid.NewGuid(), "Book B", Category.Textbook, Condition.Good, 10m, Now.AddHours(1)).Value,
-            Listing.Create(Guid.NewGuid(), "Book C", Category.Textbook, Condition.Good, 20m, Now.AddHours(2)).Value);
+            Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 30m, Now)).Value,
+            Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book B", Category.Textbook, Condition.Good, 10m, Now.AddHours(1))).Value,
+            Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book C", Category.Textbook, Condition.Good, 20m, Now.AddHours(2))).Value);
         var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
         var query = new GetListingsQuery(Sort: "price_desc");
 
@@ -674,9 +674,9 @@ public class GetListingsHandlerTests
     [InlineData(null)]
     public async Task Given_NewestOrNoSort_When_Handling_Then_ReturnsNewestCreatedAtFirst(string? sort)
     {
-        var oldest = Listing.Create(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 10m, Now).Value;
-        var middle = Listing.Create(Guid.NewGuid(), "Book B", Category.Textbook, Condition.Good, 30m, Now.AddHours(1)).Value;
-        var newest = Listing.Create(Guid.NewGuid(), "Book C", Category.Textbook, Condition.Good, 20m, Now.AddHours(2)).Value;
+        var oldest = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 10m, Now)).Value;
+        var middle = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book B", Category.Textbook, Condition.Good, 30m, Now.AddHours(1))).Value;
+        var newest = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book C", Category.Textbook, Condition.Good, 20m, Now.AddHours(2))).Value;
         var repository = RepositoryWithActiveListings(oldest, middle, newest);
         var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
         var query = new GetListingsQuery(Sort: sort);
@@ -694,8 +694,8 @@ public class GetListingsHandlerTests
     public async Task Given_TwoListingsWithSamePrice_When_SortingByPrice_Then_OrdersByIdAscending(string sort)
     {
         var repository = RepositoryWithActiveListings(
-            Listing.Create(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 20m, Now).Value,
-            Listing.Create(Guid.NewGuid(), "Book B", Category.Textbook, Condition.Good, 20m, Now.AddHours(1)).Value);
+            Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 20m, Now)).Value,
+            Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book B", Category.Textbook, Condition.Good, 20m, Now.AddHours(1))).Value);
         var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
         var query = new GetListingsQuery(Sort: sort);
 
@@ -710,9 +710,9 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_ListingsWithSameCreatedAt_When_SortingByNewest_Then_OrdersByIdAscending()
     {
-        var first = Listing.Create(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 10m, Now).Value;
-        var second = Listing.Create(Guid.NewGuid(), "Book B", Category.Textbook, Condition.Good, 20m, Now).Value;
-        var third = Listing.Create(Guid.NewGuid(), "Book C", Category.Textbook, Condition.Good, 30m, Now).Value;
+        var first = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 10m, Now)).Value;
+        var second = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book B", Category.Textbook, Condition.Good, 20m, Now)).Value;
+        var third = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book C", Category.Textbook, Condition.Good, 30m, Now)).Value;
         var repository = RepositoryWithActiveListings(first, second, third);
         var expected = new[] { first.Id, second.Id, third.Id }.OrderBy(id => id).ToList();
         var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
@@ -728,7 +728,7 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_UnknownSort_When_Handling_Then_ReturnsValidationErrorAndLeavesRepositoryUnchanged()
     {
-        var listing = Listing.Create(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 20m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Book A", Category.Textbook, Condition.Good, 20m, Now)).Value;
         var repository = RepositoryWithActiveListings(listing);
         var handler = new GetListingsHandler(repository, new FakeSemanticSearch(), new FakeMemberBlockRepository(), new FakeMemberRepository(), new FakeListingTranslationRepository(), new FixedTimeProvider(Now));
         var query = new GetListingsQuery(Sort: "abc");
@@ -749,7 +749,7 @@ public class GetListingsHandlerTests
         string title, DateTimeOffset createdAt, decimal price = 50m,
         Category category = Category.Electronics, Condition condition = Condition.Good)
     {
-        var listing = Listing.Create(SearchSellerId, title, category, condition, price, createdAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SearchSellerId, title, category, condition, price, createdAt)).Value;
         listing.Publish(createdAt.AddDays(30));
         return listing;
     }
@@ -817,7 +817,7 @@ public class GetListingsHandlerTests
     [Fact]
     public async Task Given_MeaningMatchesThatAreNotActive_When_Handling_Then_ReturnsNoneOfThem()
     {
-        var draft = Listing.Create(SearchSellerId, "Calculator portabil", Category.Electronics, Condition.Good, 50m, Now).Value;
+        var draft = Listing.Create(new Listing.NewListing(SearchSellerId, "Calculator portabil", Category.Electronics, Condition.Good, 50m, Now)).Value;
         var hidden = ActiveListing("Notebook Asus", Now);
         hidden.Hide();
         var reserved = ActiveListing("Ultrabook HP", Now);
@@ -1054,11 +1054,11 @@ public class GetListingsHandlerTests
     {
         var sellerId = Guid.NewGuid();
         // A draft saved with only a title: no category, condition or price.
-        var draft = Listing.Create(sellerId, "Carte draft", null, null, null, Now).Value;
-        var complete = Listing.Create(sellerId, "Carte algebra", Category.Textbook, Condition.Good, 30m, Now.AddHours(1)).Value;
+        var draft = Listing.Create(new Listing.NewListing(sellerId, "Carte draft", null, null, null, Now)).Value;
+        var complete = Listing.Create(new Listing.NewListing(sellerId, "Carte algebra", Category.Textbook, Condition.Good, 30m, Now.AddHours(1))).Value;
         complete.Publish(Now.AddDays(30));
         // An Active row whose price was lost outside the domain (the database allows null since drafts may lack it).
-        var broken = Listing.Create(sellerId, "Carte fizica", Category.Textbook, Condition.Good, 40m, Now.AddHours(2)).Value;
+        var broken = Listing.Create(new Listing.NewListing(sellerId, "Carte fizica", Category.Textbook, Condition.Good, 40m, Now.AddHours(2))).Value;
         broken.Publish(Now.AddDays(30));
         typeof(Listing).GetProperty(nameof(Listing.Price))!.SetValue(broken, null);
         var repository = new FakeListingRepository();

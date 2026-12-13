@@ -27,7 +27,7 @@ public sealed class ListingPhotoIndexerTests : IntegrationTestBase
     private async Task<(Member Seller, Listing Listing)> SeedPublishedAsync()
     {
         var seller = Member.Create("Ion", $"ion{Guid.NewGuid():N}@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual", Category.Textbook, Condition.Good, 40m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual", Category.Textbook, Condition.Good, 40m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(seller, listing);
         return (seller, listing);

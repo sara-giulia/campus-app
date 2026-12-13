@@ -46,7 +46,7 @@ public sealed class Offer
         if (checkedAmount is not null)
             return Result<Offer>.Failure(checkedAmount);
 
-        return New(listing.Id, buyerId, listing.SellerId, buyerId, amount, null, now);
+        return New(new NewOffer(listing.Id, buyerId, listing.SellerId, buyerId, amount, ParentOfferId: null, now));
     }
 
     // The recipient accepts: the listing is reserved for the buyer at this amount, through the
@@ -97,7 +97,7 @@ public sealed class Offer
 
         Status = OfferStatus.Countered;
         RespondedAt = now;
-        return New(ListingId, BuyerId, SellerId, memberId, amount, Id, now);
+        return New(new NewOffer(ListingId, BuyerId, SellerId, memberId, amount, ParentOfferId: Id, now));
     }
 
     // The buyer takes back their own Pending offer (a counter-offer from the seller is rejected, not withdrawn).
@@ -156,17 +156,27 @@ public sealed class Offer
         return true;
     }
 
-    private static Offer New(Guid listingId, Guid buyerId, Guid sellerId, Guid proposedById, decimal amount, Guid? parentOfferId, DateTimeOffset now) => new()
+    // The inputs of the Pending offer created by Make (first offer) and Counter (counter-offer).
+    private sealed record NewOffer(
+        Guid ListingId,
+        Guid BuyerId,
+        Guid SellerId,
+        Guid ProposedById,
+        decimal Amount,
+        Guid? ParentOfferId,
+        DateTimeOffset Now);
+
+    private static Offer New(NewOffer input) => new()
     {
         Id = Guid.NewGuid(),
-        ListingId = listingId,
-        BuyerId = buyerId,
-        SellerId = sellerId,
-        ProposedById = proposedById,
-        Amount = amount,
+        ListingId = input.ListingId,
+        BuyerId = input.BuyerId,
+        SellerId = input.SellerId,
+        ProposedById = input.ProposedById,
+        Amount = input.Amount,
         Status = OfferStatus.Pending,
-        ParentOfferId = parentOfferId,
-        CreatedAt = now
+        ParentOfferId = input.ParentOfferId,
+        CreatedAt = input.Now
     };
 
     // Who may answer (accept, reject, counter), and only while Pending. Returns null when the member can answer.

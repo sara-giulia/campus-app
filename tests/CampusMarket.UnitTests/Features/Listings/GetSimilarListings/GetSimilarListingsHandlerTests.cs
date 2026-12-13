@@ -22,7 +22,7 @@ public class GetSimilarListingsHandlerTests
         Condition condition = Condition.Good,
         decimal price = 25m)
     {
-        return Listing.Create(SellerId, title, category, condition, price, createdAt, description).Value;
+        return Listing.Create(new Listing.NewListing(SellerId, title, category, condition, price, createdAt, description)).Value;
     }
 
     private static Listing BuildActiveListing(

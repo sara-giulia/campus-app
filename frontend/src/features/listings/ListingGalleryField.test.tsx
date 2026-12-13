@@ -150,14 +150,10 @@ describe('ListingGalleryField', () => {
       const [photos, setPhotos] = useState<PhotoEntry[]>([first])
       return (
         <>
-          <ListingGalleryField
-            photos={photos}
-            onPhotosChange={setPhotos}
-            disabled={false}
-            showSuggestions
-            onCategoryApplied={() => {}}
-          />
-          <button type="button" onClick={() => setPhotos([second])}>switch</button>
+          <ListingGalleryField photos={photos} onPhotosChange={setPhotos} disabled={false} showSuggestions onCategoryApplied={() => {}} />
+          <button type="button" onClick={() => setPhotos([second])}>
+            switch
+          </button>
         </>
       )
     }

@@ -41,7 +41,8 @@ export function PhotoPicker({ photos, onChange, disabled = false }: PhotoPickerP
   }
 
   function remove(index: number) {
-    releasePreview(photos[index])
+    const entry = photos[index]
+    if (entry) releasePreview(entry)
     setProblems([])
     onChange(photos.filter((_, i) => i !== index))
   }
@@ -50,7 +51,11 @@ export function PhotoPicker({ photos, onChange, disabled = false }: PhotoPickerP
     const target = index + by
     if (target < 0 || target >= photos.length) return
     const next = [...photos]
-    ;[next[index], next[target]] = [next[target], next[index]]
+    const a = next[index]
+    const b = next[target]
+    if (a === undefined || b === undefined) return
+    next[index] = b
+    next[target] = a
     onChange(next)
   }
 
@@ -70,13 +75,31 @@ export function PhotoPicker({ photos, onChange, disabled = false }: PhotoPickerP
               <img src={photo.previewUrl} alt={t('listings.photo.alt', { number: index + 1 })} />
               {index === 0 && <span className="photo-picker__cover">{t('listings.photo.cover')}</span>}
               <div className="photo-picker__buttons">
-                <Button variant="ghost" size="sm" disabled={disabled || index === 0} aria-label={t('listings.photo.moveUp', { number: index + 1 })} onClick={() => move(index, -1)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled || index === 0}
+                  aria-label={t('listings.photo.moveUp', { number: index + 1 })}
+                  onClick={() => move(index, -1)}
+                >
                   ←
                 </Button>
-                <Button variant="ghost" size="sm" disabled={disabled || index === photos.length - 1} aria-label={t('listings.photo.moveDown', { number: index + 1 })} onClick={() => move(index, 1)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled || index === photos.length - 1}
+                  aria-label={t('listings.photo.moveDown', { number: index + 1 })}
+                  onClick={() => move(index, 1)}
+                >
                   →
                 </Button>
-                <Button variant="ghost" size="sm" disabled={disabled} aria-label={t('listings.photo.removeLabel', { number: index + 1 })} onClick={() => remove(index)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled}
+                  aria-label={t('listings.photo.removeLabel', { number: index + 1 })}
+                  onClick={() => remove(index)}
+                >
                   {t('listings.photo.remove')}
                 </Button>
               </div>

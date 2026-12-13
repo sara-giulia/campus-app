@@ -39,82 +39,91 @@ public sealed class Listing
 
     private Listing() { }
 
-    public static Result<Listing> Create(
-        Guid sellerId,
-        string title,
-        Category? category,
-        Condition? condition,
-        decimal? price,
-        DateTimeOffset createdAt,
-        string? description = null,
-        Guid? pickupPointId = null,
-        CustomPickup? customPickup = null)
+    // The inputs that make a new draft listing. Title and the four classification fields (category, condition,
+    // price, description) may be left null on a draft and are only required when the listing is published.
+    // PickupPointId and CustomPickup are mutually exclusive.
+    public sealed record NewListing(
+        Guid SellerId,
+        string Title,
+        Category? Category,
+        Condition? Condition,
+        decimal? Price,
+        DateTimeOffset CreatedAt,
+        string? Description = null,
+        Guid? PickupPointId = null,
+        CustomPickup? CustomPickup = null);
+
+    // The inputs UpdateDetails writes back on a listing: the same classification fields as NewListing without
+    // SellerId or CreatedAt (both are set at creation time and never change).
+    public sealed record ListingEdits(
+        string Title,
+        Category? Category,
+        Condition? Condition,
+        decimal? Price,
+        string? Description = null,
+        Guid? PickupPointId = null,
+        CustomPickup? CustomPickup = null);
+
+    public static Result<Listing> Create(NewListing input)
     {
-        if (sellerId == Guid.Empty)
+        if (input.SellerId == Guid.Empty)
             return Result<Listing>.Failure(
                 Error.Validation("Listing.SellerEmpty", "Seller id must not be empty."));
 
-        if (pickupPointId.HasValue && customPickup is not null)
+        if (input.PickupPointId.HasValue && input.CustomPickup is not null)
             return Result<Listing>.Failure(
                 Error.Validation("Listing.PickupAmbiguous", "A listing cannot have both a pickup point and a custom pickup."));
 
-        var details = ValidateDetails(title, description, category, condition, price);
+        var details = ValidateDetails(input.Title, input.Description, input.Category, input.Condition, input.Price);
         if (details.IsFailure)
             return Result<Listing>.Failure(details.Error);
 
         return new Listing
         {
             Id = Guid.NewGuid(),
-            SellerId = sellerId,
-            Title = title.Trim(),
-            Description = NormalizeDescription(description),
-            Category = category,
-            Condition = condition,
+            SellerId = input.SellerId,
+            Title = input.Title.Trim(),
+            Description = NormalizeDescription(input.Description),
+            Category = input.Category,
+            Condition = input.Condition,
             Price = details.Value,
             Status = ListingStatus.Draft,
             Version = 1,
-            CreatedAt = createdAt,
-            PickupPointId = pickupPointId,
-            CustomPickup = customPickup
+            CreatedAt = input.CreatedAt,
+            PickupPointId = input.PickupPointId,
+            CustomPickup = input.CustomPickup
         };
     }
 
-    public Result<Listing> UpdateDetails(
-        string title,
-        Category? category,
-        Condition? condition,
-        decimal? price,
-        string? description = null,
-        Guid? pickupPointId = null,
-        CustomPickup? customPickup = null)
+    public Result<Listing> UpdateDetails(ListingEdits edits)
     {
         if (Status == ListingStatus.Sold)
             return Result<Listing>.Failure(
                 Error.Validation("Listing.Sold", "A sold listing cannot be changed."));
 
-        if (pickupPointId.HasValue && customPickup is not null)
+        if (edits.PickupPointId.HasValue && edits.CustomPickup is not null)
             return Result<Listing>.Failure(
                 Error.Validation("Listing.PickupAmbiguous", "A listing cannot have both a pickup point and a custom pickup."));
 
-        var details = ValidateDetails(title, description, category, condition, price);
+        var details = ValidateDetails(edits.Title, edits.Description, edits.Category, edits.Condition, edits.Price);
         if (details.IsFailure)
             return Result<Listing>.Failure(details.Error);
 
         // A published (or reserved, sold, expired, hidden) listing keeps all its details: only a draft may lack them.
         if (Status != ListingStatus.Draft)
         {
-            var missing = RequireComplete(category, condition, details.Value);
+            var missing = RequireComplete(edits.Category, edits.Condition, details.Value);
             if (missing is not null)
                 return Result<Listing>.Failure(missing);
         }
 
-        Title = title.Trim();
-        Description = NormalizeDescription(description);
-        Category = category;
-        Condition = condition;
+        Title = edits.Title.Trim();
+        Description = NormalizeDescription(edits.Description);
+        Category = edits.Category;
+        Condition = edits.Condition;
         Price = details.Value;
-        PickupPointId = pickupPointId;
-        CustomPickup = customPickup;
+        PickupPointId = edits.PickupPointId;
+        CustomPickup = edits.CustomPickup;
         Version++;
 
         return this;

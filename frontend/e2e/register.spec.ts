@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ro } from '../src/i18n/ro.ts'
+import { ro } from '../src/i18n/ro/index.ts'
 import { TEST_PASSWORD, uniqueEmail, uniqueName } from './support/testData.ts'
 
 // Registration is for a visitor: start logged out (the register page sends a logged-in user home).

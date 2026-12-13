@@ -29,11 +29,7 @@ export function AuditLogFilters({ filters, rangeInvalid, onChange }: Props) {
           </optgroup>
         ))}
       </SelectField>
-      <SelectField
-        label={t('auditLog.filter.targetType')}
-        value={filters.targetType}
-        onChange={(targetType) => onChange({ targetType })}
-      >
+      <SelectField label={t('auditLog.filter.targetType')} value={filters.targetType} onChange={(targetType) => onChange({ targetType })}>
         <option value="">{t('auditLog.filter.allTargets')}</option>
         {AUDIT_TARGET_TYPES.map((type) => (
           <option key={type} value={type}>
@@ -60,17 +56,7 @@ export function AuditLogFilters({ filters, rangeInvalid, onChange }: Props) {
   )
 }
 
-function SelectField({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  children: ReactNode
-}) {
+function SelectField({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
   return (
     <label className="field">
       <span className="field__label">{label}</span>

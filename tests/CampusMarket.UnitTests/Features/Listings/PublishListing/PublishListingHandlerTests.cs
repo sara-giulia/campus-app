@@ -19,7 +19,7 @@ public class PublishListingHandlerTests
 
     private static Listing BuildDraftListing()
     {
-        return Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        return Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
     }
 
     // The handler with the fakes a test passes and fresh ones for the rest.
@@ -153,7 +153,7 @@ public class PublishListingHandlerTests
     [Fact]
     public async Task Given_DetectorSaysNotSpam_When_Publishing_Then_ChecksListingOnceAndAddsNoReport()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, "Second edition").Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, "Second edition")).Value;
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
@@ -355,7 +355,7 @@ public class PublishListingHandlerTests
     [Fact]
     public async Task Given_DraftWithoutCategory_When_Publishing_Then_ReturnsCategoryRequiredAndSavesNothing()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", null, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", null, Condition.Good, 25m, Now)).Value;
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();

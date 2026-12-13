@@ -65,11 +65,7 @@ export function loadGoogleIdentity(): Promise<GoogleIdApi> {
   return loader
 }
 
-function attach(
-  script: HTMLScriptElement,
-  resolve: (api: GoogleIdApi) => void,
-  reject: (reason: Error) => void
-) {
+function attach(script: HTMLScriptElement, resolve: (api: GoogleIdApi) => void, reject: (reason: Error) => void) {
   script.addEventListener('load', () => {
     const api = (window as GoogleWindow).google?.accounts?.id
     if (api) resolve(api)

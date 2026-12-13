@@ -95,11 +95,7 @@ function ModelCard({ item }: Readonly<{ item: MlModelItem }>) {
     <li className="models-catalog__item">
       <div className="models-catalog__head">
         <h3 className="models-catalog__name">{t(MODEL_NAMES[item.key])}</h3>
-        {item.loaded ? (
-          <Badge tone="success">{t('models.catalog.loaded')}</Badge>
-        ) : (
-          <Badge tone="warning">{t('models.catalog.notLoaded')}</Badge>
-        )}
+        {item.loaded ? <Badge tone="success">{t('models.catalog.loaded')}</Badge> : <Badge tone="warning">{t('models.catalog.notLoaded')}</Badge>}
       </div>
       {description && <p className="models-catalog__desc">{t(description)}</p>}
       {hasMetadata ? (
@@ -114,7 +110,12 @@ function ModelCard({ item }: Readonly<{ item: MlModelItem }>) {
           )}
           {item.metrics.map((metric) => (
             <div key={metric.name}>
-              <dt>{METRIC_LABELS[metric.name] ? t(METRIC_LABELS[metric.name]) : metric.name}</dt>
+              <dt>
+                {(() => {
+                  const label = METRIC_LABELS[metric.name]
+                  return label ? t(label) : metric.name
+                })()}
+              </dt>
               <dd>{formatMetric(metric.name, metric.value)}</dd>
             </div>
           ))}

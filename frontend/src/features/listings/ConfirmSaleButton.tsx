@@ -56,10 +56,13 @@ export function ConfirmSaleButton({ listingId, title, reservationId, size = 'md'
 
   return (
     <>
-      <Button size={size} onClick={() => {
-        setError(null)
-        setAsking(true)
-      }}>
+      <Button
+        size={size}
+        onClick={() => {
+          setError(null)
+          setAsking(true)
+        }}
+      >
         {t('confirmSale.button')}
       </Button>
       {!asking && error && <Alert tone="error">{error}</Alert>}

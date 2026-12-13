@@ -74,25 +74,17 @@ const STREET_ZOOM = 17
 export function PickupPointMap({ markers, center, zoom = STREET_ZOOM, onPick, focus, className, fitAllMarkers }: PickupPointMapProps) {
   const effectiveCenter = useMemo<[number, number]>(() => {
     if (center) return [center.latitude, center.longitude]
-    if (markers.length > 0) return [markers[0].latitude, markers[0].longitude]
+    const first = markers[0]
+    if (first) return [first.latitude, first.longitude]
     return [47.1585, 27.6014]
   }, [center, markers])
 
   return (
     <div className={`pickup-map ${className ?? ''}`.trim()}>
-      <MapContainer
-        center={effectiveCenter}
-        zoom={zoom}
-        scrollWheelZoom
-        style={{ height: '100%', width: '100%' }}
-      >
+      <MapContainer center={effectiveCenter} zoom={zoom} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
         <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_URL} maxZoom={19} />
         {markers.map((marker) => (
-          <Marker
-            key={marker.id}
-            position={[marker.latitude, marker.longitude]}
-            icon={marker.variant === 'me' ? iconMe : iconDefault}
-          >
+          <Marker key={marker.id} position={[marker.latitude, marker.longitude]} icon={marker.variant === 'me' ? iconMe : iconDefault}>
             <Popup>
               <strong>{marker.label}</strong>
               {marker.description && (
@@ -116,9 +108,7 @@ export function PickupPointMap({ markers, center, zoom = STREET_ZOOM, onPick, fo
 // "you are here" dot appears), not on every render — otherwise panning the map would snap it back.
 function FitBounds({ markers }: { markers: MapMarker[] }) {
   const map = useMap()
-  const signature = markers
-    .map((m) => `${m.id}:${m.latitude.toFixed(5)},${m.longitude.toFixed(5)}`)
-    .join('|')
+  const signature = markers.map((m) => `${m.id}:${m.latitude.toFixed(5)},${m.longitude.toFixed(5)}`).join('|')
   useEffect(() => {
     if (markers.length < 2) return
     const bounds = L.latLngBounds(markers.map((m) => [m.latitude, m.longitude] as [number, number]))

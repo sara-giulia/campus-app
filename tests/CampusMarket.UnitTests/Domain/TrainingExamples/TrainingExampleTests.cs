@@ -14,7 +14,7 @@ public class TrainingExampleTests
     private static readonly string[] PersonalDataProperties = ["Name", "Email", "SellerName", "SellerEmail", "PasswordHash"];
 
     private static Listing BuildListing(Category category = Category.Textbook) =>
-        Listing.Create(SellerId, "Algebra book", category, Condition.Good, 25m, Now, "Second edition").Value;
+        Listing.Create(new Listing.NewListing(SellerId, "Algebra book", category, Condition.Good, 25m, Now, "Second edition")).Value;
 
     // Listing.Create always gives a new Id, so the only way to reach TrainingExample.ListingEmpty is a
     // listing object whose constructor never ran (Id is Guid.Empty, as for a row with no key).
@@ -57,7 +57,7 @@ public class TrainingExampleTests
     [Fact]
     public void Given_ListingWithoutDescription_When_CreatingForSpamDecision_Then_DescriptionIsNull()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
 
         var result = TrainingExample.ForSpamDecision(listing, true, AdminId, Now);
 
@@ -224,7 +224,7 @@ public class TrainingExampleTests
         var listing = BuildListing();
         var example = TrainingExample.ForSpamDecision(listing, true, AdminId, Now).Value;
         var originalId = example.Id;
-        listing.UpdateDetails("Linear algebra", Category.Textbook, Condition.Good, 25m, "Third edition");
+        listing.UpdateDetails(new Listing.ListingEdits("Linear algebra", Category.Textbook, Condition.Good, 25m, "Third edition"));
         var updatedAt = Now.AddHours(2);
 
         var result = example.RelabelSpam(listing, false, OtherAdminId, updatedAt);
@@ -311,7 +311,7 @@ public class TrainingExampleTests
         var listing = BuildListing(Category.Textbook);
         var example = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now).Value;
         var originalId = example.Id;
-        listing.UpdateDetails("Lab goggles", Category.LabEquipment, Condition.Good, 25m, "Never used");
+        listing.UpdateDetails(new Listing.ListingEdits("Lab goggles", Category.LabEquipment, Condition.Good, 25m, "Never used"));
         var updatedAt = Now.AddHours(2);
 
         var result = example.RelabelCategory(listing, "Notes", SellerId, updatedAt);
@@ -365,7 +365,7 @@ public class TrainingExampleTests
     {
         var listing = BuildListing(Category.Textbook);
         var example = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now).Value;
-        listing.UpdateDetails("Algebra book", Category.Electronics, Condition.Good, 25m);
+        listing.UpdateDetails(new Listing.ListingEdits("Algebra book", Category.Electronics, Condition.Good, 25m));
 
         var result = example.RelabelCategory(listing, "Books", SellerId, Now.AddHours(1));
 
@@ -382,7 +382,7 @@ public class TrainingExampleTests
     {
         var listing = BuildListing(Category.Textbook);
         var example = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now).Value;
-        listing.UpdateDetails("Algebra book", Category.Notes, Condition.Good, 25m);
+        listing.UpdateDetails(new Listing.ListingEdits("Algebra book", Category.Notes, Condition.Good, 25m));
 
         var result = example.RelabelCategory(listing, "Notes", SellerId, Now.AddHours(1));
 
@@ -485,7 +485,7 @@ public class TrainingExampleTests
     {
         var listing = BuildListing();
         var example = TrainingExample.ForSpamDecision(listing, true, AdminId, Now).Value;
-        listing.UpdateDetails("Algebra book", Category.Textbook, Condition.Good, 99.5m, "Second edition");
+        listing.UpdateDetails(new Listing.ListingEdits("Algebra book", Category.Textbook, Condition.Good, 99.5m, "Second edition"));
 
         var result = example.RelabelSpam(listing, false, AdminId, Now.AddHours(1));
 
@@ -498,7 +498,7 @@ public class TrainingExampleTests
     {
         var listing = BuildListing(Category.Textbook);
         var example = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now).Value;
-        listing.UpdateDetails("Algebra book", Category.Textbook, Condition.Good, 40m, "Second edition");
+        listing.UpdateDetails(new Listing.ListingEdits("Algebra book", Category.Textbook, Condition.Good, 40m, "Second edition"));
 
         var result = example.RelabelCategory(listing, "Electronics", SellerId, Now.AddHours(1));
 
@@ -511,7 +511,7 @@ public class TrainingExampleTests
     {
         var listing = BuildListing();
         var example = TrainingExample.ForSpamDecision(listing, true, AdminId, Now).Value;
-        listing.UpdateDetails("Algebra book", Category.Textbook, Condition.Good, 40m, "Second edition");
+        listing.UpdateDetails(new Listing.ListingEdits("Algebra book", Category.Textbook, Condition.Good, 40m, "Second edition"));
 
         var result = example.RelabelSpam(listing, false, Guid.Empty, Now.AddHours(1));
 
@@ -523,7 +523,7 @@ public class TrainingExampleTests
     [Fact]
     public void Given_DraftWithoutCategory_When_CreatingForCategoryChoice_Then_ReturnsNoCategory()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", null, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", null, Condition.Good, 25m, Now)).Value;
 
         var result = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now);
 
@@ -538,7 +538,7 @@ public class TrainingExampleTests
     {
         var listing = BuildListing(Category.Textbook);
         var example = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now).Value;
-        listing.UpdateDetails("Algebra book", null, Condition.Good, 25m, "Second edition").IsSuccess.Should().BeTrue();
+        listing.UpdateDetails(new Listing.ListingEdits("Algebra book", null, Condition.Good, 25m, "Second edition")).IsSuccess.Should().BeTrue();
 
         var result = example.RelabelCategory(listing, "Notes", SellerId, Now.AddHours(1));
 
@@ -553,7 +553,7 @@ public class TrainingExampleTests
     {
         var listing = BuildListing(Category.Textbook);
         var example = TrainingExample.ForCategoryChoice(listing, "Notes", SellerId, Now).Value;
-        listing.UpdateDetails("Algebra book", null, Condition.Good, 25m, "Second edition").IsSuccess.Should().BeTrue();
+        listing.UpdateDetails(new Listing.ListingEdits("Algebra book", null, Condition.Good, 25m, "Second edition")).IsSuccess.Should().BeTrue();
 
         var result = example.RelabelCategory(listing, "Notes", Guid.Empty, Now.AddHours(1));
 
@@ -566,7 +566,7 @@ public class TrainingExampleTests
     [Fact]
     public void Given_DraftWithoutPrice_When_CreatingForSpamDecision_Then_PriceIsNull()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, null, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, null, Now)).Value;
 
         var result = TrainingExample.ForSpamDecision(listing, true, AdminId, Now);
 
@@ -579,7 +579,7 @@ public class TrainingExampleTests
     {
         var listing = BuildListing();
         var example = TrainingExample.ForSpamDecision(listing, true, AdminId, Now).Value;
-        listing.UpdateDetails("Algebra book", Category.Textbook, Condition.Good, null, "Second edition").IsSuccess.Should().BeTrue();
+        listing.UpdateDetails(new Listing.ListingEdits("Algebra book", Category.Textbook, Condition.Good, null, "Second edition")).IsSuccess.Should().BeTrue();
 
         var result = example.RelabelSpam(listing, false, OtherAdminId, Now.AddHours(1));
 

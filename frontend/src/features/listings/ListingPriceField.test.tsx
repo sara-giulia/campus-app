@@ -59,8 +59,7 @@ describe('ListingPriceField', () => {
   it('given a field error when the field opens then shows it under the input', () => {
     openField({ fieldErrors: { price: t('listings.error.Money') } })
 
-    expect(screen.getByRole('spinbutton', { name: t('listingForm.price') }))
-      .toHaveAccessibleDescription(t('listings.error.Money'))
+    expect(screen.getByRole('spinbutton', { name: t('listingForm.price') })).toHaveAccessibleDescription(t('listings.error.Money'))
   })
 
   it('given the price is empty when the seller types a digit then sends it up', async () => {
@@ -222,14 +221,20 @@ describe('ListingPriceField', () => {
             condition={condition}
             showSuggestions
           />
-          <button type="button" onClick={() => setCondition('Worn')}>switch</button>
+          <button type="button" onClick={() => setCondition('Worn')}>
+            switch
+          </button>
         </>
       )
     }
     const { user } = renderPage(<Wrapper />, { fakeTimers: true })
-    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE_MS) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    })
     await user.click(screen.getByRole('button', { name: 'switch' }))
-    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE_MS) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    })
     resolveFirst({ suggestedPrice: 50 })
 
     const low = formatRon(Math.max(0, Math.round(500 - 269)))
@@ -261,14 +266,20 @@ describe('ListingPriceField', () => {
             condition={condition}
             showSuggestions
           />
-          <button type="button" onClick={() => setCondition('Worn')}>switch</button>
+          <button type="button" onClick={() => setCondition('Worn')}>
+            switch
+          </button>
         </>
       )
     }
     const { user } = renderPage(<Wrapper />, { fakeTimers: true })
-    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE_MS) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    })
     await user.click(screen.getByRole('button', { name: 'switch' }))
-    await act(async () => { await vi.advanceTimersByTimeAsync(DEBOUNCE_MS) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    })
     rejectFirst(new TypeError('late'))
 
     const low = formatRon(Math.max(0, Math.round(80 - 269)))

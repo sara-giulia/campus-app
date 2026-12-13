@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+# Husky pre-commit (CI-bonus-c).
+# Runs lint-staged in frontend/, where its config lives. lint-staged formats staged files with
+# Prettier and runs ESLint --fix (then re-stages) only on the frontend files touched by the commit;
+# a commit that changes no frontend file is a no-op. Non-frontend files (.cs, .yml, docs) are not
+# linted here: the .NET side has its own analyzers at build time.
+set -e
+
+# Only the staged files under frontend/ matter; if there are none, skip the run so a commit
+# that changes nothing in frontend/ does not spin up lint-staged.
+if git diff --cached --name-only --diff-filter=ACMR | grep -q '^frontend/'; then
+  cd "$(git rev-parse --show-toplevel)/frontend"
+  npx --no-install lint-staged
+fi

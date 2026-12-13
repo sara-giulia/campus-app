@@ -69,7 +69,7 @@ public abstract class DashboardTestBase : IntegrationTestBase
         await ReadDashboardAsync(await client.GetAsync(url));
 
     protected static Listing Draft(DateTimeOffset createdAt, Guid? sellerId = null) =>
-        Listing.Create(sellerId ?? SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, createdAt).Value;
+        Listing.Create(new Listing.NewListing(sellerId ?? SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, createdAt)).Value;
 
     protected static Listing Active(DateTimeOffset createdAt, Guid? sellerId = null)
     {

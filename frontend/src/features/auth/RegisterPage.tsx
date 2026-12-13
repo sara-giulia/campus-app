@@ -94,7 +94,7 @@ export function RegisterPage() {
         setSubmitting(false)
       }
     },
-    [googleSignIn, navigate]
+    [googleSignIn, navigate],
   )
 
   if (user) return <Navigate to="/" replace />
@@ -127,7 +127,9 @@ export function RegisterPage() {
         <div className="register__form-side">
           <h1 className="register__title">{t('auth.register.createdTitle')}</h1>
           <p className="register__subtitle">
-            {t('auth.register.welcomeBefore')}<strong>{registeredEmail}</strong>{t('auth.register.welcomeAfter')}
+            {t('auth.register.welcomeBefore')}
+            <strong>{registeredEmail}</strong>
+            {t('auth.register.welcomeAfter')}
           </p>
           <Alert tone="success">{t('auth.register.createdAlert')}</Alert>
           <div className="register__success-actions">

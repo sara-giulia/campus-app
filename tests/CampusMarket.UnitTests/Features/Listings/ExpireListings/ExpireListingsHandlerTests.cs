@@ -59,7 +59,7 @@ public class ExpireListingsHandlerTests
 
     private Listing AddListing(Guid sellerId, string title, ListingStatus status, DateTimeOffset? expiresAt = null)
     {
-        var listing = Listing.Create(sellerId, title, Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, title, Category.Textbook, Condition.Good, 25m, Now)).Value;
         if (status != ListingStatus.Draft)
             listing.Publish(expiresAt ?? ExpiresAt);
         if (status == ListingStatus.Reserved)
