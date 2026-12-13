@@ -79,7 +79,7 @@ public sealed class CheckSavedSearchesHandler(
 
         await unitOfWork.CommitAsync(ct);
 
-        // Push only after the commit, like the chat messages; PushNotifier never throws.
+        // Push only after the commit, like the chat messages; PushNotifier never throws for a failed push.
         foreach (var (memberId, found) in announced)
             await push.SendAsync(memberId, PushFor(found), ct);
 

@@ -87,6 +87,50 @@ public class PushNotifierTests
         _push.Logger.Entries.Should().ContainSingle().Which.Level.Should().Be(LogLevel.Warning);
     }
 
+    // The request was aborted or the app is stopping: not a failed push, the caller must end too.
+    [Fact]
+    public async Task Given_CancelledToken_When_SenderThrowsOperationCanceled_Then_ItPropagatesWithoutLogging()
+    {
+        _push.Subscribe(MemberId);
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        _push.Sender.Throw = new OperationCanceledException(cancellation.Token);
+
+        var act = () => _push.Notifier.SendAsync(MemberId, Payload, cancellation.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        _push.Logger.Entries.Should().BeEmpty();
+    }
+
+    // A TaskCanceledException while ct is still live is an HTTP timeout: a failed push like any other.
+    [Fact]
+    public async Task Given_LiveToken_When_SenderThrowsTaskCanceled_Then_LogsAWarningAndReturnsNothingSent()
+    {
+        _push.Subscribe(MemberId);
+        _push.Sender.Throw = new TaskCanceledException("timeout");
+
+        var delivery = await SendAsync();
+
+        delivery.Should().Be(new PushDelivery(0, 0));
+        _push.Logger.Entries.Should().Equal(new FakeLogger<PushNotifier>.LogEntry(
+            LogLevel.Warning, $"Push notifications for member {MemberId} failed"));
+    }
+
+    // Any other exception is a failed push even when ct is cancelled.
+    [Fact]
+    public async Task Given_CancelledToken_When_SenderThrowsAnotherException_Then_LogsAWarningAndDoesNotThrow()
+    {
+        _push.Subscribe(MemberId);
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        _push.Sender.Throw = new InvalidOperationException("boom");
+
+        var delivery = await _push.Notifier.SendAsync(MemberId, Payload, cancellation.Token);
+
+        delivery.Should().Be(new PushDelivery(0, 0));
+        _push.Logger.Entries.Should().ContainSingle().Which.Level.Should().Be(LogLevel.Warning);
+    }
+
     [Fact]
     public async Task Given_FailingCommit_When_RemovingGoneSubscription_Then_DoesNotThrow()
     {

@@ -1,9 +1,15 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using CampusMarket.Api.Common.Storage;
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace CampusMarket.IntegrationTests.Infrastructure;
 
@@ -17,6 +23,52 @@ public static class TestHelpers
         var client = app.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create(memberId, role));
         return client;
+    }
+
+    // A copy of the API on the same database whose photo storage fails every save with this exception
+    // ("io": IOException, a full or unreachable disk; "access": UnauthorizedAccessException, a disk without
+    // write access), with its logs captured. Used by the listing photo and the avatar upload tests.
+    public static WebApplicationFactory<Program> WithFailingPhotoStorage(
+        CampusMarketApiFactory factory, string failure, CapturingLoggerProvider logs)
+    {
+        Exception exception = failure switch
+        {
+            "io" => new IOException(ThrowingPhotoStorage.SecretMessage),
+            "access" => new UnauthorizedAccessException(ThrowingPhotoStorage.SecretMessage),
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, "Use io or access.")
+        };
+        return factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureLogging(logging => logging.AddProvider(logs));
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IPhotoStorage>();
+                services.AddSingleton<IPhotoStorage>(new ThrowingPhotoStorage(exception));
+            });
+        });
+    }
+
+    // The 503 ProblemDetails Photo.StorageFailed of an upload whose storage failed: the exception message stays
+    // out of the body and is logged once as a Warning, with the exception, by the handler (logCategory).
+    public static async Task AssertStorageFailedAsync(
+        HttpResponseMessage response, string instance, CapturingLoggerProvider logs, string logCategory, string failure)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>();
+        problem!.Status.Should().Be((int)HttpStatusCode.ServiceUnavailable);
+        problem.Code.Should().Be("Photo.StorageFailed");
+        problem.Instance.Should().Be(instance);
+        problem.TraceId.Should().NotBeEmpty();
+        (await response.Content.ReadAsStringAsync()).Should().NotContain("secret");
+
+        var expectedType = failure == "io" ? typeof(IOException) : typeof(UnauthorizedAccessException);
+        logs.Entries.Where(e => e.Category == logCategory).Should().ContainSingle()
+            .Which.Should().Match<CapturingLoggerProvider.Entry>(e =>
+                e.Level == LogLevel.Warning
+                && e.Exception != null
+                && e.Exception.GetType() == expectedType
+                && e.Message.Contains("could not be stored"));
     }
 
     // The 400 ValidationProblem of the ValidationFilter for an offer amount that is not above 0.

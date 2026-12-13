@@ -1,12 +1,14 @@
+using Microsoft.Extensions.Options;
+
 namespace CampusMarket.Api.Infrastructure.Background;
 
 // Shared shell for the search-by-photo indexing services: at start it checks that the embedder is wired
-// up (otherwise it logs off and stops), then runs one pass and one every Period while the app is alive.
-// Derived classes name the embedder to look for and the three log messages; the loop, the scope, the
-// exception handling and the logging live here.
+// up (otherwise it logs off and stops), then runs one pass and one every IndexingOptions.Period while the
+// app is alive. Derived classes receive their embedder by constructor injection, say whether it is usable
+// and name the three log messages; the loop, the scope, the exception handling and the logging live here.
 public abstract class PeriodicIndexServiceBase<TIndexer>(
-    IServiceProvider services,
     IServiceScopeFactory scopeFactory,
+    IOptions<IndexingOptions> options,
     ILogger logger,
     string offMessage,
     string indexedMessage,
@@ -14,9 +16,6 @@ public abstract class PeriodicIndexServiceBase<TIndexer>(
     : BackgroundService
     where TIndexer : notnull, IPendingIndexer
 {
-    // Tests shorten it so the periodic tick fires within the test timeout.
-    internal static TimeSpan Period { get; set; } = TimeSpan.FromMinutes(1);
-
     private static readonly Action<ILogger, string, Exception?> LogOff =
         LoggerMessage.Define<string>(LogLevel.Information, new EventId(1, nameof(LogOff)), "{Message}");
 
@@ -26,16 +25,17 @@ public abstract class PeriodicIndexServiceBase<TIndexer>(
     private static readonly Action<ILogger, string, Exception?> LogFailed =
         LoggerMessage.Define<string>(LogLevel.Error, new EventId(3, nameof(LogFailed)), "{Message}");
 
-    protected abstract bool IsEmbedderReady(IServiceProvider services);
+    // False when the embedder is not registered (or is the "unavailable" stand-in): the service logs off.
+    protected abstract bool IsEmbedderReady { get; }
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!IsEmbedderReady(services))
+        if (!IsEmbedderReady)
         {
             LogOff(logger, offMessage, null);
             return Task.CompletedTask;
         }
-        return PeriodicIndexing.RunAsync(Period, IndexAsync, stoppingToken);
+        return PeriodicIndexing.RunAsync(options.Value.Period, IndexAsync, stoppingToken);
     }
 
     private Task IndexAsync(CancellationToken ct) =>
