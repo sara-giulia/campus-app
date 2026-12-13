@@ -38,16 +38,9 @@ export function useMyConversations(): UseMyConversationsResult {
 
   const filtered = useMemo<MyConversationItem[]>(() => {
     if (!data) return []
-    const q = search.trim().toLowerCase()
-    if (!q) return data.items
-    return data.items.filter((c) => c.otherMemberName.toLowerCase().includes(q) || c.listingTitle.toLowerCase().includes(q))
     const normalizedSearch = search.trim().toLowerCase()
     if (!normalizedSearch) return data.items
-    return data.items.filter(
-      (c) =>
-        c.otherMemberName.toLowerCase().includes(normalizedSearch) ||
-        c.listingTitle.toLowerCase().includes(normalizedSearch),
-    )
+    return data.items.filter((c) => c.otherMemberName.toLowerCase().includes(normalizedSearch) || c.listingTitle.toLowerCase().includes(normalizedSearch))
   }, [data, search])
 
   return { data, error, search, setSearch, filtered }
