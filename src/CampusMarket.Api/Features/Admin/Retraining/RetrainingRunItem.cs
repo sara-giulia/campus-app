@@ -53,8 +53,8 @@ public sealed record RetrainingRunVersion(
     ModelSettings Settings,
     IReadOnlyList<string> GateReasons)
 {
-    public static RetrainingRunVersion From(ModelVersion v) =>
-        new(v.Id, v.Model, v.Version, v.Status, v.IsActive, v.Settings, v.GateReasonList());
+    public static RetrainingRunVersion From(ModelVersion version) =>
+        new(version.Id, version.Model, version.Version, version.Status, version.IsActive, version.Settings, version.GateReasonList());
 }
 
 // One model of the run: Trained, or skipped because it did not have enough feedback (SkipReason). Empty while the run

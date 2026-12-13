@@ -16,10 +16,10 @@ public sealed class S3PhotoStorage : IPhotoStorage
     private readonly S3PhotoStorageOptions _options;
     private readonly string _publicBaseUrl;
 
-    public S3PhotoStorage(IAmazonS3 s3, IOptions<S3PhotoStorageOptions> options)
+    public S3PhotoStorage(IAmazonS3 s3Client, IOptions<S3PhotoStorageOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        _s3 = s3;
+        _s3 = s3Client;
         _options = options.Value;
         _publicBaseUrl = (_options.PublicBaseUrl ?? string.Empty).TrimEnd('/');
     }

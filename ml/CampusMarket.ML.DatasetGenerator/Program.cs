@@ -81,9 +81,9 @@ static void PrintStats(Generator generator, List<Row> rows)
 {
     Console.WriteLine();
     Console.WriteLine("Item types per Category:");
-    foreach (var kv in generator.ItemTypeCountPerCategory().OrderBy(kv => kv.Key))
+    foreach (var entry in generator.ItemTypeCountPerCategory().OrderBy(kv => kv.Key))
     {
-        Console.WriteLine($"  {kv.Key,-12} {kv.Value}");
+        Console.WriteLine($"  {entry.Key,-12} {entry.Value}");
     }
 
     Console.WriteLine();

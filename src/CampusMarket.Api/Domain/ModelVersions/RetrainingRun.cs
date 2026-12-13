@@ -2,27 +2,6 @@ using CampusMarket.Api.Domain.Common;
 
 namespace CampusMarket.Api.Domain.ModelVersions;
 
-// Stored by name (string).
-public enum RetrainingRunStatus
-{
-    Queued,
-    Running,
-    Succeeded,
-    Failed,
-    Interrupted
-}
-
-// The step a Running run is on. Stored by name (string).
-public enum RetrainingStage
-{
-    Loading,
-    TrainingCategory,
-    EvaluatingCategory,
-    TrainingSpam,
-    EvaluatingSpam,
-    Saving
-}
-
 // One retraining of the Category and Spam models, asked for by an Admin and run in the background.
 // At most one run is Queued or Running at a time (partial unique index in the database).
 // Queued -> Running -> Succeeded | Failed; Queued or Running -> Interrupted (API stopped or restarted).

@@ -50,7 +50,7 @@ public static class SimilarityEvaluation
         return sum;
     }
 
-    public static double Norm(SparseVector v) => Math.Sqrt(Dot(v, v));
+    public static double Norm(SparseVector vector) => Math.Sqrt(Dot(vector, vector));
 
     // Cosine similarity; 0 when one of the vectors is empty (a listing with no known word).
     public static double Cosine(SparseVector a, SparseVector b)
@@ -66,11 +66,11 @@ public static class SimilarityEvaluation
         var norms = items.Select(x => Norm(x.Vector)).ToArray();
         var scores = new List<double>(items.Count);
 
-        for (var q = 0; q < items.Count; q++)
+        for (var queryIndex = 0; queryIndex < items.Count; queryIndex++)
         {
             var top = Enumerable.Range(0, items.Count)
-                .Where(c => c != q && items[c].Group != items[q].Group)
-                .Select(c => (Index: c, Similarity: norms[q] * norms[c] == 0 ? 0 : Dot(items[q].Vector, items[c].Vector) / (norms[q] * norms[c])))
+                .Where(c => c != queryIndex && items[c].Group != items[queryIndex].Group)
+                .Select(c => (Index: c, Similarity: norms[queryIndex] * norms[c] == 0 ? 0 : Dot(items[queryIndex].Vector, items[c].Vector) / (norms[queryIndex] * norms[c])))
                 .OrderByDescending(x => x.Similarity)
                 .ThenBy(x => x.Index)
                 .Take(k)
@@ -79,7 +79,7 @@ public static class SimilarityEvaluation
             if (top.Count == 0)
                 continue;
 
-            scores.Add(top.Count(x => items[x.Index].Category == items[q].Category) / (double)top.Count);
+            scores.Add(top.Count(x => items[x.Index].Category == items[queryIndex].Category) / (double)top.Count);
         }
 
         return scores.Count == 0 ? 0 : scores.Average();
@@ -90,12 +90,12 @@ public static class SimilarityEvaluation
     public static double RandomPrecision(IReadOnlyList<Item> items)
     {
         var scores = new List<double>(items.Count);
-        for (var q = 0; q < items.Count; q++)
+        for (var queryIndex = 0; queryIndex < items.Count; queryIndex++)
         {
-            var candidates = items.Where((c, i) => i != q && c.Group != items[q].Group).ToList();
+            var candidates = items.Where((c, i) => i != queryIndex && c.Group != items[queryIndex].Group).ToList();
             if (candidates.Count == 0)
                 continue;
-            scores.Add(candidates.Count(c => c.Category == items[q].Category) / (double)candidates.Count);
+            scores.Add(candidates.Count(c => c.Category == items[queryIndex].Category) / (double)candidates.Count);
         }
 
         return scores.Count == 0 ? 0 : scores.Average();

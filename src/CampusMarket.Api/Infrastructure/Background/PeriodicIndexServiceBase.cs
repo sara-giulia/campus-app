@@ -1,12 +1,5 @@
 namespace CampusMarket.Api.Infrastructure.Background;
 
-// Marker for indexers the periodic service drives; both ListingTitleIndexer and ListingPhotoIndexer
-// implement it with their IndexPendingAsync method, so the base class can call them directly.
-public interface IPendingIndexer
-{
-    Task<int> IndexPendingAsync(CancellationToken ct);
-}
-
 // Shared shell for the search-by-photo indexing services: at start it checks that the embedder is wired
 // up (otherwise it logs off and stops), then runs one pass and one every Period while the app is alive.
 // Derived classes name the embedder to look for and the three log messages; the loop, the scope, the

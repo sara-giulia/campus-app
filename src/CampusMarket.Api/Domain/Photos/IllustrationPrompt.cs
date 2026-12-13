@@ -283,12 +283,12 @@ public static partial class IllustrationPrompt
                 joined = AddNoun(nouns, noun, joined);
             else if (Joins.Contains(word) && nouns.Count == 1)
                 joined = true;
-            else if (colour is null && Colours.TryGetValue(word, out var c))
-                colour = c;
-            else if (kind is null && Kinds.TryGetValue(word, out var k))
-                kind = k;
-            else if (topic is null && Topics.TryGetValue(word, out var t))
-                topic = t;
+            else if (colour is null && Colours.TryGetValue(word, out var matchedColour))
+                colour = matchedColour;
+            else if (kind is null && Kinds.TryGetValue(word, out var matchedKind))
+                kind = matchedKind;
+            else if (topic is null && Topics.TryGetValue(word, out var matchedTopic))
+                topic = matchedTopic;
         }
 
         if (nouns.Count == 0)
@@ -347,11 +347,11 @@ public static partial class IllustrationPrompt
     {
         var decomposed = text.ToLowerInvariant().Normalize(NormalizationForm.FormD);
         var plain = new StringBuilder(decomposed.Length);
-        foreach (var ch in decomposed)
+        foreach (var character in decomposed)
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark)
+            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
                 continue;
-            plain.Append(char.IsLetterOrDigit(ch) ? ch : ' ');
+            plain.Append(char.IsLetterOrDigit(character) ? character : ' ');
         }
 
         return plain.ToString()

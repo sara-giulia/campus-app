@@ -159,11 +159,11 @@ public static class ExternalEvaluation
 
         return rows.Select(r =>
         {
-            double v;
-            if (catCondMean.TryGetValue((r.Category, r.Condition), out var cc)) v = cc;
-            else if (catMean.TryGetValue(r.Category, out var cv)) v = cv;
-            else v = globalMean;
-            return (r, v);
+            double prediction;
+            if (catCondMean.TryGetValue((r.Category, r.Condition), out var categoryConditionMean)) prediction = categoryConditionMean;
+            else if (catMean.TryGetValue(r.Category, out var categoryMean)) prediction = categoryMean;
+            else prediction = globalMean;
+            return (r, prediction);
         }).ToList();
     }
 
@@ -176,15 +176,15 @@ public static class ExternalEvaluation
 
     // Spam rule — same patterns as Baselines.cs, so reuse its GeneratedRegex methods
     // instead of declaring duplicates here.
-    private static bool IsSpamByRule(ListingRow r)
+    private static bool IsSpamByRule(ListingRow row)
     {
-        var text = (r.Title ?? string.Empty) + " " + (r.Description ?? string.Empty);
+        var text = (row.Title ?? string.Empty) + " " + (row.Description ?? string.Empty);
         var lower = text.ToLowerInvariant();
         if (Baselines.PhoneRegex().IsMatch(text)) return true;
         if (Baselines.LinkRegex().IsMatch(text)) return true;
         if (lower.Contains("whatsapp") || lower.Contains("telegram")) return true;
         if (Baselines.ExclRegex().IsMatch(text)) return true;
-        if (r.Price <= 5f) return true;
+        if (row.Price <= 5f) return true;
         return false;
     }
 
@@ -235,10 +235,10 @@ public static class ExternalEvaluation
         var classes = preds.Select(p => p.Row.Category).Distinct().ToList();
         double macroSum = 0;
         var seen = 0;
-        foreach (var c in classes)
+        foreach (var label in classes)
         {
-            var total = preds.Count(p => p.Row.Category == c);
-            var good = preds.Count(p => p.Row.Category == c && p.Predicted == c);
+            var total = preds.Count(p => p.Row.Category == label);
+            var good = preds.Count(p => p.Row.Category == label && p.Predicted == label);
             if (total > 0)
             {
                 macroSum += (double)good / total;
@@ -253,11 +253,11 @@ public static class ExternalEvaluation
     {
         if (preds.Count == 0) return new BinMetrics(0, 0, 0, 0);
         var tp = 0; var fp = 0; var tn = 0; var fn = 0;
-        foreach (var p in preds)
+        foreach (var prediction in preds)
         {
-            if (p.Predicted && p.Row.IsSpam) tp++;
-            else if (p.Predicted && !p.Row.IsSpam) fp++;
-            else if (!p.Predicted && p.Row.IsSpam) fn++;
+            if (prediction.Predicted && prediction.Row.IsSpam) tp++;
+            else if (prediction.Predicted && !prediction.Row.IsSpam) fp++;
+            else if (!prediction.Predicted && prediction.Row.IsSpam) fn++;
             else tn++;
         }
         var accuracy = (double)(tp + tn) / preds.Count;
@@ -274,13 +274,13 @@ public static class ExternalEvaluation
 
     private static Dictionary<(string Actual, string Predicted), int> ConfusionMatrix(List<(ListingRow Row, string Predicted)> preds)
     {
-        var m = new Dictionary<(string, string), int>();
-        foreach (var p in preds)
+        var confusion = new Dictionary<(string, string), int>();
+        foreach (var prediction in preds)
         {
-            var key = (p.Row.Category, p.Predicted);
-            m[key] = m.TryGetValue(key, out var v) ? v + 1 : 1;
+            var key = (prediction.Row.Category, prediction.Predicted);
+            confusion[key] = confusion.TryGetValue(key, out var count) ? count + 1 : 1;
         }
-        return m;
+        return confusion;
     }
 
     // --- Printing ---------------------------------------------------------
@@ -300,9 +300,9 @@ public static class ExternalEvaluation
         Console.WriteLine("|---|---|---|");
         foreach (var cat in Categories)
         {
-            var ns = rows.Count(r => r.Category == cat && !r.IsSpam);
-            var sp = rows.Count(r => r.Category == cat && r.IsSpam);
-            Console.WriteLine(string.Create(inv, $"| {cat} | {ns} | {sp} |"));
+            var notSpamCount = rows.Count(r => r.Category == cat && !r.IsSpam);
+            var spamCount = rows.Count(r => r.Category == cat && r.IsSpam);
+            Console.WriteLine(string.Create(inv, $"| {cat} | {notSpamCount} | {spamCount} |"));
         }
     }
 
@@ -355,9 +355,9 @@ public static class ExternalEvaluation
         Console.WriteLine("Category confusion matrix on external (rows = true, columns = predicted):");
         var header = new StringBuilder("| true \\\\ pred |");
         var sep = new StringBuilder("|---|");
-        foreach (var c in Categories)
+        foreach (var category in Categories)
         {
-            header.Append(' ').Append(c).Append(" |");
+            header.Append(' ').Append(category).Append(" |");
             sep.Append("---|");
         }
         Console.WriteLine(header.ToString());
@@ -367,7 +367,7 @@ public static class ExternalEvaluation
             var sb = new StringBuilder("| ").Append(trueCat).Append(" |");
             foreach (var predCat in Categories)
             {
-                var count = matrix.TryGetValue((trueCat, predCat), out var v) ? v : 0;
+                var count = matrix.TryGetValue((trueCat, predCat), out var cellCount) ? cellCount : 0;
                 sb.Append(' ').Append(count.ToString(inv)).Append(" |");
             }
             Console.WriteLine(sb.ToString());
@@ -401,9 +401,9 @@ public static class ExternalEvaluation
 
         Console.WriteLine("| Title | True IsSpam | Predicted IsSpam |");
         Console.WriteLine("|---|---|---|");
-        foreach (var w in wrong)
+        foreach (var wrongPrediction in wrong)
         {
-            Console.WriteLine(string.Create(inv, $"| {Truncate(w.Row.Title, 80)} | {w.Row.IsSpam} | {w.Predicted} |"));
+            Console.WriteLine(string.Create(inv, $"| {Truncate(wrongPrediction.Row.Title, 80)} | {wrongPrediction.Row.IsSpam} | {wrongPrediction.Predicted} |"));
         }
     }
 

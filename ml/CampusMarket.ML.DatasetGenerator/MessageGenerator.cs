@@ -3,8 +3,6 @@ using System.Text;
 
 namespace CampusMarket.ML.DatasetGenerator;
 
-public sealed record MessageRow(string Text, bool IsSpam, string TemplateId);
-
 // The chat messages of ml/data/messages.csv (the spam model of the messages). Every row picks a template,
 // one of its phrasings and fills the {slots}, then gets the noise of real chat: no diacritics, lower case,
 // short forms, a typo, an emoji, a greeting. Its own Random, so listings.csv stays byte for byte the same.
@@ -170,8 +168,8 @@ public sealed class MessageGenerator(Random rng)
     {
         var normalized = value.Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(normalized.Length);
-        foreach (var ch in normalized.Where(ch => CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark))
-            sb.Append(ch);
+        foreach (var character in normalized.Where(ch => CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark))
+            sb.Append(character);
         return sb.ToString().Normalize(NormalizationForm.FormC);
     }
 }
