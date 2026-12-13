@@ -53,10 +53,7 @@ export function UnreadMessagesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => controllerRef.current?.abort(), [])
 
-  const value = useMemo<UnreadMessagesState>(
-    () => ({ unreadMessages: user ? unreadMessages : null, refresh }),
-    [user, unreadMessages, refresh],
-  )
+  const value = useMemo<UnreadMessagesState>(() => ({ unreadMessages: user ? unreadMessages : null, refresh }), [user, unreadMessages, refresh])
 
   return <UnreadMessagesContext.Provider value={value}>{children}</UnreadMessagesContext.Provider>
 }

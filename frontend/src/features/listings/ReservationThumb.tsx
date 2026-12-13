@@ -17,9 +17,7 @@ export function ReservationThumb({ listingId }: { listingId: string }) {
       .catch(() => setCover(null))
     return () => controller.abort()
   }, [listingId])
-  const art = (
-    <img className="listing-row__thumb listing-row__thumb--art" src={categoryIllustration('other')} alt="" loading="lazy" />
-  )
+  const art = <img className="listing-row__thumb listing-row__thumb--art" src={categoryIllustration('other')} alt="" loading="lazy" />
   if (!cover) return art
   return <PhotoWithFallback className="listing-row__thumb" src={photoSrc(cover.thumbnailUrl)} loading="lazy" fallback={art} />
 }

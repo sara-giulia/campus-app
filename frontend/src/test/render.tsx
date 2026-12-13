@@ -42,10 +42,9 @@ export function renderPage(ui: ReactElement, options: RenderPageOptions = {}) {
     verifyTwoFactorCode: vi.fn<AuthState['verifyTwoFactorCode']>(),
     logout: vi.fn<AuthState['logout']>(),
   }
-  const router = createMemoryRouter(
-    [{ path: options.path ?? route.split('?')[0], element: ui }, ...(options.routes ?? []), { path: '*', element: null }],
-    { initialEntries: [route] },
-  )
+  const router = createMemoryRouter([{ path: options.path ?? route.split('?')[0], element: ui }, ...(options.routes ?? []), { path: '*', element: null }], {
+    initialEntries: [route],
+  })
   const user = userEvent.setup(
     fakeTimers
       ? {

@@ -13,19 +13,13 @@ interface PickupLocationSectionProps {
 // The seller's handoff-location chooser: a radio group with three choices (no location, an
 // admin-managed pickup point, or a free-form address) and the UI the chosen mode needs.
 export function PickupLocationSection({ pickupPointId, customPickup, onChange }: PickupLocationSectionProps) {
-  const { mode, labelDraft, latitude, longitude, focus, switchMode, pickOnMap, changeLabel } =
-    usePickupLocation({ pickupPointId, customPickup, onChange })
+  const { mode, labelDraft, latitude, longitude, focus, switchMode, pickOnMap, changeLabel } = usePickupLocation({ pickupPointId, customPickup, onChange })
 
   return (
     <div className="pickup-picker">
       <PickupLocationModeToggle mode={mode} onChange={switchMode} />
 
-      {mode === 'official' && (
-        <OfficialPickupPicker
-          pickupPointId={pickupPointId}
-          onPick={(id) => onChange({ pickupPointId: id, customPickup: null })}
-        />
-      )}
+      {mode === 'official' && <OfficialPickupPicker pickupPointId={pickupPointId} onPick={(id) => onChange({ pickupPointId: id, customPickup: null })} />}
 
       {mode === 'custom' && (
         <CustomPickupEditor

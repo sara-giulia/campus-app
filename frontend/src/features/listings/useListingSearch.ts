@@ -40,13 +40,11 @@ export function useListingSearch() {
     const byId = new Map(pickupPoints.map((p) => [p.id, p]))
     return items
       .map((listing, index): { listing: ListingSummary; distance: number; index: number } => {
-        const point = listing.pickupPointId ? byId.get(listing.pickupPointId) ?? null : null
-        const distance = point
-          ? haversineKm(viewer, { latitude: point.latitude, longitude: point.longitude })
-          : Number.POSITIVE_INFINITY
+        const point = listing.pickupPointId ? (byId.get(listing.pickupPointId) ?? null) : null
+        const distance = point ? haversineKm(viewer, { latitude: point.latitude, longitude: point.longitude }) : Number.POSITIVE_INFINITY
         return { listing, distance, index }
       })
-      .sort((a, b) => (a.distance - b.distance) || (a.index - b.index))
+      .sort((a, b) => a.distance - b.distance || a.index - b.index)
       .map((entry) => entry.listing)
   }, [data, closestOn, geo, pickupPoints])
 

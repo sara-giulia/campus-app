@@ -34,9 +34,7 @@ interface LoginResponse {
 // What LoginPage needs to know after step one: go straight into the app, or move to the
 // 6-digit code step. Returning the challenge id in the "twoFactor" case keeps the tokens
 // out of the component state (they never land there) when a code is required.
-export type LoginStartResult =
-  | { kind: 'loggedIn' }
-  | { kind: 'twoFactor'; challengeId: string }
+export type LoginStartResult = { kind: 'loggedIn' } | { kind: 'twoFactor'; challengeId: string }
 
 export async function login(email: string, password: string): Promise<LoginStartResult> {
   const response = await api.post<LoginResponse>('/auth/login', { email, password }, { auth: false })

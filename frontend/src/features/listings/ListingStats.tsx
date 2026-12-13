@@ -88,13 +88,7 @@ export function ListingStats({ listingId }: { listingId: string }) {
     <div className="stats">
       <div className="stats__periods" role="group" aria-label={t('stats.period')}>
         {PERIODS.map((p) => (
-          <button
-            key={p}
-            type="button"
-            className={`stats__tab${p === days ? ' is-active' : ''}`}
-            aria-pressed={p === days}
-            onClick={() => setDays(p)}
-          >
+          <button key={p} type="button" className={`stats__tab${p === days ? ' is-active' : ''}`} aria-pressed={p === days} onClick={() => setDays(p)}>
             {t('stats.lastDays', { days: p })}
           </button>
         ))}

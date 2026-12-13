@@ -37,12 +37,7 @@ export function ConversationsSidebar({ conversations, activeId, currentUserId, s
       ) : (
         <ul className="conv-list">
           {conversations.map((c) => (
-            <ConversationListItem
-              key={c.id}
-              conversation={c}
-              isActive={c.id === activeId}
-              currentUserId={currentUserId}
-            />
+            <ConversationListItem key={c.id} conversation={c} isActive={c.id === activeId} currentUserId={currentUserId} />
           ))}
         </ul>
       )}

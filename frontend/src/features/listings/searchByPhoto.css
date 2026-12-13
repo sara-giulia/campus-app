@@ -38,7 +38,10 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease;
   outline: none;
 }
 

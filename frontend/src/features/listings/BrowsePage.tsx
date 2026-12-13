@@ -39,20 +39,13 @@ export function BrowsePage() {
 
   const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / PAGE_SIZE)) : 1
   // The applied filters (from the address). The two price ends count as one; the order is not a filter.
-  const activeFilters = [
-    params.get('category'),
-    params.get('condition'),
-    params.get('pickupPointId'),
-    params.get('minPrice') || params.get('maxPrice'),
-  ].filter(Boolean).length
+  const activeFilters = [params.get('category'), params.get('condition'), params.get('pickupPointId'), params.get('minPrice') || params.get('maxPrice')].filter(
+    Boolean,
+  ).length
 
   return (
     <div className="browse">
-      <BrowseHero
-        searchText={form.search}
-        onSearchChange={(value) => setForm({ ...form, search: value })}
-        onSubmit={apply}
-      />
+      <BrowseHero searchText={form.search} onSearchChange={(value) => setForm({ ...form, search: value })} onSubmit={apply} />
 
       <div className="browse__layout">
         <BrowseFilters

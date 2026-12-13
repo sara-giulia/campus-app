@@ -50,8 +50,6 @@ describe('messageText', () => {
   })
 
   it('given a ReservationCancelled seller-gone message when translated then the title appears', () => {
-    expect(
-      messageText(n('ReservationCancelled', 'Your reservation for Casio was cancelled: the seller is no longer available')),
-    ).toMatch(/Casio/)
+    expect(messageText(n('ReservationCancelled', 'Your reservation for Casio was cancelled: the seller is no longer available'))).toMatch(/Casio/)
   })
 })

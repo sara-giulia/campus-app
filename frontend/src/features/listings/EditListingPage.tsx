@@ -28,9 +28,7 @@ import { translate } from '../../i18n/store'
 
 // A published listing keeps all its details; a draft is saved with just a title and checked in full only
 // when it is published.
-const ACTIONS: ListingFormAction[] = [
-  { intent: 'save', label: 'listings.action.saveChanges', submittingLabel: 'listings.action.saving', requires: 'all' },
-]
+const ACTIONS: ListingFormAction[] = [{ intent: 'save', label: 'listings.action.saveChanges', submittingLabel: 'listings.action.saving', requires: 'all' }]
 const DRAFT_ACTIONS: ListingFormAction[] = [
   { intent: 'save', label: 'listings.action.saveDraft', submittingLabel: 'listings.action.saving', requires: 'title' },
   { intent: 'publish', label: 'listings.action.publish', submittingLabel: 'listings.action.publishing', requires: 'all' },

@@ -18,9 +18,7 @@ function ReservationMeta({ listing }: { listing: MyListingItem }) {
 
   return (
     <>
-      {reservedPrice !== null && reservedPrice !== listing.price && (
-        <span>{t('myListings.reservedAt', { price: formatRon(reservedPrice) })}</span>
-      )}
+      {reservedPrice !== null && reservedPrice !== listing.price && <span>{t('myListings.reservedAt', { price: formatRon(reservedPrice) })}</span>}
       {reservedByName && (
         <span>
           {t('myListings.reservedByPrefix')}{' '}

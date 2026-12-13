@@ -76,9 +76,7 @@ export function TwoFactorCard({
           className="profile__form"
           noValidate
         >
-          <p className="profile__two-factor-status">
-            {enabled ? t('profile.twoFactor.on') : t('profile.twoFactor.off')}
-          </p>
+          <p className="profile__two-factor-status">{enabled ? t('profile.twoFactor.on') : t('profile.twoFactor.off')}</p>
           <TextField
             label={t('profile.password.current')}
             type="password"
@@ -89,18 +87,10 @@ export function TwoFactorCard({
             required
           />
           {formError && <Alert tone="error">{formError}</Alert>}
-          {success && (
-            <Alert tone="success">
-              {enabled ? t('profile.twoFactor.enabled') : t('profile.twoFactor.disabled')}
-            </Alert>
-          )}
+          {success && <Alert tone="success">{enabled ? t('profile.twoFactor.enabled') : t('profile.twoFactor.disabled')}</Alert>}
           <div className="profile__form-actions">
             <Button type="submit" loading={saving} disabled={password.length === 0}>
-              {saving
-                ? t('profile.saving')
-                : enabled
-                ? t('profile.twoFactor.disable')
-                : t('profile.twoFactor.enable')}
+              {saving ? t('profile.saving') : enabled ? t('profile.twoFactor.disable') : t('profile.twoFactor.enable')}
             </Button>
           </div>
         </form>

@@ -40,11 +40,7 @@ export function useMyConversations(): UseMyConversationsResult {
     if (!data) return []
     const q = search.trim().toLowerCase()
     if (!q) return data.items
-    return data.items.filter(
-      (c) =>
-        c.otherMemberName.toLowerCase().includes(q) ||
-        c.listingTitle.toLowerCase().includes(q),
-    )
+    return data.items.filter((c) => c.otherMemberName.toLowerCase().includes(q) || c.listingTitle.toLowerCase().includes(q))
   }, [data, search])
 
   return { data, error, search, setSearch, filtered }

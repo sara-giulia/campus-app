@@ -17,33 +17,15 @@ export function PickupLocationModeToggle({ mode, onChange }: Props) {
     <fieldset className="custom-pickup-toggle" role="radiogroup">
       <legend className="field__label">{t('pickupPoints.pickerLabel')}</legend>
       <label className="custom-pickup-toggle__option" htmlFor={`${groupId}-none`}>
-        <input
-          id={`${groupId}-none`}
-          type="radio"
-          name={groupId}
-          checked={mode === 'none'}
-          onChange={() => onChange('none')}
-        />
+        <input id={`${groupId}-none`} type="radio" name={groupId} checked={mode === 'none'} onChange={() => onChange('none')} />
         <span>{t('customPickup.toggleNone')}</span>
       </label>
       <label className="custom-pickup-toggle__option" htmlFor={`${groupId}-official`}>
-        <input
-          id={`${groupId}-official`}
-          type="radio"
-          name={groupId}
-          checked={mode === 'official'}
-          onChange={() => onChange('official')}
-        />
+        <input id={`${groupId}-official`} type="radio" name={groupId} checked={mode === 'official'} onChange={() => onChange('official')} />
         <span>{t('customPickup.toggleOfficial')}</span>
       </label>
       <label className="custom-pickup-toggle__option" htmlFor={`${groupId}-custom`}>
-        <input
-          id={`${groupId}-custom`}
-          type="radio"
-          name={groupId}
-          checked={mode === 'custom'}
-          onChange={() => onChange('custom')}
-        />
+        <input id={`${groupId}-custom`} type="radio" name={groupId} checked={mode === 'custom'} onChange={() => onChange('custom')} />
         <span>{t('customPickup.toggleCustom')}</span>
       </label>
     </fieldset>

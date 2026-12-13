@@ -6,10 +6,7 @@ import type { PhotoEntry } from './photoEntries'
 import type { SuggestCategoryResponse } from './types'
 
 export type PhotoCategoryState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'done'; suggestion: SuggestCategoryResponse }
-  | { status: 'error'; message: string }
+  { status: 'idle' } | { status: 'loading' } | { status: 'done'; suggestion: SuggestCategoryResponse } | { status: 'error'; message: string }
 
 // The answer of the server for one file; while it is for another file, the new one is still loading.
 type Answer = { file: File; state: PhotoCategoryState }

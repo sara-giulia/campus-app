@@ -17,16 +17,7 @@ type Props = {
 // The chat's input area: for a buyer, a toggle that reveals the OfferAmountForm (disabled with a
 // tooltip when a pending offer or an inactive listing blocks a new one), and the textarea form.
 // Enter sends, Shift+Enter inserts a newline. The parent keeps the send/offer side effects.
-export function ConversationComposer({
-  isBuyer,
-  offerBlocked,
-  sending,
-  sendError,
-  offerError,
-  onSend,
-  onMakeOffer,
-  onClearOfferError,
-}: Props) {
+export function ConversationComposer({ isBuyer, offerBlocked, sending, sendError, offerError, onSend, onMakeOffer, onClearOfferError }: Props) {
   const t = useT()
   const [text, setText] = useState('')
   const [making, setMaking] = useState(false)
@@ -47,12 +38,7 @@ export function ConversationComposer({
       {offerError && <Alert tone="error">{offerError}</Alert>}
 
       {isBuyer && making && offerBlocked === null && (
-        <OfferAmountForm
-          label={t('offers.panel.howMuch')}
-          submitText={t('offers.panel.submit')}
-          onSubmit={submitOffer}
-          onCancel={() => setMaking(false)}
-        />
+        <OfferAmountForm label={t('offers.panel.howMuch')} submitText={t('offers.panel.submit')} onSubmit={submitOffer} onCancel={() => setMaking(false)} />
       )}
 
       <form className="chat__form" onSubmit={submit}>

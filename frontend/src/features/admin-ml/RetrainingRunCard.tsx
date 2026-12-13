@@ -81,11 +81,7 @@ export function RetrainingRunCard({ run }: RetrainingRunCardProps) {
             {run.models.map((m) => (
               <li key={m.model}>
                 <strong>{t(MODEL_LABELS[m.model])}</strong>{' '}
-                {m.trained ? (
-                  <Badge tone="success">{t('models.run.trained')}</Badge>
-                ) : (
-                  <Badge tone="warning">{t('models.run.skipped')}</Badge>
-                )}
+                {m.trained ? <Badge tone="success">{t('models.run.trained')}</Badge> : <Badge tone="warning">{t('models.run.skipped')}</Badge>}
                 {!m.trained && m.skipReason && (
                   <ul className="models-reasons">
                     {splitReasons(m.skipReason).map((reason) => (
@@ -126,9 +122,7 @@ export function RetrainingRunCard({ run }: RetrainingRunCardProps) {
               </li>
             ))}
           </ul>
-          {run.versions.some((v) => v.status === 'Accepted' && !v.isActive) && (
-            <p className="admin-ml__note">{t('models.run.activateHint')}</p>
-          )}
+          {run.versions.some((v) => v.status === 'Accepted' && !v.isActive) && <p className="admin-ml__note">{t('models.run.activateHint')}</p>}
         </div>
       )}
 

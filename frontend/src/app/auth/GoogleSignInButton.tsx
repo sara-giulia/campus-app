@@ -4,12 +4,7 @@ import { getLanguage } from '../../i18n/store'
 import { useT } from '../../i18n/LanguageContext'
 import { Alert } from '../ui'
 import './google-signin-button.css'
-import {
-  loadGoogleIdentity,
-  readEmailFromIdToken,
-  type GoogleButtonOptions,
-  type GoogleIdApi,
-} from './google'
+import { loadGoogleIdentity, readEmailFromIdToken, type GoogleButtonOptions, type GoogleIdApi } from './google'
 
 // Mode drives the label Google shows ("Sign in with Google" vs. "Sign up with Google");
 // the exchange with the API is the same either way, because /auth/google auto-creates a
@@ -55,8 +50,7 @@ export function GoogleSignInButton({ mode, disabled, onCredential }: GoogleSignI
         try {
           api.initialize({
             client_id: GOOGLE_CLIENT_ID,
-            callback: ({ credential }) =>
-              onCredential({ idToken: credential, email: readEmailFromIdToken(credential) }),
+            callback: ({ credential }) => onCredential({ idToken: credential, email: readEmailFromIdToken(credential) }),
             cancel_on_tap_outside: true,
           })
           api.renderButton(hostRef.current, buttonOptions(mode))
@@ -80,14 +74,7 @@ export function GoogleSignInButton({ mode, disabled, onCredential }: GoogleSignI
 
   // Google's script writes into hostRef; disabled greys the host so the button cannot be
   // clicked while the form is already submitting.
-  return (
-    <div
-      ref={hostRef}
-      className="google-signin"
-      data-disabled={disabled ? 'true' : undefined}
-      aria-busy={disabled ? 'true' : undefined}
-    />
-  )
+  return <div ref={hostRef} className="google-signin" data-disabled={disabled ? 'true' : undefined} aria-busy={disabled ? 'true' : undefined} />
 }
 
 function buttonOptions(mode: GoogleSignInButtonMode): GoogleButtonOptions {

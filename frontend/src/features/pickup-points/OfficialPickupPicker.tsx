@@ -23,12 +23,7 @@ export function OfficialPickupPicker({ pickupPointId, onPick }: Props) {
   return (
     <>
       <label htmlFor={selectId}>{t('pickupPoints.pickerLabel')}</label>
-      <select
-        id={selectId}
-        value={pickupPointId ?? ''}
-        onChange={(event) => onPick(event.target.value === '' ? null : event.target.value)}
-        disabled={!loaded}
-      >
+      <select id={selectId} value={pickupPointId ?? ''} onChange={(event) => onPick(event.target.value === '' ? null : event.target.value)} disabled={!loaded}>
         <option value="">{t('pickupPoints.none')}</option>
         {activePoints.map((point) => (
           <option key={point.id} value={point.id}>

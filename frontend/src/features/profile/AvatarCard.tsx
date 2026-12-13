@@ -26,7 +26,12 @@ interface Picked {
 
 // Upload, replace or remove the profile picture. The chosen file is cropped to a square in the browser:
 // zoom, then move it left/right and up/down.
-export function AvatarCard({ userId, name, avatarUrl, onChange }: {
+export function AvatarCard({
+  userId,
+  name,
+  avatarUrl,
+  onChange,
+}: {
   userId: string
   name: string
   avatarUrl: string | null
@@ -178,9 +183,7 @@ export function AvatarCard({ userId, name, avatarUrl, onChange }: {
             </>
           ) : (
             <>
-              <Button onClick={() => input.current?.click()}>
-                {avatarUrl ? t('profile.avatar.replace') : t('profile.avatar.upload')}
-              </Button>
+              <Button onClick={() => input.current?.click()}>{avatarUrl ? t('profile.avatar.replace') : t('profile.avatar.upload')}</Button>
               {avatarUrl && (
                 <Button variant="secondary" loading={saving} onClick={() => void remove()}>
                   {t('profile.avatar.remove')}

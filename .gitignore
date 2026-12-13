@@ -311,6 +311,9 @@ FakesAssemblies/
 .ntvs_analysis.dat
 node_modules/
 
+# Husky (CI-bonus-c): .husky/_ is regenerated on `npm install` (prepare script).
+.husky/_/
+
 # Visual Studio 6 build log
 *.plg
 

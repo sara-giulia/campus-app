@@ -248,7 +248,10 @@
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .pricerange__step:hover:not(:disabled) {
@@ -421,7 +424,9 @@
   overflow: hidden;
   color: inherit;
   text-decoration: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .lcard:hover {
@@ -464,11 +469,21 @@
   bottom: 10px;
 }
 
-.lcard__image--textbook { background: var(--tile-blue); }
-.lcard__image--notes { background: var(--tile-green); }
-.lcard__image--electronics { background: var(--tile-yellow); }
-.lcard__image--labequipment { background: var(--tile-peach); }
-.lcard__image--other { background: var(--tile-blue); }
+.lcard__image--textbook {
+  background: var(--tile-blue);
+}
+.lcard__image--notes {
+  background: var(--tile-green);
+}
+.lcard__image--electronics {
+  background: var(--tile-yellow);
+}
+.lcard__image--labequipment {
+  background: var(--tile-peach);
+}
+.lcard__image--other {
+  background: var(--tile-blue);
+}
 
 .lcard__body {
   display: flex;
@@ -844,4 +859,7 @@
 }
 
 /* On a sold listing, for its buyer: the price paid. */
-.listing-page__sold-for { font-weight: 700; color: var(--ink); }
+.listing-page__sold-for {
+  font-weight: 700;
+  color: var(--ink);
+}

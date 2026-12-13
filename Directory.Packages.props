@@ -1,0 +1,52 @@
+<Project>
+
+  <!--
+    Central Package Management (CI-bonus-d).
+    One version per NuGet package across every .csproj: a single place to change it, no drift between
+    projects. Pinned versions are kept; the 11.0.* floating range follows the latest 11.0 patch, which
+    is what every ASP.NET Core / EF Core package in the solution tracks.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    <!-- The ASP.NET Core / EF Core packages here use "11.0.*" (follow the latest 11.0 patch); CPM refuses
+         floating versions by default, so we opt in. The pinned packages are still pinned. -->
+    <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- API runtime dependencies. -->
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.2.1" />
+    <PackageVersion Include="Lib.Net.Http.WebPush" Version="3.3.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.*" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.*" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.*" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.*" />
+    <PackageVersion Include="Microsoft.Extensions.ML" Version="5.0.1" />
+    <PackageVersion Include="Microsoft.ML" Version="5.0.1" />
+    <PackageVersion Include="Microsoft.ML.FastTree" Version="5.0.1" />
+    <PackageVersion Include="Microsoft.ML.LightGbm" Version="5.0.1" />
+    <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageVersion Include="Microsoft.ML.Tokenizers" Version="3.0.0" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.*" />
+    <PackageVersion Include="Pgvector.EntityFrameworkCore" Version="0.3.0" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="2.20.0" />
+    <PackageVersion Include="SkiaSharp" Version="3.119.4" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
+    <PackageVersion Include="Stripe.net" Version="47.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Test packages shared by every test project. -->
+    <PackageVersion Include="coverlet.collector" Version="6.0.4" />
+    <PackageVersion Include="FluentAssertions" Version="7.2.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.*" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="Moq" Version="4.21.0" />
+    <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.*" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+</Project>

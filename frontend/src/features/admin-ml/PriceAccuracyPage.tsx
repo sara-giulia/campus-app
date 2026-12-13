@@ -61,16 +61,10 @@ export function PriceAccuracyPage() {
 
   return (
     <div className="listings-page admin-ml">
-      <PageHeader
-        eyebrow={t('priceAccuracy.eyebrow')}
-        title={t('priceAccuracy.title')}
-        lead={t('priceAccuracy.lead')}
-      />
+      <PageHeader eyebrow={t('priceAccuracy.eyebrow')} title={t('priceAccuracy.title')} lead={t('priceAccuracy.lead')} />
       {error && <Alert tone="error">{error}</Alert>}
       {!error && data === null && <Loading text={t('priceAccuracy.loading')} />}
-      {data?.count === 0 && (
-        <EmptyState title={t('priceAccuracy.emptyTitle')}>{t('priceAccuracy.emptyText')}</EmptyState>
-      )}
+      {data?.count === 0 && <EmptyState title={t('priceAccuracy.emptyTitle')}>{t('priceAccuracy.emptyText')}</EmptyState>}
       {data !== null && data.count > 0 && (
         <>
           <div className="admin-ml__stats">
@@ -84,8 +78,12 @@ export function PriceAccuracyPage() {
               <thead>
                 <tr>
                   <th scope="col">{t('priceAccuracy.category')}</th>
-                  <th scope="col" className="admin-ml__num">{t('priceAccuracy.sales')}</th>
-                  <th scope="col" className="admin-ml__num">{t('priceAccuracy.meanError')}</th>
+                  <th scope="col" className="admin-ml__num">
+                    {t('priceAccuracy.sales')}
+                  </th>
+                  <th scope="col" className="admin-ml__num">
+                    {t('priceAccuracy.meanError')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -106,9 +104,15 @@ export function PriceAccuracyPage() {
                 <th scope="col">{t('priceAccuracy.date')}</th>
                 <th scope="col">{t('priceAccuracy.category')}</th>
                 <th scope="col">{t('priceAccuracy.condition')}</th>
-                <th scope="col" className="admin-ml__num">{t('priceAccuracy.suggested')}</th>
-                <th scope="col" className="admin-ml__num">{t('priceAccuracy.sold')}</th>
-                <th scope="col" className="admin-ml__num">{t('priceAccuracy.difference')}</th>
+                <th scope="col" className="admin-ml__num">
+                  {t('priceAccuracy.suggested')}
+                </th>
+                <th scope="col" className="admin-ml__num">
+                  {t('priceAccuracy.sold')}
+                </th>
+                <th scope="col" className="admin-ml__num">
+                  {t('priceAccuracy.difference')}
+                </th>
                 <th scope="col">{t('priceAccuracy.listing')}</th>
               </tr>
             </thead>

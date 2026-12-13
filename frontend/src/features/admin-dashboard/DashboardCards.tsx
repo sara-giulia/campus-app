@@ -3,13 +3,7 @@ import { Badge, ButtonLink, Card } from '../../app/ui'
 import { formatDate, formatNumber, formatRon } from '../../i18n/format'
 import { useT } from '../../i18n/LanguageContext'
 import type { TKey } from '../../i18n/ro'
-import {
-  MODEL_LABELS,
-  RUN_STATUS_LABELS,
-  RUN_STATUS_TONES,
-  VERSION_STATUS_LABELS,
-  VERSION_STATUS_TONES,
-} from '../admin-ml/modelTypes'
+import { MODEL_LABELS, RUN_STATUS_LABELS, RUN_STATUS_TONES, VERSION_STATUS_LABELS, VERSION_STATUS_TONES } from '../admin-ml/modelTypes'
 import {
   HEALTH_LABELS,
   HEALTH_TONES,
@@ -34,12 +28,7 @@ interface CardLink {
 
 const DATE_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
 
-function DashboardCard({
-  title,
-  note,
-  links = [],
-  children,
-}: Readonly<{ title: string; note?: string; links?: readonly CardLink[]; children: ReactNode }>) {
+function DashboardCard({ title, note, links = [], children }: Readonly<{ title: string; note?: string; links?: readonly CardLink[]; children: ReactNode }>) {
   const t = useT()
   return (
     <Card className="admin-dashboard__card">
@@ -228,8 +217,7 @@ export function MlCard({ ml }: Readonly<{ ml: DashboardMl }>) {
         {ml.activeVersions.length === 0 && <Stat label={t('dashboard.ml.activeVersions')}>{t('dashboard.ml.noActive')}</Stat>}
         {ml.activeVersions.map((v) => (
           <Stat key={v.model} label={t('dashboard.ml.activeVersion', { model: t(MODEL_LABELS[v.model]) })}>
-            {t('dashboard.ml.version', { version: v.version })}{' '}
-            <Badge tone={VERSION_STATUS_TONES[v.status]}>{t(VERSION_STATUS_LABELS[v.status])}</Badge>
+            {t('dashboard.ml.version', { version: v.version })} <Badge tone={VERSION_STATUS_TONES[v.status]}>{t(VERSION_STATUS_LABELS[v.status])}</Badge>
           </Stat>
         ))}
         <LastRetraining run={ml.lastRetraining} />

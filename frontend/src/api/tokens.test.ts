@@ -1,14 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  getTokens,
-  hasSession,
-  onLoginInAnotherTab,
-  onTokensChange,
-  SESSION_KEY,
-  setTokens,
-  startSession,
-  type Tokens,
-} from './tokens'
+import { getTokens, hasSession, onLoginInAnotherTab, onTokensChange, SESSION_KEY, setTokens, startSession, type Tokens } from './tokens'
 
 const TOKENS: Tokens = { token: 'access-1', expiresAt: '2999-01-01T00:00:00Z' }
 const OTHER: Tokens = { token: 'access-2', expiresAt: '2999-01-02T00:00:00Z' }

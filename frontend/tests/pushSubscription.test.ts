@@ -1,14 +1,7 @@
 // Run with `npm test` (the test runner built into Node, no extra packages).
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, mock, test } from 'node:test'
-import {
-  decodeBase64Url,
-  disablePush,
-  enablePush,
-  readPushState,
-  toPushKeys,
-  type PushBackend,
-} from '../src/push/subscription.ts'
+import { decodeBase64Url, disablePush, enablePush, readPushState, toPushKeys, type PushBackend } from '../src/push/subscription.ts'
 
 const KEYS = { endpoint: 'https://push.example.com/a', p256dh: 'p', auth: 'a' }
 const GLOBALS = ['PushManager', 'Notification']
@@ -92,13 +85,14 @@ test('subscribes with the server key and saves the subscription', async () => {
   assert.equal(await enablePush(backend), 'on')
 
   assert.equal(old.unsubscribe.mock.callCount(), 1)
-  assert.deepEqual(manager.subscribe.mock.calls[0].arguments, [
-    { userVisibleOnly: true, applicationServerKey: new Uint8Array([1, 2, 3]) },
-  ])
+  assert.deepEqual(manager.subscribe.mock.calls[0].arguments, [{ userVisibleOnly: true, applicationServerKey: new Uint8Array([1, 2, 3]) }])
   assert.deepEqual(backend.save.mock.calls[0].arguments, [KEYS])
 })
 
-for (const [answer, state] of [['denied', 'denied'], ['default', 'off']]) {
+for (const [answer, state] of [
+  ['denied', 'denied'],
+  ['default', 'off'],
+]) {
   test(`does not subscribe when the permission answer is ${answer}`, async () => {
     const { manager } = useBrowser({ answer })
 

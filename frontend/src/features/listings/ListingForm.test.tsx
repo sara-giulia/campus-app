@@ -6,13 +6,7 @@ import { renderPage, STUDENT, t } from '../../test/render'
 import type { GetPickupPointsResponse } from '../pickup-points/types'
 import type { GetCategoriesResponse } from './categories'
 import { placeListingError } from './errors'
-import {
-  ListingForm,
-  type ListingFormAction,
-  type ListingFormIntent,
-  type ListingFormSubmitResult,
-  type ListingFormValues,
-} from './ListingForm'
+import { ListingForm, type ListingFormAction, type ListingFormIntent, type ListingFormSubmitResult, type ListingFormValues } from './ListingForm'
 
 vi.mock('../../api/client', () => import('../../test/apiClient'))
 
@@ -36,10 +30,10 @@ type Submit = (values: ListingFormValues, intent: ListingFormIntent) => Promise<
 
 async function openForm(onSubmit = vi.fn<Submit>()) {
   answer('get', { '/categories': CATEGORIES, '/pickup-points': NO_POINTS })
-  const rendered = renderPage(
-    <ListingForm onSubmit={onSubmit} actions={ACTIONS} photos={[]} onPhotosChange={vi.fn()} cancelTo="/my/listings" />,
-    { route: '/listings/new', member: STUDENT },
-  )
+  const rendered = renderPage(<ListingForm onSubmit={onSubmit} actions={ACTIONS} photos={[]} onPhotosChange={vi.fn()} cancelTo="/my/listings" />, {
+    route: '/listings/new',
+    member: STUDENT,
+  })
   await screen.findByRole('option', { name: CATEGORIES.items[1].displayName })
   return { ...rendered, onSubmit }
 }

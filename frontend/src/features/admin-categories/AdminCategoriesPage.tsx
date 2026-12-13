@@ -20,17 +20,10 @@ export function AdminCategoriesPage() {
 
   return (
     <div className="listings-page admin-categories">
-      <PageHeader
-        eyebrow={t('adminCategories.eyebrow')}
-        title={t('adminCategories.title')}
-        lead={t('adminCategories.lead')}
-      />
+      <PageHeader eyebrow={t('adminCategories.eyebrow')} title={t('adminCategories.title')} lead={t('adminCategories.lead')} />
       {error !== null && <Alert tone="error">{errorMessage(error)}</Alert>}
       {!loaded && error === null && <Loading text={t('adminCategories.loading')} />}
-      {loaded &&
-        categories.map((category) => (
-          <CategoryEditor key={category.key} category={category} isLastActive={category.isActive && activeCount === 1} />
-        ))}
+      {loaded && categories.map((category) => <CategoryEditor key={category.key} category={category} isLastActive={category.isActive && activeCount === 1} />)}
     </div>
   )
 }
@@ -49,8 +42,7 @@ function CategoryEditor({ category, isLastActive }: { category: CategoryItem; is
   const descriptionId = useId()
   const activeId = useId()
 
-  const changed =
-    displayName !== category.displayName || description !== (category.description ?? '') || isActive !== category.isActive
+  const changed = displayName !== category.displayName || description !== (category.description ?? '') || isActive !== category.isActive
 
   async function save(): Promise<void> {
     setSaving(true)
@@ -114,7 +106,9 @@ function CategoryEditor({ category, isLastActive }: { category: CategoryItem; is
         />
 
         <div className={fieldErrors.description ? 'field field--error' : 'field'}>
-          <label className="field__label" htmlFor={descriptionId}>{t('adminCategories.description')}</label>
+          <label className="field__label" htmlFor={descriptionId}>
+            {t('adminCategories.description')}
+          </label>
           <textarea
             id={descriptionId}
             className="listings-form__textarea admin-categories__textarea"
@@ -134,12 +128,7 @@ function CategoryEditor({ category, isLastActive }: { category: CategoryItem; is
 
         <div className="field">
           <label className="admin-categories__active" htmlFor={activeId}>
-            <input
-              id={activeId}
-              type="checkbox"
-              checked={isActive}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => edited(setIsActive)(e.target.checked)}
-            />
+            <input id={activeId} type="checkbox" checked={isActive} onChange={(e: ChangeEvent<HTMLInputElement>) => edited(setIsActive)(e.target.checked)} />
             {t('adminCategories.activeCheckbox')}
           </label>
           {isLastActive && <span className="field__hint">{t('adminCategories.lastActiveHint')}</span>}

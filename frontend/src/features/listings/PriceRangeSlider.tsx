@@ -38,17 +38,25 @@ export function PriceRangeSlider({ min, max, step, from, to, onChange, labelMin,
         <div className="pricerange__row">
           <span className="pricerange__caption">{captionMin}</span>
           <div className="pricerange__stepper">
-            <button type="button" className="pricerange__step" onClick={() => stepFrom(-step)} aria-label={`${labelMin} -`} disabled={from <= min}>−</button>
+            <button type="button" className="pricerange__step" onClick={() => stepFrom(-step)} aria-label={`${labelMin} -`} disabled={from <= min}>
+              −
+            </button>
             <span className="pricerange__value">{from} lei</span>
-            <button type="button" className="pricerange__step" onClick={() => stepFrom(step)} aria-label={`${labelMin} +`} disabled={from + step > to}>+</button>
+            <button type="button" className="pricerange__step" onClick={() => stepFrom(step)} aria-label={`${labelMin} +`} disabled={from + step > to}>
+              +
+            </button>
           </div>
         </div>
         <div className="pricerange__row">
           <span className="pricerange__caption">{captionMax}</span>
           <div className="pricerange__stepper">
-            <button type="button" className="pricerange__step" onClick={() => stepTo(-step)} aria-label={`${labelMax} -`} disabled={to - step < from}>−</button>
+            <button type="button" className="pricerange__step" onClick={() => stepTo(-step)} aria-label={`${labelMax} -`} disabled={to - step < from}>
+              −
+            </button>
             <span className="pricerange__value">{to >= max ? `${max}+ lei` : `${to} lei`}</span>
-            <button type="button" className="pricerange__step" onClick={() => stepTo(step)} aria-label={`${labelMax} +`} disabled={to >= max}>+</button>
+            <button type="button" className="pricerange__step" onClick={() => stepTo(step)} aria-label={`${labelMax} +`} disabled={to >= max}>
+              +
+            </button>
           </div>
         </div>
       </div>

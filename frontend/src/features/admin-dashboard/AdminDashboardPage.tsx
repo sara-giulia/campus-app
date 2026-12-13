@@ -4,17 +4,7 @@ import { isAbort } from '../../app/errorMessage'
 import { Alert, Button, Loading, PageHeader } from '../../app/ui'
 import { formatDate, formatRelative } from '../../i18n/format'
 import { useT } from '../../i18n/LanguageContext'
-import {
-  ListingsCard,
-  MembersCard,
-  MessagesCard,
-  MlCard,
-  PaymentsCard,
-  ReportsCard,
-  ReviewsCard,
-  SystemCard,
-  TradeCard,
-} from './DashboardCards'
+import { ListingsCard, MembersCard, MessagesCard, MlCard, PaymentsCard, ReportsCard, ReviewsCard, SystemCard, TradeCard } from './DashboardCards'
 import { dashboardError } from './errors'
 import { DEFAULT_PERIOD, PERIOD_LABELS, PERIODS, type DashboardPeriod, type DashboardResponse } from './types'
 import '../listings/listings.css'
