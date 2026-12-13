@@ -1,5 +1,25 @@
 # CampusMarket
 
+[![CI](https://github.com/sara-giulia/campus-app/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/sara-giulia/campus-app/actions/workflows/build.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=sara-giulia_campus-app&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=sara-giulia_campus-app)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=sara-giulia_campus-app&metric=coverage)](https://sonarcloud.io/component_measures?id=sara-giulia_campus-app&metric=coverage)
+[![Mutation score](https://img.shields.io/badge/mutation-100%25-brightgreen)](MUTATION.md)
+
+The CI badge reflects the `Build, test and analyze` workflow on `main`
+(`.github/workflows/build.yml`: restore, build, test with coverage, SonarCloud
+analysis). The SonarCloud Quality Gate is the one from SonarCloud's "New Code"
+settings: every rule's severity threshold is left at `0%` for the gate (we do
+not block on code smells or duplications on new code), and the only hard check
+is **Coverage on New Code = 100%**, which the `build` job waits for and fails
+the PR check against (`sonar.qualitygate.wait`). The Coverage badge shows the
+same metric SonarCloud computes from `**/coverage.opencover.xml`, with
+`Program.cs`, `Migrations/`, `ml/`, `load-tests/` and `frontend/` excluded (see
+`sonar.coverage.exclusions` in `build.yml`). The Mutation badge is a static
+`shields.io` shield for the Stryker.NET score (see [MUTATION.md](MUTATION.md)):
+week 6 killed 2742 of 2742 mutants over `Domain/` and `Features/**/*Handler.cs`.
+There is no Stryker Dashboard upload, so the badge value is maintained in this
+README when the score in `MUTATION.md` changes.
+
 A second-hand marketplace for students on campus: textbooks, problem sets, laptops and lab equipment.
 Sellers publish listings, buyers reserve them, and an AI module suggests a fair asking price.
 
