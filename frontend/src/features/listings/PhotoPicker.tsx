@@ -41,7 +41,8 @@ export function PhotoPicker({ photos, onChange, disabled = false }: PhotoPickerP
   }
 
   function remove(index: number) {
-    releasePreview(photos[index])
+    const entry = photos[index]
+    if (entry) releasePreview(entry)
     setProblems([])
     onChange(photos.filter((_, i) => i !== index))
   }
@@ -50,7 +51,11 @@ export function PhotoPicker({ photos, onChange, disabled = false }: PhotoPickerP
     const target = index + by
     if (target < 0 || target >= photos.length) return
     const next = [...photos]
-    ;[next[index], next[target]] = [next[target], next[index]]
+    const a = next[index]
+    const b = next[target]
+    if (a === undefined || b === undefined) return
+    next[index] = b
+    next[target] = a
     onChange(next)
   }
 

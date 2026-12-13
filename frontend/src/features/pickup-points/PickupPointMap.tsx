@@ -74,7 +74,8 @@ const STREET_ZOOM = 17
 export function PickupPointMap({ markers, center, zoom = STREET_ZOOM, onPick, focus, className, fitAllMarkers }: PickupPointMapProps) {
   const effectiveCenter = useMemo<[number, number]>(() => {
     if (center) return [center.latitude, center.longitude]
-    if (markers.length > 0) return [markers[0].latitude, markers[0].longitude]
+    const first = markers[0]
+    if (first) return [first.latitude, first.longitude]
     return [47.1585, 27.6014]
   }, [center, markers])
 

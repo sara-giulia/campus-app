@@ -70,7 +70,7 @@ export async function getLatestTwoFactorCode(email: string, options: WaitForCode
     if (latest) {
       const message = (await (await mailpit(`/api/v1/message/${latest.ID}`)).json()) as MailpitMessage
       const match = CODE_PATTERN.exec(message.Text)
-      if (!match) throw new Error(`The 2FA email to ${email} has no 6-digit code.`)
+      if (!match || !match[1]) throw new Error(`The 2FA email to ${email} has no 6-digit code.`)
       return match[1]
     }
     await delay(intervalMs)

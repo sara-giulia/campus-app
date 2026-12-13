@@ -92,10 +92,10 @@ test('subscribes with the server key and saves the subscription', async () => {
   assert.equal(await enablePush(backend), 'on')
 
   assert.equal(old.unsubscribe.mock.callCount(), 1)
-  assert.deepEqual(manager.subscribe.mock.calls[0].arguments, [
+  assert.deepEqual(manager.subscribe.mock.calls[0]!.arguments, [
     { userVisibleOnly: true, applicationServerKey: new Uint8Array([1, 2, 3]) },
   ])
-  assert.deepEqual(backend.save.mock.calls[0].arguments, [KEYS])
+  assert.deepEqual(backend.save.mock.calls[0]!.arguments, [KEYS])
 })
 
 for (const [answer, state] of [['denied', 'denied'], ['default', 'off']]) {
@@ -122,7 +122,7 @@ test('unsubscribes the browser and tells the server', async () => {
   assert.equal(await disablePush(backend), 'off')
 
   assert.equal(existing.unsubscribe.mock.callCount(), 1)
-  assert.deepEqual(backend.remove.mock.calls[0].arguments, [KEYS.endpoint])
+  assert.deepEqual(backend.remove.mock.calls[0]!.arguments, [KEYS.endpoint])
 })
 
 test('has nothing to disable without a subscription', async () => {

@@ -40,7 +40,7 @@ async function openForm(onSubmit = vi.fn<Submit>()) {
     <ListingForm onSubmit={onSubmit} actions={ACTIONS} photos={[]} onPhotosChange={vi.fn()} cancelTo="/my/listings" />,
     { route: '/listings/new', member: STUDENT },
   )
-  await screen.findByRole('option', { name: CATEGORIES.items[1].displayName })
+  await screen.findByRole('option', { name: CATEGORIES.items[1]!.displayName })
   return { ...rendered, onSubmit }
 }
 
@@ -162,7 +162,7 @@ describe('ListingForm', () => {
       { route: '/listings/l-1/edit', member: STUDENT },
     )
 
-    expect(await screen.findByRole('option', { name: CATEGORIES.items[0].displayName })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: CATEGORIES.items[0]!.displayName })).toBeInTheDocument()
     expect(field('listingForm.title')).toHaveValue(TITLE)
     expect(field('listingForm.description')).toHaveValue(DESCRIPTION)
     expect(screen.getByRole('combobox', { name: t('listingForm.category') })).toHaveValue('Textbook')

@@ -22,7 +22,7 @@ function load(openUrls: string[] = []) {
 
   async function dispatch(type: string, event: object) {
     let done: Promise<unknown> = Promise.resolve()
-    listeners[type]({ ...event, waitUntil: (promise: Promise<unknown>) => (done = promise) })
+    listeners[type]!({ ...event, waitUntil: (promise: Promise<unknown>) => (done = promise) })
     await done
   }
   const click = (url?: string) => dispatch('notificationclick', { notification: { close() {}, data: { url } } })
@@ -35,7 +35,7 @@ test('shows the title, body and url of the payload', async () => {
 
   await worker.dispatch('push', { data: { json: () => ({ title: 'T', body: 'B', url: '/messages/1' }) } })
 
-  const [title, options] = worker.showNotification.mock.calls[0].arguments
+  const [title, options] = worker.showNotification.mock.calls[0]!.arguments
   assert.equal(title, 'T')
   assert.equal(JSON.stringify(options), JSON.stringify({ body: 'B', icon: '/icons/icon-192.png', data: { url: '/messages/1' } }))
 })
@@ -54,7 +54,7 @@ test('focuses the tab that already shows the page', async () => {
 
   await worker.click('/messages/1')
 
-  assert.equal(worker.windows[0].focus.mock.callCount(), 1)
+  assert.equal(worker.windows[0]!.focus.mock.callCount(), 1)
   assert.equal(worker.openWindow.mock.callCount(), 0)
 })
 
@@ -69,5 +69,5 @@ test('opens a page that is not shown yet, and never another site', async () => {
     worker.openWindow.mock.calls.map((call) => call.arguments[0]),
     [`${ORIGIN}/messages/2`],
   )
-  assert.equal(worker.windows[0].focus.mock.callCount(), 2)
+  assert.equal(worker.windows[0]!.focus.mock.callCount(), 2)
 })
