@@ -25,7 +25,8 @@ export const enSaved = {
   'notifications.type.SavedSearchMatch': 'Saved search',
   'notifications.msg.savedSearchMatch': 'New listing for a saved search: "{title}".',
   'weeklyDigest.title': 'Weekly email digest',
-  'weeklyDigest.hint': 'Once a week you get an email with the favorites whose price changed, the new listings for your saved searches and your offers that were not accepted.',
+  'weeklyDigest.hint':
+    'Once a week you get an email with the favorites whose price changed, the new listings for your saved searches and your offers that were not accepted.',
   'weeklyDigest.on': 'The weekly digest is on. The first email comes a week after you turn it on.',
   'weeklyDigest.off': 'The weekly digest is off.',
   'weeklyDigest.enable': 'Turn on the digest',

@@ -30,5 +30,4 @@ export const roMenu = {
   'pagination.label': 'Paginare',
   'pagination.previous': 'Pagina anterioară',
   'pagination.next': 'Pagina următoare',
-
 }

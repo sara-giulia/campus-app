@@ -62,7 +62,8 @@ export const roModeration = {
   'adminCategories.error.Forbidden': 'Doar un administrator poate modifica categoriile.',
   'adminCategories.eyebrow': 'Administrare',
   'adminCategories.title': 'Categorii',
-  'adminCategories.lead': 'Numele de aici apar peste tot în aplicație: în căutare, pe carduri și în formularul de publicare. Dezactivează o categorie când nu mai vrei anunțuri noi în ea (cele existente rămân). Cele 5 categorii sunt fixe, pentru că modelele ML le folosesc la sugestii.',
+  'adminCategories.lead':
+    'Numele de aici apar peste tot în aplicație: în căutare, pe carduri și în formularul de publicare. Dezactivează o categorie când nu mai vrei anunțuri noi în ea (cele existente rămân). Cele 5 categorii sunt fixe, pentru că modelele ML le folosesc la sugestii.',
   'adminCategories.loading': 'Se încarcă categoriile…',
   'adminCategories.active': 'Activă',
   'adminCategories.inactive': 'Inactivă',
@@ -174,7 +175,8 @@ export const roModeration = {
   'adminMembers.suspend.until': 'Suspendat până la (ora ta)',
   'adminMembers.suspend.untilHint': 'Cel mult {days} de zile de acum.',
   'adminMembers.suspend.untilRequired': 'Alege data și ora.',
-  'adminMembers.suspend.effects': 'Membrul este deconectat, anunțurile sale nu mai apar, rezervările active și ofertele în așteptare se anulează, iar rapoartele sale se confirmă.',
+  'adminMembers.suspend.effects':
+    'Membrul este deconectat, anunțurile sale nu mai apar, rezervările active și ofertele în așteptare se anulează, iar rapoartele sale se confirmă.',
   'adminMembers.suspend.submit': 'Suspendă contul',
   'adminMembers.suspend.cancel': 'Renunță',
   'adminMembers.error.ReasonEmpty': 'Scrie motivul suspendării.',

@@ -108,7 +108,8 @@ export const enListings = {
   'listings.photo.remove': 'Delete',
   'listings.photo.removeLabel': 'Delete photo {number}',
   'listings.photo.add': 'Add photos',
-  'listings.photo.hint': 'At most {max} photos, JPEG, PNG or WebP, up to 10 MB each. The first photo is the cover. Photos are made smaller and their location data is removed.',
+  'listings.photo.hint':
+    'At most {max} photos, JPEG, PNG or WebP, up to 10 MB each. The first photo is the cover. Photos are made smaller and their location data is removed.',
   'listings.action.saveDraft': 'Save as draft',
   'listings.action.saving': 'Saving…',
   'listings.action.publish': 'Publish',
@@ -119,7 +120,8 @@ export const enListings = {
   'listings.create.publishFailed': 'The listing was saved as a draft, but publishing failed.',
   'listings.duplicate.title': 'You already have an almost identical listing',
   'listings.duplicate.leadOne': 'The listing below is very similar to the one you want to publish. You can still publish it if it is a different item.',
-  'listings.duplicate.leadMany': 'The {count} listings below are very similar to the one you want to publish. You can still publish it if it is a different item.',
+  'listings.duplicate.leadMany':
+    'The {count} listings below are very similar to the one you want to publish. You can still publish it if it is a different item.',
   'listings.duplicate.postedOn': 'created on {date}',
   'listings.duplicate.similarity': '{percent}% similar',
   'listings.duplicate.expiredHint': 'This listing has expired. You can renew it instead of publishing a new one.',
@@ -167,7 +169,8 @@ export const enListings = {
   'listingPage.backToListings': 'Back to the listings',
   'listingPage.loading': 'Loading the listing…',
   'listingPage.all': '← All listings',
-  'listingPage.aiGeneratedHint': 'The listing has no photos yet; this illustration was made by AI from the title and the description. It is not a photo of the item.',
+  'listingPage.aiGeneratedHint':
+    'The listing has no photos yet; this illustration was made by AI from the title and the description. It is not a photo of the item.',
   'listingPage.photoNumber': 'Photo {number}',
   'listingPage.publishedOn': 'Published on {date}',
   'listingPage.noReviews': 'No reviews yet',

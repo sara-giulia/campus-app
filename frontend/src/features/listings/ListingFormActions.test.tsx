@@ -17,13 +17,15 @@ const PUBLISH: ListingFormAction = {
   requires: 'all',
 }
 
-function openActions(overrides: {
-  actions?: ListingFormAction[]
-  submitting?: ListingFormIntent | null
-  formError?: string | null
-  cancelTo?: string
-  cancelLabel?: string
-} = {}) {
+function openActions(
+  overrides: {
+    actions?: ListingFormAction[]
+    submitting?: ListingFormIntent | null
+    formError?: string | null
+    cancelTo?: string
+    cancelLabel?: string
+  } = {},
+) {
   const onAction = vi.fn<(action: ListingFormAction) => void>()
   const rendered = renderPage(
     <ListingFormActions

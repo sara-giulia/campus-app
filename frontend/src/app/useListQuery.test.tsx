@@ -26,10 +26,16 @@ function Probe({ initialPath, togglePath }: ProbeProps) {
     <div>
       <output aria-label="count">{data ? String(data.items.length) : 'null'}</output>
       <output aria-label="error">{error ?? 'none'}</output>
-      <button type="button" onClick={reload}>reload</button>
-      <button type="button" onClick={() => setError('boom')}>poke</button>
+      <button type="button" onClick={reload}>
+        reload
+      </button>
+      <button type="button" onClick={() => setError('boom')}>
+        poke
+      </button>
       {togglePath && (
-        <button type="button" onClick={() => setPath(togglePath)}>switch</button>
+        <button type="button" onClick={() => setPath(togglePath)}>
+          switch
+        </button>
       )}
     </div>
   )
@@ -111,9 +117,7 @@ describe('useListQuery', () => {
       '/x?page=2': { items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] },
     })
 
-    const { getByLabelText, getByText, user } = renderPage(
-      <Probe initialPath="/x?page=1" togglePath="/x?page=2" />,
-    )
+    const { getByLabelText, getByText, user } = renderPage(<Probe initialPath="/x?page=1" togglePath="/x?page=2" />)
     await waitFor(() => expect(getByLabelText('count').textContent).toBe('1'))
 
     await user.click(getByText('switch'))

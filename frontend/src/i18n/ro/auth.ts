@@ -21,8 +21,10 @@ export const roAuth = {
   'login.checking': 'Se verifică…',
   'login.submit': 'Intră în cont',
   'login.notice.passwordChanged': 'Parola a fost schimbată. Autentifică-te din nou cu parola nouă.',
-  'login.suspended': 'Contul tău este suspendat, așa că ai fost deconectat. Nu poți intra în cont cât timp suspendarea este activă. Motivul și durata ți-au fost trimise pe email; dacă e o greșeală, contactează un administrator.',
-  'login.suspendedUntil': 'Contul tău este suspendat până la {date}. Până atunci nu poți intra în cont. Motivul ți-a fost trimis pe email; dacă e o greșeală, contactează un administrator.',
+  'login.suspended':
+    'Contul tău este suspendat, așa că ai fost deconectat. Nu poți intra în cont cât timp suspendarea este activă. Motivul și durata ți-au fost trimise pe email; dacă e o greșeală, contactează un administrator.',
+  'login.suspendedUntil':
+    'Contul tău este suspendat până la {date}. Până atunci nu poți intra în cont. Motivul ți-a fost trimis pe email; dacă e o greșeală, contactează un administrator.',
   'login.suspendedPermanent': 'Contul tău este suspendat definitiv. Motivul ți-a fost trimis pe email; dacă e o greșeală, contactează un administrator.',
   'login.twoFactor.title': 'Codul trimis pe email',
   'login.twoFactor.sentTo': 'Am trimis un cod de 6 cifre la {email}. Introdu-l pentru a continua.',
@@ -151,7 +153,8 @@ export const roAuth = {
   'push.unsupported': 'Acest browser nu acceptă notificări.',
   'push.unavailable': 'Notificările nu sunt disponibile momentan.',
   'push.denied': 'Notificările sunt blocate. Permite-le din setările browserului pentru acest site.',
-  'blocks.confirm': 'Blochezi {name}? Nu îți va mai putea scrie, face oferte sau rezerva anunțurile tale, iar anunțurile sale nu îți vor mai apărea în căutare. Ofertele în așteptare dintre voi se refuză.',
+  'blocks.confirm':
+    'Blochezi {name}? Nu îți va mai putea scrie, face oferte sau rezerva anunțurile tale, iar anunțurile sale nu îți vor mai apărea în căutare. Ofertele în așteptare dintre voi se refuză.',
   'blocks.unblock': 'Deblochează',
   'blocks.block': 'Blochează',
   'blocks.title': 'Utilizatori blocați',

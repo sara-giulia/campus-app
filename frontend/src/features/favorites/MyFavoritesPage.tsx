@@ -21,10 +21,7 @@ export function MyFavoritesPage() {
   const [page, setPage] = useState(1)
   const [removing, setRemoving] = useState<string | null>(null)
 
-  const { data, error, reload, setError } = useListQuery<GetMyFavoritesResponse>(
-    `/members/me/favorites?page=${page}&pageSize=${PAGE_SIZE}`,
-    [page],
-  )
+  const { data, error, reload, setError } = useListQuery<GetMyFavoritesResponse>(`/members/me/favorites?page=${page}&pageSize=${PAGE_SIZE}`, [page])
 
   async function remove(listingId: string) {
     setRemoving(listingId)

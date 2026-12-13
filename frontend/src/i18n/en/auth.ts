@@ -21,8 +21,10 @@ export const enAuth = {
   'login.checking': 'Checking…',
   'login.submit': 'Log in',
   'login.notice.passwordChanged': 'Your password was changed. Log in again with the new password.',
-  'login.suspended': 'Your account is suspended, so you have been logged out. You cannot log in while the suspension lasts. The reason and the length were sent to you by email; if this is a mistake, contact an administrator.',
-  'login.suspendedUntil': 'Your account is suspended until {date}. Until then you cannot log in. The reason was sent to you by email; if this is a mistake, contact an administrator.',
+  'login.suspended':
+    'Your account is suspended, so you have been logged out. You cannot log in while the suspension lasts. The reason and the length were sent to you by email; if this is a mistake, contact an administrator.',
+  'login.suspendedUntil':
+    'Your account is suspended until {date}. Until then you cannot log in. The reason was sent to you by email; if this is a mistake, contact an administrator.',
   'login.suspendedPermanent': 'Your account is suspended permanently. The reason was sent to you by email; if this is a mistake, contact an administrator.',
   'login.twoFactor.title': 'Code sent to your email',
   'login.twoFactor.sentTo': 'We sent a 6-digit code to {email}. Enter it to continue.',
@@ -151,7 +153,8 @@ export const enAuth = {
   'push.unsupported': 'This browser does not support notifications.',
   'push.unavailable': 'Notifications are not available at the moment.',
   'push.denied': 'Notifications are blocked. Allow them for this site in the browser settings.',
-  'blocks.confirm': 'Block {name}? They will no longer be able to message you, make offers or reserve your listings, and their listings will no longer show up in your search. Pending offers between you are rejected.',
+  'blocks.confirm':
+    'Block {name}? They will no longer be able to message you, make offers or reserve your listings, and their listings will no longer show up in your search. Pending offers between you are rejected.',
   'blocks.unblock': 'Unblock',
   'blocks.block': 'Block',
   'blocks.title': 'Blocked users',

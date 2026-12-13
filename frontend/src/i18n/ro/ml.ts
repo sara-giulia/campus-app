@@ -96,7 +96,8 @@ export const roMl = {
   'models.error.VersionNotFound': 'Versiunea nu mai există.',
   'models.error.ActivateFailed': 'Modelul nu a putut fi încărcat, așa că a rămas activă versiunea anterioară.',
   'models.catalog.title': 'Alte modele',
-  'models.catalog.lead': 'Doar Categorie și Spam anunțuri (mai sus) se reantrenează de aici, din deciziile moderatorilor. Modelele de mai jos sunt doar afișate.',
+  'models.catalog.lead':
+    'Doar Categorie și Spam anunțuri (mai sus) se reantrenează de aici, din deciziile moderatorilor. Modelele de mai jos sunt doar afișate.',
   'models.catalog.loading': 'Se încarcă modelele…',
   'models.catalog.loaded': 'Încărcat',
   'models.catalog.notLoaded': 'Neîncărcat',

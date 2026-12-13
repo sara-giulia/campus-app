@@ -35,7 +35,8 @@ export const roUi = {
   // --- admin pickup points ---
   'adminPickupPoints.eyebrow': 'Administrare',
   'adminPickupPoints.title': 'Locuri de predare',
-  'adminPickupPoints.lead': 'Locuri publice din campus (cămine, facultăți, biblioteca) pe care vânzătorii le pot alege la publicarea unui anunț. Nu salvăm niciodată adrese personale. Apasă pe hartă pentru a seta coordonatele.',
+  'adminPickupPoints.lead':
+    'Locuri publice din campus (cămine, facultăți, biblioteca) pe care vânzătorii le pot alege la publicarea unui anunț. Nu salvăm niciodată adrese personale. Apasă pe hartă pentru a seta coordonatele.',
   'adminPickupPoints.loading': 'Se încarcă locurile…',
   'adminPickupPoints.newTitle': 'Loc nou',
   'adminPickupPoints.editTitle': 'Modifică locul',

@@ -30,5 +30,4 @@ export const enMenu = {
   'pagination.label': 'Pagination',
   'pagination.previous': 'Previous page',
   'pagination.next': 'Next page',
-
 }

@@ -21,9 +21,7 @@ export const ROLE_TONES: Record<AuditActorRole, 'neutral' | 'accent' | 'warning'
 // "2026-11-30" → that day's local midnight (or its last millisecond), as an ISO moment for the API.
 export function localDayBound(day: string, end: boolean): string {
   const [year = 0, month = 1, dayOfMonth = 1] = day.split('-').map(Number)
-  const date = end
-    ? new Date(year, month - 1, dayOfMonth, 23, 59, 59, 999)
-    : new Date(year, month - 1, dayOfMonth)
+  const date = end ? new Date(year, month - 1, dayOfMonth, 23, 59, 59, 999) : new Date(year, month - 1, dayOfMonth)
   return date.toISOString()
 }
 

@@ -62,7 +62,8 @@ export const enModeration = {
   'adminCategories.error.Forbidden': 'Only an administrator can change the categories.',
   'adminCategories.eyebrow': 'Administration',
   'adminCategories.title': 'Categories',
-  'adminCategories.lead': 'The names here show up everywhere in the app: in search, on cards and in the publish form. Deactivate a category when you no longer want new listings in it (the existing ones stay). The 5 categories are fixed, because the ML models use them for suggestions.',
+  'adminCategories.lead':
+    'The names here show up everywhere in the app: in search, on cards and in the publish form. Deactivate a category when you no longer want new listings in it (the existing ones stay). The 5 categories are fixed, because the ML models use them for suggestions.',
   'adminCategories.loading': 'Loading the categories…',
   'adminCategories.active': 'Active',
   'adminCategories.inactive': 'Inactive',
@@ -174,7 +175,8 @@ export const enModeration = {
   'adminMembers.suspend.until': 'Suspended until (your time)',
   'adminMembers.suspend.untilHint': 'At most {days} days from now.',
   'adminMembers.suspend.untilRequired': 'Pick the date and time.',
-  'adminMembers.suspend.effects': 'The member is logged out, their listings are no longer shown, their active reservations and pending offers are cancelled and their reports are confirmed.',
+  'adminMembers.suspend.effects':
+    'The member is logged out, their listings are no longer shown, their active reservations and pending offers are cancelled and their reports are confirmed.',
   'adminMembers.suspend.submit': 'Suspend account',
   'adminMembers.suspend.cancel': 'Cancel',
   'adminMembers.error.ReasonEmpty': 'Write the reason for the suspension.',

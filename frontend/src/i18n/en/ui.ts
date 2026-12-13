@@ -35,7 +35,8 @@ export const enUi = {
   // --- admin pickup points ---
   'adminPickupPoints.eyebrow': 'Admin',
   'adminPickupPoints.title': 'Pickup points',
-  'adminPickupPoints.lead': 'Public campus locations (dorms, faculties, library) that sellers can choose when publishing a listing. We never store personal addresses. Click the map to set the coordinates.',
+  'adminPickupPoints.lead':
+    'Public campus locations (dorms, faculties, library) that sellers can choose when publishing a listing. We never store personal addresses. Click the map to set the coordinates.',
   'adminPickupPoints.loading': 'Loading pickup points…',
   'adminPickupPoints.newTitle': 'New pickup point',
   'adminPickupPoints.editTitle': 'Edit pickup point',

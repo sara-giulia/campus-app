@@ -108,7 +108,8 @@ export const roListings = {
   'listings.photo.remove': 'Șterge',
   'listings.photo.removeLabel': 'Șterge poza {number}',
   'listings.photo.add': 'Adaugă poze',
-  'listings.photo.hint': 'Maxim {max} poze, JPEG, PNG sau WebP, cel mult 10 MB fiecare. Prima poză este coperta. Pozele sunt micșorate, iar datele de locație sunt șterse.',
+  'listings.photo.hint':
+    'Maxim {max} poze, JPEG, PNG sau WebP, cel mult 10 MB fiecare. Prima poză este coperta. Pozele sunt micșorate, iar datele de locație sunt șterse.',
   'listings.action.saveDraft': 'Salvează ca ciornă',
   'listings.action.saving': 'Se salvează…',
   'listings.action.publish': 'Publică',
@@ -119,7 +120,8 @@ export const roListings = {
   'listings.create.publishFailed': 'Anunțul a fost salvat ca ciornă, dar publicarea a eșuat.',
   'listings.duplicate.title': 'Ai deja un anunț aproape identic',
   'listings.duplicate.leadOne': 'Anunțul de mai jos seamănă foarte mult cu cel pe care vrei să-l publici. Poți publica oricum, dacă e alt obiect.',
-  'listings.duplicate.leadMany': 'Cele {count} anunțuri de mai jos seamănă foarte mult cu cel pe care vrei să-l publici. Poți publica oricum, dacă e alt obiect.',
+  'listings.duplicate.leadMany':
+    'Cele {count} anunțuri de mai jos seamănă foarte mult cu cel pe care vrei să-l publici. Poți publica oricum, dacă e alt obiect.',
   'listings.duplicate.postedOn': 'creat pe {date}',
   'listings.duplicate.similarity': 'asemănare {percent}%',
   'listings.duplicate.expiredHint': 'Acest anunț a expirat. Îl poți reînnoi în loc să publici unul nou.',

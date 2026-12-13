@@ -52,5 +52,4 @@ export const roCommon = {
   'error.Auth.AccountSuspended': 'Contul tău este suspendat. Ai fost deconectat.',
   'error.Request.TooManyRequests': 'Prea multe încercări. Încearcă din nou peste un minut.',
   'error.Conversation.MemberSuspended': 'Acest membru nu este disponibil momentan, așa că mesajul nu a fost trimis. Încearcă din nou mai târziu.',
-
 }
