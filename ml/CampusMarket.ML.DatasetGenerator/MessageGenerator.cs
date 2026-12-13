@@ -168,8 +168,8 @@ public sealed class MessageGenerator(Random rng)
     {
         var normalized = value.Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(normalized.Length);
-        foreach (var ch in normalized.Where(ch => CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark))
-            sb.Append(ch);
+        foreach (var character in normalized.Where(ch => CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark))
+            sb.Append(character);
         return sb.ToString().Normalize(NormalizationForm.FormC);
     }
 }

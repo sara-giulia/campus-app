@@ -51,10 +51,10 @@ public sealed class SimilarTrainer : IModelTrainer
         sb.AppendLine("Precision@5 on validation (same category among the 5 closest listings of other item types):");
         sb.AppendLine("| Variant | Precision@5 |");
         sb.AppendLine("|---|---|");
-        foreach (var r in results)
+        foreach (var result in results)
         {
-            var mark = r.Variant == winner.Variant ? " ← chosen" : string.Empty;
-            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"| {r.Variant}{mark} | {r.Validation:0.000} |"));
+            var mark = result.Variant == winner.Variant ? " ← chosen" : string.Empty;
+            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"| {result.Variant}{mark} | {result.Validation:0.000} |"));
         }
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"On test ({testItems.Count} listings): precision@5 {testPrecision:0.000}, a random pick {randomPrecision:0.000}"));

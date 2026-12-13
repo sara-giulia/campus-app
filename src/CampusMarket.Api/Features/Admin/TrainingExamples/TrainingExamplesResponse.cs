@@ -27,7 +27,7 @@ public sealed record TrainingExampleItem(
     DateTimeOffset CreatedAt,
     DateTimeOffset LastChangedAt)
 {
-    public static TrainingExampleItem From(TrainingExample e) => new(
-        e.Id, e.ListingId, e.Kind, e.Title, e.Description, e.Label, e.Source,
-        e.CreatedBy, e.CreatedAt, e.UpdatedAt ?? e.CreatedAt);
+    public static TrainingExampleItem From(TrainingExample example) => new(
+        example.Id, example.ListingId, example.Kind, example.Title, example.Description, example.Label, example.Source,
+        example.CreatedBy, example.CreatedAt, example.UpdatedAt ?? example.CreatedAt);
 }

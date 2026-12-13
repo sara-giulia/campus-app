@@ -64,8 +64,8 @@ public sealed class GetListingTranslationHandler(
         return Respond(listing, language, saved);
     }
 
-    private static GetListingTranslationResponse Respond(Listing listing, string language, ListingTranslation t) =>
-        t.IsOriginal
-            ? new(listing.Id, language, listing.Title, listing.Description, t.SourceLanguage, true)
-            : new(listing.Id, language, t.Title, t.Description, t.SourceLanguage, false);
+    private static GetListingTranslationResponse Respond(Listing listing, string language, ListingTranslation translation) =>
+        translation.IsOriginal
+            ? new(listing.Id, language, listing.Title, listing.Description, translation.SourceLanguage, true)
+            : new(listing.Id, language, translation.Title, translation.Description, translation.SourceLanguage, false);
 }

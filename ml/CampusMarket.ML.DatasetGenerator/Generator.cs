@@ -369,12 +369,12 @@ public sealed class Generator
     {
         var normalized = value.Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(normalized.Length);
-        foreach (var ch in normalized)
+        foreach (var character in normalized)
         {
-            var category = CharUnicodeInfo.GetUnicodeCategory(ch);
+            var category = CharUnicodeInfo.GetUnicodeCategory(character);
             if (category != UnicodeCategory.NonSpacingMark)
             {
-                sb.Append(ch);
+                sb.Append(character);
             }
         }
         return sb.ToString()

@@ -217,14 +217,14 @@ public static class Spam
     // order, so the number of draws does not depend on the text.
     public static string Fill(string template, Random rng, int price)
     {
-        var n = rng.Next(100, 1000).ToString();
-        var d4 = rng.Next(1000, 10000).ToString();
+        var threeDigits = rng.Next(100, 1000).ToString();
+        var fourDigits = rng.Next(1000, 10000).ToString();
         var slug = ShortCode(rng);
         var obfuscated = ObfuscatedPhone(rng);
         var handle = Handle(rng);
         return template
-            .Replace("{N}", n)
-            .Replace("{D4}", d4)
+            .Replace("{N}", threeDigits)
+            .Replace("{D4}", fourDigits)
             .Replace("{S}", slug)
             .Replace("{OBF}", obfuscated)
             .Replace("{H}", handle)

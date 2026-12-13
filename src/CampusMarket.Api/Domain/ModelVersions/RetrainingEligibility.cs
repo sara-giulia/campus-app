@@ -51,9 +51,9 @@ public static class RetrainingEligibility
             case MlModel.Spam:
                 foreach (var label in new[] { TrainingExample.SpamLabel, TrainingExample.NotSpamLabel })
                 {
-                    var n = count.PerLabel.GetValueOrDefault(label);
-                    if (n < minimums.MinSpamPerLabel)
-                        problems.Add(Inv($"Spam: {n} '{label}' examples, at least {minimums.MinSpamPerLabel} needed."));
+                    var labelCount = count.PerLabel.GetValueOrDefault(label);
+                    if (labelCount < minimums.MinSpamPerLabel)
+                        problems.Add(Inv($"Spam: {labelCount} '{label}' examples, at least {minimums.MinSpamPerLabel} needed."));
                 }
                 break;
             case MlModel.Category:

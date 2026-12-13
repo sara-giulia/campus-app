@@ -124,10 +124,10 @@ public sealed class ModelRetrainer
         {
             foreach (var isSpam in new[] { true, false })
             {
-                var n = rows.Count(r => r.IsSpam == isSpam);
+                var rowCount = rows.Count(r => r.IsSpam == isSpam);
                 var label = isSpam ? TrainingExample.SpamLabel : TrainingExample.NotSpamLabel;
-                Require(problems, n, MinRowsPerClass,
-                    $"Spam: {n} '{label}' rows in the {set} data, at least {MinRowsPerClass} needed.");
+                Require(problems, rowCount, MinRowsPerClass,
+                    $"Spam: {rowCount} '{label}' rows in the {set} data, at least {MinRowsPerClass} needed.");
             }
         }
 
@@ -241,15 +241,15 @@ public sealed class ModelRetrainer
 
     // A category example is a non-spam listing labelled with the seller's category; a spam example is labelled by the
     // Admin's decision ("spam" / "not spam") and has no category the spam model would use.
-    private ListingRow ToRow(FeedbackExample f) => new()
+    private ListingRow ToRow(FeedbackExample example) => new()
     {
-        Title = f.Title,
-        Description = f.Description ?? string.Empty,
-        Category = f.Model == MlModel.Category ? f.Label : string.Empty,
+        Title = example.Title,
+        Description = example.Description ?? string.Empty,
+        Category = example.Model == MlModel.Category ? example.Label : string.Empty,
         Condition = string.Empty,
-        Price = f.Price is { } price ? (float)price : MedianNonSpamPrice,
-        IsSpam = f.Model == MlModel.Spam && string.Equals(f.Label, TrainingExample.SpamLabel, StringComparison.Ordinal),
-        TemplateId = FeedbackTemplatePrefix + f.ListingId.ToString("N")
+        Price = example.Price is { } price ? (float)price : MedianNonSpamPrice,
+        IsSpam = example.Model == MlModel.Spam && string.Equals(example.Label, TrainingExample.SpamLabel, StringComparison.Ordinal),
+        TemplateId = FeedbackTemplatePrefix + example.ListingId.ToString("N")
     };
 
     private List<ClassificationReport.MulticlassPrediction> CategoryPredictions(ITransformer model, List<ListingRow> rows)
@@ -288,10 +288,10 @@ public sealed class ModelRetrainer
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         hash.AppendData(_listingsCsvBytes);
         hash.AppendData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"\nweight={_feedbackWeight}\n")));
-        foreach (var f in feedback)
+        foreach (var example in feedback)
         {
             var line = string.Create(CultureInfo.InvariantCulture,
-                $"{f.ListingId:N}\t{f.Model}\t{f.Label}\t{f.Price}\t{f.Title}\t{f.Description}\n");
+                $"{example.ListingId:N}\t{example.Model}\t{example.Label}\t{example.Price}\t{example.Title}\t{example.Description}\n");
             hash.AppendData(Encoding.UTF8.GetBytes(line));
         }
 

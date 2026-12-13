@@ -127,9 +127,9 @@ public sealed class PriceTrainer : IModelTrainer
         var baselineMetrics = BaselinePriceDetailed(trainPlusValidation, testRows);
 
         // 3. Grouped 5-fold CV of the best candidate on train + validation, metrics in lei.
-        var cv = GroupedCrossValidation(ctx, trainPlusValidation, best.Alg, best.Tgt, set, folds: 5);
+        var crossValidation = GroupedCrossValidation(ctx, trainPlusValidation, best.Alg, best.Tgt, set, folds: 5);
 
-        return new FeatureSetRun(set, candidates, best, finalModel, testMetrics, baselineMetrics, cv);
+        return new FeatureSetRun(set, candidates, best, finalModel, testMetrics, baselineMetrics, crossValidation);
     }
 
     public static IEstimator<ITransformer> BuildPipeline(
@@ -201,7 +201,7 @@ public sealed class PriceTrainer : IModelTrainer
             .Where(r => !r.IsSpam)
             .Select(r =>
             {
-                var f = PriceTextFeatures.Extract(r.Title, r.Description);
+                var features = PriceTextFeatures.Extract(r.Title, r.Description);
                 return new TrainingRow
                 {
                     Title = r.Title,
@@ -210,10 +210,10 @@ public sealed class PriceTrainer : IModelTrainer
                     Condition = r.Condition,
                     Price = r.Price,
                     TemplateId = r.TemplateId,
-                    Brand = f.Brand,
-                    StorageGb = f.StorageGb,
-                    CpuTier = f.CpuTier,
-                    IsNewOrSealed = f.IsNewOrSealed,
+                    Brand = features.Brand,
+                    StorageGb = features.StorageGb,
+                    CpuTier = features.CpuTier,
+                    IsNewOrSealed = features.IsNewOrSealed,
                 };
             })
             .ToList();
@@ -275,10 +275,10 @@ public sealed class PriceTrainer : IModelTrainer
 
         var globalMean = trainRows.Average(r => (double)r.Price);
 
-        double Predict(TrainingRow r)
+        double Predict(TrainingRow row)
         {
-            if (catCondMean.TryGetValue((r.Category, r.Condition), out var v)) return v;
-            if (catMean.TryGetValue(r.Category, out var cv)) return cv;
+            if (catCondMean.TryGetValue((row.Category, row.Condition), out var categoryConditionMean)) return categoryConditionMean;
+            if (catMean.TryGetValue(row.Category, out var categoryMean)) return categoryMean;
             return globalMean;
         }
 
@@ -318,10 +318,10 @@ public sealed class PriceTrainer : IModelTrainer
         }
 
         var results = new List<PriceMetrics>(folds);
-        for (var k = 0; k < folds; k++)
+        for (var fold = 0; fold < folds; fold++)
         {
-            var trainFold = rows.Where(r => assignment[r.TemplateId] != k).ToList();
-            var testFold = rows.Where(r => assignment[r.TemplateId] == k).ToList();
+            var trainFold = rows.Where(r => assignment[r.TemplateId] != fold).ToList();
+            var testFold = rows.Where(r => assignment[r.TemplateId] == fold).ToList();
             if (testFold.Count == 0)
             {
                 continue;
@@ -379,13 +379,13 @@ public sealed class PriceTrainer : IModelTrainer
         sb.AppendLine("Validation (non-spam, 12 candidates = 2 feature sets x 3 algorithms x 2 targets, lei):");
         sb.AppendLine("| Features | Algorithm | Target | R² | MAE (lei) | RMSE (lei) |");
         sb.AppendLine("|---|---|---|---|---|---|");
-        foreach (var r in current.Candidates.Concat(text.Candidates))
+        foreach (var candidate in current.Candidates.Concat(text.Candidates))
         {
-            var star = r == winner ? " **winner**" : string.Empty;
-            sb.Append(inv, $"| {FeatureSetLabel(r.Set)} | {r.Alg} | {TargetLabel(r.Tgt)}{star} ");
-            sb.Append(inv, $"| {r.Metrics.R2:0.000} ");
-            sb.Append(inv, $"| {r.Metrics.Mae:0.00} ");
-            sb.Append(inv, $"| {r.Metrics.Rmse:0.00} |");
+            var star = candidate == winner ? " **winner**" : string.Empty;
+            sb.Append(inv, $"| {FeatureSetLabel(candidate.Set)} | {candidate.Alg} | {TargetLabel(candidate.Tgt)}{star} ");
+            sb.Append(inv, $"| {candidate.Metrics.R2:0.000} ");
+            sb.Append(inv, $"| {candidate.Metrics.Mae:0.00} ");
+            sb.Append(inv, $"| {candidate.Metrics.Rmse:0.00} |");
             sb.AppendLine();
         }
 
@@ -436,8 +436,8 @@ public sealed class PriceTrainer : IModelTrainer
             .OrderBy(c => c, StringComparer.Ordinal);
         foreach (var cat in categories)
         {
-            var winnerMae = test.MaePerCategory.TryGetValue(cat, out var wv) ? wv.ToString("0.00", inv) + " lei" : "–";
-            var baselineMae = baseline.MaePerCategory.TryGetValue(cat, out var bv) ? bv.ToString("0.00", inv) + " lei" : "–";
+            var winnerMae = test.MaePerCategory.TryGetValue(cat, out var winnerMaeValue) ? winnerMaeValue.ToString("0.00", inv) + " lei" : "–";
+            var baselineMae = baseline.MaePerCategory.TryGetValue(cat, out var baselineMaeValue) ? baselineMaeValue.ToString("0.00", inv) + " lei" : "–";
             sb.AppendLine(inv, $"| {cat} | {winnerMae} | {baselineMae} |");
         }
 
@@ -457,8 +457,8 @@ public sealed class PriceTrainer : IModelTrainer
         return sb.ToString().TrimEnd();
     }
 
-    private static CvSummary Summarize(IReadOnlyList<PriceMetrics> cv) =>
-        new(Stats(cv.Select(m => m.R2)), Stats(cv.Select(m => m.Mae)), Stats(cv.Select(m => m.Rmse)));
+    private static CvSummary Summarize(IReadOnlyList<PriceMetrics> foldMetrics) =>
+        new(Stats(foldMetrics.Select(m => m.R2)), Stats(foldMetrics.Select(m => m.Mae)), Stats(foldMetrics.Select(m => m.Rmse)));
 
     private static (double Mean, double StdDev) Stats(IEnumerable<double> values)
     {
@@ -553,7 +553,7 @@ public sealed class PriceModelInput
 
     public static PriceModelInput From(ListingRow row)
     {
-        var f = PriceTextFeatures.Extract(row.Title, row.Description);
+        var features = PriceTextFeatures.Extract(row.Title, row.Description);
         return new PriceModelInput
         {
             Title = row.Title,
@@ -561,10 +561,10 @@ public sealed class PriceModelInput
             Category = row.Category,
             Condition = row.Condition,
             Price = row.Price,
-            Brand = f.Brand,
-            StorageGb = f.StorageGb,
-            CpuTier = f.CpuTier,
-            IsNewOrSealed = f.IsNewOrSealed,
+            Brand = features.Brand,
+            StorageGb = features.StorageGb,
+            CpuTier = features.CpuTier,
+            IsNewOrSealed = features.IsNewOrSealed,
         };
     }
 }

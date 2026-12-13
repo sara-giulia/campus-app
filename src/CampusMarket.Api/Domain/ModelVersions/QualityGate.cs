@@ -14,37 +14,37 @@ public sealed class QualityGate(QualityGateTolerances tolerances)
 
     public IReadOnlyList<string> EvaluateCategory(CategoryGateMetrics current, CategoryGateMetrics candidate)
     {
-        var t = Tolerances;
+        var gateTolerances = Tolerances;
         var reasons = new List<string>();
         AtLeast(reasons, "V.microAccuracy", candidate.ValidationMicroAccuracy,
-            current.ValidationMicroAccuracy - t.CategoryValidationMicroAccuracyDrop, "the active version");
+            current.ValidationMicroAccuracy - gateTolerances.CategoryValidationMicroAccuracyDrop, "the active version");
         AtLeast(reasons, "V.macroF1", candidate.ValidationMacroF1,
-            current.ValidationMacroF1 - t.CategoryValidationMacroF1Drop, "the active version");
+            current.ValidationMacroF1 - gateTolerances.CategoryValidationMacroF1Drop, "the active version");
         AtLeast(reasons, "V.accuracyAtMinConfidence", candidate.ValidationAccuracyAtMinConfidence,
-            t.CategoryMinAccuracyAtMinConfidence, "the minimum");
+            gateTolerances.CategoryMinAccuracyAtMinConfidence, "the minimum");
         AtLeast(reasons, "E.microAccuracy", candidate.ExternalMicroAccuracy,
-            current.ExternalMicroAccuracy - t.CategoryExternalMicroAccuracyDrop, "the active version");
+            current.ExternalMicroAccuracy - gateTolerances.CategoryExternalMicroAccuracyDrop, "the active version");
         AtLeast(reasons, "V.microAccuracy", candidate.ValidationMicroAccuracy,
-            t.CategoryMinValidationMicroAccuracy, "the minimum");
+            gateTolerances.CategoryMinValidationMicroAccuracy, "the minimum");
         return reasons;
     }
 
     public IReadOnlyList<string> EvaluateSpam(SpamGateMetrics current, SpamGateMetrics candidate)
     {
-        var t = Tolerances;
+        var gateTolerances = Tolerances;
         var reasons = new List<string>();
         AtLeast(reasons, "V.auc", candidate.ValidationAuc,
-            current.ValidationAuc - t.SpamValidationAucDrop, "the active version");
-        AtLeast(reasons, "V.auc", candidate.ValidationAuc, t.SpamMinValidationAuc, "the minimum");
+            current.ValidationAuc - gateTolerances.SpamValidationAucDrop, "the active version");
+        AtLeast(reasons, "V.auc", candidate.ValidationAuc, gateTolerances.SpamMinValidationAuc, "the minimum");
         AtLeast(reasons, "V.f1AtThreshold", candidate.ValidationF1AtThreshold,
-            current.ValidationF1AtThreshold - t.SpamValidationF1Drop, "the active version");
-        AtLeast(reasons, "V.f1AtThreshold", candidate.ValidationF1AtThreshold, t.SpamMinValidationF1, "the minimum");
+            current.ValidationF1AtThreshold - gateTolerances.SpamValidationF1Drop, "the active version");
+        AtLeast(reasons, "V.f1AtThreshold", candidate.ValidationF1AtThreshold, gateTolerances.SpamMinValidationF1, "the minimum");
         AtMost(reasons, "E.falsePositives", candidate.ExternalFalsePositives,
-            current.ExternalFalsePositives + t.SpamExternalExtraFalsePositives);
+            current.ExternalFalsePositives + gateTolerances.SpamExternalExtraFalsePositives);
         AtMost(reasons, "E.falseNegatives", candidate.ExternalFalseNegatives,
-            current.ExternalFalseNegatives + t.SpamExternalExtraFalseNegatives);
+            current.ExternalFalseNegatives + gateTolerances.SpamExternalExtraFalseNegatives);
         AtLeast(reasons, "E.f1AtThreshold", candidate.ExternalF1AtThreshold,
-            current.ExternalF1AtThreshold - t.SpamExternalF1Drop, "the active version");
+            current.ExternalF1AtThreshold - gateTolerances.SpamExternalF1Drop, "the active version");
         return reasons;
     }
 
