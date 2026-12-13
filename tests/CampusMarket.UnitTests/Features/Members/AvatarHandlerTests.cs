@@ -134,10 +134,18 @@ public class AvatarHandlerTests
         _unitOfWork.SaveCount.Should().Be(0);
     }
 
-    public static TheoryData<Exception> StorageFailures => new()
+    // xUnit1045: the rows are exception type names (serializable), the exception is built in the test.
+    public static TheoryData<string> StorageFailures => new()
     {
-        new IOException("disk full"),
-        new UnauthorizedAccessException("no write access")
+        nameof(IOException),
+        nameof(UnauthorizedAccessException)
+    };
+
+    private static Exception StorageFailure(string name) => name switch
+    {
+        nameof(IOException) => new IOException("disk full"),
+        nameof(UnauthorizedAccessException) => new UnauthorizedAccessException("no write access"),
+        _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown storage failure.")
     };
 
     // The avatar id is the part of the file name the failed save was for: "avatar-<id>.webp".
@@ -146,8 +154,9 @@ public class AvatarHandlerTests
     [Theory]
     [MemberData(nameof(StorageFailures))]
     public async Task Given_StorageThrowsAFailedSave_When_Uploading_Then_ReturnsStorageFailedAndLogsAWarningWithTheAvatarId(
-        Exception failure)
+        string failureName)
     {
+        var failure = StorageFailure(failureName);
         var member = Seed(withAvatar: true);
         _storage.ThrowOnSave = failure;
 
@@ -166,16 +175,24 @@ public class AvatarHandlerTests
         _unitOfWork.SaveCount.Should().Be(0);
     }
 
-    public static TheoryData<Exception> OtherExceptions => new()
+    public static TheoryData<string> OtherExceptions => new()
     {
-        new InvalidOperationException("bug"),
-        new OperationCanceledException()
+        nameof(InvalidOperationException),
+        nameof(OperationCanceledException)
+    };
+
+    private static Exception OtherException(string name) => name switch
+    {
+        nameof(InvalidOperationException) => new InvalidOperationException("bug"),
+        nameof(OperationCanceledException) => new OperationCanceledException(),
+        _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown exception.")
     };
 
     [Theory]
     [MemberData(nameof(OtherExceptions))]
-    public async Task Given_StorageThrowsAnotherException_When_Uploading_Then_ItPropagatesWithoutLogging(Exception failure)
+    public async Task Given_StorageThrowsAnotherException_When_Uploading_Then_ItPropagatesWithoutLogging(string failureName)
     {
+        var failure = OtherException(failureName);
         var member = Seed(withAvatar: true);
         _storage.ThrowOnSave = failure;
 

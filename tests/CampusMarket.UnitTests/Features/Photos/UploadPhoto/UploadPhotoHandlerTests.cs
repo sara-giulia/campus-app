@@ -382,17 +382,26 @@ public class UploadPhotoHandlerTests
         unitOfWork.SaveCount.Should().Be(0);
     }
 
-    public static TheoryData<Exception> StorageFailures => new()
+    // xUnit1045: the rows are exception type names (serializable), the exception is built in the test.
+    public static TheoryData<string> StorageFailures => new()
     {
-        new IOException("disk full"),
-        new UnauthorizedAccessException("no write access")
+        nameof(IOException),
+        nameof(UnauthorizedAccessException)
+    };
+
+    private static Exception StorageFailure(string name) => name switch
+    {
+        nameof(IOException) => new IOException("disk full"),
+        nameof(UnauthorizedAccessException) => new UnauthorizedAccessException("no write access"),
+        _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown storage failure.")
     };
 
     [Theory]
     [MemberData(nameof(StorageFailures))]
     public async Task Given_StorageThrowsAFailedSave_When_Handling_Then_ReturnsStorageFailedAndLogsAWarningWithThePhotoId(
-        Exception failure)
+        string failureName)
     {
+        var failure = StorageFailure(failureName);
         var (listings, listing) = SeedListing();
         var photos = new FakePhotoRepository();
         var storage = new FakePhotoStorage { ThrowOnSave = failure };

@@ -70,19 +70,30 @@ public sealed class S3PhotoStorageTests
         return s3;
     }
 
-    public static TheoryData<Exception> SdkFailures => new()
+    // xUnit1045: the rows are exception type names (serializable), the exception is built in the test.
+    public static TheoryData<string> SdkFailures => new()
     {
-        new AmazonServiceException("refused"),
-        new AmazonS3Exception("forbidden") { StatusCode = HttpStatusCode.Forbidden },
-        new AmazonClientException("network failure after retries"),
-        new HttpRequestException("connection reset")
+        nameof(AmazonServiceException),
+        nameof(AmazonS3Exception),
+        nameof(AmazonClientException),
+        nameof(HttpRequestException)
+    };
+
+    private static Exception SdkFailure(string name) => name switch
+    {
+        nameof(AmazonServiceException) => new AmazonServiceException("refused"),
+        nameof(AmazonS3Exception) => new AmazonS3Exception("forbidden") { StatusCode = HttpStatusCode.Forbidden },
+        nameof(AmazonClientException) => new AmazonClientException("network failure after retries"),
+        nameof(HttpRequestException) => new HttpRequestException("connection reset"),
+        _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown SDK failure.")
     };
 
     // IPhotoStorage promises an IOException for a failed save, so the handlers catch only that.
     [Theory]
     [MemberData(nameof(SdkFailures))]
-    public async Task Given_SdkFailure_When_Saving_Then_ThrowsIOExceptionWithTheKeyAndTheOriginalAsInner(Exception failure)
+    public async Task Given_SdkFailure_When_Saving_Then_ThrowsIOExceptionWithTheKeyAndTheOriginalAsInner(string failureName)
     {
+        var failure = SdkFailure(failureName);
         var storage = Build(PutThrows(failure));
 
         var act = () => storage.SaveAsync(ListingId, "cover.webp", WebPBytes, "image/webp");
@@ -92,16 +103,24 @@ public sealed class S3PhotoStorageTests
         thrown.InnerException.Should().BeSameAs(failure);
     }
 
-    public static TheoryData<Exception> Cancellations => new()
+    public static TheoryData<string> Cancellations => new()
     {
-        new OperationCanceledException(),
-        new TaskCanceledException()
+        nameof(OperationCanceledException),
+        nameof(TaskCanceledException)
+    };
+
+    private static Exception Cancellation(string name) => name switch
+    {
+        nameof(OperationCanceledException) => new OperationCanceledException(),
+        nameof(TaskCanceledException) => new TaskCanceledException(),
+        _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown cancellation.")
     };
 
     [Theory]
     [MemberData(nameof(Cancellations))]
-    public async Task Given_CancelledSave_When_Saving_Then_TheCancellationPassesThroughUnwrapped(Exception cancellation)
+    public async Task Given_CancelledSave_When_Saving_Then_TheCancellationPassesThroughUnwrapped(string cancellationName)
     {
+        var cancellation = Cancellation(cancellationName);
         var storage = Build(PutThrows(cancellation));
 
         var act = () => storage.SaveAsync(ListingId, "cover.webp", WebPBytes, "image/webp");
