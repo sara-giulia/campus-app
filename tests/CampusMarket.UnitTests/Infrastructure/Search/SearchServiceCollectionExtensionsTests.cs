@@ -173,6 +173,65 @@ public sealed class SearchServiceCollectionExtensionsTests : IDisposable
         act.Should().Throw<OptionsValidationException>().Which.Failures.Should().Equal(message);
     }
 
+    private static ServiceProvider BuildWithIndexing(Dictionary<string, string?> indexing)
+    {
+        var settings = indexing.ToDictionary(kv => $"{IndexingOptions.SectionName}:{kv.Key}", kv => kv.Value);
+        settings["SemanticSearch:Enabled"] = "false";
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        return new ServiceCollection().AddCampusMarketSearch(configuration).BuildServiceProvider();
+    }
+
+    [Fact]
+    public void Given_NoIndexingSettings_When_ResolvingIndexingOptions_Then_UsesOneMinuteAnd200Titles()
+    {
+        using var provider = BuildWithIndexing(new());
+
+        var options = provider.GetRequiredService<IOptions<IndexingOptions>>().Value;
+
+        IndexingOptions.SectionName.Should().Be("Search:Indexing");
+        options.Period.Should().Be(TimeSpan.FromMinutes(1));
+        options.TitleBatchSize.Should().Be(200);
+    }
+
+    [Fact]
+    public void Given_IndexingSettings_When_ResolvingIndexingOptions_Then_BindsThemFromTheSection()
+    {
+        using var provider = BuildWithIndexing(new() { ["Period"] = "00:00:30", ["TitleBatchSize"] = "50" });
+
+        var options = provider.GetRequiredService<IOptions<IndexingOptions>>().Value;
+
+        options.Period.Should().Be(TimeSpan.FromSeconds(30));
+        options.TitleBatchSize.Should().Be(50);
+    }
+
+    [Theory]
+    [InlineData("00:00:00.0010000", "1")]
+    [InlineData("1.00:00:00", "10000")]
+    public async Task Given_IndexingValuesAtTheirLimits_When_ValidatingAtStartup_Then_Passes(string period, string batchSize)
+    {
+        await using var provider = BuildWithIndexing(new() { ["Period"] = period, ["TitleBatchSize"] = batchSize });
+
+        var act = () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
+
+        await act.Should().NotThrowAsync();
+    }
+
+    [Theory]
+    [InlineData("Period", "00:00:00", "Search:Indexing:Period must be more than 0 and at most 1 day.")]
+    [InlineData("Period", "-00:00:01", "Search:Indexing:Period must be more than 0 and at most 1 day.")]
+    [InlineData("Period", "1.00:00:00.0010000", "Search:Indexing:Period must be more than 0 and at most 1 day.")]
+    [InlineData("TitleBatchSize", "0", "Search:Indexing:TitleBatchSize must be between 1 and 10000.")]
+    [InlineData("TitleBatchSize", "10001", "Search:Indexing:TitleBatchSize must be between 1 and 10000.")]
+    public async Task Given_IndexingValueOutsideItsRange_When_ValidatingAtStartup_Then_ThrowsWithTheMessage(
+        string key, string value, string message)
+    {
+        await using var provider = BuildWithIndexing(new() { [key] = value });
+
+        var act = () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
+
+        (await act.Should().ThrowAsync<OptionsValidationException>()).Which.Failures.Should().Equal(message);
+    }
+
     [Fact]
     public void Given_Configuration_When_Adding_Then_RegistersTheSignalAndTheCacheAsSingletons()
     {

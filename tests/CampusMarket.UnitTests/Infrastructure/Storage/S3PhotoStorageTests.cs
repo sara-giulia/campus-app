@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using CampusMarket.Api.Common.Storage;
@@ -59,6 +60,72 @@ public sealed class S3PhotoStorageTests
         await Build(s3).SaveAsync(ListingId, "gen.svg", WebPBytes, "image/svg+xml");
 
         sent!.ContentType.Should().Be("image/svg+xml");
+    }
+
+    private static Mock<IAmazonS3> PutThrows(Exception failure)
+    {
+        var s3 = new Mock<IAmazonS3>(MockBehavior.Strict);
+        s3.Setup(c => c.PutObjectAsync(It.IsAny<PutObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(failure);
+        return s3;
+    }
+
+    // xUnit1045: the rows are exception type names (serializable), the exception is built in the test.
+    public static TheoryData<string> SdkFailures => new()
+    {
+        nameof(AmazonServiceException),
+        nameof(AmazonS3Exception),
+        nameof(AmazonClientException),
+        nameof(HttpRequestException)
+    };
+
+    private static Exception SdkFailure(string name) => name switch
+    {
+        nameof(AmazonServiceException) => new AmazonServiceException("refused"),
+        nameof(AmazonS3Exception) => new AmazonS3Exception("forbidden") { StatusCode = HttpStatusCode.Forbidden },
+        nameof(AmazonClientException) => new AmazonClientException("network failure after retries"),
+        nameof(HttpRequestException) => new HttpRequestException("connection reset"),
+        _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown SDK failure.")
+    };
+
+    // IPhotoStorage promises an IOException for a failed save, so the handlers catch only that.
+    [Theory]
+    [MemberData(nameof(SdkFailures))]
+    public async Task Given_SdkFailure_When_Saving_Then_ThrowsIOExceptionWithTheKeyAndTheOriginalAsInner(string failureName)
+    {
+        var failure = SdkFailure(failureName);
+        var storage = Build(PutThrows(failure));
+
+        var act = () => storage.SaveAsync(ListingId, "cover.webp", WebPBytes, "image/webp");
+
+        var thrown = (await act.Should().ThrowExactlyAsync<IOException>()).Which;
+        thrown.Message.Should().Be($"Saving '{ListingId}/cover.webp' to the photo bucket failed.");
+        thrown.InnerException.Should().BeSameAs(failure);
+    }
+
+    public static TheoryData<string> Cancellations => new()
+    {
+        nameof(OperationCanceledException),
+        nameof(TaskCanceledException)
+    };
+
+    private static OperationCanceledException Cancellation(string name) => name switch
+    {
+        nameof(OperationCanceledException) => new OperationCanceledException(),
+        nameof(TaskCanceledException) => new TaskCanceledException(),
+        _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown cancellation.")
+    };
+
+    [Theory]
+    [MemberData(nameof(Cancellations))]
+    public async Task Given_CancelledSave_When_Saving_Then_TheCancellationPassesThroughUnwrapped(string cancellationName)
+    {
+        var cancellation = Cancellation(cancellationName);
+        var storage = Build(PutThrows(cancellation));
+
+        var act = () => storage.SaveAsync(ListingId, "cover.webp", WebPBytes, "image/webp");
+
+        (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(cancellation);
     }
 
     [Fact]

@@ -9,11 +9,12 @@ namespace CampusMarket.Api.Features.Members.UploadMyAvatar;
 
 // Sets or replaces the picture. Same checks and processing as a listing photo (Photo.CheckImage,
 // IPhotoProcessor): WebP image and thumbnail, without EXIF.
-public sealed class UploadMyAvatarHandler(
+public sealed partial class UploadMyAvatarHandler(
     IMemberRepository members,
     IPhotoProcessor processor,
     IPhotoStorage storage,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ILogger<UploadMyAvatarHandler> logger)
     : ICommandHandler<UploadMyAvatarCommand, UploadMyAvatarResponse>
 {
     public async Task<Result<UploadMyAvatarResponse>> HandleAsync(UploadMyAvatarCommand command, CancellationToken ct)
@@ -40,10 +41,15 @@ public sealed class UploadMyAvatarHandler(
             await storage.SaveAsync(member.Id, Member.AvatarFileName(avatarId), processed.Value.Image, PhotoFormat.WebP.ContentType, ct);
             await storage.SaveAsync(member.Id, Member.AvatarThumbnailFileName(avatarId), processed.Value.Thumbnail, PhotoFormat.WebP.ContentType, ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        // Only what the storage throws for a failed save (IPhotoStorage.SaveAsync): anything else is a bug
+        // and must reach the exception handler; a cancelled request is not a storage failure either.
+        catch (IOException ex)
         {
-            return Result<UploadMyAvatarResponse>.Failure(
-                Error.Validation("Photo.StorageFailed", "The photo could not be saved. Try again later."));
+            return StorageFailed(avatarId, member.Id, ex);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StorageFailed(avatarId, member.Id, ex);
         }
 
         member.SetAvatar(avatarId);
@@ -59,4 +65,16 @@ public sealed class UploadMyAvatarHandler(
 
         return new UploadMyAvatarResponse(AvatarUrls.For(member)!);
     }
+
+    // Same answer as before the log was added: 503 Photo.StorageFailed, the details stay in the log.
+    private Result<UploadMyAvatarResponse> StorageFailed(Guid avatarId, Guid memberId, Exception exception)
+    {
+        LogStorageFailed(logger, avatarId, memberId, exception);
+        return Result<UploadMyAvatarResponse>.Failure(
+            Error.Validation("Photo.StorageFailed", "The photo could not be saved. Try again later."));
+    }
+
+    // Warning: the client gets 503 and can try again; the exception keeps the details server-side.
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Avatar {AvatarId} of member {MemberId} could not be stored")]
+    private static partial void LogStorageFailed(ILogger logger, Guid avatarId, Guid memberId, Exception exception);
 }

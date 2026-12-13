@@ -16,15 +16,51 @@ public sealed class ListingIndexServiceStopTests
 {
     private static ListingIndexService BuildService(
         ServiceProvider provider, ListingIndexSignal signal, ConcurrentFakeLogger<ListingIndexService> logger) =>
-        new(provider, provider.GetRequiredService<IServiceScopeFactory>(), signal, new NoListingsCache(),
-            Options.Create(new SemanticSearchOptions()), logger);
+        new(provider.GetRequiredService<IServiceScopeFactory>(), signal, new NoListingsCache(),
+            Options.Create(new SemanticSearchOptions()), logger, new StubEmbedder());
+
+    // The embedder is injected (null when the model is not loaded): the service logs off and ends. No
+    // ListingIndexer is registered, so a pass would log an error: the single warning proves none ran.
+    private static async Task<IReadOnlyList<(LogLevel Level, string Message)>> StartWithoutEmbedderAsync(
+        SemanticSearchOptions options)
+    {
+        await using var provider = new ServiceCollection().BuildServiceProvider();
+        var logger = new ConcurrentFakeLogger<ListingIndexService>();
+        using var service = new ListingIndexService(
+            provider.GetRequiredService<IServiceScopeFactory>(), new ListingIndexSignal(), new NoListingsCache(),
+            Options.Create(options), logger);
+
+        await service.StartAsync(CancellationToken.None);
+
+        await BackgroundServiceAssert.EndsNormallyWithoutStopAsync(service);
+        return logger.Entries;
+    }
+
+    [Fact]
+    public async Task Given_NoTextEmbedderAndSearchEnabled_When_Starting_Then_LogsTheMissingFilesAndEnds()
+    {
+        var options = new SemanticSearchOptions { Enabled = true };
+
+        var entries = await StartWithoutEmbedderAsync(options);
+
+        entries.Should().Equal((LogLevel.Warning,
+            $"Search by meaning is off (the model files are missing in {options.FullModelPath}); the search uses the words only"));
+    }
+
+    [Fact]
+    public async Task Given_NoTextEmbedderAndSearchDisabled_When_Starting_Then_LogsDisabledAndEnds()
+    {
+        var entries = await StartWithoutEmbedderAsync(new SemanticSearchOptions { Enabled = false });
+
+        entries.Should().Equal((LogLevel.Warning,
+            "Search by meaning is off (SemanticSearch:Enabled is false); the search uses the words only"));
+    }
 
     [Fact]
     public async Task Given_ListingIndexServiceWaitingForASignal_When_Stopping_Then_TheServiceEndsNormally()
     {
         // No ListingIndexer is registered: the first pass fails and is only logged, then the loop waits.
         var services = new ServiceCollection();
-        services.AddSingleton<ITextEmbedder>(new StubEmbedder());
         await using var provider = services.BuildServiceProvider();
         var logger = new ConcurrentFakeLogger<ListingIndexService>();
         using var service = BuildService(provider, new ListingIndexSignal(), logger);
@@ -45,7 +81,6 @@ public sealed class ListingIndexServiceStopTests
         // gets the OperationCanceledException inside the loop.
         var passes = 0;
         var services = new ServiceCollection();
-        services.AddSingleton<ITextEmbedder>(new StubEmbedder());
         services.AddScoped<ListingIndexer>(_ => ++passes == 1
             ? throw new InvalidOperationException("first pass")
             : throw new OperationCanceledException("timeout"));
@@ -67,7 +102,6 @@ public sealed class ListingIndexServiceStopTests
     {
         // No ListingIndexer is registered: every pass fails and is only logged (at start, then after the signal).
         var services = new ServiceCollection();
-        services.AddSingleton<ITextEmbedder>(new StubEmbedder());
         await using var provider = services.BuildServiceProvider();
         var signal = new ListingIndexSignal();
         signal.Notify();

@@ -5,9 +5,10 @@ using CampusMarket.Api.Domain.Push;
 namespace CampusMarket.Api.Features.Push;
 
 // Sends a notification to every browser of a member and deletes the subscriptions the push service no longer
-// knows. It never throws: push is an extra, the action that triggered it has already succeeded.
+// knows. It never throws for a failed push: push is an extra, the action that triggered it has already
+// succeeded. Only a cancelled ct (the request aborted, the app stopping) ends it with OperationCanceledException.
 // It commits the unit of work, so a handler calls it only after its own commit.
-public sealed class PushNotifier(
+public sealed partial class PushNotifier(
     IPushSender sender,
     IPushSubscriptionRepository subscriptions,
     IUnitOfWork unitOfWork,
@@ -43,11 +44,16 @@ public sealed class PushNotifier(
                 removed = gone.Count;
             }
         }
-        catch (Exception ex)
+        // A cancelled ct is not a push failure: let it end the caller. An OperationCanceledException with ct
+        // still live (an HTTP timeout) is a failure like any other.
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            logger.LogWarning(ex, "Push notifications for member {MemberId} failed.", memberId);
+            LogFailed(logger, memberId, ex);
         }
 
         return new PushDelivery(sent, removed);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Push notifications for member {MemberId} failed")]
+    private static partial void LogFailed(ILogger logger, Guid memberId, Exception exception);
 }

@@ -31,6 +31,13 @@ public static class SearchServiceCollectionExtensions
         if (services.Any(d => d.ServiceType == typeof(ITextEmbedder) && d.ImplementationType == typeof(GemmaTextEmbedder)))
             services.AddSingleton(new RegisteredOnnxModel(MlModelKeys.SemanticSearch));
 
+        // Pass period and title batch of the search-by-photo indexing; the defaults are the production values.
+        services.AddOptions<IndexingOptions>()
+            .Bind(configuration.GetSection(IndexingOptions.SectionName))
+            .Validate(o => o.Period > TimeSpan.Zero && o.Period <= TimeSpan.FromDays(1), "Search:Indexing:Period must be more than 0 and at most 1 day.")
+            .Validate(o => o.TitleBatchSize is >= 1 and <= 10_000, "Search:Indexing:TitleBatchSize must be between 1 and 10000.")
+            .ValidateOnStart();
+
         services.AddSingleton<ListingIndexSignal>();
         services.AddSingleton<QueryEmbeddingCache>();
         // Through a factory, like ISemanticSearch: without an embedder nobody asks for it, and the

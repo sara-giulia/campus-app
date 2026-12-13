@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using static CampusMarket.IntegrationTests.Infrastructure.TestHelpers;
 
 namespace CampusMarket.IntegrationTests.Members;
 
@@ -127,31 +128,25 @@ public sealed class AvatarTests : IntegrationTestBase
         problem!.Code.Should().Be("Member.NotFound");
     }
 
-    [Fact]
-    public async Task Given_PhotoStorageFails_When_Uploading_Then_Returns503AndSavesNothing()
+    // Same contract as the listing photo upload: IOException and UnauthorizedAccessException from the storage.
+    [Theory]
+    [InlineData("io")]
+    [InlineData("access")]
+    public async Task Given_PhotoStorageFails_When_Uploading_Then_Returns503AndSavesNothing(string failure)
     {
         // Arrange
         var member = await SeedMemberAsync();
-        await using var app = Factory.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services =>
-            {
-                services.RemoveAll<IPhotoStorage>();
-                services.AddSingleton<IPhotoStorage, ThrowingPhotoStorage>();
-            }));
-        var client = app.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", TestTokens.Create(member.Id));
+        var logs = new CapturingLoggerProvider();
+        await using var app = WithFailingPhotoStorage(Factory, failure, logs);
+        var client = LoggedInClient(app, member.Id);
         using var form = Form(TestImages.Png(20, 20), "me.png", "image/png");
+        const string url = "/api/v1/members/me/avatar";
 
         // Act
-        var response = await client.PutAsync("/api/v1/members/me/avatar", form);
+        var response = await client.PutAsync(url, form);
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
-        problem!.Code.Should().Be("Photo.StorageFailed");
-        (await response.Content.ReadAsStringAsync()).Should().NotContain("secret");
+        await AssertStorageFailedAsync(response, url, logs, typeof(UploadMyAvatarHandler).FullName!, failure);
         (await GetSavedAsync()).AvatarId.Should().BeNull();
     }
 

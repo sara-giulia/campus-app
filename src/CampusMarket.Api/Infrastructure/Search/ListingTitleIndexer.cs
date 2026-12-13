@@ -3,6 +3,7 @@ using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Infrastructure.Background;
 using CampusMarket.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace CampusMarket.Api.Infrastructure.Search;
 
@@ -15,11 +16,11 @@ public sealed partial class ListingTitleIndexer(
     CampusMarketDbContext db,
     IClipTextEmbedder embedder,
     TimeProvider timeProvider,
+    IOptions<IndexingOptions> options,
     ILogger<ListingTitleIndexer> logger) : IPendingIndexer
 {
     // Caps one pass so a cold startup with thousands of listings does not block the service on its first job.
-    // Tests shrink it so the batch-size break fires without seeding hundreds of listings.
-    internal static int BatchSize { get; set; } = 200;
+    private readonly int _batchSize = options.Value.TitleBatchSize;
 
     // Returns how many titles got a new vector.
     public async Task<int> IndexPendingAsync(CancellationToken ct)
@@ -27,7 +28,7 @@ public sealed partial class ListingTitleIndexer(
         var listings = await db.Listings.AsNoTracking()
             .Where(l => l.Status == ListingStatus.Active)
             .Select(l => new { l.Id, l.Title })
-            .Take(BatchSize * 2)
+            .Take(_batchSize * 2)
             .ToListAsync(ct);
         var stored = await db.ListingTitleEmbeddings.AsNoTracking()
             .Select(e => new { e.ListingId, e.Model, e.TextHash })
@@ -36,7 +37,7 @@ public sealed partial class ListingTitleIndexer(
         var indexed = 0;
         foreach (var listing in listings)
         {
-            if (indexed >= BatchSize)
+            if (indexed >= _batchSize)
                 break;
             ct.ThrowIfCancellationRequested();
 
