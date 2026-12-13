@@ -98,7 +98,7 @@ export const ro = {
   'home.publish': 'Publică un anunț',
 
   // --- login page ---
-  'login.error.InvalidCredentials': 'Email sau parolă greșită.',
+  'login.error.WrongLogin': 'Email sau parolă greșită.',
   'login.error.TooManyRequests': 'Prea multe încercări. Încearcă din nou peste un minut.',
   'login.title': 'Bine ai revenit',
   'login.subtitle': 'Intră în contul tău CampusMarket.',

@@ -49,7 +49,7 @@ public sealed class GoogleSignInHandler(
 
         // Google sign-in follows the same 2FA policy as the password login:
         // the Admin role always gets an email code, every other member follows the flag.
-        if (member.TwoFactorRequired)
+        if (member.IsTwoFactorRequired)
             return await IssueTwoFactorChallengeAsync(member, now, ct);
 
         return await IssueTokensAsync(member, now, ct);

@@ -25,7 +25,7 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnviron
     // CA1861: pass through a static readonly field instead of an array literal.
     private static readonly string[] ApiPrefixes = ["/api", "/health", "/openapi"];
 
-    private readonly bool sendHsts = environment.IsProduction();
+    private readonly bool _sendHsts = environment.IsProduction();
 
     public Task InvokeAsync(HttpContext context)
     {
@@ -38,7 +38,7 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnviron
             headers.TryAdd("X-Frame-Options", "DENY");
             headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
             headers.TryAdd("Content-Security-Policy", ContentSecurityPolicyFor(context.Request.Path));
-            if (sendHsts)
+            if (_sendHsts)
                 headers.TryAdd("Strict-Transport-Security", StrictTransportSecurity);
             return Task.CompletedTask;
         });

@@ -17,12 +17,12 @@ public interface ITranslator
     bool IsAvailable => true;
 }
 
-public sealed class TranslationUnavailableException(string message, Exception? inner = null, bool quotaExceeded = false)
+public sealed class TranslationUnavailableException(string message, Exception? inner = null, bool isQuotaExceeded = false)
     : Exception(message, inner)
 {
     // DeepL answered 456: the monthly character quota is used up. Nothing can be translated until it resets,
     // so the background services stop instead of trying every listing.
-    public bool QuotaExceeded { get; } = quotaExceeded;
+    public bool IsQuotaExceeded { get; } = isQuotaExceeded;
 }
 
 public static class TranslationErrors

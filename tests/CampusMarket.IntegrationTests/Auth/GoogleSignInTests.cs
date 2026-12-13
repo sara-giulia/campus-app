@@ -152,7 +152,7 @@ public sealed class GoogleSignInTests : IntegrationTestBase
     public async Task Given_AdminWithGoogleEmail_When_SigningInWithGoogle_Then_ReturnsChallengeEvenWithFlagOff()
     {
         var admin = BuildAdmin();
-        admin.TwoFactorEnabled.Should().BeFalse();
+        admin.IsTwoFactorEnabled.Should().BeFalse();
         await SeedAsync(admin);
         var verifier = new FakeGoogleIdTokenVerifier();
         verifier.ReturnPayload("google-token-admin", GoogleSubject, Email, "Admin");
