@@ -78,6 +78,7 @@ describe('useMyAvatar', () => {
       const value = useMyAvatar('u-render')
       return <span>{value ?? 'none'}</span>
     }
-    render(<Consumer />)
+    const { getByText } = render(<Consumer />)
+    expect(getByText('none')).toBeInTheDocument()
   })
 })
