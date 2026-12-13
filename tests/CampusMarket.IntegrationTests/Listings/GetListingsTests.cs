@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.PickupPoints;
+using CampusMarket.Api.Domain.Translations;
 using CampusMarket.Api.Features.Listings.GetListings;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
@@ -489,5 +490,62 @@ public sealed class GetListingsTests : IntegrationTestBase
         var body = await response.Content.ReadFromJsonAsync<GetListingsResponse>(Json);
         body!.Items.Select(i => i.Id).Should().Equal(newer.Id, olderOnce.Id);
         body.Items.Should().OnlyContain(i => !i.IsPromoted);
+    }
+
+    // Smells report, PR B3: one request with all ten query parameters, so a refactor of how the endpoint binds
+    // them (for example an [AsParameters] record) can be checked against today's behaviour. Each filter leaves
+    // out exactly one seeded listing; sort, page and pageSize pick the one item; lang gives its English title.
+    // The PascalCase variant documents that query binding is case-insensitive today.
+    [Theory]
+    [InlineData("category=Textbook&minPrice=20&maxPrice=50&search=oop&condition=Good&sort=price_asc&page=2&pageSize=1&lang=en&pickupPointId={0}")]
+    [InlineData("Category=Textbook&MinPrice=20&MaxPrice=50&Search=oop&Condition=Good&Sort=price_asc&Page=2&PageSize=1&Lang=en&PickupPointId={0}")]
+    public async Task Given_ListingsThatEachFailOneFilter_When_GettingListingsWithEveryQueryParameter_Then_Returns200WithOnlyTheMatchingPage(string queryFormat)
+    {
+        // Arrange
+        var library = PickupPoint.Create("Biblioteca", PickupPointKind.Library, 45.75, 21.23, CreatedAt).Value;
+        var dorm = PickupPoint.Create("Căminul", PickupPointKind.Dorm, 45.74, 21.22, CreatedAt).Value;
+        var target = AtPickupPoint("OOP textbook", Category.Textbook, Condition.Good, 40m, library.Id, 6);
+        var cheaperOlder = AtPickupPoint("OOP second edition", Category.Textbook, Condition.Good, 30m, library.Id, 0);
+        var others = new[]
+        {
+            AtPickupPoint("OOP calculator", Category.Electronics, Condition.Good, 40m, library.Id, 1),
+            AtPickupPoint("OOP textbook used", Category.Textbook, Condition.Worn, 40m, library.Id, 2),
+            AtPickupPoint("OOP notes", Category.Textbook, Condition.Good, 10m, library.Id, 3),
+            AtPickupPoint("OOP manual", Category.Textbook, Condition.Good, 90m, library.Id, 4),
+            AtPickupPoint("Calculus textbook", Category.Textbook, Condition.Good, 40m, library.Id, 5),
+            AtPickupPoint("OOP book", Category.Textbook, Condition.Good, 40m, dorm.Id, 7)
+        };
+        var english = ListingTranslation.Create(
+            target.Id, "en", "OOP textbook (EN)", null, "ro", ListingTranslation.HashOf(target.Title, target.Description), CreatedAt);
+        await SeedAsync(library, dorm, target, cheaperOlder);
+        await SeedAsync(others);
+        await SeedAsync(english);
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?{string.Format(queryFormat, library.Id)}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<GetListingsResponse>(Json);
+        body!.TotalCount.Should().Be(2);
+        body.Page.Should().Be(2);
+        body.PageSize.Should().Be(1);
+        body.Count.Should().Be(1);
+        body.Items.Select(i => i.Id).Should().Equal(target.Id);
+        body.Items[0].Title.Should().Be("OOP textbook (EN)");
+        body.Items[0].PickupPointId.Should().Be(library.Id);
+        body.Items[0].Match.Should().Be(SearchMatch.Text);
+
+        var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
+        count.Should().Be(8);
+    }
+
+    private static Listing AtPickupPoint(string title, Category category, Condition condition, decimal price, Guid pickupPointId, int hours)
+    {
+        var listing = Listing.Create(
+            SellerId, title, category, condition, price, CreatedAt.AddHours(hours), pickupPointId: pickupPointId).Value;
+        listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
+        return listing;
     }
 }
