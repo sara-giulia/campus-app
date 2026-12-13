@@ -1,22 +1,5 @@
 namespace CampusMarket.ML.DatasetGenerator;
 
-// How a spam pattern prices its listing.
-//  - Absurd: the loud prices of the original patterns (1 leu, 5-49 lei or 50000-99999 lei);
-//    a disguised row keeps the price of the item it imitates.
-//  - TooCheap: "too good to be true", a fraction of what the item is worth.
-//  - Plausible: an ordinary price, so the price alone gives nothing away.
-public enum SpamPrice
-{
-    Absurd,
-    TooCheap,
-    Plausible,
-}
-
-// One spam pattern: its own titles (for loud rows) and description texts. Every row of a pattern,
-// loud or disguised, gets TemplateId = Id, so the group-aware split keeps the whole pattern (its
-// titles and its texts) in one part: a spam text in test is never also in train.
-public sealed record SpamPattern(string Id, string Style, string[] Titles, string[] Descriptions, SpamPrice Price);
-
 public static class Spam
 {
     // Original 12 loud titles and 12 description bodies (spam-00 ... spam-11). Their lengths are

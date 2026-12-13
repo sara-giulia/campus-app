@@ -3,18 +3,6 @@ using CampusMarket.Api.Domain.TrainingExamples;
 
 namespace CampusMarket.Api.Domain.ModelVersions;
 
-// How much feedback a retraining needs before it is worth running (Ml:Retraining). New examples are the ones
-// added or relabelled after the data of the last retrained version of the model was read.
-public sealed record RetrainingMinimums(int MinNewExamples, int MinSpamPerLabel, int MinCategoryExamples);
-
-// The feedback of one model: all its examples, the new ones, and how many there are per label.
-public sealed record ModelExampleCount(
-    MlModel Model,
-    int Total,
-    int New,
-    DateTimeOffset? Since,
-    IReadOnlyDictionary<string, int> PerLabel);
-
 // Pure rules on the TrainingExamples: which model each example trains, how many are new, and whether a run
 // (which always trains both models) has enough of them. Every model must pass its own minimum.
 public static class RetrainingEligibility

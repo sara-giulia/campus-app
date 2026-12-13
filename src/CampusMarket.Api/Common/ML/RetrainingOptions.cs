@@ -2,14 +2,6 @@ using CampusMarket.Api.Domain.ModelVersions;
 
 namespace CampusMarket.Api.Common.ML;
 
-// Where a retraining runs: InProcess in a background service of the API (local, Development, integration tests),
-// GitHubActions in the retrain.yml workflow (production on Render, which has too little memory and CPU).
-public enum RetrainingExecutorKind
-{
-    InProcess,
-    GitHubActions
-}
-
 // Ml:Retraining. The Token is a secret: it only comes from the environment (Ml__Retraining__GitHub__Token)
 // and is never logged.
 public sealed class RetrainingOptions
@@ -50,18 +42,4 @@ public sealed class RetrainingOptions
     public TimeSpan QueuedTimeout => TimeSpan.FromMinutes(QueuedTimeoutMinutes);
 
     public TimeSpan RunningTimeout => TimeSpan.FromMinutes(RunningTimeoutMinutes);
-}
-
-public sealed class GitHubRetrainingOptions
-{
-    public string ApiBaseUrl { get; set; } = "https://api.github.com/";
-    public string Owner { get; set; } = string.Empty;
-    public string Repo { get; set; } = string.Empty;
-    public string Workflow { get; set; } = string.Empty;
-    public string Ref { get; set; } = string.Empty;
-    public string Token { get; set; } = string.Empty;
-
-    public bool IsComplete =>
-        !string.IsNullOrWhiteSpace(Owner) && !string.IsNullOrWhiteSpace(Repo) && !string.IsNullOrWhiteSpace(Workflow)
-        && !string.IsNullOrWhiteSpace(Ref) && !string.IsNullOrWhiteSpace(Token);
 }

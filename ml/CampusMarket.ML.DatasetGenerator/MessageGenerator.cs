@@ -3,8 +3,6 @@ using System.Text;
 
 namespace CampusMarket.ML.DatasetGenerator;
 
-public sealed record MessageRow(string Text, bool IsSpam, string TemplateId);
-
 // The chat messages of ml/data/messages.csv (the spam model of the messages). Every row picks a template,
 // one of its phrasings and fills the {slots}, then gets the noise of real chat: no diacritics, lower case,
 // short forms, a typo, an emoji, a greeting. Its own Random, so listings.csv stays byte for byte the same.

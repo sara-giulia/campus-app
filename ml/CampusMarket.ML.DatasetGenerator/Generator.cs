@@ -3,15 +3,6 @@ using System.Text;
 
 namespace CampusMarket.ML.DatasetGenerator;
 
-public sealed record Row(
-    string Title,
-    string Description,
-    Category Category,
-    Condition Condition,
-    int Price,
-    bool IsSpam,
-    string TemplateId);
-
 // Dataset v2. Reads the full item catalog from JSON (see Catalog.LoadAll) and layers on top of it
 // the kinds of noise a scraped student marketplace would actually contain: stripped diacritics,
 // typos, abbreviations, casing changes, emojis, missing or very long descriptions, spam that does

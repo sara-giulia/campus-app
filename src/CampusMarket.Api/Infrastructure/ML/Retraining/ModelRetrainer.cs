@@ -8,21 +8,6 @@ using Microsoft.ML;
 
 namespace CampusMarket.Api.Infrastructure.ML.Retraining;
 
-// One feedback example as the retraining uses it (a copy of the TrainingExample, no tracking).
-public sealed record FeedbackExample(Guid ListingId, MlModel Model, string Title, string? Description, decimal? Price, string Label);
-
-// A model trained by the run, ready to be saved as a version: the .zip, its threshold chosen on validation, and
-// what it was trained on.
-public sealed record CandidateModel(
-    MlModel Model,
-    ITransformer Transformer,
-    byte[] Content,
-    string Algorithm,
-    ModelSettings Settings,
-    int TrainRowCount,
-    int FeedbackRowCount,
-    string DatasetSha256);
-
 // The ML part of a retraining, with no database: loads listings.csv and external.csv, adds the feedback to the
 // train part only, trains the Category and Spam candidates with the pipelines of CampusMarket.ML.Pipelines, and
 // measures a model (the candidate or the active one) on the same sets.
