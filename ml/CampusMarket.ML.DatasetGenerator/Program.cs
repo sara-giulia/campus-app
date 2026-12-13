@@ -3,6 +3,9 @@ using System.Security.Cryptography;
 using System.Text;
 using CampusMarket.ML.DatasetGenerator;
 
+// CLI tool: stdout is the product (counts, stats and the SHA-256 that developers compare with CI).
+// Not an ASP.NET host: no ILogger on purpose. See CONTRIBUTING.md, "Code smells: documented decisions".
+
 // Dataset v2 for CampusMarket. Fixed seed on purpose: the dataset must be reproducible across
 // developers and across CI runs; the Random is not used for security.
 const int Seed = 2026; // NOSONAR: deterministic dataset, not security

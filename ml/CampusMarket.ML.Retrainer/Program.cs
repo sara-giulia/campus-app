@@ -11,6 +11,8 @@ using Microsoft.Extensions.Hosting;
 // The database comes from ConnectionStrings__CampusMarket or from NEON_DATABASE_URL (a postgresql:// URL); it is never
 // printed. Exit codes: 0 Succeeded (or nothing to fail), 1 the run Failed or Interrupted, 2 wrong arguments or no
 // database, 3 the run was not Queued (nothing done).
+// CLI tool: the console lines are part of its output (asserted by RetrainerConsoleTests) and go to the Actions
+// log; Console on purpose. See CONTRIBUTING.md, "Code smells: documented decisions".
 
 var mode = args.Length >= 2 ? args[0] : string.Empty;
 if (mode is not ("--run" or "--fail") || !Guid.TryParse(args[1], out var runId))
