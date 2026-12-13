@@ -197,11 +197,11 @@ public static class CreateListingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/", Handle)
+        group.MapPost("/", HandleAsync)
             .WithName("CreateListing");
     }
 
-    private static async Task<Results<CreatedAtRoute<CreateListingResponse>, BadRequest<Error>, Conflict<Error>>> Handle(
+    private static async Task<Results<CreatedAtRoute<CreateListingResponse>, BadRequest<Error>, Conflict<Error>>> HandleAsync(
         CreateListingRequest request,
         ICommandHandler<CreateListingCommand, CreateListingResponse> handler,
         CancellationToken ct)
@@ -275,11 +275,11 @@ public static class GetListingByIdEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{id:guid}", Handle)
+        group.MapGet("/{id:guid}", HandleAsync)
             .WithName("GetListingById");
     }
 
-    private static async Task<Results<Ok<GetListingByIdResponse>, NotFound<Error>>> Handle(
+    private static async Task<Results<Ok<GetListingByIdResponse>, NotFound<Error>>> HandleAsync(
         [AsParameters] GetListingByIdRequest request,
         IQueryHandler<GetListingByIdQuery, GetListingByIdResponse> handler,
         CancellationToken ct)
@@ -363,11 +363,11 @@ public static class UpdateListingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPut("/{id:guid}", Handle)
+        group.MapPut("/{id:guid}", HandleAsync)
             .WithName("UpdateListing");
     }
 
-    private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>>> Handle(
+    private static async Task<Results<NoContent, NotFound<Error>, BadRequest<Error>>> HandleAsync(
         Guid id,
         UpdateListingRequest request,
         ICommandHandler<UpdateListingCommand, Guid> handler,
