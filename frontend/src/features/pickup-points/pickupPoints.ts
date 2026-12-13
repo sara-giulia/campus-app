@@ -1,12 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { api } from '../../api/client'
-import type {
-  CreatePickupPointRequest,
-  CreatePickupPointResponse,
-  GetPickupPointsResponse,
-  PickupPoint,
-  UpdatePickupPointRequest,
-} from './types'
+import type { CreatePickupPointRequest, CreatePickupPointResponse, GetPickupPointsResponse, PickupPoint, UpdatePickupPointRequest } from './types'
 
 // The pickup points from GET /api/v1/pickup-points, loaded once and shared by every page and
 // form. An Admin changes them on /admin/pickup-points (?includeInactive=true for the Admin view).
@@ -52,9 +46,7 @@ function getSnapshot(): PickupPointsSnapshot {
 
 async function fetchPickupPoints(includeInactive: boolean): Promise<void> {
   try {
-    const path = includeInactive
-      ? '/pickup-points?includeInactive=true'
-      : '/pickup-points'
+    const path = includeInactive ? '/pickup-points?includeInactive=true' : '/pickup-points'
     const data = await api.get<GetPickupPointsResponse>(path, { auth: includeInactive })
     setSnapshot({ points: data.items, loaded: true, error: null, includeInactive })
   } catch (error) {
@@ -70,17 +62,13 @@ function startLoading(includeInactive: boolean, fresh: boolean): void {
   inFlight = fetchPickupPoints(includeInactive)
 }
 
-export async function reloadPickupPoints(
-  { includeInactive = false }: { includeInactive?: boolean } = {},
-): Promise<void> {
+export async function reloadPickupPoints({ includeInactive = false }: { includeInactive?: boolean } = {}): Promise<void> {
   if (inFlight) await inFlight
   inFlight = fetchPickupPoints(includeInactive)
   await inFlight
 }
 
-export function usePickupPoints(
-  { fresh = false, includeInactive = false }: { fresh?: boolean; includeInactive?: boolean } = {},
-) {
+export function usePickupPoints({ fresh = false, includeInactive = false }: { fresh?: boolean; includeInactive?: boolean } = {}) {
   const current = useSyncExternalStore(subscribe, getSnapshot)
 
   useEffect(() => {

@@ -68,16 +68,8 @@ export function ReportMemberButton({ memberId, name, conversationId }: { memberI
       <label className="field__label" htmlFor={fieldId}>
         {t('memberReports.why', { name })}
       </label>
-      <textarea
-        id={fieldId}
-        className="member-report__textarea"
-        maxLength={REPORT_REASON_MAX}
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-      />
-      <p className="field__hint">
-        {t('memberReports.hint', { count: reason.length, max: REPORT_REASON_MAX })}
-      </p>
+      <textarea id={fieldId} className="member-report__textarea" maxLength={REPORT_REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <p className="field__hint">{t('memberReports.hint', { count: reason.length, max: REPORT_REASON_MAX })}</p>
       {error && <Alert tone="error">{error}</Alert>}
       <div className="member-report__buttons">
         <Button type="submit" variant="danger" size="sm" loading={busy} disabled={reason.trim() === ''}>

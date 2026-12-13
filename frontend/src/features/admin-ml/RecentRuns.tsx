@@ -70,29 +70,31 @@ export function RecentRuns({ reloadKey, selectedId, liveRun, onSelect }: RecentR
           </tr>
         </thead>
         <tbody>
-          {data.items.map((item) => liveRun?.id === item.id ? liveRun : item).map((run) => (
-            <tr key={run.id} className={run.id === selectedId ? 'models-versions__active' : undefined}>
-              <td>
-                <time dateTime={run.requestedAt}>{formatTime(run.requestedAt)}</time>
-              </td>
-              <td>
-                <RunStatus run={run} />
-              </td>
-              <td>
-                <RunModels run={run} />
-              </td>
-              <td>{run.finishedAt ? formatTime(run.finishedAt) : '–'}</td>
-              <td>
-                {run.id === selectedId ? (
-                  <span className="admin-ml__note">{t('models.runs.shown')}</span>
-                ) : (
-                  <Button variant="ghost" size="sm" onClick={() => onSelect(run.id)}>
-                    {t('models.runs.show')}
-                  </Button>
-                )}
-              </td>
-            </tr>
-          ))}
+          {data.items
+            .map((item) => (liveRun?.id === item.id ? liveRun : item))
+            .map((run) => (
+              <tr key={run.id} className={run.id === selectedId ? 'models-versions__active' : undefined}>
+                <td>
+                  <time dateTime={run.requestedAt}>{formatTime(run.requestedAt)}</time>
+                </td>
+                <td>
+                  <RunStatus run={run} />
+                </td>
+                <td>
+                  <RunModels run={run} />
+                </td>
+                <td>{run.finishedAt ? formatTime(run.finishedAt) : '–'}</td>
+                <td>
+                  {run.id === selectedId ? (
+                    <span className="admin-ml__note">{t('models.runs.shown')}</span>
+                  ) : (
+                    <Button variant="ghost" size="sm" onClick={() => onSelect(run.id)}>
+                      {t('models.runs.show')}
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
         </tbody>
       </TableCard>
       <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />

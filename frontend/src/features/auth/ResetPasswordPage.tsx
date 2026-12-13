@@ -50,10 +50,7 @@ export function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <ResetShell
-        title={t('auth.reset.incompleteTitle')}
-        subtitle={t('auth.reset.incompleteSubtitle')}
-      >
+      <ResetShell title={t('auth.reset.incompleteTitle')} subtitle={t('auth.reset.incompleteSubtitle')}>
         <Alert tone="error">{t('auth.reset.incompleteAlert')}</Alert>
         <div className="reset__success-actions">
           <ButtonLink to="/forgot-password" size="lg" block>
@@ -102,10 +99,7 @@ export function ResetPasswordPage() {
 
   if (tokenInvalid) {
     return (
-      <ResetShell
-        title={t('auth.reset.expiredTitle')}
-        subtitle={t('auth.reset.expiredSubtitle')}
-      >
+      <ResetShell title={t('auth.reset.expiredTitle')} subtitle={t('auth.reset.expiredSubtitle')}>
         <Alert tone="error">{t('auth.reset.expiredAlert')}</Alert>
         <div className="reset__success-actions">
           <ButtonLink to="/forgot-password" size="lg" block>

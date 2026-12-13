@@ -79,9 +79,7 @@ export function ModelVersionsTable({ model, reloadKey }: ModelVersionsTableProps
   return (
     <div className="models-versions">
       {activateError && <Alert tone="error">{activateError}</Alert>}
-      {activated !== null && (
-        <Alert tone="success">{t('models.activated', { model: t(MODEL_LABELS[model]), version: activated })}</Alert>
-      )}
+      {activated !== null && <Alert tone="success">{t('models.activated', { model: t(MODEL_LABELS[model]), version: activated })}</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
       {!error && data === null && <Loading text={t('models.loadingVersions')} />}
       {data !== null && (
@@ -219,8 +217,20 @@ function metricRows(model: MlModel, m: VersionMetrics): MetricRow[] {
   return [
     { label: 'models.metric.vAuc', candidate: cand.validation.auc, current: cur.validation.auc, higherIsBetter: true },
     { label: 'models.metric.vF1', candidate: cand.validation.f1AtThreshold, current: cur.validation.f1AtThreshold, higherIsBetter: true },
-    { label: 'models.metric.eFalsePositives', candidate: cand.external.falsePositives, current: cur.external.falsePositives, higherIsBetter: false, integer: true },
-    { label: 'models.metric.eFalseNegatives', candidate: cand.external.falseNegatives, current: cur.external.falseNegatives, higherIsBetter: false, integer: true },
+    {
+      label: 'models.metric.eFalsePositives',
+      candidate: cand.external.falsePositives,
+      current: cur.external.falsePositives,
+      higherIsBetter: false,
+      integer: true,
+    },
+    {
+      label: 'models.metric.eFalseNegatives',
+      candidate: cand.external.falseNegatives,
+      current: cur.external.falseNegatives,
+      higherIsBetter: false,
+      integer: true,
+    },
   ]
 }
 
@@ -254,10 +264,7 @@ function KeyMetrics({ model, version }: { readonly model: MlModel; readonly vers
             <dt>{t(row.label)}</dt>
             <dd>
               <strong className={trendClass(row)}>{formatMetric(row.candidate, row.integer ?? false)}</strong>
-              <span className="models-metrics__current">
-                {' '}
-                ({formatMetric(row.current, row.integer ?? false)})
-              </span>
+              <span className="models-metrics__current"> ({formatMetric(row.current, row.integer ?? false)})</span>
             </dd>
           </div>
         ))}

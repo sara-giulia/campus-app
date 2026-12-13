@@ -7,17 +7,13 @@ const pickupMapOnPick = vi.hoisted(() => vi.fn())
 const controlsOnPick = vi.hoisted(() => vi.fn())
 
 vi.mock('./PickupPointMap', () => ({
-  PickupPointMap: ({
-    markers,
-    onPick,
-  }: {
-    markers: { id: string; label: string }[]
-    onPick?: (coords: { latitude: number; longitude: number }) => void
-  }) => {
+  PickupPointMap: ({ markers, onPick }: { markers: { id: string; label: string }[]; onPick?: (coords: { latitude: number; longitude: number }) => void }) => {
     if (onPick) pickupMapOnPick.mockImplementation(onPick)
     return (
       <div data-testid="pickup-map">
-        {markers.map((m) => <span key={m.id}>{m.label}</span>)}
+        {markers.map((m) => (
+          <span key={m.id}>{m.label}</span>
+        ))}
         <button type="button" onClick={() => onPick?.({ latitude: 48.5, longitude: 28.7 })}>
           map-click
         </button>
@@ -26,11 +22,7 @@ vi.mock('./PickupPointMap', () => ({
   },
 }))
 vi.mock('./MapPickerControls', () => ({
-  MapPickerControls: ({
-    onPick,
-  }: {
-    onPick: (coords: { latitude: number; longitude: number; label?: string }) => void
-  }) => {
+  MapPickerControls: ({ onPick }: { onPick: (coords: { latitude: number; longitude: number; label?: string }) => void }) => {
     controlsOnPick.mockImplementation(onPick)
     return (
       <button type="button" onClick={() => onPick({ latitude: 49.9, longitude: 29.9, label: 'Searched' })}>

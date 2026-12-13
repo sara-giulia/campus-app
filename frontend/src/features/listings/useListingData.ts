@@ -12,11 +12,7 @@ import {
   type PublicProfile,
   type SimilarListingItem,
 } from './publicTypes'
-import {
-  type GetMyReservationsResponse,
-  type ListingDetail,
-  type MyReservationItem,
-} from './types'
+import { type GetMyReservationsResponse, type ListingDetail, type MyReservationItem } from './types'
 import { recordListingView } from './views'
 
 // Everything the ListingPage reads from the API: the listing itself, its photos, the seller profile,
@@ -52,7 +48,10 @@ export function useListingData(id: string) {
       .get<ListingDetail>(`/listings/${id}`, { signal, auth: false })
       .then((data) => {
         setListing(data)
-        api.get<PublicProfile>(`/members/${data.sellerId}/profile`, { signal, auth: false }).then(setSeller).catch(() => setSeller(null))
+        api
+          .get<PublicProfile>(`/members/${data.sellerId}/profile`, { signal, auth: false })
+          .then(setSeller)
+          .catch(() => setSeller(null))
       })
       .catch((err: unknown) => {
         if (!isAbort(err)) setLoadError(errorMessage(err))

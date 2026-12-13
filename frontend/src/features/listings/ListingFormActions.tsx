@@ -12,14 +12,7 @@ interface Props {
   cancelLabel?: string
 }
 
-export function ListingFormActions({
-  actions,
-  submitting,
-  onAction,
-  formError,
-  cancelTo,
-  cancelLabel,
-}: Props): ReactNode {
+export function ListingFormActions({ actions, submitting, onAction, formError, cancelTo, cancelLabel }: Props): ReactNode {
   const t = useT()
   return (
     <>

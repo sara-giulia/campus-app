@@ -53,21 +53,21 @@ const RECONNECTED: LiveEvent = { type: 'reconnected', conversationId: null }
 
 // Connects, reads until the stream closes, waits, connects again, until the signal aborts
 // (logout or the app closes), or the account is suspended (the client already logged the user out).
-async function keepOpen(
-  signal: AbortSignal,
-  setConnected: (connected: boolean) => void,
-  onEvent: LiveEventListener,
-): Promise<void> {
+async function keepOpen(signal: AbortSignal, setConnected: (connected: boolean) => void, onEvent: LiveEventListener): Promise<void> {
   let retryMs = FIRST_RETRY_MS
   let openedBefore = false
   while (!signal.aborted) {
     try {
-      await readLiveEvents(() => {
-        setConnected(true)
-        retryMs = FIRST_RETRY_MS
-        if (openedBefore) onEvent(RECONNECTED)
-        openedBefore = true
-      }, onEvent, signal)
+      await readLiveEvents(
+        () => {
+          setConnected(true)
+          retryMs = FIRST_RETRY_MS
+          if (openedBefore) onEvent(RECONNECTED)
+          openedBefore = true
+        },
+        onEvent,
+        signal,
+      )
     } catch (err) {
       if (isAbort(err)) return
       if (err instanceof ApiError && err.code === ACCOUNT_SUSPENDED) {
@@ -85,9 +85,13 @@ async function keepOpen(
 function wait(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     const timer = window.setTimeout(resolve, ms)
-    signal.addEventListener('abort', () => {
-      window.clearTimeout(timer)
-      resolve()
-    }, { once: true })
+    signal.addEventListener(
+      'abort',
+      () => {
+        window.clearTimeout(timer)
+        resolve()
+      },
+      { once: true },
+    )
   })
 }

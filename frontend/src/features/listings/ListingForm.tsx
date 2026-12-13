@@ -2,11 +2,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { TKey } from '../../i18n/ro'
 import type { PhotoEntry } from './photoEntries'
 import { PickupLocationSection } from '../pickup-points/PickupLocationSection'
-import type {
-  Category,
-  Condition,
-  CustomPickup,
-} from './types'
+import type { Category, Condition, CustomPickup } from './types'
 import { useT } from '../../i18n/LanguageContext'
 import type { FieldErrors } from './errors'
 import { ListingDetailsFields } from './ListingDetailsFields'
@@ -44,9 +40,7 @@ export interface ListingFormAction {
   requires: ListingFormRequires
 }
 
-export type ListingFormSubmitResult =
-  | { ok: true }
-  | { ok: false; fieldErrors?: FieldErrors; formError?: string | null }
+export type ListingFormSubmitResult = { ok: true } | { ok: false; fieldErrors?: FieldErrors; formError?: string | null }
 
 export interface ListingFormInitialValues {
   title?: string
@@ -164,14 +158,14 @@ export function ListingForm({
   }
 
   return (
-    <form onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault() }} className="listings-form" noValidate>
-      <ListingDetailsFields
-        title={title}
-        onTitleChange={setTitle}
-        description={description}
-        onDescriptionChange={setDescription}
-        fieldErrors={fieldErrors}
-      />
+    <form
+      onSubmit={(e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault()
+      }}
+      className="listings-form"
+      noValidate
+    >
+      <ListingDetailsFields title={title} onTitleChange={setTitle} description={description} onDescriptionChange={setDescription} fieldErrors={fieldErrors} />
 
       <ListingCategoryFields
         category={category}
@@ -183,7 +177,9 @@ export function ListingForm({
         title={title}
         description={description}
         showSuggestions={showSuggestions}
-        onSuggestionShown={(key) => { suggestedCategoryRef.current = key }}
+        onSuggestionShown={(key) => {
+          suggestedCategoryRef.current = key
+        }}
       />
 
       <ListingPriceField
@@ -218,7 +214,9 @@ export function ListingForm({
       <ListingFormActions
         actions={actions}
         submitting={submitting}
-        onAction={(action) => { void submit(action) }}
+        onAction={(action) => {
+          void submit(action)
+        }}
         formError={formError}
         cancelTo={cancelTo}
         cancelLabel={cancelLabel}

@@ -59,10 +59,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <ResetShell
-      title={t('auth.forgot.title')}
-      subtitle={t('auth.forgot.subtitle')}
-    >
+    <ResetShell title={t('auth.forgot.title')} subtitle={t('auth.forgot.subtitle')}>
       {sent ? (
         <Alert tone="success">{t('auth.forgot.sent')}</Alert>
       ) : (

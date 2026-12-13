@@ -22,10 +22,18 @@ export function AuditLogResults({ items, page, totalPages, onPageChange }: Props
         <TableCard title={t('auditLog.entries')}>
           <thead>
             <tr>
-              <th scope="col" className="audit-log__col-time">{t('auditLog.col.time')}</th>
-              <th scope="col" className="audit-log__col-actor">{t('auditLog.col.actor')}</th>
-              <th scope="col" className="audit-log__col-action">{t('auditLog.col.action')}</th>
-              <th scope="col" className="audit-log__col-target">{t('auditLog.col.target')}</th>
+              <th scope="col" className="audit-log__col-time">
+                {t('auditLog.col.time')}
+              </th>
+              <th scope="col" className="audit-log__col-actor">
+                {t('auditLog.col.actor')}
+              </th>
+              <th scope="col" className="audit-log__col-action">
+                {t('auditLog.col.action')}
+              </th>
+              <th scope="col" className="audit-log__col-target">
+                {t('auditLog.col.target')}
+              </th>
               <th scope="col">{t('auditLog.col.details')}</th>
             </tr>
           </thead>

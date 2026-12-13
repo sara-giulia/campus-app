@@ -21,9 +21,7 @@ export function haversineKm(a: Coords, b: Coords): number {
   const dLng = toRadians(b.longitude - a.longitude)
   const sinDLat = Math.sin(dLat / 2)
   const sinDLng = Math.sin(dLng / 2)
-  const h =
-    sinDLat * sinDLat +
-    Math.cos(toRadians(a.latitude)) * Math.cos(toRadians(b.latitude)) * sinDLng * sinDLng
+  const h = sinDLat * sinDLat + Math.cos(toRadians(a.latitude)) * Math.cos(toRadians(b.latitude)) * sinDLng * sinDLng
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 

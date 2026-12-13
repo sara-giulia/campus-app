@@ -8,7 +8,11 @@ const usePickupPointsMock = vi.hoisted(() => vi.fn<() => { points: PickupPoint[]
 vi.mock('./pickupPoints', () => ({ usePickupPoints: usePickupPointsMock }))
 vi.mock('./PickupPointMap', () => ({
   PickupPointMap: ({ markers, className }: { markers: { id: string; label: string }[]; className?: string }) => (
-    <div data-testid="pickup-map" data-class={className}>{markers.map((m) => <span key={m.id}>{m.label}</span>)}</div>
+    <div data-testid="pickup-map" data-class={className}>
+      {markers.map((m) => (
+        <span key={m.id}>{m.label}</span>
+      ))}
+    </div>
   ),
 }))
 

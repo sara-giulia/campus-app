@@ -4,7 +4,6 @@ import { formatDate as formatLocalDate, formatNumber } from '../../i18n/format'
 import { translate } from '../../i18n/store'
 import type { Category, Condition } from './types'
 
-
 export interface PhotoItem {
   id: string
   listingId: string

@@ -5,12 +5,7 @@
 
 export type PickupPointKind = 'Dorm' | 'Faculty' | 'Library' | 'Other'
 
-export const PICKUP_POINT_KINDS: readonly PickupPointKind[] = [
-  'Dorm',
-  'Faculty',
-  'Library',
-  'Other',
-] as const
+export const PICKUP_POINT_KINDS: readonly PickupPointKind[] = ['Dorm', 'Faculty', 'Library', 'Other'] as const
 
 export interface PickupPoint {
   id: string

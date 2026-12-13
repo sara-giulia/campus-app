@@ -27,10 +27,7 @@ export function PickupPointSection({ pickupPointId, customPickup }: PickupPointS
   const target = resolveTarget(pickupPointId, customPickup, loaded, findById)
   if (target === null) return null
 
-  const distance =
-    geo.status === 'ready' && geo.coords
-      ? haversineKm(geo.coords, { latitude: target.latitude, longitude: target.longitude })
-      : null
+  const distance = geo.status === 'ready' && geo.coords ? haversineKm(geo.coords, { latitude: target.latitude, longitude: target.longitude }) : null
 
   // Once the user has granted location access, also drop a "you are here" dot on the map, so the
   // distance number is anchored to a visible point and they can tell which way to head.
@@ -58,32 +55,24 @@ export function PickupPointSection({ pickupPointId, customPickup }: PickupPointS
       <h2 className="listing-page__section-title">{t('pickupPoints.listing.title')}</h2>
       <p>
         <strong>{target.name}</strong>
-        {target.kindBadge && <> <span className="pickup-kind-badge">{target.kindBadge}</span></>}
+        {target.kindBadge && (
+          <>
+            {' '}
+            <span className="pickup-kind-badge">{target.kindBadge}</span>
+          </>
+        )}
       </p>
-      <PickupPointMap
-        className="pickup-map--small"
-        markers={markers}
-        center={{ latitude: target.latitude, longitude: target.longitude }}
-        fitAllMarkers
-      />
+      <PickupPointMap className="pickup-map--small" markers={markers} center={{ latitude: target.latitude, longitude: target.longitude }} fitAllMarkers />
       <div className="pickup-distance">
         {geo.status === 'idle' && (
-          <button
-            type="button"
-            className="pickup-distance__button"
-            onClick={() => setWantsDistance(true)}
-          >
+          <button type="button" className="pickup-distance__button" onClick={() => setWantsDistance(true)}>
             {t('pickupPoints.distance.show')}
           </button>
         )}
         {geo.status === 'loading' && <span>{t('pickupPoints.distance.checking')}</span>}
-        {geo.status === 'ready' && distance !== null && (
-          <span>{t('pickupPoints.distance.value', { distance: formatDistance(distance) })}</span>
-        )}
+        {geo.status === 'ready' && distance !== null && <span>{t('pickupPoints.distance.value', { distance: formatDistance(distance) })}</span>}
         {geo.status === 'denied' && <span>{t('pickupPoints.distance.denied')}</span>}
-        {(geo.status === 'unavailable' || geo.status === 'error') && (
-          <span>{t('pickupPoints.distance.unavailable')}</span>
-        )}
+        {(geo.status === 'unavailable' || geo.status === 'error') && <span>{t('pickupPoints.distance.unavailable')}</span>}
       </div>
     </section>
   )

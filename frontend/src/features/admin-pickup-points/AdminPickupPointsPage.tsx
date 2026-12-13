@@ -4,26 +4,12 @@ import { errorMessage } from '../../app/errorMessage'
 import { Alert, Button, Card, Loading, PageHeader, TextField } from '../../app/ui'
 import { translate } from '../../i18n/store'
 import { useT } from '../../i18n/LanguageContext'
-import {
-  createPickupPoint,
-  reloadPickupPoints,
-  updatePickupPoint,
-  usePickupPoints,
-} from '../pickup-points/pickupPoints'
+import { createPickupPoint, reloadPickupPoints, updatePickupPoint, usePickupPoints } from '../pickup-points/pickupPoints'
 import { PickupPointMap } from '../pickup-points/PickupPointMap'
 import { MapPickerControls } from '../pickup-points/MapPickerControls'
 import { kindLabel } from '../pickup-points/labels'
-import {
-  DEFAULT_LAT,
-  DEFAULT_LNG,
-  PICKUP_POINT_KINDS,
-  type PickupPoint,
-  type PickupPointKind,
-} from '../pickup-points/types'
-import {
-  placePickupPointError,
-  type PickupPointFieldErrors,
-} from '../pickup-points/errors'
+import { DEFAULT_LAT, DEFAULT_LNG, PICKUP_POINT_KINDS, type PickupPoint, type PickupPointKind } from '../pickup-points/types'
+import { placePickupPointError, type PickupPointFieldErrors } from '../pickup-points/errors'
 import '../pickup-points/pickup-points.css'
 import '../listings/listings.css'
 
@@ -37,11 +23,7 @@ export function AdminPickupPointsPage() {
 
   return (
     <div className="listings-page">
-      <PageHeader
-        eyebrow={t('adminPickupPoints.eyebrow')}
-        title={t('adminPickupPoints.title')}
-        lead={t('adminPickupPoints.lead')}
-      />
+      <PageHeader eyebrow={t('adminPickupPoints.eyebrow')} title={t('adminPickupPoints.title')} lead={t('adminPickupPoints.lead')} />
       {error !== null && <Alert tone="error">{errorMessage(error)}</Alert>}
       {!loaded && error === null && <Loading text={t('adminPickupPoints.loading')} />}
       {loaded && (
@@ -99,15 +81,7 @@ function toState(point: PickupPoint): EditorState {
   }
 }
 
-function Editor({
-  initial,
-  pointId,
-  onClose,
-}: {
-  initial: EditorState
-  pointId: string | null
-  onClose?: () => void
-}) {
+function Editor({ initial, pointId, onClose }: { initial: EditorState; pointId: string | null; onClose?: () => void }) {
   const t = useT()
   const [state, setState] = useState<EditorState>(initial)
   const [fieldErrors, setFieldErrors] = useState<PickupPointFieldErrors>({})
@@ -157,9 +131,7 @@ function Editor({
       <form onSubmit={save} className="listings-form" noValidate>
         <h3>
           {pointId === null ? t('adminPickupPoints.newTitle') : t('adminPickupPoints.editTitle')}{' '}
-          {!state.isActive && (
-            <span className="pickup-kind-badge">{t('adminPickupPoints.inactiveBadge')}</span>
-          )}
+          {!state.isActive && <span className="pickup-kind-badge">{t('adminPickupPoints.inactiveBadge')}</span>}
         </h3>
         <TextField
           label={t('adminPickupPoints.name')}
@@ -171,14 +143,14 @@ function Editor({
         />
         <div className="listings-form__row">
           <div className={fieldErrors.kind ? 'field field--error' : 'field'}>
-            <label className="field__label" htmlFor={kindId}>{t('adminPickupPoints.kind')}</label>
+            <label className="field__label" htmlFor={kindId}>
+              {t('adminPickupPoints.kind')}
+            </label>
             <select
               id={kindId}
               className="listings-form__select"
               value={state.kind}
-              onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-                setState({ ...state, kind: e.target.value as PickupPointKind })
-              }
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => setState({ ...state, kind: e.target.value as PickupPointKind })}
             >
               {PICKUP_POINT_KINDS.map((k) => (
                 <option key={k} value={k}>
@@ -217,9 +189,7 @@ function Editor({
         </div>
 
         <p className="pickup-picker__hint">{t('adminPickupPoints.mapHint')}</p>
-        <MapPickerControls
-          onPick={(coords) => setState({ ...state, latitude: coords.latitude, longitude: coords.longitude })}
-        />
+        <MapPickerControls onPick={(coords) => setState({ ...state, latitude: coords.latitude, longitude: coords.longitude })} />
         <PickupPointMap
           markers={[
             {
@@ -235,12 +205,7 @@ function Editor({
         />
 
         <label htmlFor={activeId} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <input
-            id={activeId}
-            type="checkbox"
-            checked={state.isActive}
-            onChange={(e) => setState({ ...state, isActive: e.target.checked })}
-          />
+          <input id={activeId} type="checkbox" checked={state.isActive} onChange={(e) => setState({ ...state, isActive: e.target.checked })} />
           <span>{t('adminPickupPoints.isActive')}</span>
         </label>
         {fieldErrors.isActive && <span className="field__error">{fieldErrors.isActive}</span>}
