@@ -27,7 +27,7 @@ public sealed class UnreadMessagesTests : IntegrationTestBase
 
     public UnreadMessagesTests()
     {
-        _listing = Listing.Create(_seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        _listing = Listing.Create(new Listing.NewListing(_seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         _listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
     }
 

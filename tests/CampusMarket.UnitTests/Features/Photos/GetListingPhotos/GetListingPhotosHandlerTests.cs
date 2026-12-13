@@ -15,7 +15,7 @@ public class GetListingPhotosHandlerTests
     private static readonly byte[] JpegBytes = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0];
 
     private static Listing BuildListing(string title) =>
-        Listing.Create(SellerId, title, Category.Textbook, Condition.Good, 25m, Now).Value;
+        Listing.Create(new Listing.NewListing(SellerId, title, Category.Textbook, Condition.Good, 25m, Now)).Value;
 
     private static readonly byte[] ThumbnailBytes = [9, 9];
 

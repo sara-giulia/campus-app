@@ -17,7 +17,7 @@ public class UpdateListingHandlerTests
 
     private static Listing BuildListing()
     {
-        return Listing.Create(OwnerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        return Listing.Create(new Listing.NewListing(OwnerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
     }
 
     [Fact]
@@ -570,7 +570,7 @@ public class UpdateListingHandlerTests
     {
         var pickupPoints = new FakePickupPointRepository();
         var oldPickupPointId = pickupPoints.Seed();
-        var listing = Listing.Create(OwnerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, pickupPointId: oldPickupPointId).Value;
+        var listing = Listing.Create(new Listing.NewListing(OwnerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, PickupPointId: oldPickupPointId)).Value;
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();
@@ -589,7 +589,7 @@ public class UpdateListingHandlerTests
     {
         var pickupPoints = new FakePickupPointRepository();
         var existingPickupPointId = pickupPoints.Seed(name: "Old Dorm", isActive: false);
-        var listing = Listing.Create(OwnerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, pickupPointId: existingPickupPointId).Value;
+        var listing = Listing.Create(new Listing.NewListing(OwnerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, PickupPointId: existingPickupPointId)).Value;
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var unitOfWork = new FakeUnitOfWork();

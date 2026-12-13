@@ -15,7 +15,7 @@ public class GetMyListingsHandlerTests
     private static readonly Guid BuyerId = new("33333333-3333-3333-3333-333333333333");
 
     private static Listing BuildDraft(Guid sellerId, string title, DateTimeOffset createdAt, decimal price = 25m) =>
-        Listing.Create(sellerId, title, Category.Textbook, Condition.Good, price, createdAt).Value;
+        Listing.Create(new Listing.NewListing(sellerId, title, Category.Textbook, Condition.Good, price, createdAt)).Value;
 
     private static Listing BuildActive(Guid sellerId, string title, DateTimeOffset createdAt)
     {
@@ -261,7 +261,7 @@ public class GetMyListingsHandlerTests
     [Fact]
     public void Given_DraftWithOnlyATitleAndNoCover_When_MappingItem_Then_DetailsAndCoverAreNull()
     {
-        var draft = Listing.Create(MemberId, "Algebra book", null, null, null, Now).Value;
+        var draft = Listing.Create(new Listing.NewListing(MemberId, "Algebra book", null, null, null, Now)).Value;
 
         var item = MyListingItem.From(draft, cover: null);
 

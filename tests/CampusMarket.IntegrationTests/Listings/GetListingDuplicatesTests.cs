@@ -64,11 +64,11 @@ public sealed class GetListingDuplicatesTests : IntegrationTestBase
     }
 
     private static Listing Draft() =>
-        Listing.Create(SellerId, DraftTitle, Category.Electronics, Condition.Good, 1500m, CreatedAt, DraftDescription).Value;
+        Listing.Create(new Listing.NewListing(SellerId, DraftTitle, Category.Electronics, Condition.Good, 1500m, CreatedAt, DraftDescription)).Value;
 
     private static Listing Active(string title, DateTimeOffset createdAt, Guid? sellerId = null, string? description = null)
     {
-        var listing = Listing.Create(sellerId ?? SellerId, title, Category.Electronics, Condition.Good, 1200m, createdAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId ?? SellerId, title, Category.Electronics, Condition.Good, 1200m, createdAt, description)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }
@@ -76,7 +76,7 @@ public sealed class GetListingDuplicatesTests : IntegrationTestBase
     // A listing of the seller with the same text as the draft (one hour newer), in the given status.
     private static Listing SameTextInStatus(ListingStatus status)
     {
-        var listing = Listing.Create(SellerId, DraftTitle, Category.Electronics, Condition.Good, 1500m, CreatedAt.AddHours(1), DraftDescription).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, DraftTitle, Category.Electronics, Condition.Good, 1500m, CreatedAt.AddHours(1), DraftDescription)).Value;
         switch (status)
         {
             case ListingStatus.Draft:

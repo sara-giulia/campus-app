@@ -131,10 +131,10 @@ public sealed class GetReportedMembersTests : IntegrationTestBase
         var now = DateTimeOffset.UtcNow.ToMicroseconds();
         var until = now.AddDays(7);
         ion.Suspend(AdminId, "Inselatorie", until, now);
-        var hidden = Listing.Create(ion.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var hidden = Listing.Create(new Listing.NewListing(ion.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         hidden.Publish(now.AddDays(30));
         hidden.Hide();
-        var active = Listing.Create(ion.Id, "Calculator", Category.Electronics, Condition.Good, 80m, CreatedAt).Value;
+        var active = Listing.Create(new Listing.NewListing(ion.Id, "Calculator", Category.Electronics, Condition.Good, 80m, CreatedAt)).Value;
         active.Publish(now.AddDays(30));
         await SeedAsync(ana, ion, hidden, active, NewReport(ana, ion, "Anunt fals", 1));
         AuthenticateAs(AdminId, "Admin");

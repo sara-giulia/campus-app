@@ -16,7 +16,7 @@ public class MemberReportTests
 
     private static Conversation ConversationBetween(Guid buyerId, Guid sellerId)
     {
-        var listing = Listing.Create(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         return Conversation.Start(buyerId, listing, "Mai e disponibil?", Now).Value;
     }

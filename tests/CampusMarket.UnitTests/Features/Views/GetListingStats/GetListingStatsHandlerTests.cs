@@ -20,7 +20,7 @@ public class GetListingStatsHandlerTests
 
     public GetListingStatsHandlerTests()
     {
-        _listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now.AddDays(-60)).Value;
+        _listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now.AddDays(-60))).Value;
         _listing.Publish(Now.AddDays(30));
         _listings.Items[_listing.Id] = _listing;
         _handler = new GetListingStatsHandler(_listings, _views, new FixedTimeProvider(Now));

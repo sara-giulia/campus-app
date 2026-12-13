@@ -18,7 +18,7 @@ public sealed class GetListingByIdTests : IntegrationTestBase
     public async Task Given_ExistingListing_When_GettingListing_Then_Returns200WithListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);   // the listing is a draft: only its seller (or an Admin) can open it
 
@@ -41,7 +41,7 @@ public sealed class GetListingByIdTests : IntegrationTestBase
     public async Task Given_UnknownId_When_GettingListing_Then_Returns404()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
 
         // Act
@@ -64,7 +64,7 @@ public sealed class GetListingByIdTests : IntegrationTestBase
     public async Task Given_Draft_When_AdminGetsListing_Then_Returns200()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(AdminId, "Admin");
 
@@ -86,7 +86,7 @@ public sealed class GetListingByIdTests : IntegrationTestBase
     public async Task Given_Draft_When_OtherMemberGetsListing_Then_Returns404()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(OtherMemberId);
 
@@ -107,7 +107,7 @@ public sealed class GetListingByIdTests : IntegrationTestBase
     public async Task Given_Draft_When_AnonymousGetsListing_Then_Returns404NotFoundNotUnauthorized()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
 
         // Act
@@ -127,7 +127,7 @@ public sealed class GetListingByIdTests : IntegrationTestBase
     public async Task Given_ActiveListing_When_AnonymousGetsListing_Then_Returns200()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
 

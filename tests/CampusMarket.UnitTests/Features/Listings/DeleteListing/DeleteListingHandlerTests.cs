@@ -14,7 +14,7 @@ public class DeleteListingHandlerTests
 
     private static Listing BuildListing()
     {
-        return Listing.Create(OwnerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        return Listing.Create(new Listing.NewListing(OwnerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
     }
 
     [Fact]

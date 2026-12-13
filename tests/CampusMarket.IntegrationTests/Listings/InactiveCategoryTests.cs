@@ -48,7 +48,7 @@ public sealed class InactiveCategoryTests : IntegrationTestBase
     public async Task Given_InactiveTargetCategory_When_MovingListingIntoIt_Then_Returns400AndKeepsListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         await DeactivateAsync(Category.Notes);
         AuthenticateAs(SellerId);
@@ -71,7 +71,7 @@ public sealed class InactiveCategoryTests : IntegrationTestBase
     public async Task Given_ListingAlreadyInInactiveCategory_When_UpdatingWithoutChangingCategory_Then_Returns204AndSavesChanges()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         await DeactivateAsync(Category.Textbook);
         AuthenticateAs(SellerId);
@@ -96,7 +96,7 @@ public sealed class InactiveCategoryTests : IntegrationTestBase
     public async Task Given_DraftWhoseCategoryBecameInactive_When_PublishingListing_Then_Returns400AndKeepsDraft()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         await DeactivateAsync(Category.Textbook);
         AuthenticateAs(SellerId);
@@ -185,7 +185,7 @@ public sealed class InactiveCategoryTests : IntegrationTestBase
     // Arrange: a published Textbook listing of the seller, saved straight into the database.
     private async Task<Listing> SeedActiveListingAsync()
     {
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
         return listing;

@@ -95,7 +95,7 @@ public sealed class ErrorHandlingTests : IntegrationTestBase
     public async Task Given_ConcurrentEdit_When_PublishingListing_Then_Returns409ProblemDetailsAndKeepsOtherChange()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         await using var factory = Factory.WithWebHostBuilder(b =>
             b.ConfigureTestServices(s => s.AddScoped<IUnitOfWork, ConcurrentEditUnitOfWork>()));
@@ -125,7 +125,7 @@ public sealed class ErrorHandlingTests : IntegrationTestBase
     public async Task Given_UnexpectedException_When_PublishingListing_Then_Returns500ProblemDetailsWithoutExceptionMessage()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         await using var factory = Factory.WithWebHostBuilder(b =>
             b.ConfigureTestServices(s => s.AddScoped<IUnitOfWork, ThrowingUnitOfWork>()));
@@ -161,7 +161,7 @@ public sealed class ErrorHandlingTests : IntegrationTestBase
     public async Task Given_AnotherStudent_When_PublishingListing_Then_Returns403ProblemDetails()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(OtherStudentId);
 

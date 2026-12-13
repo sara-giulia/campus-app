@@ -25,7 +25,7 @@ public class RecordViewHandlerTests
 
     private Listing Seed(ListingStatus status)
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         if (status != ListingStatus.Draft)
             listing.Publish(Now.AddDays(30));
 

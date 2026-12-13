@@ -10,7 +10,7 @@ public class ReservationTests
     private static Reservation ActiveReservation()
     {
         var sellerId = Guid.NewGuid();
-        var listingResult = Listing.Create(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now);
+        var listingResult = Listing.Create(new Listing.NewListing(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now));
         var listing = listingResult.Value;
         listing.Publish(Now.AddDays(30));
 
@@ -139,7 +139,7 @@ public class ReservationTests
     [Fact]
     public void Given_ReservationWithAgreedPrice_When_AskingPriceFor_Then_ReturnsAgreedPrice()
     {
-        var listing = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 100m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 100m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var reservation = listing.Reserve(Guid.NewGuid(), Now, Money.Create(80m).Value).Value;
 
@@ -150,7 +150,7 @@ public class ReservationTests
     [Fact]
     public void Given_ReservationWithoutAgreedPrice_When_AskingPriceFor_Then_ReturnsListingPrice()
     {
-        var listing = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 100m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 100m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var reservation = listing.Reserve(Guid.NewGuid(), Now).Value;
 

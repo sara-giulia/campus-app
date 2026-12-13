@@ -11,7 +11,7 @@ public class ListingSearchTests
     private static readonly Guid UnknownId = new("99999999-9999-9999-9999-999999999999");
 
     private static Listing NewListing(string title, DateTimeOffset createdAt) =>
-        Listing.Create(SellerId, title, Category.Electronics, Condition.Good, 50m, createdAt).Value;
+        Listing.Create(new Listing.NewListing(SellerId, title, Category.Electronics, Condition.Good, 50m, createdAt)).Value;
 
     [Fact]
     public void Given_TitleWithoutDiacritics_When_SearchingWithDiacriticsAndOtherCase_Then_ReturnsItAsText()

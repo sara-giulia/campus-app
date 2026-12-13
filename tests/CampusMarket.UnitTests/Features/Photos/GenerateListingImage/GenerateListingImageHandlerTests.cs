@@ -20,7 +20,7 @@ public class GenerateListingImageHandlerTests
     private static readonly IOptions<ImageGenerationOptions> SvgOptions = Options.Create(new ImageGenerationOptions());
 
     private static Listing BuildDraftListing() =>
-        Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, "Second edition").Value;
+        Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, "Second edition")).Value;
 
     private static Listing BuildActiveListing()
     {

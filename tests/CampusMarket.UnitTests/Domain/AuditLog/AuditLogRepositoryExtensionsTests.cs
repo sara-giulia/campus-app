@@ -13,8 +13,8 @@ public class AuditLogRepositoryExtensionsTests
     public void Given_ValidEntry_When_AddingIfValid_Then_AddsIt()
     {
         var auditLog = new FakeAuditLogRepository();
-        var entry = AuditEntry.Create(
-            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId);
+        var entry = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, AdminId, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId));
 
         auditLog.AddIfValid(entry);
 
@@ -25,8 +25,8 @@ public class AuditLogRepositoryExtensionsTests
     public void Given_EntryWithEmptyActor_When_AddingIfValid_Then_AddsNothing()
     {
         var auditLog = new FakeAuditLogRepository();
-        var entry = AuditEntry.Create(
-            Now, Guid.Empty, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId);
+        var entry = AuditEntry.Create(new AuditEntry.NewAuditEntry(
+            Now, Guid.Empty, AuditActorRole.Admin, AuditAction.ListingHidden, AuditTargetType.Listing, TargetId));
 
         auditLog.AddIfValid(entry);
 

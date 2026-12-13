@@ -81,10 +81,10 @@ public static class ExternalEvaluation
             PrintPriceFeatureSets(mlContext, priceComparison, externalRows.Where(r => !r.IsSpam).ToList());
         }
 
-        PrintTable(
-            priceMetricsTest, priceMetricsExt, priceBaselineMetricsTest, priceBaselineMetricsExt,
-            catMetricsTest, catMetricsExt, catBaselineMetricsTest, catBaselineMetricsExt,
-            spamMetricsTest, spamMetricsExt, spamBaselineMetricsTest, spamBaselineMetricsExt);
+        PrintTable(new TableRows(
+            new ComparisonColumn<PriceMetrics>(priceMetricsTest, priceBaselineMetricsTest, priceMetricsExt, priceBaselineMetricsExt),
+            new ComparisonColumn<MultiMetrics>(catMetricsTest, catBaselineMetricsTest, catMetricsExt, catBaselineMetricsExt),
+            new ComparisonColumn<BinMetrics>(spamMetricsTest, spamBaselineMetricsTest, spamMetricsExt, spamBaselineMetricsExt)));
         PrintConfusionMatrix(confusionExternal);
         PrintTopPriceErrors(pricePredsExternal);
         PrintMisclassifiedSpam(spamPredsExternal);
@@ -198,6 +198,15 @@ public static class ExternalEvaluation
     public sealed record PriceMetrics(double R2, double Mae, double Mape);
     public sealed record MultiMetrics(double MicroAccuracy, double MacroAccuracy);
     public sealed record BinMetrics(double Accuracy, double Precision, double Recall, double F1);
+
+    // One task's four columns: (test vs external) × (model vs baseline). Grouping them stops PrintTable
+    // from taking twelve metric objects as positional arguments.
+    internal sealed record ComparisonColumn<T>(T Test, T BaselineTest, T External, T BaselineExternal);
+
+    internal sealed record TableRows(
+        ComparisonColumn<PriceMetrics> Price,
+        ComparisonColumn<MultiMetrics> Category,
+        ComparisonColumn<BinMetrics> Spam);
 
     internal static PriceMetrics RegressionMetrics(List<(ListingRow Row, double Score)> preds)
     {
@@ -322,25 +331,25 @@ public static class ExternalEvaluation
         Console.WriteLine(string.Create(inv, $"Saved price model uses the {comparison.Winner} feature set."));
     }
 
-    private static void PrintTable(
-        PriceMetrics priceTest, PriceMetrics priceExt, PriceMetrics priceBaseTest, PriceMetrics priceBaseExt,
-        MultiMetrics catTest, MultiMetrics catExt, MultiMetrics catBaseTest, MultiMetrics catBaseExt,
-        BinMetrics spamTest, BinMetrics spamExt, BinMetrics spamBaseTest, BinMetrics spamBaseExt)
+    private static void PrintTable(TableRows rows)
     {
         var inv = CultureInfo.InvariantCulture;
+        var price = rows.Price;
+        var category = rows.Category;
+        var spam = rows.Spam;
         Console.WriteLine();
         Console.WriteLine("Model vs baseline, test part vs external set:");
         Console.WriteLine("| Task | Metric | Test (model) | Test (baseline) | External (model) | External (baseline) |");
         Console.WriteLine("|---|---|---|---|---|---|");
-        Console.WriteLine(string.Create(inv, $"| Price (non-spam) | R²   | {priceTest.R2:0.000} | {priceBaseTest.R2:0.000} | {priceExt.R2:0.000} | {priceBaseExt.R2:0.000} |"));
-        Console.WriteLine(string.Create(inv, $"| Price (non-spam) | MAE (lei) | {priceTest.Mae:0.00} | {priceBaseTest.Mae:0.00} | {priceExt.Mae:0.00} | {priceBaseExt.Mae:0.00} |"));
-        Console.WriteLine(string.Create(inv, $"| Price (non-spam) | MAPE | {priceTest.Mape:0.0}% | {priceBaseTest.Mape:0.0}% | {priceExt.Mape:0.0}% | {priceBaseExt.Mape:0.0}% |"));
-        Console.WriteLine(string.Create(inv, $"| Category (non-spam) | Micro accuracy | {catTest.MicroAccuracy:0.000} | {catBaseTest.MicroAccuracy:0.000} | {catExt.MicroAccuracy:0.000} | {catBaseExt.MicroAccuracy:0.000} |"));
-        Console.WriteLine(string.Create(inv, $"| Category (non-spam) | Macro accuracy | {catTest.MacroAccuracy:0.000} | {catBaseTest.MacroAccuracy:0.000} | {catExt.MacroAccuracy:0.000} | {catBaseExt.MacroAccuracy:0.000} |"));
-        Console.WriteLine(string.Create(inv, $"| Spam (all) | Accuracy  | {spamTest.Accuracy:0.000} | {spamBaseTest.Accuracy:0.000} | {spamExt.Accuracy:0.000} | {spamBaseExt.Accuracy:0.000} |"));
-        Console.WriteLine(string.Create(inv, $"| Spam (all) | Precision | {spamTest.Precision:0.000} | {spamBaseTest.Precision:0.000} | {spamExt.Precision:0.000} | {spamBaseExt.Precision:0.000} |"));
-        Console.WriteLine(string.Create(inv, $"| Spam (all) | Recall    | {spamTest.Recall:0.000} | {spamBaseTest.Recall:0.000} | {spamExt.Recall:0.000} | {spamBaseExt.Recall:0.000} |"));
-        Console.WriteLine(string.Create(inv, $"| Spam (all) | F1 score  | {spamTest.F1:0.000} | {spamBaseTest.F1:0.000} | {spamExt.F1:0.000} | {spamBaseExt.F1:0.000} |"));
+        Console.WriteLine(string.Create(inv, $"| Price (non-spam) | R²   | {price.Test.R2:0.000} | {price.BaselineTest.R2:0.000} | {price.External.R2:0.000} | {price.BaselineExternal.R2:0.000} |"));
+        Console.WriteLine(string.Create(inv, $"| Price (non-spam) | MAE (lei) | {price.Test.Mae:0.00} | {price.BaselineTest.Mae:0.00} | {price.External.Mae:0.00} | {price.BaselineExternal.Mae:0.00} |"));
+        Console.WriteLine(string.Create(inv, $"| Price (non-spam) | MAPE | {price.Test.Mape:0.0}% | {price.BaselineTest.Mape:0.0}% | {price.External.Mape:0.0}% | {price.BaselineExternal.Mape:0.0}% |"));
+        Console.WriteLine(string.Create(inv, $"| Category (non-spam) | Micro accuracy | {category.Test.MicroAccuracy:0.000} | {category.BaselineTest.MicroAccuracy:0.000} | {category.External.MicroAccuracy:0.000} | {category.BaselineExternal.MicroAccuracy:0.000} |"));
+        Console.WriteLine(string.Create(inv, $"| Category (non-spam) | Macro accuracy | {category.Test.MacroAccuracy:0.000} | {category.BaselineTest.MacroAccuracy:0.000} | {category.External.MacroAccuracy:0.000} | {category.BaselineExternal.MacroAccuracy:0.000} |"));
+        Console.WriteLine(string.Create(inv, $"| Spam (all) | Accuracy  | {spam.Test.Accuracy:0.000} | {spam.BaselineTest.Accuracy:0.000} | {spam.External.Accuracy:0.000} | {spam.BaselineExternal.Accuracy:0.000} |"));
+        Console.WriteLine(string.Create(inv, $"| Spam (all) | Precision | {spam.Test.Precision:0.000} | {spam.BaselineTest.Precision:0.000} | {spam.External.Precision:0.000} | {spam.BaselineExternal.Precision:0.000} |"));
+        Console.WriteLine(string.Create(inv, $"| Spam (all) | Recall    | {spam.Test.Recall:0.000} | {spam.BaselineTest.Recall:0.000} | {spam.External.Recall:0.000} | {spam.BaselineExternal.Recall:0.000} |"));
+        Console.WriteLine(string.Create(inv, $"| Spam (all) | F1 score  | {spam.Test.F1:0.000} | {spam.BaselineTest.F1:0.000} | {spam.External.F1:0.000} | {spam.BaselineExternal.F1:0.000} |"));
         Console.WriteLine();
         Console.WriteLine("Price baseline: mean price of the same Category × Condition on the train part " +
             "(fallbacks: category mean, global mean).");

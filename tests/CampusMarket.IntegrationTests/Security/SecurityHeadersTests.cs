@@ -68,7 +68,7 @@ public sealed class SecurityHeadersTests : IntegrationTestBase
     public async Task Given_UnhandledException_When_Answered500_Then_HasEverySecurityHeader()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         await using var throwing = Factory.WithWebHostBuilder(b =>
             b.ConfigureTestServices(s => s.AddScoped<IUnitOfWork, ThrowingUnitOfWork>()));
@@ -171,7 +171,7 @@ public sealed class SecurityHeadersTests : IntegrationTestBase
     public async Task Given_PublishedListing_When_GettingOgPage_Then_Returns200HtmlWithStrictCsp()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
 
@@ -192,7 +192,7 @@ public sealed class SecurityHeadersTests : IntegrationTestBase
     public async Task Given_EndpointWithItsOwnCsp_When_GettingPhotoFile_Then_ItsCspIsKeptAndTheOtherHeadersAreAdded()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
         using var form = TestHelpers.PngForm(TestImages.Png(40, 30));

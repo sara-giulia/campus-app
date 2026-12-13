@@ -208,7 +208,7 @@ public sealed class DismissReportsTests : IntegrationTestBase
 
     private static Listing PublishedListing(string title, string? description)
     {
-        var listing = Listing.Create(SellerId, title, Category.Textbook, Condition.Good, 50m, CreatedAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, title, Category.Textbook, Condition.Good, 50m, CreatedAt, description)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }

@@ -91,9 +91,9 @@ public static partial class SearchEvaluation
             if (isSpam == "true" || perTemplate.GetValueOrDefault(template) >= 3)
                 continue;
 
-            var created = Listing.Create(Guid.NewGuid(), title, Enum.Parse<Category>(category), Enum.Parse<Condition>(condition),
+            var created = Listing.Create(new Listing.NewListing(Guid.NewGuid(), title, Enum.Parse<Category>(category), Enum.Parse<Condition>(condition),
                 decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture), now.AddMinutes(-row),
-                description.Length == 0 ? null : description);
+                description.Length == 0 ? null : description));
             if (created.IsFailure)
                 continue;
             perTemplate[template] = perTemplate.GetValueOrDefault(template) + 1;

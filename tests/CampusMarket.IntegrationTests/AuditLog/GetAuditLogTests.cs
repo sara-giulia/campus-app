@@ -31,7 +31,7 @@ public sealed class GetAuditLogTests : IntegrationTestBase
     private static AuditEntry Entry(
         DateTimeOffset occurredAt, Guid? actorId, AuditActorRole role, AuditAction action,
         AuditTargetType targetType, string targetId, string? details = null) =>
-        AuditEntry.Create(occurredAt, actorId, role, action, targetType, targetId, details).Value;
+        AuditEntry.Create(new AuditEntry.NewAuditEntry(occurredAt, actorId, role, action, targetType, targetId, details)).Value;
 
     // Arrange: two real actors and five entries at fixed times. Payment and Category share the newest time,
     // so their order comes from the tie-breaker (Id).

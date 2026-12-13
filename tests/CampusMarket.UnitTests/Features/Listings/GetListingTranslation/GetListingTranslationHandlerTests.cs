@@ -30,7 +30,7 @@ public class GetListingTranslationHandlerTests
 
     private Listing Active(string title = "Manual de algebra", string? description = "Stare buna")
     {
-        var listing = Listing.Create(_seller.Id, title, Category.Textbook, Condition.Good, 30m, Now, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(_seller.Id, title, Category.Textbook, Condition.Good, 30m, Now, description)).Value;
         listing.Publish(Now.AddDays(30));
         _listings.Items[listing.Id] = listing;
         return listing;
@@ -38,7 +38,7 @@ public class GetListingTranslationHandlerTests
 
     private Listing Draft()
     {
-        var listing = Listing.Create(_seller.Id, "Ciorna", Category.Textbook, Condition.Good, 30m, Now, "Text").Value;
+        var listing = Listing.Create(new Listing.NewListing(_seller.Id, "Ciorna", Category.Textbook, Condition.Good, 30m, Now, "Text")).Value;
         _listings.Items[listing.Id] = listing;
         return listing;
     }
@@ -169,7 +169,7 @@ public class GetListingTranslationHandlerTests
     {
         var listing = Active();
         await Handle(listing.Id);
-        listing.UpdateDetails("Manual de analiza", Category.Textbook, Condition.Good, 30m, "Stare buna");
+        listing.UpdateDetails(new Listing.ListingEdits("Manual de analiza", Category.Textbook, Condition.Good, 30m, "Stare buna"));
 
         var result = await Handle(listing.Id);
 
@@ -203,7 +203,7 @@ public class GetListingTranslationHandlerTests
         var listing = Active("Algebra book", "Good condition");
         _translator.SourceLanguage = "EN";
         await Handle(listing.Id);
-        listing.UpdateDetails("Calculus book", Category.Textbook, Condition.Good, 30m, "Good condition");
+        listing.UpdateDetails(new Listing.ListingEdits("Calculus book", Category.Textbook, Condition.Good, 30m, "Good condition"));
         _translator.SourceLanguage = "RO";
 
         var result = await Handle(listing.Id);

@@ -85,9 +85,9 @@ public sealed class MlThresholdsTests : IntegrationTestBase
     public async Task Given_SpamThreshold0_When_SellerPublishesNormalDraft_Then_Returns204AndAddsAutomaticReport()
     {
         // Arrange
-        var listing = Listing.Create(
+        var listing = Listing.Create(new Listing.NewListing(
             SellerId, "Manual Algebra liniara, editia 2", Category.Textbook, Condition.Good, 40m, CreatedAt,
-            description: "Putin folosit, fara sublinieri.").Value;
+            Description: "Putin folosit, fara sublinieri.")).Value;
         await SeedAsync(listing);
 
         await using var everythingIsSpam = WithSetting("Ml:Spam:Threshold", "0");
@@ -188,7 +188,7 @@ public sealed class MlThresholdsTests : IntegrationTestBase
         // Arrange
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
         var buyer = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30));
         await SeedAsync(seller, buyer, listing);
 

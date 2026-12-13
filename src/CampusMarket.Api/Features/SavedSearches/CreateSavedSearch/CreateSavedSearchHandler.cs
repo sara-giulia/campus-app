@@ -23,9 +23,9 @@ public sealed class CreateSavedSearchHandler(
     {
         var now = timeProvider.GetUtcNow();
 
-        var created = SavedSearch.Create(
+        var created = SavedSearch.Create(new SavedSearch.NewSavedSearch(
             command.MemberId, command.Keyword, command.Category, command.Condition,
-            command.MinPrice, command.MaxPrice, now);
+            command.MinPrice, command.MaxPrice, now));
         if (created.IsFailure)
             return Result<SavedSearchResponse>.Failure(created.Error);
 

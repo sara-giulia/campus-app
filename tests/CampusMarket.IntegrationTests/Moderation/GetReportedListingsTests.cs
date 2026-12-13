@@ -23,9 +23,9 @@ public sealed class GetReportedListingsTests : IntegrationTestBase
         // Arrange
         var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
         var ion = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var textbook = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var textbook = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         textbook.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
-        var spam = Listing.Create(SellerId, "BANI RAPIZI", Category.Other, Condition.Good, 1m, CreatedAt).Value;
+        var spam = Listing.Create(new Listing.NewListing(SellerId, "BANI RAPIZI", Category.Other, Condition.Good, 1m, CreatedAt)).Value;
         spam.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var olderReport = Report.Create(ana.Id, textbook, "Fake listing", CreatedAt.AddHours(1)).Value;
         var newerReport = Report.Create(ion.Id, textbook, "Wrong price", CreatedAt.AddHours(2)).Value;
@@ -71,9 +71,9 @@ public sealed class GetReportedListingsTests : IntegrationTestBase
     {
         // Arrange
         var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var visible = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var visible = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         visible.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
-        var hidden = Listing.Create(SellerId, "BANI RAPIZI", Category.Other, Condition.Good, 1m, CreatedAt).Value;
+        var hidden = Listing.Create(new Listing.NewListing(SellerId, "BANI RAPIZI", Category.Other, Condition.Good, 1m, CreatedAt)).Value;
         hidden.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var visibleReport = Report.Create(ana.Id, visible, "Fake listing", CreatedAt.AddHours(1)).Value;
         var hiddenReport = Report.Create(ana.Id, hidden, "Spam", CreatedAt.AddHours(2)).Value;
@@ -103,7 +103,7 @@ public sealed class GetReportedListingsTests : IntegrationTestBase
     {
         // Arrange
         var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var report = Report.Create(ana.Id, listing, "Fake listing", CreatedAt.AddHours(1)).Value;
         await SeedAsync(ana, listing, report);
@@ -129,7 +129,7 @@ public sealed class GetReportedListingsTests : IntegrationTestBase
     {
         // Arrange
         var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var report = Report.Create(ana.Id, listing, "Fake listing", CreatedAt.AddHours(1)).Value;
         await SeedAsync(ana, listing, report);
@@ -157,7 +157,7 @@ public sealed class GetReportedListingsTests : IntegrationTestBase
     {
         // Arrange
         var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var report = Report.Create(ana.Id, listing, "Fake listing", CreatedAt.AddHours(1)).Value;
         await SeedAsync(ana, listing, report);
@@ -212,9 +212,9 @@ public sealed class GetReportedListingsTests : IntegrationTestBase
     {
         // Arrange
         var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var dismissedListing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var dismissedListing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         dismissedListing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
-        var pendingListing = Listing.Create(SellerId, "Calculator stiintific", Category.Electronics, Condition.New, 120m, CreatedAt).Value;
+        var pendingListing = Listing.Create(new Listing.NewListing(SellerId, "Calculator stiintific", Category.Electronics, Condition.New, 120m, CreatedAt)).Value;
         pendingListing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var dismissed = Report.Create(ana.Id, dismissedListing, "Fake listing", CreatedAt.AddHours(1)).Value;
         dismissed.Dismiss(CreatedAt.AddHours(2));

@@ -16,7 +16,7 @@ public class GetPhotoFileHandlerTests
 
     private static Photo BuildPhoto()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         return Photo.Create(listing, new ProcessedPhoto(PngBytes, ThumbnailBytes), Now);
     }
 
@@ -78,7 +78,7 @@ public class GetPhotoFileHandlerTests
 
     private static Photo BuildGeneratedPhoto()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         return Photo.CreateGenerated(listing, 0, SvgBytes, PhotoFormat.Svg, Now).Value;
     }

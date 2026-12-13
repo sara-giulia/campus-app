@@ -16,33 +16,39 @@ public static class GetListingsEndpoint
             .CacheOutput(p => p.Expire(TimeSpan.FromSeconds(30)).SetVaryByQuery("*").Tag(ListingsCache.Tag));
     }
 
+    // The search filters, paging and language come in as query-string parameters. They are grouped here so
+    // minimal APIs still bind each one from the query (through [AsParameters]) while the handler keeps a
+    // short signature. Primitive and enum types in a record bind from the query by default.
+    public sealed record GetListingsParams(
+        Category? Category,
+        decimal? MinPrice,
+        decimal? MaxPrice,
+        string? Search,
+        Condition? Condition,
+        string? Sort,
+        int? Page,
+        int? PageSize,
+        string? Lang,
+        Guid? PickupPointId);
+
     private static async Task<Results<Ok<GetListingsResponse>, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetListingsQuery, GetListingsResponse> handler,
-        Category? category,
-        decimal? minPrice,
-        decimal? maxPrice,
-        string? search,
-        Condition? condition,
-        string? sort,
-        int? page,
-        int? pageSize,
-        string? lang,
-        Guid? pickupPointId,
+        [AsParameters] GetListingsParams filters,
         CancellationToken ct)
     {
         var query = new GetListingsQuery(
-            category,
-            minPrice,
-            maxPrice,
-            search,
-            page ?? GetListingsQuery.DefaultPage,
-            pageSize ?? GetListingsQuery.DefaultPageSize,
-            condition,
-            sort,
+            filters.Category,
+            filters.MinPrice,
+            filters.MaxPrice,
+            filters.Search,
+            filters.Page ?? GetListingsQuery.DefaultPage,
+            filters.PageSize ?? GetListingsQuery.DefaultPageSize,
+            filters.Condition,
+            filters.Sort,
             user.GetMemberIdOrNull(),
-            lang,
-            pickupPointId);
+            filters.Lang,
+            filters.PickupPointId);
 
         var result = await handler.HandleAsync(query, ct);
 

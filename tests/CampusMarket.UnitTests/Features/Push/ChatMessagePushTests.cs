@@ -21,7 +21,7 @@ public class ChatMessagePushTests
 
     public ChatMessagePushTests()
     {
-        _listing = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        _listing = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         _listing.Publish(Now.AddDays(30));
         _listings.AddAsync(_listing);
         _members.AddAsync(_buyer);

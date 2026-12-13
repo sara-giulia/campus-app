@@ -27,7 +27,7 @@ public class MakeOfferHandlerTests
 
     public MakeOfferHandlerTests()
     {
-        _listing = Listing.Create(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 150m, Now).Value;
+        _listing = Listing.Create(new Listing.NewListing(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 150m, Now)).Value;
         _listing.Publish(Now.AddDays(30));
         _listings.Items[_listing.Id] = _listing;
         _members.Items[_seller.Id] = _seller;

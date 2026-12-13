@@ -121,7 +121,7 @@ public sealed class TrainingExamplesTests : IntegrationTestBase
     }
 
     private static Listing NewListing(string title, Category category, string? description) =>
-        Listing.Create(SellerId, title, category, Condition.Good, 50m, CreatedAt, description).Value;
+        Listing.Create(new Listing.NewListing(SellerId, title, category, Condition.Good, 50m, CreatedAt, description)).Value;
 
     private async Task<TrainingExample> SeedOneExampleAsync()
     {

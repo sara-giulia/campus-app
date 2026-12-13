@@ -12,7 +12,7 @@ public class ConversationTests
     private static readonly Guid OtherMemberId = new("33333333-3333-3333-3333-333333333333");
 
     private static Listing BuildDraftListing() =>
-        Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
 
     private static Listing BuildActiveListing()
     {

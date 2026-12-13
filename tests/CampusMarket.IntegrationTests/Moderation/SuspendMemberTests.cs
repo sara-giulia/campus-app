@@ -35,7 +35,7 @@ public sealed class SuspendMemberTests : IntegrationTestBase
 
     private static Listing ActiveListing(Guid sellerId, string title, decimal price = 100m)
     {
-        var listing = Listing.Create(sellerId, title, Category.Textbook, Condition.Good, price, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, title, Category.Textbook, Condition.Good, price, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }
