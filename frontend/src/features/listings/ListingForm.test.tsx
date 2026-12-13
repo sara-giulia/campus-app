@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { answer, pending } from '../../test/apiClient'
@@ -163,5 +163,116 @@ describe('ListingForm', () => {
     expect(screen.getByRole('combobox', { name: t('listingForm.condition') })).toHaveValue('Worn')
     expect(screen.getByRole('spinbutton', { name: t('listingForm.price') })).toHaveValue(35)
     expect(screen.getByRole('link', { name: t('listingForm.cancel') })).toHaveAttribute('href', '/my/listings')
+  })
+
+  it('given a server failure without field or form error details when the seller saves then clears every placed error', async () => {
+    const placed = placeListingError(new ApiError(400, 'Listing.TitleTooLong', 'Title too long.'))
+    const first = vi.fn<Submit>().mockResolvedValueOnce({ ok: false, fieldErrors: placed.fields, formError: placed.form }).mockResolvedValueOnce({ ok: false })
+    const { user } = await openForm(first)
+    await user.type(field('listingForm.title'), TITLE)
+
+    await user.click(screen.getByRole('button', { name: t('listings.action.saveDraft') }))
+    expect(await screen.findByText(t('listings.error.TitleTooLong'))).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: t('listings.action.saveDraft') }))
+
+    await waitFor(() => expect(first).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText(t('listings.error.TitleTooLong'))).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('given a published listing and the "save changes" action when the seller submits then asks for every required field', async () => {
+    const onSubmit = vi.fn<Submit>()
+    const singleAction: ListingFormAction[] = [
+      { intent: 'save', label: 'listings.action.saveChanges', submittingLabel: 'listings.action.saving', requires: 'all' },
+    ]
+    answer('get', { '/categories': CATEGORIES, '/pickup-points': NO_POINTS })
+    const { user } = renderPage(<ListingForm onSubmit={onSubmit} actions={singleAction} photos={[]} onPhotosChange={vi.fn()} />, {
+      route: '/listings/l-1/edit',
+      member: STUDENT,
+    })
+    await screen.findByRole('option', { name: CATEGORIES.items[1].displayName })
+
+    await user.click(screen.getByRole('button', { name: t('listings.action.saveChanges') }))
+
+    expect(screen.getByText(t('listings.error.CategoryRequired'))).toBeVisible()
+    expect(screen.getByText(t('listings.error.ConditionRequired'))).toBeVisible()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('given a category and condition error when the seller picks each one then clears its error next to its field', async () => {
+    const onSubmit = vi.fn<Submit>().mockResolvedValue({ ok: true })
+    const { user } = await openForm(onSubmit)
+    await user.type(field('listingForm.title'), TITLE)
+    await user.click(screen.getByRole('button', { name: t('listings.action.publish') }))
+    expect(screen.getByText(t('listings.error.CategoryRequired'))).toBeVisible()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: t('listingForm.category') }), 'Electronics')
+    await user.selectOptions(screen.getByRole('combobox', { name: t('listingForm.condition') }), 'Good')
+
+    expect(screen.queryByText(t('listings.error.CategoryRequired'))).not.toBeInTheDocument()
+    expect(screen.queryByText(t('listings.error.ConditionRequired'))).not.toBeInTheDocument()
+  })
+
+  it('given a draft loaded with an invalid price when the seller saves then flags the money error and sends nothing', async () => {
+    // The price lives as a string in the form state; a non-numeric initial value
+    // reaches parsePrice as a non-empty string and makes Number(...) return NaN.
+    const onSubmit = vi.fn<Submit>()
+    answer('get', { '/categories': CATEGORIES, '/pickup-points': NO_POINTS })
+    const { user } = renderPage(
+      <ListingForm initialValues={{ title: TITLE, price: 'not-a-number' }} onSubmit={onSubmit} actions={ACTIONS} photos={[]} onPhotosChange={vi.fn()} />,
+      { route: '/listings/l-1/edit', member: STUDENT },
+    )
+    await screen.findByRole('option', { name: CATEGORIES.items[1].displayName })
+
+    await user.click(screen.getByRole('button', { name: t('listings.action.saveDraft') }))
+
+    expect(screen.getByRole('spinbutton', { name: t('listingForm.price') })).toHaveAccessibleDescription(t('listings.error.Money'))
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('given the seller presses Enter in the title when the browser implicitly submits then the form swallows the submit event', async () => {
+    const onSubmit = vi.fn<Submit>()
+    const { user } = await openForm(onSubmit)
+    await user.type(field('listingForm.title'), TITLE)
+
+    await user.type(field('listingForm.title'), '{Enter}')
+
+    // Enter does not call the seller's onSubmit (that is wired to the buttons instead);
+    // the form-level onSubmit only guards against a browser-triggered reload.
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('given the pickup location when the seller switches away from the default then the form keeps running without error', async () => {
+    const onSubmit = vi.fn<Submit>().mockResolvedValue({ ok: true })
+    const { user } = await openForm(onSubmit)
+    await user.type(field('listingForm.title'), TITLE)
+
+    await user.click(screen.getByRole('radio', { name: t('customPickup.toggleOfficial') }))
+    await user.click(screen.getByRole('button', { name: t('listings.action.saveDraft') }))
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ pickupPointId: null, customPickup: null }), 'save')
+  })
+
+  it('given suggestions are shown when the seller accepts a category suggestion then sends that suggested key with the publish call', async () => {
+    const onSubmit = vi.fn<Submit>().mockResolvedValue({ ok: true })
+    answer('get', { '/categories': CATEGORIES, '/pickup-points': NO_POINTS })
+    answer('post', { '/listings/category-suggestion': { category: 'Electronics', confidence: 0.8 } })
+
+    const { user } = renderPage(<ListingForm onSubmit={onSubmit} actions={ACTIONS} photos={[]} onPhotosChange={vi.fn()} showSuggestions />, {
+      route: '/listings/new',
+      member: STUDENT,
+    })
+    await screen.findByRole('option', { name: CATEGORIES.items[1].displayName })
+    await user.type(field('listingForm.title'), TITLE)
+
+    await user.click(screen.getByRole('button', { name: t('listingForm.suggestCategory') }))
+    // Applying the suggestion also stores it in suggestedCategoryRef for the submit payload.
+    await user.click(await screen.findByRole('button', { name: t('listingForm.useCategory', { name: 'Electronice' }) }))
+    await user.selectOptions(screen.getByRole('combobox', { name: t('listingForm.condition') }), 'Good')
+    await user.type(screen.getByRole('spinbutton', { name: t('listingForm.price') }), '50')
+    await user.click(screen.getByRole('button', { name: t('listings.action.publish') }))
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ suggestedCategory: 'Electronics', category: 'Electronics' }), 'publish')
   })
 })
