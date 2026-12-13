@@ -4,6 +4,11 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Dev-only credentials (Jwt:Key, Seed:AdminPassword, ConnectionStrings:CampusMarket) live in the
+         developer's user-secrets store (~/.microsoft/usersecrets/<guid>/secrets.json), not in the
+         committed appsettings.Development.json: see README "Local development secrets" for the
+         `dotnet user-secrets set` commands that seed them with the dev defaults on the first run. -->
+    <UserSecretsId>campusmarket-api-dev</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

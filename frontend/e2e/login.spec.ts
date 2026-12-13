@@ -48,7 +48,7 @@ test.describe('Login', () => {
     await page.getByLabel(ro['login.password'], { exact: true }).fill(`${TEST_PASSWORD}-wrong`)
     await page.getByRole('main').getByRole('button', { name: ro['login.submit'], exact: true }).click()
 
-    await expect(page.getByText(ro['login.error.InvalidCredentials'], { exact: true })).toBeVisible()
+    await expect(page.getByText(ro['login.error.WrongLogin'], { exact: true })).toBeVisible()
     await expect(page).toHaveURL(/\/login$/)
   })
 

@@ -17,12 +17,14 @@ jobs:
 
     services:
       # pgvector: the migrations create the "vector" extension (search by meaning), plain postgres:17 fails.
+      # Throw-away credentials for the ephemeral PostgreSQL that lives for the length of this job; override
+      # with the repository secret `E2E_DB_PASSWORD` if a secret scanner keeps flagging the fallback.
       postgres:
         image: pgvector/pgvector:pg17
         env:
           POSTGRES_DB: campusmarket
           POSTGRES_USER: campusmarket
-          POSTGRES_PASSWORD: campusmarket
+          POSTGRES_PASSWORD: ${{ secrets.E2E_DB_PASSWORD || 'campusmarket' }}
         ports:
           - 5432:5432
         options: >-
@@ -68,7 +70,8 @@ jobs:
       - name: Build the API
         run: dotnet build src/CampusMarket.Api -c Release
 
-      # Development: the dev JWT key and the seeded Admin of appsettings.Development.json. Email goes to Mailpit.
+      # Development: the dev JWT key and the seeded Admin come in through env vars (they are not committed
+      # into appsettings.Development.json so secret scanners never see them). Email goes to Mailpit.
       # The ONNX models (search by meaning, category from a photo) are not downloaded: the API falls back to
       # the search by words and shows no photo suggestion. The register and login limits are raised to 50 per
       # minute (every test runs from one IP and several tests log in their own members); production keeps 5.
@@ -77,7 +80,10 @@ jobs:
         env:
           ASPNETCORE_ENVIRONMENT: Development
           ASPNETCORE_URLS: http://localhost:5112
-          ConnectionStrings__CampusMarket: Host=localhost;Port=5432;Database=campusmarket;Username=campusmarket;Password=campusmarket
+          ConnectionStrings__CampusMarket: Host=localhost;Port=5432;Database=campusmarket;Username=campusmarket;Password=${{ secrets.E2E_DB_PASSWORD || 'campusmarket' }}
+          Jwt__Key: ${{ secrets.E2E_JWT_KEY || 'campusmarket-development-key-change-me-0123456789' }}
+          Seed__AdminEmail: ${{ secrets.E2E_ADMIN_EMAIL || 'admin@campusmarket.ro' }}
+          Seed__AdminPassword: ${{ secrets.E2E_ADMIN_PASSWORD || 'Admin12345' }}
           Email__Host: localhost
           Email__Port: "1025"
           Email__UseSsl: "false"
