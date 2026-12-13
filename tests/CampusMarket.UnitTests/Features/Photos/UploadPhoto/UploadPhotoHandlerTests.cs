@@ -47,6 +47,12 @@ public class UploadPhotoHandlerTests
         new(listings, photos, processor, storage, unitOfWork, new FixedTimeProvider(Now),
             new FakeImageEmbedder(), new FakeListingPhotoEmbeddingStore(), new FakeLogger<UploadPhotoHandler>());
 
+    private static UploadPhotoHandler BuildHandler(
+        FakeListingRepository listings, FakePhotoRepository photos, FakePhotoStorage storage, FakeUnitOfWork unitOfWork,
+        FakeLogger<UploadPhotoHandler> logger) =>
+        new(listings, photos, new FakePhotoProcessor(), storage, unitOfWork, new FixedTimeProvider(Now),
+            new FakeImageEmbedder(), new FakeListingPhotoEmbeddingStore(), logger);
+
     [Fact]
     public async Task Given_SellerWithPng_When_Handling_Then_SavesFileAndPhotoAndCommitsOnce()
     {
@@ -372,6 +378,55 @@ public class UploadPhotoHandlerTests
         var act = () => handler.HandleAsync(new UploadPhotoCommand(SellerId, listing.Id, PngBytes), CancellationToken.None);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
+        photos.Items.Should().BeEmpty();
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    public static TheoryData<Exception> StorageFailures => new()
+    {
+        new IOException("disk full"),
+        new UnauthorizedAccessException("no write access")
+    };
+
+    [Theory]
+    [MemberData(nameof(StorageFailures))]
+    public async Task Given_StorageThrowsAFailedSave_When_Handling_Then_ReturnsStorageFailedAndLogsAWarningWithThePhotoId(
+        Exception failure)
+    {
+        var (listings, listing) = SeedListing();
+        var photos = new FakePhotoRepository();
+        var storage = new FakePhotoStorage { ThrowOnSave = failure };
+        var unitOfWork = new FakeUnitOfWork();
+        var logger = new FakeLogger<UploadPhotoHandler>();
+        var handler = BuildHandler(listings, photos, storage, unitOfWork, logger);
+
+        var result = await handler.HandleAsync(new UploadPhotoCommand(SellerId, listing.Id, PngBytes), CancellationToken.None);
+
+        result.Error.Should().Be(Error.Validation("Photo.StorageFailed", "The photo could not be saved. Try again later."));
+        var attempt = storage.SaveAttempts.Should().ContainSingle().Subject;
+        attempt.ListingId.Should().Be(listing.Id);
+        var photoId = Guid.Parse(attempt.FileName[..^".webp".Length]);
+        logger.Entries.Should().Equal(new FakeLogger<UploadPhotoHandler>.LogEntry(
+            Microsoft.Extensions.Logging.LogLevel.Warning, $"Photo {photoId} of listing {listing.Id} could not be stored"));
+        photos.Items.Should().BeEmpty();
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_StorageThrowsAnotherException_When_Handling_Then_ItPropagatesWithoutLoggingOrSaving()
+    {
+        var (listings, listing) = SeedListing();
+        var photos = new FakePhotoRepository();
+        var failure = new InvalidOperationException("bug");
+        var storage = new FakePhotoStorage { ThrowOnSave = failure };
+        var unitOfWork = new FakeUnitOfWork();
+        var logger = new FakeLogger<UploadPhotoHandler>();
+        var handler = BuildHandler(listings, photos, storage, unitOfWork, logger);
+
+        var act = () => handler.HandleAsync(new UploadPhotoCommand(SellerId, listing.Id, PngBytes), CancellationToken.None);
+
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
+        logger.Entries.Should().BeEmpty();
         photos.Items.Should().BeEmpty();
         unitOfWork.SaveCount.Should().Be(0);
     }

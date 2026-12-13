@@ -8,6 +8,7 @@ using CampusMarket.Api.Features.Members.GetAvatarFile;
 using CampusMarket.Api.Features.Members.UploadMyAvatar;
 using CampusMarket.Api.Features.Reviews.GetMemberReviews;
 using CampusMarket.UnitTests.Fakes;
+using Microsoft.Extensions.Logging;
 
 namespace CampusMarket.UnitTests.Features.Members;
 
@@ -22,6 +23,7 @@ public class AvatarHandlerTests
     private readonly FakePhotoStorage _storage = new();
     private readonly FakePhotoProcessor _processor = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeLogger<UploadMyAvatarHandler> _logger = new();
 
     private Member Seed(bool withAvatar = false)
     {
@@ -38,7 +40,7 @@ public class AvatarHandlerTests
     }
 
     private Task<Result<UploadMyAvatarResponse>> Upload(Guid memberId, byte[] content) =>
-        new UploadMyAvatarHandler(_members, _processor, _storage, _unitOfWork)
+        new UploadMyAvatarHandler(_members, _processor, _storage, _unitOfWork, _logger)
             .HandleAsync(new UploadMyAvatarCommand(memberId, content), CancellationToken.None);
 
     private Task<Result<Guid>> Remove(Guid memberId) =>
@@ -68,14 +70,17 @@ public class AvatarHandlerTests
         _storage.ContentTypes.Values.Should().OnlyContain(t => t == "image/webp");
         _members.UpdateCount.Should().Be(1);
         _unitOfWork.SaveCount.Should().Be(1);
+        _logger.Entries.Should().BeEmpty();
     }
 
     [Fact]
     public async Task Given_UnknownMember_When_Uploading_Then_ReturnsNotFound()
     {
-        var result = await Upload(Guid.NewGuid(), Png);
+        var memberId = Guid.NewGuid();
 
-        result.Error.Code.Should().Be("Member.NotFound");
+        var result = await Upload(memberId, Png);
+
+        result.Error.Should().Be(Error.NotFound("Member.NotFound", $"Member '{memberId}' was not found."));
         _storage.Files.Should().BeEmpty();
         _unitOfWork.SaveCount.Should().Be(0);
     }
@@ -126,6 +131,60 @@ public class AvatarHandlerTests
 
         result.Error.Code.Should().Be("Photo.StorageFailed");
         member.AvatarId.Should().Be(OldAvatarId);
+        _unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    public static TheoryData<Exception> StorageFailures => new()
+    {
+        new IOException("disk full"),
+        new UnauthorizedAccessException("no write access")
+    };
+
+    // The avatar id is the part of the file name the failed save was for: "avatar-<id>.webp".
+    private static Guid AvatarIdOf(string fileName) => Guid.Parse(fileName["avatar-".Length..^".webp".Length]);
+
+    [Theory]
+    [MemberData(nameof(StorageFailures))]
+    public async Task Given_StorageThrowsAFailedSave_When_Uploading_Then_ReturnsStorageFailedAndLogsAWarningWithTheAvatarId(
+        Exception failure)
+    {
+        var member = Seed(withAvatar: true);
+        _storage.ThrowOnSave = failure;
+
+        var result = await Upload(member.Id, Png);
+
+        result.Error.Should().Be(Error.Validation("Photo.StorageFailed", "The photo could not be saved. Try again later."));
+        var attempt = _storage.SaveAttempts.Should().ContainSingle().Subject;
+        attempt.ListingId.Should().Be(member.Id);
+        var avatarId = AvatarIdOf(attempt.FileName);
+        avatarId.Should().NotBe(OldAvatarId);
+        _logger.Entries.Should().Equal(
+            new FakeLogger<UploadMyAvatarHandler>.LogEntry(
+                LogLevel.Warning, $"Avatar {avatarId} of member {member.Id} could not be stored"));
+        member.AvatarId.Should().Be(OldAvatarId);
+        _members.UpdateCount.Should().Be(0);
+        _unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    public static TheoryData<Exception> OtherExceptions => new()
+    {
+        new InvalidOperationException("bug"),
+        new OperationCanceledException()
+    };
+
+    [Theory]
+    [MemberData(nameof(OtherExceptions))]
+    public async Task Given_StorageThrowsAnotherException_When_Uploading_Then_ItPropagatesWithoutLogging(Exception failure)
+    {
+        var member = Seed(withAvatar: true);
+        _storage.ThrowOnSave = failure;
+
+        var act = () => Upload(member.Id, Png);
+
+        (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
+        _logger.Entries.Should().BeEmpty();
+        member.AvatarId.Should().Be(OldAvatarId);
+        _members.UpdateCount.Should().Be(0);
         _unitOfWork.SaveCount.Should().Be(0);
     }
 

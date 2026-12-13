@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using CampusMarket.Api.Common.Storage;
@@ -59,6 +60,53 @@ public sealed class S3PhotoStorageTests
         await Build(s3).SaveAsync(ListingId, "gen.svg", WebPBytes, "image/svg+xml");
 
         sent!.ContentType.Should().Be("image/svg+xml");
+    }
+
+    private static Mock<IAmazonS3> PutThrows(Exception failure)
+    {
+        var s3 = new Mock<IAmazonS3>(MockBehavior.Strict);
+        s3.Setup(c => c.PutObjectAsync(It.IsAny<PutObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(failure);
+        return s3;
+    }
+
+    public static TheoryData<Exception> SdkFailures => new()
+    {
+        new AmazonServiceException("refused"),
+        new AmazonS3Exception("forbidden") { StatusCode = HttpStatusCode.Forbidden },
+        new AmazonClientException("network failure after retries"),
+        new HttpRequestException("connection reset")
+    };
+
+    // IPhotoStorage promises an IOException for a failed save, so the handlers catch only that.
+    [Theory]
+    [MemberData(nameof(SdkFailures))]
+    public async Task Given_SdkFailure_When_Saving_Then_ThrowsIOExceptionWithTheKeyAndTheOriginalAsInner(Exception failure)
+    {
+        var storage = Build(PutThrows(failure));
+
+        var act = () => storage.SaveAsync(ListingId, "cover.webp", WebPBytes, "image/webp");
+
+        var thrown = (await act.Should().ThrowExactlyAsync<IOException>()).Which;
+        thrown.Message.Should().Be($"Saving '{ListingId}/cover.webp' to the photo bucket failed.");
+        thrown.InnerException.Should().BeSameAs(failure);
+    }
+
+    public static TheoryData<Exception> Cancellations => new()
+    {
+        new OperationCanceledException(),
+        new TaskCanceledException()
+    };
+
+    [Theory]
+    [MemberData(nameof(Cancellations))]
+    public async Task Given_CancelledSave_When_Saving_Then_TheCancellationPassesThroughUnwrapped(Exception cancellation)
+    {
+        var storage = Build(PutThrows(cancellation));
+
+        var act = () => storage.SaveAsync(ListingId, "cover.webp", WebPBytes, "image/webp");
+
+        (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(cancellation);
     }
 
     [Fact]

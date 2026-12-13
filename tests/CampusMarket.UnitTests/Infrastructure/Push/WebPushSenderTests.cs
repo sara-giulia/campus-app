@@ -76,6 +76,33 @@ public class WebPushSenderTests
         _logger.Entries.Should().ContainSingle().Which.Message.Should().NotContain("push.example.com");
     }
 
+    // The request was aborted or the app is stopping: not a failed push, the cancellation propagates.
+    [Fact]
+    public async Task Given_CancelledToken_When_Sending_Then_ThrowsOperationCanceledWithoutLogging()
+    {
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        // A real handler throws when the request is aborted; the fake throws what the test says.
+        _http.Throw = new OperationCanceledException(cancellation.Token);
+
+        var act = () => Sender(Configured()).SendAsync(Browser(), Payload, cancellation.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        _logger.Entries.Should().BeEmpty();
+    }
+
+    // A TaskCanceledException while ct is still live is an HTTP timeout: a failed push, logged by type only.
+    [Fact]
+    public async Task Given_LiveTokenAndTimeout_When_Sending_Then_FailsAndLogsTheExceptionType()
+    {
+        _http.Throw = new TaskCanceledException("timeout");
+
+        (await SendAsync(Configured())).Should().Be(PushSendResult.Failed);
+
+        _logger.Entries.Should().Equal(new FakeLogger<WebPushSender>.LogEntry(
+            Microsoft.Extensions.Logging.LogLevel.Warning, "A push notification was not sent (TaskCanceledException)"));
+    }
+
     [Fact]
     public async Task Given_NoKeys_When_Sending_Then_FailsWithoutCallingAnyone()
     {
