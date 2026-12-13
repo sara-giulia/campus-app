@@ -31,10 +31,8 @@ function visible(item: MenuItem, user: CurrentUser | null): boolean {
 
 // "ana.pop@student.ro" → "AP"
 function initials(email: string): string {
-  const parts = email
-    .split('@')[0]
-    .split(/[._-]+/)
-    .filter(Boolean)
+  const local = email.split('@')[0] ?? ''
+  const parts = local.split(/[._-]+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase()
 }
 

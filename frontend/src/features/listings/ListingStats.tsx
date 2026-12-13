@@ -51,9 +51,9 @@ function BarChart({ daily, metric, label }: { daily: StatsDay[]; metric: Metric;
         })}
       </svg>
       <div className="stats__range">
-        <span>{dayLabel(daily[0].date)}</span>
+        <span>{dayLabel(daily[0]!.date)}</span>
         <span>{translate('stats.maxPerDay', { max })}</span>
-        <span>{dayLabel(daily[daily.length - 1].date)}</span>
+        <span>{dayLabel(daily[daily.length - 1]!.date)}</span>
       </div>
     </div>
   )
@@ -82,7 +82,7 @@ export function ListingStats({ listingId }: { listingId: string }) {
     return () => controller.abort()
   }, [listingId, days, requestKey])
 
-  const current = METRICS.find((m) => m.key === metric) ?? METRICS[0]
+  const current = METRICS.find((m) => m.key === metric) ?? METRICS[0]!
 
   return (
     <div className="stats">

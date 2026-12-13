@@ -32,7 +32,7 @@ test('registers /sw.js only after the window has loaded', () => {
   assert.equal(register.mock.callCount(), 0)
 
   page.dispatchEvent(new Event('load'))
-  assert.deepEqual(register.mock.calls[0].arguments, ['/sw.js'])
+  assert.deepEqual(register.mock.calls[0]!.arguments, ['/sw.js'])
 })
 
 test('does nothing outside production', () => {
@@ -62,5 +62,5 @@ test('catches and logs a failed registration', async () => {
   page.dispatchEvent(new Event('load'))
   await new Promise((resolve) => setImmediate(resolve))
 
-  assert.deepEqual(warn.mock.calls[0].arguments, ['Service worker registration failed', error])
+  assert.deepEqual(warn.mock.calls[0]!.arguments, ['Service worker registration failed', error])
 })

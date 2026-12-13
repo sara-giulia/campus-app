@@ -78,10 +78,10 @@ test('requests at the same time, without an access token, share one refresh that
   await Promise.all([client.api.get('/a'), client.api.get('/b')])
 
   assert.deepEqual(urls(), ['/api/v1/auth/refresh', '/api/v1/a', '/api/v1/b'])
-  assert.equal(calls[0].init.headers['X-CampusMarket-Auth'], '1')
-  assert.equal(calls[0].init.credentials, 'same-origin')
-  assert.equal(calls[0].init.body, undefined)
-  assert.equal(calls[1].init.headers.Authorization, 'Bearer access-1')
+  assert.equal(calls[0]!.init.headers['X-CampusMarket-Auth'], '1')
+  assert.equal(calls[0]!.init.credentials, 'same-origin')
+  assert.equal(calls[0]!.init.body, undefined)
+  assert.equal(calls[1]!.init.headers.Authorization, 'Bearer access-1')
 })
 
 test('without a session nothing is refreshed', async () => {

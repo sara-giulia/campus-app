@@ -110,7 +110,12 @@ function ModelCard({ item }: Readonly<{ item: MlModelItem }>) {
           )}
           {item.metrics.map((metric) => (
             <div key={metric.name}>
-              <dt>{METRIC_LABELS[metric.name] ? t(METRIC_LABELS[metric.name]) : metric.name}</dt>
+              <dt>
+                {(() => {
+                  const label = METRIC_LABELS[metric.name]
+                  return label ? t(label) : metric.name
+                })()}
+              </dt>
               <dd>{formatMetric(metric.name, metric.value)}</dd>
             </div>
           ))}
