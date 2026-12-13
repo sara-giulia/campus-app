@@ -36,11 +36,12 @@ public sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
         builder.Property(m => m.SuspensionReason).HasMaxLength(Member.MaxSuspensionReasonLength);
         builder.Property(m => m.SuspendedById);
 
-        // Opt-in email-code 2FA; Admin is always on regardless of this flag (Member.TwoFactorRequired).
-        builder.Property(m => m.TwoFactorEnabled).HasDefaultValue(false);
+        // Opt-in email-code 2FA; Admin is always on regardless of this flag (Member.IsTwoFactorRequired).
+        // The columns keep their original names (no migration): only the C# properties have the Is prefix.
+        builder.Property(m => m.IsTwoFactorEnabled).HasColumnName("TwoFactorEnabled").HasDefaultValue(false);
 
         // Opt-in weekly digest email; DigestPeriodStart is NULL while it is off.
-        builder.Property(m => m.WeeklyDigestEnabled).HasDefaultValue(false);
+        builder.Property(m => m.IsWeeklyDigestEnabled).HasColumnName("WeeklyDigestEnabled").HasDefaultValue(false);
         builder.Property(m => m.DigestPeriodStart);
 
         // Login lockout (Member.RecordFailedLogin); 0 / NULL for a member without recent failures.

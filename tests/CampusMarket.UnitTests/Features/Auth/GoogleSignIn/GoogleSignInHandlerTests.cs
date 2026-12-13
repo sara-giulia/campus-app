@@ -181,7 +181,7 @@ public class GoogleSignInHandlerTests
     {
         var (handler, fakes) = BuildHandler();
         var admin = BuildMember("root@ubb.ro", "secret12", MemberRole.Admin);
-        admin.TwoFactorEnabled.Should().BeFalse();
+        admin.IsTwoFactorEnabled.Should().BeFalse();
         fakes.Members.Items[admin.Id] = admin;
         fakes.Verifier.ReturnPayload(GoogleSubject, "root@ubb.ro", "Root");
 

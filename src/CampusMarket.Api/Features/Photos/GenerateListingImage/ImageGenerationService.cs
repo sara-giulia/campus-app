@@ -51,7 +51,7 @@ public sealed partial class ImageGenerationService(
         using var scope = scopeFactory.CreateScope();
         var listings = await scope.ServiceProvider.GetRequiredService<IListingRepository>().GetAllAsync(ct);
         var reports = await scope.ServiceProvider.GetRequiredService<IReportRepository>().GetAllAsync(ct);
-        var flagged = reports.Where(r => r.FlagsSpam).Select(r => r.ListingId).ToHashSet();
+        var flagged = reports.Where(r => r.IsOpenSpamFlag).Select(r => r.ListingId).ToHashSet();
 
         foreach (var listing in listings.Where(l => l.Status == ListingStatus.Active && !flagged.Contains(l.Id)))
             queue.Enqueue(listing.Id);

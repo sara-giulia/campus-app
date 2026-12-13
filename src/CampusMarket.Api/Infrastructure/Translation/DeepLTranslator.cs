@@ -53,7 +53,7 @@ public sealed partial class DeepLTranslator(HttpClient httpClient, string apiKey
                 var status = (int)response.StatusCode;
                 LogRejected(logger, status);
                 throw new TranslationUnavailableException(
-                    $"DeepL answered {status}.", quotaExceeded: status == QuotaExceededStatus);
+                    $"DeepL answered {status}.", isQuotaExceeded: status == QuotaExceededStatus);
             }
 
             DeepLResponse? body;

@@ -48,7 +48,7 @@ public sealed class GenerateListingImageHandler(
         // Checked before drawing, so no image is made (and no API is called) for nothing.
         var placeholders = (await photos.GetByListingAsync(listing.Id, ct)).Where(p => p.IsPlaceholder).ToList();
         var existing = await photos.CountForListingAsync(listing.Id, ct) - placeholders.Count;
-        var flaggedAsSpam = (await reports.GetPendingByListingAsync(listing.Id, ct)).Any(r => r.FlagsSpam);
+        var flaggedAsSpam = (await reports.GetPendingByListingAsync(listing.Id, ct)).Any(r => r.IsOpenSpamFlag);
         var listingError = Photo.CheckCanGenerate(listing, existing, flaggedAsSpam);
         if (listingError is not null)
             return Result<PhotoResponse>.Failure(listingError);

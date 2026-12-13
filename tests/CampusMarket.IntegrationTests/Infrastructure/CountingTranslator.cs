@@ -14,14 +14,14 @@ public sealed class CountingTranslator : ITranslator
 
     public bool Unavailable { get; set; }
 
-    public bool QuotaExceeded { get; set; }
+    public bool IsQuotaExceeded { get; set; }
 
     public Task<TranslatedText> TranslateAsync(
         string title, string? description, string targetLanguage, CancellationToken ct = default)
     {
         Interlocked.Increment(ref _calls);
-        if (Unavailable || QuotaExceeded)
-            throw new TranslationUnavailableException("test translator failure", quotaExceeded: QuotaExceeded);
+        if (Unavailable || IsQuotaExceeded)
+            throw new TranslationUnavailableException("test translator failure", isQuotaExceeded: IsQuotaExceeded);
 
         return Task.FromResult(new TranslatedText(
             "EN: " + title, description is null ? null : "EN: " + description, SourceLanguage));

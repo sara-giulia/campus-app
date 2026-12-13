@@ -154,7 +154,7 @@ public class TranslationBackfillServiceTests
         using var host = new TranslationTestHost(_translator);
         for (var i = 0; i < 6; i++)
             host.Add($"Anunt {i}", Now.AddMinutes(-i));
-        _translator.Failure = call => call == 4 ? new TranslationUnavailableException("quota", quotaExceeded: true) : null;
+        _translator.Failure = call => call == 4 ? new TranslationUnavailableException("quota", isQuotaExceeded: true) : null;
 
         await RunAsync(host);
 

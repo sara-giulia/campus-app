@@ -13,7 +13,7 @@ public sealed class TranslationQueue(IOptions<TranslationOptions> options) : ITr
 
     public void Enqueue(Guid listingId)
     {
-        if (options.Value.BackgroundEnabled)
+        if (options.Value.IsBackgroundEnabled)
             _channel.Writer.TryWrite(listingId);
     }
 

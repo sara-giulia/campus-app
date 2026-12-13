@@ -49,7 +49,7 @@ public class UpdateMyWeeklyDigestHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(member.Id);
-        member.WeeklyDigestEnabled.Should().BeTrue();
+        member.IsWeeklyDigestEnabled.Should().BeTrue();
         member.DigestPeriodStart.Should().Be(Now);
         repository.UpdateCount.Should().Be(1);
         unitOfWork.SaveCount.Should().Be(1);
@@ -68,7 +68,7 @@ public class UpdateMyWeeklyDigestHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(member.Id);
-        member.WeeklyDigestEnabled.Should().BeFalse();
+        member.IsWeeklyDigestEnabled.Should().BeFalse();
         member.DigestPeriodStart.Should().BeNull();
         unitOfWork.SaveCount.Should().Be(1);
     }

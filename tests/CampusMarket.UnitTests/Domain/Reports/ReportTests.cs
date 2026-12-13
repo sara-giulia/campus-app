@@ -343,9 +343,9 @@ public class ReportTests
     {
         var report = Report.CreateAutomatic(Guid.NewGuid(), 0.9, Now);
 
-        var flagsSpam = report.FlagsSpam;
+        var isOpenSpamFlag = report.IsOpenSpamFlag;
 
-        flagsSpam.Should().BeTrue();
+        isOpenSpamFlag.Should().BeTrue();
     }
 
     [Fact]
@@ -353,9 +353,9 @@ public class ReportTests
     {
         var report = Report.Create(ReporterId, BuildPublishedListing(), "Looks fake", Now).Value;
 
-        var flagsSpam = report.FlagsSpam;
+        var isOpenSpamFlag = report.IsOpenSpamFlag;
 
-        flagsSpam.Should().BeFalse();
+        isOpenSpamFlag.Should().BeFalse();
     }
 
     [Fact]
@@ -364,9 +364,9 @@ public class ReportTests
         var report = Report.CreateAutomatic(Guid.NewGuid(), 0.9, Now);
         report.Confirm(Now.AddHours(1));
 
-        var flagsSpam = report.FlagsSpam;
+        var isOpenSpamFlag = report.IsOpenSpamFlag;
 
-        flagsSpam.Should().BeFalse();
+        isOpenSpamFlag.Should().BeFalse();
     }
 
     [Fact]
@@ -375,8 +375,8 @@ public class ReportTests
         var report = Report.CreateAutomatic(Guid.NewGuid(), 0.9, Now);
         report.Dismiss(Now.AddHours(1));
 
-        var flagsSpam = report.FlagsSpam;
+        var isOpenSpamFlag = report.IsOpenSpamFlag;
 
-        flagsSpam.Should().BeFalse();
+        isOpenSpamFlag.Should().BeFalse();
     }
 }
