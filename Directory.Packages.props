@@ -22,7 +22,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.*" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.*" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.*" />
-    <PackageVersion Include="Microsoft.Extensions.ML" Version="5.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.ML" Version="6.0.0" />
     <PackageVersion Include="Microsoft.ML" Version="6.0.0" />
     <PackageVersion Include="Microsoft.ML.FastTree" Version="6.0.0" />
     <PackageVersion Include="Microsoft.ML.LightGbm" Version="5.0.1" />
