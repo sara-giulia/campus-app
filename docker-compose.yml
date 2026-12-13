@@ -4,9 +4,15 @@
     ports:
       - "5080:8080"
     environment:
-      # Local demo only: dev JWT key and the seeded admin
+      # Local demo only: dev JWT key and the seeded admin. Values come from the shell or the
+      # .env file beside this compose file; `cp .env.example .env` once brings in the defaults.
+      # The passwords stay out of this file so secret scanners do not flag the committed YAML;
+      # docker compose refuses to start if a variable below is unset.
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__CampusMarket: "Host=db;Port=5432;Database=campusmarket;Username=campusmarket;Password=campusmarket"
+      ConnectionStrings__CampusMarket: "Host=db;Port=5432;Database=campusmarket;Username=campusmarket;Password=${CAMPUSMARKET_DB_PASSWORD:?set CAMPUSMARKET_DB_PASSWORD in .env}"
+      Jwt__Key: ${CAMPUSMARKET_JWT_KEY:?set CAMPUSMARKET_JWT_KEY in .env}
+      Seed__AdminEmail: ${CAMPUSMARKET_ADMIN_EMAIL:?set CAMPUSMARKET_ADMIN_EMAIL in .env}
+      Seed__AdminPassword: ${CAMPUSMARKET_ADMIN_PASSWORD:?set CAMPUSMARKET_ADMIN_PASSWORD in .env}
       # Point the API at the Mailpit container below. Mailpit's SMTP speaks
       # plain, so UseSsl is false. Credentials are left unset: Mailpit accepts
       # any sender; set Email__Username / Email__Password only for real SMTP.
@@ -36,7 +42,7 @@
     environment:
       POSTGRES_DB: campusmarket
       POSTGRES_USER: campusmarket
-      POSTGRES_PASSWORD: campusmarket
+      POSTGRES_PASSWORD: ${CAMPUSMARKET_DB_PASSWORD:?set CAMPUSMARKET_DB_PASSWORD in .env}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U campusmarket -d campusmarket"]
       interval: 2s

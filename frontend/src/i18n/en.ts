@@ -99,7 +99,7 @@ export const en: Record<TKey, string> = {
   'home.publish': 'Post a listing',
 
   // --- login page ---
-  'login.error.InvalidCredentials': 'Wrong email or password.',
+  'login.error.WrongLogin': 'Wrong email or password.',
   'login.error.TooManyRequests': 'Too many attempts. Please try again in a minute.',
   'login.title': 'Welcome back',
   'login.subtitle': 'Log in to your CampusMarket account.',

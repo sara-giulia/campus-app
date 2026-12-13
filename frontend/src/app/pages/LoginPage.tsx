@@ -20,7 +20,7 @@ function loginErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return translate('common.unexpectedError')
   switch (error.code) {
     case 'Auth.InvalidCredentials':
-      return translate('login.error.InvalidCredentials')
+      return translate('login.error.WrongLogin')
     case 'Auth.InvalidGoogleToken':
       return translate('login.google.error.InvalidToken')
     case ACCOUNT_SUSPENDED:
