@@ -22,7 +22,8 @@ public static class GetListingStatsEndpoint
         CancellationToken ct,
         int days = GetListingStatsHandler.DefaultDays)
     {
-        var result = await handler.HandleAsync(new GetListingStatsQuery(id, user.GetMemberId(), user.IsAdmin(), days), ct);
+        var caller = user.AsCurrentMember();
+        var result = await handler.HandleAsync(new GetListingStatsQuery(id, caller.MemberId, caller.IsAdmin, days), ct);
 
         if (result.IsFailure)
             return result.Error.ToProblem();

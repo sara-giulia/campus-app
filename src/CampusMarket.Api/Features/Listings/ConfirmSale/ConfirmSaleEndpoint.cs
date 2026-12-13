@@ -24,7 +24,8 @@ public static class ConfirmSaleEndpoint
         IOutputCacheStore cache,
         CancellationToken ct)
     {
-        var command = new ConfirmSaleCommand(id, reservationId, user.GetMemberId(), user.IsAdmin());
+        var caller = user.AsCurrentMember();
+        var command = new ConfirmSaleCommand(id, reservationId, caller.MemberId, caller.IsAdmin);
 
         var result = await handler.HandleAsync(command, ct);
 

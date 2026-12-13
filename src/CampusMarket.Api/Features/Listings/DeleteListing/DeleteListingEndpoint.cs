@@ -23,7 +23,8 @@ public static class DeleteListingEndpoint
         IOutputCacheStore cache,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(new DeleteListingCommand(request.Id, user.GetMemberId(), user.IsAdmin()), ct);
+        var caller = user.AsCurrentMember();
+        var result = await handler.HandleAsync(new DeleteListingCommand(request.Id, caller.MemberId, caller.IsAdmin), ct);
 
         if (result.IsFailure)
             return result.Error.ToProblem();
