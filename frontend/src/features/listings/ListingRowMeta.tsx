@@ -60,7 +60,7 @@ export function ListingRowMeta({ listing, labelOf }: Props) {
       {isPromoted(listing.promotedUntil) && (
         <Badge tone="accent">
           {t('myListings.promotedUntil', {
-            date: formatDate(listing.promotedUntil!, { day: '2-digit', month: 'short' }),
+            date: formatDate(listing.promotedUntil, { day: '2-digit', month: 'short' }),
           })}
         </Badge>
       )}
