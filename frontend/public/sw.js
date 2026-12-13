@@ -71,7 +71,7 @@ self.addEventListener('fetch', (event) => {
 })
 
 // ---- Push notifications ----
-// The server sends { title, body, url } (Common/Push/IPushSender.cs).
+// The server sends { title, body, url } (Common/Push/PushPayload.cs).
 
 function readPayload(data) {
   try {
