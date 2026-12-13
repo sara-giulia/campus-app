@@ -53,7 +53,7 @@ function open() {
 
 describe('ConversationPage', () => {
   it('shows the loading state before the answer', () => {
-    api.get.mockReturnValue(pending())
+    vi.mocked(api.get).mockReturnValue(pending())
 
     open()
 
@@ -61,7 +61,7 @@ describe('ConversationPage', () => {
   })
 
   it('shows the load error and a link back to all messages', async () => {
-    api.get.mockRejectedValue(new Error('boom'))
+    vi.mocked(api.get).mockRejectedValue(new Error('boom'))
 
     open()
 
@@ -88,7 +88,7 @@ describe('ConversationPage', () => {
 
   it('sends a message', async () => {
     answer('get', { '/conversations/c-1': conversation() })
-    api.post.mockResolvedValue(undefined)
+    vi.mocked(api.post).mockResolvedValue(undefined)
 
     const { user } = open()
     await screen.findByText(/Manual/)

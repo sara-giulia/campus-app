@@ -43,7 +43,7 @@ describe('MyReservationsPage', () => {
   })
 
   it('shows the loading state before the answer', () => {
-    api.get.mockReturnValue(pending())
+    vi.mocked(api.get).mockReturnValue(pending())
 
     open()
 
@@ -51,7 +51,7 @@ describe('MyReservationsPage', () => {
   })
 
   it('shows the load error when the API fails', async () => {
-    api.get.mockRejectedValue(new Error('boom'))
+    vi.mocked(api.get).mockRejectedValue(new Error('boom'))
 
     open()
 
@@ -77,7 +77,7 @@ describe('MyReservationsPage', () => {
 
   it('opens the confirm dialog on cancel and cancels the reservation', async () => {
     serve([reservation()])
-    api.delete.mockResolvedValue(undefined)
+    vi.mocked(api.delete).mockResolvedValue(undefined)
 
     const { user } = open()
     await user.click(await screen.findByRole('button', { name: t('myReservations.cancel') }))

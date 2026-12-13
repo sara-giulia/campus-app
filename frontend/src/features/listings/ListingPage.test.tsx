@@ -61,7 +61,7 @@ function serve(detail: ListingDetail) {
     '/listings/l-1/translation?lang=en': { listingId: 'l-1', language: 'en', title: 'EN', description: 'EN desc', sourceLanguage: 'ro', isOriginal: false },
     '/categories': CATEGORIES,
   })
-  api.post.mockResolvedValue(undefined)
+  vi.mocked(api.post).mockResolvedValue(undefined)
 }
 
 function open(route = '/listings/l-1') {
@@ -70,8 +70,8 @@ function open(route = '/listings/l-1') {
 
 describe('ListingPage', () => {
   it('shows the loading state before the answer', () => {
-    api.get.mockReturnValue(pending())
-    api.post.mockResolvedValue(undefined)
+    vi.mocked(api.get).mockReturnValue(pending())
+    vi.mocked(api.post).mockResolvedValue(undefined)
 
     open()
 
@@ -79,8 +79,8 @@ describe('ListingPage', () => {
   })
 
   it('shows the load error when the listing fails to load', async () => {
-    api.post.mockResolvedValue(undefined)
-    api.get.mockImplementation((path: string) => {
+    vi.mocked(api.post).mockResolvedValue(undefined)
+    vi.mocked(api.get).mockImplementation((path: string) => {
       if (path.startsWith('/listings/l-1/')) return Promise.resolve({ items: [] })
       return Promise.reject(new Error('boom'))
     })
