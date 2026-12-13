@@ -12,7 +12,7 @@ public static class ExpiryListings
     public static Listing Expired(
         Guid sellerId, string title = "Manual POO", Category category = Category.Textbook, DateTimeOffset? createdAt = null)
     {
-        var listing = Listing.Create(sellerId, title, category, Condition.Good, 50m, createdAt ?? CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, title, category, Condition.Good, 50m, createdAt ?? CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(-1).ToMicroseconds());
         listing.Expire(DateTimeOffset.UtcNow).Should().BeTrue();
         return listing;
@@ -22,7 +22,7 @@ public static class ExpiryListings
     public static Listing ActivePastExpiry(
         Guid sellerId, string title = "Manual POO", Category category = Category.Textbook, DateTimeOffset? createdAt = null)
     {
-        var listing = Listing.Create(sellerId, title, category, Condition.Good, 50m, createdAt ?? CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, title, category, Condition.Good, 50m, createdAt ?? CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(-1).ToMicroseconds());
         return listing;
     }
@@ -30,7 +30,7 @@ public static class ExpiryListings
     public static Listing Active(
         Guid sellerId, string title = "Manual POO", Category category = Category.Textbook, DateTimeOffset? createdAt = null)
     {
-        var listing = Listing.Create(sellerId, title, category, Condition.Good, 50m, createdAt ?? CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, title, category, Condition.Good, 50m, createdAt ?? CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }
@@ -38,7 +38,7 @@ public static class ExpiryListings
     // One listing in each status that is not Expired (the Theory data of the "not expired" cases).
     public static Listing InStatus(Guid sellerId, ListingStatus status, Guid buyerId)
     {
-        var listing = Listing.Create(sellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         switch (status)
         {
             case ListingStatus.Draft:

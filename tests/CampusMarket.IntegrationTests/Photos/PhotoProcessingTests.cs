@@ -211,7 +211,7 @@ public sealed class PhotoProcessingTests : IntegrationTestBase
     private async Task<(Member Seller, Listing Listing)> SeedSellerAndListingAsync()
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(seller, listing);
         return (seller, listing);

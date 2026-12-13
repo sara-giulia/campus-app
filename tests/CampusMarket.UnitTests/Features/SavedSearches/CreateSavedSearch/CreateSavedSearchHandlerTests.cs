@@ -39,7 +39,7 @@ public class CreateSavedSearchHandlerTests
 
     private Listing AddListing(Guid sellerId, string title = "Casio calculator", Category category = Category.Electronics, bool publish = true)
     {
-        var listing = Listing.Create(sellerId, title, category, Condition.Good, 25m, Now.AddHours(-1)).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, title, category, Condition.Good, 25m, Now.AddHours(-1))).Value;
         if (publish)
             listing.Publish(Now.AddDays(30));
         _listings.Items[listing.Id] = listing;
@@ -49,7 +49,7 @@ public class CreateSavedSearchHandlerTests
     private void SeedSearches(Guid memberId, int count)
     {
         foreach (var price in Enumerable.Range(1, count))
-            _savedSearches.Add(SavedSearch.Create(memberId, null, null, null, price, null, Now.AddMinutes(-price)).Value);
+            _savedSearches.Add(SavedSearch.Create(new SavedSearch.NewSavedSearch(memberId, null, null, null, price, null, Now.AddMinutes(-price))).Value);
     }
 
     private Task<Result<SavedSearchResponse>> Save(string? keyword = "casio", Category? category = null, decimal? minPrice = null, Guid? memberId = null) =>
@@ -109,7 +109,7 @@ public class CreateSavedSearchHandlerTests
     [Fact]
     public async Task Given_SearchWithSameCriteriaInOtherCase_When_Saving_Then_ReturnsAlreadyExists()
     {
-        _savedSearches.Add(SavedSearch.Create(_member.Id, "CASIO", null, null, null, null, Now.AddDays(-1)).Value);
+        _savedSearches.Add(SavedSearch.Create(new SavedSearch.NewSavedSearch(_member.Id, "CASIO", null, null, null, null, Now.AddDays(-1))).Value);
 
         var result = await Save("casio");
 
@@ -123,7 +123,7 @@ public class CreateSavedSearchHandlerTests
     [Fact]
     public async Task Given_SameSearchOfAnotherMember_When_Saving_Then_SavesIt()
     {
-        _savedSearches.Add(SavedSearch.Create(_seller.Id, "casio", null, null, null, null, Now.AddDays(-1)).Value);
+        _savedSearches.Add(SavedSearch.Create(new SavedSearch.NewSavedSearch(_seller.Id, "casio", null, null, null, null, Now.AddDays(-1))).Value);
 
         var result = await Save("casio");
 

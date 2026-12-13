@@ -9,7 +9,7 @@ public class ListingTests
 
     private static Listing DraftListing()
     {
-        return Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        return Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
     }
 
     private static Listing ActiveListing()
@@ -24,7 +24,7 @@ public class ListingTests
     {
         var sellerId = Guid.NewGuid();
 
-        var result = Listing.Create(sellerId, "  Algebra book  ", Category.Textbook, Condition.Good, 25m, Now);
+        var result = Listing.Create(new Listing.NewListing(sellerId, "  Algebra book  ", Category.Textbook, Condition.Good, 25m, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Id.Should().NotBe(Guid.Empty);
@@ -42,7 +42,7 @@ public class ListingTests
     [Fact]
     public void Given_EmptySellerId_When_Creating_Then_ReturnsValidationError()
     {
-        var result = Listing.Create(Guid.Empty, "Algebra book", Category.Textbook, Condition.Good, 25m, Now);
+        var result = Listing.Create(new Listing.NewListing(Guid.Empty, "Algebra book", Category.Textbook, Condition.Good, 25m, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -53,7 +53,7 @@ public class ListingTests
     [Fact]
     public void Given_UndefinedCategory_When_Creating_Then_ReturnsValidationError()
     {
-        var result = Listing.Create(Guid.NewGuid(), "Algebra book", (Category)99, Condition.Good, 25m, Now);
+        var result = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", (Category)99, Condition.Good, 25m, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -64,7 +64,7 @@ public class ListingTests
     [Fact]
     public void Given_UndefinedCondition_When_Creating_Then_ReturnsValidationError()
     {
-        var result = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, (Condition)99, 25m, Now);
+        var result = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, (Condition)99, 25m, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -78,7 +78,7 @@ public class ListingTests
     [InlineData("   ")]
     public void Given_EmptyTitle_When_Creating_Then_ReturnsValidationError(string? title)
     {
-        var result = Listing.Create(Guid.NewGuid(), title!, Category.Textbook, Condition.Good, 25m, Now);
+        var result = Listing.Create(new Listing.NewListing(Guid.NewGuid(), title!, Category.Textbook, Condition.Good, 25m, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -91,7 +91,7 @@ public class ListingTests
     {
         var longTitle = new string('a', Listing.MaxTitleLength + 1);
 
-        var result = Listing.Create(Guid.NewGuid(), longTitle, Category.Textbook, Condition.Good, 25m, Now);
+        var result = Listing.Create(new Listing.NewListing(Guid.NewGuid(), longTitle, Category.Textbook, Condition.Good, 25m, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -104,7 +104,7 @@ public class ListingTests
     {
         var title = new string('a', Listing.MaxTitleLength);
 
-        var result = Listing.Create(Guid.NewGuid(), title, Category.Textbook, Condition.Good, 25m, Now);
+        var result = Listing.Create(new Listing.NewListing(Guid.NewGuid(), title, Category.Textbook, Condition.Good, 25m, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Title.Should().Be(title);
@@ -115,7 +115,7 @@ public class ListingTests
     [InlineData(-1)]
     public void Given_InvalidPrice_When_Creating_Then_ReturnsValidationError(decimal price)
     {
-        var result = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, price, Now);
+        var result = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, price, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -126,7 +126,7 @@ public class ListingTests
     [Fact]
     public void Given_PriceAboveMaximum_When_Creating_Then_ReturnsValidationError()
     {
-        var result = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, Money.MaxAmount + 0.01m, Now);
+        var result = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, Money.MaxAmount + 0.01m, Now));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -137,7 +137,7 @@ public class ListingTests
     [Fact]
     public void Given_NoDescription_When_Creating_Then_DescriptionIsNull()
     {
-        var result = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now);
+        var result = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Description.Should().BeNull();
@@ -146,9 +146,9 @@ public class ListingTests
     [Fact]
     public void Given_DescriptionWithWhitespace_When_Creating_Then_StoredTrimmed()
     {
-        var result = Listing.Create(
+        var result = Listing.Create(new Listing.NewListing(
             Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
-            "  Looks almost new, no highlights.  ");
+            "  Looks almost new, no highlights.  "));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Description.Should().Be("Looks almost new, no highlights.");
@@ -159,8 +159,8 @@ public class ListingTests
     [InlineData("   ")]
     public void Given_BlankDescription_When_Creating_Then_StoredAsNull(string description)
     {
-        var result = Listing.Create(
-            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now, description);
+        var result = Listing.Create(new Listing.NewListing(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now, description));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Description.Should().BeNull();
@@ -171,8 +171,8 @@ public class ListingTests
     {
         var description = new string('a', Listing.MaxDescriptionLength);
 
-        var result = Listing.Create(
-            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now, description);
+        var result = Listing.Create(new Listing.NewListing(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now, description));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Description.Should().Be(description);
@@ -183,8 +183,8 @@ public class ListingTests
     {
         var description = new string('a', Listing.MaxDescriptionLength + 1);
 
-        var result = Listing.Create(
-            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now, description);
+        var result = Listing.Create(new Listing.NewListing(
+            Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now, description));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -197,7 +197,7 @@ public class ListingTests
     {
         var listing = DraftListing();
 
-        var result = listing.UpdateDetails("  New title  ", Category.Electronics, Condition.New, 50m);
+        var result = listing.UpdateDetails(new Listing.ListingEdits("  New title  ", Category.Electronics, Condition.New, 50m));
 
         result.IsSuccess.Should().BeTrue();
         listing.Title.Should().Be("New title");
@@ -212,7 +212,7 @@ public class ListingTests
     {
         var listing = DraftListing();
 
-        var result = listing.UpdateDetails("Algebra book", (Category)99, Condition.Good, 25m);
+        var result = listing.UpdateDetails(new Listing.ListingEdits("Algebra book", (Category)99, Condition.Good, 25m));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -226,7 +226,7 @@ public class ListingTests
     {
         var listing = DraftListing();
 
-        var result = listing.UpdateDetails("Algebra book", Category.Textbook, (Condition)99, 25m);
+        var result = listing.UpdateDetails(new Listing.ListingEdits("Algebra book", Category.Textbook, (Condition)99, 25m));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Listing.ConditionInvalid");
@@ -241,7 +241,7 @@ public class ListingTests
     {
         var listing = DraftListing();
 
-        var result = listing.UpdateDetails(title!, Category.Textbook, Condition.Good, 25m);
+        var result = listing.UpdateDetails(new Listing.ListingEdits(title!, Category.Textbook, Condition.Good, 25m));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Listing.TitleEmpty");
@@ -254,7 +254,7 @@ public class ListingTests
         var listing = DraftListing();
         var longTitle = new string('a', Listing.MaxTitleLength + 1);
 
-        var result = listing.UpdateDetails(longTitle, Category.Textbook, Condition.Good, 25m);
+        var result = listing.UpdateDetails(new Listing.ListingEdits(longTitle, Category.Textbook, Condition.Good, 25m));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Listing.TitleTooLong");
@@ -266,7 +266,7 @@ public class ListingTests
     {
         var listing = DraftListing();
 
-        var result = listing.UpdateDetails("Algebra book", Category.Textbook, Condition.Good, 0m);
+        var result = listing.UpdateDetails(new Listing.ListingEdits("Algebra book", Category.Textbook, Condition.Good, 0m));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Money.Invalid");
@@ -278,8 +278,8 @@ public class ListingTests
     {
         var listing = DraftListing();
 
-        var result = listing.UpdateDetails(
-            "Algebra book", Category.Textbook, Condition.Good, 25m, "  Great condition.  ");
+        var result = listing.UpdateDetails(new Listing.ListingEdits(
+            "Algebra book", Category.Textbook, Condition.Good, 25m, "  Great condition.  "));
 
         result.IsSuccess.Should().BeTrue();
         listing.Description.Should().Be("Great condition.");
@@ -292,8 +292,8 @@ public class ListingTests
     {
         var listing = DraftListing();
 
-        var result = listing.UpdateDetails(
-            "Algebra book", Category.Textbook, Condition.Good, 25m, description);
+        var result = listing.UpdateDetails(new Listing.ListingEdits(
+            "Algebra book", Category.Textbook, Condition.Good, 25m, description));
 
         result.IsSuccess.Should().BeTrue();
         listing.Description.Should().BeNull();
@@ -305,8 +305,8 @@ public class ListingTests
         var listing = DraftListing();
         var description = new string('a', Listing.MaxDescriptionLength);
 
-        var result = listing.UpdateDetails(
-            "Algebra book", Category.Textbook, Condition.Good, 25m, description);
+        var result = listing.UpdateDetails(new Listing.ListingEdits(
+            "Algebra book", Category.Textbook, Condition.Good, 25m, description));
 
         result.IsSuccess.Should().BeTrue();
         listing.Description.Should().Be(description);
@@ -318,8 +318,8 @@ public class ListingTests
         var listing = DraftListing();
         var description = new string('a', Listing.MaxDescriptionLength + 1);
 
-        var result = listing.UpdateDetails(
-            "Algebra book", Category.Textbook, Condition.Good, 25m, description);
+        var result = listing.UpdateDetails(new Listing.ListingEdits(
+            "Algebra book", Category.Textbook, Condition.Good, 25m, description));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -334,8 +334,8 @@ public class ListingTests
     {
         var listing = DraftListing();
 
-        var result = listing.UpdateDetails(
-            "Algebra book", Category.Textbook, Condition.Good, 25m);
+        var result = listing.UpdateDetails(new Listing.ListingEdits(
+            "Algebra book", Category.Textbook, Condition.Good, 25m));
 
         result.IsSuccess.Should().BeTrue();
         listing.Description.Should().BeNull();
@@ -346,9 +346,9 @@ public class ListingTests
     {
         var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
 
-        var result = Listing.Create(
+        var result = Listing.Create(new Listing.NewListing(
             Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
-            customPickup: custom);
+            CustomPickup: custom));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.PickupPointId.Should().BeNull();
@@ -360,9 +360,9 @@ public class ListingTests
     {
         var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
 
-        var result = Listing.Create(
+        var result = Listing.Create(new Listing.NewListing(
             Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
-            pickupPointId: Guid.NewGuid(), customPickup: custom);
+            PickupPointId: Guid.NewGuid(), CustomPickup: custom));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Listing.PickupAmbiguous");
@@ -372,13 +372,13 @@ public class ListingTests
     public void Given_DraftListingWithPickupPoint_When_UpdatingToCustomPickup_Then_SwapsThem()
     {
         var pickupPointId = Guid.NewGuid();
-        var listing = Listing.Create(
+        var listing = Listing.Create(new Listing.NewListing(
             Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
-            pickupPointId: pickupPointId).Value;
+            PickupPointId: pickupPointId)).Value;
         var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
 
-        var result = listing.UpdateDetails(
-            "Algebra book", Category.Textbook, Condition.Good, 25m, customPickup: custom);
+        var result = listing.UpdateDetails(new Listing.ListingEdits(
+            "Algebra book", Category.Textbook, Condition.Good, 25m, CustomPickup: custom));
 
         result.IsSuccess.Should().BeTrue();
         listing.PickupPointId.Should().BeNull();
@@ -389,13 +389,13 @@ public class ListingTests
     public void Given_DraftListingWithCustomPickup_When_UpdatingToPickupPoint_Then_SwapsThem()
     {
         var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
-        var listing = Listing.Create(
+        var listing = Listing.Create(new Listing.NewListing(
             Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
-            customPickup: custom).Value;
+            CustomPickup: custom)).Value;
         var pickupPointId = Guid.NewGuid();
 
-        var result = listing.UpdateDetails(
-            "Algebra book", Category.Textbook, Condition.Good, 25m, pickupPointId: pickupPointId);
+        var result = listing.UpdateDetails(new Listing.ListingEdits(
+            "Algebra book", Category.Textbook, Condition.Good, 25m, PickupPointId: pickupPointId));
 
         result.IsSuccess.Should().BeTrue();
         listing.PickupPointId.Should().Be(pickupPointId);
@@ -408,9 +408,9 @@ public class ListingTests
         var listing = DraftListing();
         var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
 
-        var result = listing.UpdateDetails(
+        var result = listing.UpdateDetails(new Listing.ListingEdits(
             "Algebra book", Category.Textbook, Condition.Good, 25m,
-            pickupPointId: Guid.NewGuid(), customPickup: custom);
+            PickupPointId: Guid.NewGuid(), CustomPickup: custom));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Listing.PickupAmbiguous");
@@ -654,7 +654,7 @@ public class ListingTests
         var priceBefore = listing.Price!.Amount;
         var versionBefore = listing.Version;
 
-        var result = listing.UpdateDetails("New title", Category.Electronics, Condition.New, 50m);
+        var result = listing.UpdateDetails(new Listing.ListingEdits("New title", Category.Electronics, Condition.New, 50m));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -674,7 +674,7 @@ public class ListingTests
         var reservation = listing.Reserve(Guid.NewGuid(), Now).Value;
         listing.ConfirmSale(reservation.Id, Now.AddHours(1));
 
-        var result = listing.UpdateDetails("", Category.Textbook, Condition.Good, 25m);
+        var result = listing.UpdateDetails(new Listing.ListingEdits("", Category.Textbook, Condition.Good, 25m));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -949,7 +949,7 @@ public class ListingTests
     private static readonly Guid VisibilityAdminId = new("33333333-3333-3333-3333-333333333333");
 
     private static Listing DraftOf(Guid sellerId) =>
-        Listing.Create(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        Listing.Create(new Listing.NewListing(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
 
     [Fact]
     public void Given_Draft_When_SellerAsks_Then_IsVisible()
@@ -1326,9 +1326,9 @@ public class ListingTests
     {
         var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
 
-        var result = Listing.Create(
+        var result = Listing.Create(new Listing.NewListing(
             Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now,
-            pickupPointId: Guid.NewGuid(), customPickup: custom);
+            PickupPointId: Guid.NewGuid(), CustomPickup: custom));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -1341,9 +1341,9 @@ public class ListingTests
         var listing = DraftListing();
         var custom = CustomPickup.Create(47.1585, 27.6014, "Kaufland Marasti").Value;
 
-        var result = listing.UpdateDetails(
+        var result = listing.UpdateDetails(new Listing.ListingEdits(
             "Algebra book", Category.Textbook, Condition.Good, 25m,
-            pickupPointId: Guid.NewGuid(), customPickup: custom);
+            PickupPointId: Guid.NewGuid(), CustomPickup: custom));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(ErrorType.Validation);
@@ -1355,7 +1355,7 @@ public class ListingTests
     [Fact]
     public void Given_OnlyATitle_When_Creating_Then_ReturnsIncompleteDraft()
     {
-        var result = Listing.Create(Guid.NewGuid(), "Algebra book", null, null, null, Now);
+        var result = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", null, null, null, Now));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Status.Should().Be(ListingStatus.Draft);
@@ -1373,11 +1373,11 @@ public class ListingTests
     public void Given_DraftDetails_When_CheckingIsComplete_Then_IsTrueOnlyWithCategoryConditionAndPrice(
         bool hasCategory, bool hasCondition, bool hasPrice, bool expected)
     {
-        var listing = Listing.Create(Guid.NewGuid(), "Algebra book",
+        var listing = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book",
             hasCategory ? Category.Textbook : null,
             hasCondition ? Condition.Good : null,
             hasPrice ? 25m : null,
-            Now).Value;
+            Now)).Value;
 
         listing.IsComplete.Should().Be(expected);
     }
@@ -1390,11 +1390,11 @@ public class ListingTests
     public void Given_IncompleteDraft_When_Publishing_Then_ReturnsFirstMissingDetailAndStaysDraft(
         bool hasCategory, bool hasCondition, bool hasPrice, string code, string message)
     {
-        var listing = Listing.Create(Guid.NewGuid(), "Algebra book",
+        var listing = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book",
             hasCategory ? Category.Textbook : null,
             hasCondition ? Condition.Good : null,
             hasPrice ? 25m : null,
-            Now).Value;
+            Now)).Value;
 
         var result = listing.Publish(Now.AddDays(30));
 
@@ -1412,7 +1412,7 @@ public class ListingTests
     {
         var listing = DraftListing();
 
-        var result = listing.UpdateDetails("Algebra book", null, null, null);
+        var result = listing.UpdateDetails(new Listing.ListingEdits("Algebra book", null, null, null));
 
         result.IsSuccess.Should().BeTrue();
         listing.Category.Should().BeNull();
@@ -1430,10 +1430,10 @@ public class ListingTests
     {
         var listing = ActiveListing();
 
-        var result = listing.UpdateDetails("Other title",
+        var result = listing.UpdateDetails(new Listing.ListingEdits("Other title",
             hasCategory ? Category.Notes : null,
             hasCondition ? Condition.Worn : null,
-            hasPrice ? 30m : null);
+            hasPrice ? 30m : null));
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be(code);

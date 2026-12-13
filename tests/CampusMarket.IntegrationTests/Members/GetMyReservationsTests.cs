@@ -44,11 +44,11 @@ public sealed class GetMyReservationsTests : IntegrationTestBase
         // Arrange
         var buyer = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
 
-        var olderListing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var olderListing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         olderListing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var olderReservation = olderListing.Reserve(buyer.Id, CreatedAt).Value;
 
-        var newerListing = Listing.Create(SellerId, "Calculator stiintific", Category.Electronics, Condition.New, 120m, CreatedAt.AddHours(1)).Value;
+        var newerListing = Listing.Create(new Listing.NewListing(SellerId, "Calculator stiintific", Category.Electronics, Condition.New, 120m, CreatedAt.AddHours(1))).Value;
         newerListing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var newerReservation = newerListing.Reserve(buyer.Id, CreatedAt.AddHours(1)).Value;
 
@@ -75,7 +75,7 @@ public sealed class GetMyReservationsTests : IntegrationTestBase
     {
         // Arrange
         var buyer = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         listing.Reserve(buyer.Id, CreatedAt);
         await SeedAsync(buyer, listing);
@@ -97,7 +97,7 @@ public sealed class GetMyReservationsTests : IntegrationTestBase
     {
         // Arrange
         var buyer = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var reservation = listing.Reserve(buyer.Id, DateTimeOffset.UtcNow.AddHours(-49)).Value;
         await SeedAsync(buyer, listing);
@@ -169,7 +169,7 @@ public sealed class GetMyReservationsTests : IntegrationTestBase
     {
         // Arrange
         var buyer = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         listing.Reserve(buyer.Id, DateTimeOffset.UtcNow.ToMicroseconds());
         await SeedAsync(buyer, listing);
@@ -218,7 +218,7 @@ public sealed class GetMyReservationsTests : IntegrationTestBase
         var buyer = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
         var other = Member.Create("Maria Ionescu", "maria@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var cancelled = listing.Reserve(buyer.Id, CreatedAt).Value;
         listing.CancelReservation(cancelled.Id);
@@ -251,7 +251,7 @@ public sealed class GetMyReservationsTests : IntegrationTestBase
     // A listing of the fixed seller, published, reserved by the buyer and sold to them.
     private static Listing SoldListing(string title, Member buyer, DateTimeOffset createdAt, Guid? sellerId = null)
     {
-        var listing = Listing.Create(sellerId ?? SellerId, title, Category.Textbook, Condition.Good, 50m, createdAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId ?? SellerId, title, Category.Textbook, Condition.Good, 50m, createdAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var reservation = listing.Reserve(buyer.Id, createdAt).Value;
         listing.ConfirmSale(reservation.Id, createdAt);
@@ -263,10 +263,10 @@ public sealed class GetMyReservationsTests : IntegrationTestBase
     {
         // Arrange
         var buyer = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var agreedListing = Listing.Create(SellerId, "Calculator stiintific", Category.Electronics, Condition.New, 120m, CreatedAt.AddHours(1)).Value;
+        var agreedListing = Listing.Create(new Listing.NewListing(SellerId, "Calculator stiintific", Category.Electronics, Condition.New, 120m, CreatedAt.AddHours(1))).Value;
         agreedListing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var agreed = agreedListing.Reserve(buyer.Id, CreatedAt.AddHours(1), Money.Create(95.5m).Value).Value;
-        var plainListing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var plainListing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         plainListing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var plain = plainListing.Reserve(buyer.Id, CreatedAt).Value;
         await SeedAsync(buyer, agreedListing, plainListing);

@@ -31,7 +31,7 @@ public sealed class GetListingTranslationTests : IntegrationTestBase
 
     private async Task<Listing> SeedListingAsync(bool publish = true, string title = "Manual de algebra", string? description = "Stare foarte buna")
     {
-        var listing = Listing.Create(_seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(_seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt, description)).Value;
         if (publish)
             listing.Publish(CreatedAt.AddDays(30));
         await SeedAsync(_seller, _stranger, _admin, listing);
@@ -299,7 +299,7 @@ public sealed class GetListingTranslationTests : IntegrationTestBase
     public async Task Given_TranslatedListing_When_SellerDeletesIt_Then_ItsTranslationsAreDeletedAndOthersStay()
     {
         var listing = await SeedListingAsync();
-        var other = Listing.Create(_seller.Id, "Notite de analiza", Category.Notes, Condition.Good, 20m, CreatedAt).Value;
+        var other = Listing.Create(new Listing.NewListing(_seller.Id, "Notite de analiza", Category.Notes, Condition.Good, 20m, CreatedAt)).Value;
         other.Publish(CreatedAt.AddDays(30));
         await SeedAsync(other);
         await Client.GetAsync($"/api/v1/listings/{listing.Id}/translation?lang=en");

@@ -22,7 +22,7 @@ public class GetListingByIdHandlerSuspendedTests
     {
         var members = new FakeMemberRepository();
         members.Items[_seller.Id] = _seller;
-        _listing = Listing.Create(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        _listing = Listing.Create(new Listing.NewListing(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         _listing.Publish(Now.AddDays(30));
         _repository.Items[_listing.Id] = _listing;
         _seller.Suspend(AdminId, "Scam", Now.AddDays(1), Now);

@@ -57,7 +57,7 @@ public sealed class SendWeeklyDigestsTests : IntegrationTestBase
     // Ion's listing, Active, at 50 lei.
     private Listing ActiveListing(string title)
     {
-        var listing = Listing.Create(_ion.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(_ion.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(Now.AddDays(30));
         return listing;
     }
@@ -67,7 +67,7 @@ public sealed class SendWeeklyDigestsTests : IntegrationTestBase
     {
         var listing = ActiveListing(title);
         var favorite = Favorite.Create(member.Id, listing, CreatedAt).Value;
-        listing.UpdateDetails(title, Category.Textbook, Condition.Good, 40m);
+        listing.UpdateDetails(new Listing.ListingEdits(title, Category.Textbook, Condition.Good, 40m));
         return (listing, favorite);
     }
 
@@ -189,7 +189,7 @@ public sealed class SendWeeklyDigestsTests : IntegrationTestBase
         var favorites = new[] { notDue, off, suspended }
             .Select(m => Favorite.Create(m.Id, listing, CreatedAt).Value)
             .ToList();
-        listing.UpdateDetails("Manual POO", Category.Textbook, Condition.Good, 40m);
+        listing.UpdateDetails(new Listing.ListingEdits("Manual POO", Category.Textbook, Condition.Good, 40m));
         await SeedAsync([notDue, off, suspended, _ion, listing, .. favorites]);
         await using var app = DigestApi(_emails);
 

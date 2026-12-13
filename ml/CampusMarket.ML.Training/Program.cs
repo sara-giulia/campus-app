@@ -88,16 +88,14 @@ foreach (var trainer in trainers)
     mlContext.Model.Save(result.Model, data.Schema, modelPath);
     Console.WriteLine($"Saved model to {modelPath}");
 
-    ModelMetadata.Save(
-        modelFilePath: modelPath,
-        modelName: trainer.Name,
-        algorithm: result.Algorithm,
-        testMetrics: result.TestMetrics,
-        csvPath: csvPath,
-        trainRowCount: trainCount,
-        validationRowCount: validationCount,
-        testRowCount: testCount,
-        settings: result.Settings);
+    ModelMetadata.Save(new ModelMetadata.Input(
+        ModelFilePath: modelPath,
+        ModelName: trainer.Name,
+        Algorithm: result.Algorithm,
+        TestMetrics: result.TestMetrics,
+        CsvPath: csvPath,
+        Rows: new ModelMetadata.DatasetCounts(trainCount, validationCount, testCount),
+        Settings: result.Settings));
     Console.WriteLine($"Saved metadata to {Path.ChangeExtension(modelPath, ".json")}");
 
     trainedModels[trainer.ModelFileName] = result.Model;

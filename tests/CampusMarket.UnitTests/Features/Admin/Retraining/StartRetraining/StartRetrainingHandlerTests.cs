@@ -61,7 +61,7 @@ public class StartRetrainingHandlerTests
     }
 
     private static Listing BuildListing(Category category = Category.Textbook) =>
-        Listing.Create(SellerId, "Algebra book", category, Condition.Good, 25m, ExamplesAt, "Second edition").Value;
+        Listing.Create(new Listing.NewListing(SellerId, "Algebra book", category, Condition.Good, 25m, ExamplesAt, "Second edition")).Value;
 
     private static void SeedCategoryExamples(Setup setup)
     {

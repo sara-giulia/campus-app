@@ -18,7 +18,7 @@ public class DeleteSavedSearchHandlerTests
 
     public DeleteSavedSearchHandlerTests()
     {
-        _search = SavedSearch.Create(MemberId, "casio", null, null, null, null, Now).Value;
+        _search = SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, "casio", null, null, null, null, Now)).Value;
         _savedSearches.Add(_search);
         _savedSearches.AddMatch(SavedSearchMatch.Create(_search.Id, ListingId, Now));
     }

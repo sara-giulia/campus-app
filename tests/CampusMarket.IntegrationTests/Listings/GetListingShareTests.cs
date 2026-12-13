@@ -90,7 +90,7 @@ public sealed class GetListingShareTests : IntegrationTestBase
     public async Task Given_Draft_When_AnonymousAsks_Then_Returns404()
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(seller, listing);
 
         var response = await Client.GetAsync($"/api/v1/listings/{listing.Id}/share");
@@ -108,7 +108,7 @@ public sealed class GetListingShareTests : IntegrationTestBase
     public async Task Given_Draft_When_SellerAsks_Then_Returns200()
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(seller, listing);
         AuthenticateAs(seller.Id);
 
@@ -124,7 +124,7 @@ public sealed class GetListingShareTests : IntegrationTestBase
     public async Task Given_Draft_When_AdminAsks_Then_Returns200()
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(seller, listing);
         AuthenticateAs(AdminId, "Admin");
 
@@ -139,7 +139,7 @@ public sealed class GetListingShareTests : IntegrationTestBase
     public async Task Given_Draft_When_OtherMemberAsks_Then_Returns404()
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(seller, listing);
         AuthenticateAs(OtherMemberId);
 
@@ -169,7 +169,7 @@ public sealed class GetListingShareTests : IntegrationTestBase
 
     private static Listing PublishedListing(Member seller, string title, string? description = null)
     {
-        var listing = Listing.Create(seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt, description)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }

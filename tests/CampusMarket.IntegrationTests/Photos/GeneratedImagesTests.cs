@@ -105,7 +105,7 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
         string title = "Manual POO", bool published = false, Category category = Category.Textbook, string? description = null)
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, title, category, Condition.Good, 50m, CreatedAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, title, category, Condition.Good, 50m, CreatedAt, description)).Value;
         if (published)
             listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
 
@@ -259,7 +259,7 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
     {
         // Arrange
         var (seller, active) = await SeedSellerAndListingAsync(published: true);
-        var draft = Listing.Create(seller.Id, "Notite POO", Category.Notes, Condition.Good, 10m, CreatedAt).Value;
+        var draft = Listing.Create(new Listing.NewListing(seller.Id, "Notite POO", Category.Notes, Condition.Good, 10m, CreatedAt)).Value;
         await SeedAsync(draft);
         await using var app = WithGeneration();
 
@@ -422,8 +422,8 @@ public sealed class GeneratedImagesTests : IntegrationTestBase
     {
         // Arrange
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var first = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
-        var second = Listing.Create(seller.Id, "Manual SGBD", Category.Textbook, Condition.Good, 40m, CreatedAt).Value;
+        var first = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
+        var second = Listing.Create(new Listing.NewListing(seller.Id, "Manual SGBD", Category.Textbook, Condition.Good, 40m, CreatedAt)).Value;
         await SeedAsync(seller, first, second);
 
         var generator = new ThrowsOnceImageGenerator();

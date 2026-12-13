@@ -18,7 +18,7 @@ public class ConfirmSaleHandlerTests
 
     private static (Listing Listing, Reservation Reservation) BuildReservedListing()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var reservation = listing.Reserve(BuyerId, Now).Value;
         return (listing, reservation);
@@ -436,7 +436,7 @@ public class ConfirmSaleHandlerTests
     [Fact]
     public async Task Given_ReservationWithAgreedPrice_When_SellerConfirms_Then_SaleRecordHasAgreedPrice()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 100m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 100m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var reservation = listing.Reserve(BuyerId, Now, Money.Create(80m).Value).Value;
         var repository = new FakeListingRepository();
@@ -456,7 +456,7 @@ public class ConfirmSaleHandlerTests
     [Fact]
     public async Task Given_ReservationWithoutAgreedPrice_When_SellerConfirms_Then_SaleRecordHasListingPrice()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 100m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 100m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var reservation = listing.Reserve(BuyerId, Now).Value;
         var repository = new FakeListingRepository();

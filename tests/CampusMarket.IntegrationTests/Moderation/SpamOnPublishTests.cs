@@ -17,9 +17,9 @@ public sealed class SpamOnPublishTests : IntegrationTestBase
     public async Task Given_SpamDraft_When_SellerPublishes_Then_Returns204AndAddsAutomaticReport()
     {
         // Arrange
-        var listing = Listing.Create(
+        var listing = Listing.Create(new Listing.NewListing(
             SellerId, "BANI RAPIZI, SUNA ACUM!!!", Category.Other, Condition.Good, 1m, CreatedAt,
-            description: "Metoda sigura de castig online!!! Suna la 0739 465 387.").Value;
+            Description: "Metoda sigura de castig online!!! Suna la 0739 465 387.")).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
 
@@ -43,9 +43,9 @@ public sealed class SpamOnPublishTests : IntegrationTestBase
     public async Task Given_NormalDraft_When_SellerPublishes_Then_Returns204AndAddsNoReport()
     {
         // Arrange
-        var listing = Listing.Create(
+        var listing = Listing.Create(new Listing.NewListing(
             SellerId, "Manual Algebra liniara, editia 2", Category.Textbook, Condition.Good, 40m, CreatedAt,
-            description: "Putin folosit, fara sublinieri.").Value;
+            Description: "Putin folosit, fara sublinieri.")).Value;
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
 

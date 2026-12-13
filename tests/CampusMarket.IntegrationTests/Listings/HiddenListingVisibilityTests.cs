@@ -122,9 +122,9 @@ public sealed class HiddenListingVisibilityTests : IntegrationTestBase
     private async Task<(Member Seller, Listing Listing)> SeedHiddenListingAsync()
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(
+        var listing = Listing.Create(new Listing.NewListing(
             seller.Id, "Manual Analiza matematica, editia 2", Category.Textbook, Condition.Good, 40m, CreatedAt,
-            "Manual pentru anul I, cu exercitii rezolvate.").Value;
+            "Manual pentru anul I, cu exercitii rezolvate.")).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var photo = Photo.CreateGenerated(listing, 0, "<svg/>"u8.ToArray(), PhotoFormat.Svg, CreatedAt).Value;
         listing.Hide();

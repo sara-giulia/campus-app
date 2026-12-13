@@ -15,7 +15,7 @@ public class MarkConversationReadHandlerTests
 
     private static Conversation BuildConversationWithTwoBuyerMessages()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var conversation = Conversation.Start(BuyerId, listing, "Mai e disponibil?", Now).Value;
         conversation.Send(BuyerId, "Il iau azi", Now.AddMinutes(1));

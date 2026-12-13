@@ -75,7 +75,7 @@ public sealed class SearchByPhotoTests : IntegrationTestBase
     private async Task<(Member Seller, Listing Listing)> SeedPublishedAsync(string title = "Manual POO", decimal price = 50m, string? description = null)
     {
         var seller = Member.Create(Guid.NewGuid().ToString("N")[..10], $"m{Guid.NewGuid():N}@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, title, Category.Textbook, Condition.Good, price, CreatedAt, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, title, Category.Textbook, Condition.Good, price, CreatedAt, description)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(seller, listing);
         return (seller, listing);

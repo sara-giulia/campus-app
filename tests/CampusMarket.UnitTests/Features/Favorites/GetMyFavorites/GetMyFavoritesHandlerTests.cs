@@ -15,7 +15,7 @@ public class GetMyFavoritesHandlerTests
 
     private static Listing BuildPublishedListing(string title = "Algebra book")
     {
-        var listing = Listing.Create(SellerId, title, Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, title, Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         return listing;
     }
@@ -42,7 +42,7 @@ public class GetMyFavoritesHandlerTests
     public async Task Given_TwoFavorites_When_Handling_Then_ReturnsNewestFirstWithListingDetails()
     {
         var book = BuildPublishedListing();
-        var coat = Listing.Create(SellerId, "Lab coat", Category.LabEquipment, Condition.New, 60m, Now).Value;
+        var coat = Listing.Create(new Listing.NewListing(SellerId, "Lab coat", Category.LabEquipment, Condition.New, 60m, Now)).Value;
         coat.Publish(Now.AddDays(30));
         coat.Reserve(OtherMemberId, Now);
         var listings = new FakeListingRepository();

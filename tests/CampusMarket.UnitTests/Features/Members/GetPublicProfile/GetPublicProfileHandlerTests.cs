@@ -26,7 +26,7 @@ public class GetPublicProfileHandlerTests
     }
 
     private static Listing BuildDraftListing(Guid sellerId, string title, decimal price, DateTimeOffset createdAt) =>
-        Listing.Create(sellerId, title, Category.Textbook, Condition.Good, price, createdAt).Value;
+        Listing.Create(new Listing.NewListing(sellerId, title, Category.Textbook, Condition.Good, price, createdAt)).Value;
 
     private static Listing BuildActiveListing(Guid sellerId, string title, decimal price, DateTimeOffset createdAt)
     {

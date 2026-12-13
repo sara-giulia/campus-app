@@ -22,7 +22,7 @@ public sealed class ListingTitleIndexerTests : IntegrationTestBase
     private async Task<Listing> SeedPublishedAsync(string title = "Manual POO")
     {
         var seller = Member.Create("Ion", $"ion{Guid.NewGuid():N}@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, title, Category.Textbook, Condition.Good, 40m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, title, Category.Textbook, Condition.Good, 40m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(seller, listing);
         return listing;

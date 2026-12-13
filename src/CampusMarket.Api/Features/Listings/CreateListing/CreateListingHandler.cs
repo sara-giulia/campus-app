@@ -22,7 +22,7 @@ public sealed class CreateListingHandler(
         // A new listing is a draft: only the title is required here. Category, condition and price are
         // checked when they are sent and required only by PublishListing.
         // A deactivated category takes no new listings. An unknown category is not found here
-        // and is refused by Listing.Create (Listing.CategoryInvalid), as before.
+        // and is refused by Listing.Create (new Listing.NewListing(Listing.CategoryInvalid)), as before.
         if (command.Category is { } categoryKey)
         {
             var category = await categories.GetByKeyAsync(categoryKey, ct);
@@ -50,10 +50,10 @@ public sealed class CreateListingHandler(
             customPickup = built.Value;
         }
 
-        var created = Listing.Create(
+        var created = Listing.Create(new Listing.NewListing(
             command.SellerId, command.Title, command.Category,
             command.Condition, command.Price, timeProvider.GetUtcNow(), command.Description,
-            command.PickupPointId, customPickup);
+            command.PickupPointId, customPickup));
 
         if (created.IsFailure)
             return Result<CreateListingResponse>.Failure(created.Error);
