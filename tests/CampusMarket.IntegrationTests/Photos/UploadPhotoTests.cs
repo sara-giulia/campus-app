@@ -1,7 +1,3 @@
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using CampusMarket.Api.Common.Storage;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -9,9 +5,11 @@ using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.Photos;
 using CampusMarket.Api.Features.Photos;
+using CampusMarket.Api.Features.Photos.UploadPhoto;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using static CampusMarket.IntegrationTests.Infrastructure.TestHelpers;
 
 namespace CampusMarket.IntegrationTests.Photos;
 
@@ -399,34 +397,26 @@ public sealed class UploadPhotoTests : IntegrationTestBase
         saved.Single(p => p.Id == second.Id).Position.Should().Be(1);
     }
 
-    [Fact]
-    public async Task Given_PhotoStorageFails_When_UploadingPhoto_Then_Returns503StorageFailedAndSavesNothing()
+    // The handler catches only what IPhotoStorage.SaveAsync throws for a failed save: IOException (a full or
+    // unreachable disk, or a bucket error wrapped by S3PhotoStorage) and UnauthorizedAccessException (no write access).
+    [Theory]
+    [InlineData("io")]
+    [InlineData("access")]
+    public async Task Given_PhotoStorageFails_When_UploadingPhoto_Then_Returns503StorageFailedAndSavesNothing(string failure)
     {
         // Arrange
         var (seller, listing) = await SeedSellerAndListingAsync(published: true);
-        await using var app = Factory.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services =>
-            {
-                services.RemoveAll<IPhotoStorage>();
-                services.AddSingleton<IPhotoStorage, ThrowingPhotoStorage>();
-            }));
-        var client = app.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", TestTokens.Create(seller.Id));
+        var logs = new CapturingLoggerProvider();
+        await using var app = WithFailingPhotoStorage(Factory, failure, logs);
+        var client = LoggedInClient(app, seller.Id);
         using var form = Form(PngImage, "photo.png", "image/png");
+        var url = $"/api/v1/listings/{listing.Id}/photos";
 
         // Act
-        var response = await client.PostAsync($"/api/v1/listings/{listing.Id}/photos", form);
+        var response = await client.PostAsync(url, form);
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        var error = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
-        error!.Code.Should().Be("Photo.StorageFailed");
-        error.Status.Should().Be((int)HttpStatusCode.ServiceUnavailable);
-        (await response.Content.ReadAsStringAsync()).Should().NotContain("secret");
-
+        await AssertStorageFailedAsync(response, url, logs, typeof(UploadPhotoHandler).FullName!, failure);
         await AssertNothingSavedAsync();
     }
 }

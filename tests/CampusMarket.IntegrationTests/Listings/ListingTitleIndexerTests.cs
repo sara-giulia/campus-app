@@ -2,13 +2,16 @@ using CampusMarket.Api.Common.Search;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Domain.Members;
+using CampusMarket.Api.Infrastructure.Background;
 using CampusMarket.Api.Infrastructure.Persistence;
 using CampusMarket.Api.Infrastructure.Search;
 using CampusMarket.IntegrationTests.Infrastructure;
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace CampusMarket.IntegrationTests.Listings;
 
@@ -34,13 +37,16 @@ public sealed class ListingTitleIndexerTests : IntegrationTestBase
         await SeedAsync(row);
     }
 
-    private async Task<int> IndexOnceAsync(IClipTextEmbedder embedder)
+    // The options come from the host that runs the pass (Factory, or a copy with its own Search:Indexing
+    // settings), so a test changes the batch size only for its own host.
+    private async Task<int> IndexOnceAsync(IClipTextEmbedder embedder, IServiceProvider? hostServices = null)
     {
-        await using var scope = Factory.Services.CreateAsyncScope();
+        await using var scope = (hostServices ?? Factory.Services).CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CampusMarketDbContext>();
         var indexer = new ListingTitleIndexer(
             db, embedder,
             scope.ServiceProvider.GetRequiredService<TimeProvider>(),
+            scope.ServiceProvider.GetRequiredService<IOptions<IndexingOptions>>(),
             scope.ServiceProvider.GetRequiredService<ILogger<ListingTitleIndexer>>());
         return await indexer.IndexPendingAsync(CancellationToken.None);
     }
@@ -188,28 +194,27 @@ public sealed class ListingTitleIndexerTests : IntegrationTestBase
         }
     }
 
-    // Covers the "indexed >= BatchSize" break inside the loop: two Active listings, BatchSize shrunk to 1,
-    // the indexer stops after the first and returns 1.
+    // Covers the "indexed >= batch size" break inside the loop: two Active listings, and a copy of the API
+    // on the same database with Search:Indexing:TitleBatchSize 1 (only this host; the other tests, which run
+    // in parallel, keep the default). The indexer stops after the first and returns 1.
     [Fact]
     public async Task Given_BatchSizeOne_When_TwoListingsPending_Then_StopsAfterOne()
     {
-        var original = ListingTitleIndexer.BatchSize;
-        try
-        {
-            ListingTitleIndexer.BatchSize = 1;
-            await SeedPublishedAsync("Prima carte");
-            await SeedPublishedAsync("A doua carte");
-            var embedder = new FakeClipTextEmbedder { Vector = FakeImageEmbedder.UnitVectorAt(4) };
+        // Arrange
+        await SeedPublishedAsync("Prima carte");
+        await SeedPublishedAsync("A doua carte");
+        await using var api = Factory.WithWebHostBuilder(builder =>
+            builder.UseSetting($"{IndexingOptions.SectionName}:{nameof(IndexingOptions.TitleBatchSize)}", "1"));
+        api.Services.GetRequiredService<IOptions<IndexingOptions>>().Value.TitleBatchSize.Should().Be(1);
+        Factory.Services.GetRequiredService<IOptions<IndexingOptions>>().Value.TitleBatchSize.Should().Be(new IndexingOptions().TitleBatchSize);
+        var embedder = new FakeClipTextEmbedder { Vector = FakeImageEmbedder.UnitVectorAt(4) };
 
-            var indexed = await IndexOnceAsync(embedder);
+        // Act
+        var indexed = await IndexOnceAsync(embedder, api.Services);
 
-            indexed.Should().Be(1);
-            embedder.Calls.Should().Be(1);
-            (await QueryDbAsync(db => db.Set<ListingTitleEmbedding>().CountAsync())).Should().Be(1);
-        }
-        finally
-        {
-            ListingTitleIndexer.BatchSize = original;
-        }
+        // Assert
+        indexed.Should().Be(1);
+        embedder.Calls.Should().Be(1);
+        (await QueryDbAsync(db => db.Set<ListingTitleEmbedding>().CountAsync())).Should().Be(1);
     }
 }
