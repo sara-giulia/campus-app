@@ -4,11 +4,13 @@ import { renderPage, t } from '../../test/render'
 import { ListingDetailsFields } from './ListingDetailsFields'
 import type { FieldErrors } from './errors'
 
-function openFields(overrides: {
-  title?: string
-  description?: string
-  fieldErrors?: FieldErrors
-} = {}) {
+function openFields(
+  overrides: {
+    title?: string
+    description?: string
+    fieldErrors?: FieldErrors
+  } = {},
+) {
   const onTitleChange = vi.fn<(value: string) => void>()
   const onDescriptionChange = vi.fn<(value: string) => void>()
   const rendered = renderPage(
@@ -55,8 +57,7 @@ describe('ListingDetailsFields', () => {
   it('given a title error when the form opens then shows it under the title input', () => {
     openFields({ fieldErrors: { title: t('listings.error.TitleEmpty') } })
 
-    expect(screen.getByRole('textbox', { name: t('listingForm.title') }))
-      .toHaveAccessibleDescription(t('listings.error.TitleEmpty'))
+    expect(screen.getByRole('textbox', { name: t('listingForm.title') })).toHaveAccessibleDescription(t('listings.error.TitleEmpty'))
   })
 
   it('given a description error when the form opens then shows it under the description and hides the hint', () => {

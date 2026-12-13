@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { ro } from '../src/i18n/ro.ts'
+import { ro } from '../src/i18n/ro/index.ts'
 import { uniqueTitle } from './support/testData.ts'
 import { test } from './support/test.ts'
 

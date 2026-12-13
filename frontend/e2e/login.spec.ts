@@ -17,7 +17,7 @@
 // A wrong 2FA code is not tested here: the integration test
 // TwoFactorLoginTests.Given_WrongCode_When_VerifyingCode_Then_Returns400AndIncrementsAttempts covers it.
 import { expect, test } from '@playwright/test'
-import { ro } from '../src/i18n/ro.ts'
+import { ro } from '../src/i18n/ro/index.ts'
 import { REFRESH_COOKIE, registerMember } from './support/api.ts'
 import { BASE_URL } from './support/env.ts'
 import { TEST_PASSWORD, uniqueEmail, uniqueName } from './support/testData.ts'

@@ -40,10 +40,7 @@ export function ReportedListingsPage() {
   const [hiding, setHiding] = useState<string | null>(null)
   const [dismissing, setDismissing] = useState<string | null>(null)
 
-  const { data, error, reload, setError } = useListQuery<GetReportedListingsResponse>(
-    `/moderation/listings?page=${page}&pageSize=${PAGE_SIZE}`,
-    [page],
-  )
+  const { data, error, reload, setError } = useListQuery<GetReportedListingsResponse>(`/moderation/listings?page=${page}&pageSize=${PAGE_SIZE}`, [page])
 
   async function hide(item: ReportedListingItem) {
     if (!window.confirm(t('moderation.confirmHide', { title: item.title }))) return

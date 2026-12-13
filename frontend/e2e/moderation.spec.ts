@@ -1,7 +1,7 @@
 // 3 "login" permits (the seller's API login, the Admin's API login + verify-code); the budget of the whole run is
 // at the top of login.spec.ts.
 import { expect, test } from '@playwright/test'
-import { ro } from '../src/i18n/ro.ts'
+import { ro } from '../src/i18n/ro/index.ts'
 import { createPublishedListing, loginAdminThroughApi, reportListing, studentAccessToken } from './support/api.ts'
 import { newMember, openAs } from './support/session.ts'
 import { uniqueTitle, uniqueToken } from './support/testData.ts'
