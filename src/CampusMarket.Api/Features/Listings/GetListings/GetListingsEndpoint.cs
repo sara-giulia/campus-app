@@ -2,7 +2,6 @@ using System.Security.Claims;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Http;
-using CampusMarket.Api.Domain.Listings;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusMarket.Api.Features.Listings.GetListings;
@@ -19,30 +18,21 @@ public static class GetListingsEndpoint
     private static async Task<Results<Ok<GetListingsResponse>, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetListingsQuery, GetListingsResponse> handler,
-        Category? category,
-        decimal? minPrice,
-        decimal? maxPrice,
-        string? search,
-        Condition? condition,
-        string? sort,
-        int? page,
-        int? pageSize,
-        string? lang,
-        Guid? pickupPointId,
+        [AsParameters] GetListingsRequest request,
         CancellationToken ct)
     {
         var query = new GetListingsQuery(
-            category,
-            minPrice,
-            maxPrice,
-            search,
-            page ?? GetListingsQuery.DefaultPage,
-            pageSize ?? GetListingsQuery.DefaultPageSize,
-            condition,
-            sort,
+            request.Category,
+            request.MinPrice,
+            request.MaxPrice,
+            request.Search,
+            request.Page ?? GetListingsQuery.DefaultPage,
+            request.PageSize ?? GetListingsQuery.DefaultPageSize,
+            request.Condition,
+            request.Sort,
             user.GetMemberIdOrNull(),
-            lang,
-            pickupPointId);
+            request.Lang,
+            request.PickupPointId);
 
         var result = await handler.HandleAsync(query, ct);
 
