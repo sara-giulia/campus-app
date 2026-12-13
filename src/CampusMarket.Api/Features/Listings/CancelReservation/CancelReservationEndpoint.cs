@@ -24,7 +24,8 @@ public static class CancelReservationEndpoint
         IOutputCacheStore cache,
         CancellationToken ct)
     {
-        var command = new CancelReservationCommand(id, reservationId, user.GetMemberId(), user.IsAdmin());
+        var caller = user.AsCurrentMember();
+        var command = new CancelReservationCommand(id, reservationId, caller.MemberId, caller.IsAdmin);
 
         var result = await handler.HandleAsync(command, ct);
 

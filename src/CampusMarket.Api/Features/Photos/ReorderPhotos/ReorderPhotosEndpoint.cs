@@ -23,7 +23,8 @@ public static class ReorderPhotosEndpoint
         ICommandHandler<ReorderPhotosCommand, GetListingPhotosResponse> handler,
         CancellationToken ct)
     {
-        var command = new ReorderPhotosCommand(user.GetMemberId(), user.IsAdmin(), listingId, request.PhotoIds ?? []);
+        var caller = user.AsCurrentMember();
+        var command = new ReorderPhotosCommand(caller.MemberId, caller.IsAdmin, listingId, request.PhotoIds ?? []);
         var result = await handler.HandleAsync(command, ct);
 
         if (result.IsFailure)

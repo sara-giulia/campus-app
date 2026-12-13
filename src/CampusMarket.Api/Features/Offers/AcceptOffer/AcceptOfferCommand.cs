@@ -4,7 +4,8 @@ using CampusMarket.Api.Domain.Listings;
 namespace CampusMarket.Api.Features.Offers.AcceptOffer;
 
 // The member comes from the token.
-public sealed record AcceptOfferCommand(Guid MemberId, Guid OfferId) : ICommand<AcceptOfferResponse>;
+public sealed record AcceptOfferCommand(Guid MemberId, Guid OfferId)
+    : OfferTargetCommand(MemberId, OfferId), ICommand<AcceptOfferResponse>;
 
 // The accepted offer and the reservation it created at the agreed price.
 public sealed record AcceptOfferResponse(OfferResponse Offer, AcceptedReservation Reservation);

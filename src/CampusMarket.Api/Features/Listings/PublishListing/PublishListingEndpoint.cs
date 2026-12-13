@@ -25,8 +25,9 @@ public static class PublishListingEndpoint
         ITranslationQueue translationQueue,
         CancellationToken ct)
     {
+        var caller = user.AsCurrentMember();
         var result = await handler.HandleAsync(
-            new PublishListingCommand(id, user.GetMemberId(), user.IsAdmin()), ct);
+            new PublishListingCommand(id, caller.MemberId, caller.IsAdmin), ct);
 
         if (result.IsFailure)
             return result.Error.ToProblem();

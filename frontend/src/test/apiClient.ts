@@ -22,11 +22,14 @@ type Method = keyof typeof api
 // An Error value is thrown (an ApiError for an error answer), a Promise is waited for (pending()),
 // anything else is the answer. A path missing from the table fails the test with its name.
 // Calling answer again for the same method replaces the table (the server after a change).
+// DOMException is checked too: in jsdom it does not inherit from Error, so `instanceof Error`
+// alone would resolve an AbortError value instead of rejecting with it.
 export function answer(method: Method, table: Record<string, unknown>): void {
   api[method].mockImplementation((path: string) => {
     if (!(path in table)) return Promise.reject(new Error(`No answer for ${method.toUpperCase()} ${path}`))
     const value = table[path]
-    return value instanceof Error ? Promise.reject(value) : Promise.resolve(value)
+    const shouldReject = value instanceof Error || value instanceof DOMException
+    return shouldReject ? Promise.reject(value) : Promise.resolve(value)
   })
 }
 

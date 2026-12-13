@@ -22,7 +22,8 @@ public static class DeleteMemberEndpoint
         ICommandHandler<DeleteMemberCommand, Guid> handler,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(new DeleteMemberCommand(request.Id, user.GetMemberId(), user.IsAdmin()), ct);
+        var caller = user.AsCurrentMember();
+        var result = await handler.HandleAsync(new DeleteMemberCommand(request.Id, caller.MemberId, caller.IsAdmin), ct);
 
         if (result.IsFailure)
             return result.Error.ToProblem();
