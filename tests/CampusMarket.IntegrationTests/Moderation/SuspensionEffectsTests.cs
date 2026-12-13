@@ -730,7 +730,7 @@ public sealed class SuspensionEffectsTests : IntegrationTestBase
 
     private static Listing ActiveListing(Guid sellerId, string title, string? description = null, int hours = 0)
     {
-        var listing = Listing.Create(sellerId, title, Category.Textbook, Condition.Good, 40m, CreatedAt.AddHours(hours), description).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, title, Category.Textbook, Condition.Good, 40m, CreatedAt.AddHours(hours), description)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }

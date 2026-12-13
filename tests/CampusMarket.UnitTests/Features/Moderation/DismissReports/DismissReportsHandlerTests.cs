@@ -18,7 +18,7 @@ public class DismissReportsHandlerTests
 
     private static Listing BuildPublishedListing()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, "Second edition").Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, "Second edition")).Value;
         listing.Publish(Now.AddDays(30));
         return listing;
     }

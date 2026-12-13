@@ -18,7 +18,7 @@ public class AddFavoriteHandlerTests
 
     private static Listing BuildPublishedListing(Guid sellerId)
     {
-        var listing = Listing.Create(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         return listing;
     }
@@ -150,7 +150,7 @@ public class AddFavoriteHandlerTests
     public async Task Given_DraftListing_When_Handling_Then_ReturnsListingNotAvailableAndDoesNotSave()
     {
         var member = BuildMember();
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         var listings = new FakeListingRepository();
         listings.Items[listing.Id] = listing;
         var members = new FakeMemberRepository();

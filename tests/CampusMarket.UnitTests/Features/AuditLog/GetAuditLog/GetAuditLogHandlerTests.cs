@@ -22,7 +22,7 @@ public class GetAuditLogHandlerTests
         AuditTargetType targetType = AuditTargetType.Payment,
         string targetId = TargetId,
         string? details = null) =>
-        AuditEntry.Create(occurredAt, actorId, role, action, targetType, targetId, details).Value;
+        AuditEntry.Create(new AuditEntry.NewAuditEntry(occurredAt, actorId, role, action, targetType, targetId, details)).Value;
 
     private static AuditEntry AdminEntry(DateTimeOffset occurredAt, Guid adminId, AuditAction action = AuditAction.ListingHidden) =>
         Entry(occurredAt, adminId, AuditActorRole.Admin, action, AuditTargetType.Listing);

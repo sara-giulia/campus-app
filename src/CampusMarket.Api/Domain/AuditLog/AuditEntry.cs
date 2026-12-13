@@ -30,15 +30,21 @@ public sealed class AuditEntry
     /// Creates an entry. <paramref name="details"/> is trimmed, blank becomes null and a longer text is
     /// cut to <see cref="MaxDetailsLength"/> characters (an entry is never refused because of its details).
     /// </summary>
-    public static Result<AuditEntry> Create(
-        DateTimeOffset occurredAt,
-        Guid? actorId,
-        AuditActorRole actorRole,
-        AuditAction action,
-        AuditTargetType targetType,
-        string? targetId,
-        string? details = null)
+    // What one audit line records: when the action happened, who did it (ActorId is null for the System
+    // role, otherwise the member's id), the action, and which entity (TargetType + TargetId) it changed.
+    // Details is an optional short text for people; it is trimmed and cut to MaxDetailsLength.
+    public sealed record NewAuditEntry(
+        DateTimeOffset OccurredAt,
+        Guid? ActorId,
+        AuditActorRole ActorRole,
+        AuditAction Action,
+        AuditTargetType TargetType,
+        string? TargetId,
+        string? Details = null);
+
+    public static Result<AuditEntry> Create(NewAuditEntry input)
     {
+        var (occurredAt, actorId, actorRole, action, targetType, targetId, details) = input;
         if (!Enum.IsDefined(actorRole))
             return Result<AuditEntry>.Failure(
                 Error.Validation("AuditEntry.ActorRoleInvalid", "The actor role is not valid."));

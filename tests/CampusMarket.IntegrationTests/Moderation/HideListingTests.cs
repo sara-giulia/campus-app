@@ -21,7 +21,7 @@ public sealed class HideListingTests : IntegrationTestBase
     public async Task Given_PublishedListing_When_AdminHidesListing_Then_Returns204AndSavesHidden()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
         AuthenticateAs(AdminId, "Admin");
@@ -43,7 +43,7 @@ public sealed class HideListingTests : IntegrationTestBase
     {
         // Arrange
         var buyer = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         listing.Reserve(buyer.Id, CreatedAt);
         await SeedAsync(buyer, listing);
@@ -65,7 +65,7 @@ public sealed class HideListingTests : IntegrationTestBase
     public async Task Given_HiddenListing_When_AdminHidesListing_Then_Returns400AndKeepsListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         listing.Hide();
         await SeedAsync(listing);
@@ -91,7 +91,7 @@ public sealed class HideListingTests : IntegrationTestBase
     public async Task Given_DraftListing_When_AdminHidesListing_Then_Returns400AndKeepsDraft()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         await SeedAsync(listing);
         AuthenticateAs(AdminId, "Admin");
 
@@ -115,7 +115,7 @@ public sealed class HideListingTests : IntegrationTestBase
     public async Task Given_UnknownListing_When_AdminHidesListing_Then_Returns404AndKeepsSeededListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
         AuthenticateAs(AdminId, "Admin");
@@ -141,7 +141,7 @@ public sealed class HideListingTests : IntegrationTestBase
     public async Task Given_SellerAsStudent_When_HidingListing_Then_Returns403AndKeepsListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
         AuthenticateAs(SellerId);
@@ -168,7 +168,7 @@ public sealed class HideListingTests : IntegrationTestBase
     public async Task Given_NoToken_When_HidingListing_Then_Returns401AndKeepsListing()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
 
@@ -194,9 +194,9 @@ public sealed class HideListingTests : IntegrationTestBase
     public async Task Given_HiddenListing_When_GettingListings_Then_ItIsNotReturned()
     {
         // Arrange
-        var visible = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var visible = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         visible.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
-        var hidden = Listing.Create(SellerId, "Calculator stiintific", Category.Electronics, Condition.New, 120m, CreatedAt.AddHours(1)).Value;
+        var hidden = Listing.Create(new Listing.NewListing(SellerId, "Calculator stiintific", Category.Electronics, Condition.New, 120m, CreatedAt.AddHours(1))).Value;
         hidden.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         hidden.Hide();
         await SeedAsync(visible, hidden);
@@ -220,7 +220,7 @@ public sealed class HideListingTests : IntegrationTestBase
     {
         // Arrange
         var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "BANI RAPIZI", Category.Other, Condition.Good, 1m, CreatedAt, "Suna acum!").Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "BANI RAPIZI", Category.Other, Condition.Good, 1m, CreatedAt, "Suna acum!")).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var userReport = Report.Create(ana.Id, listing, "Spam", CreatedAt.AddHours(1)).Value;
         var automatic = Report.CreateAutomatic(listing.Id, 0.9, CreatedAt.AddHours(2));
@@ -256,7 +256,7 @@ public sealed class HideListingTests : IntegrationTestBase
     public async Task Given_ListingWithoutReports_When_AdminHidesListing_Then_Returns204AndRecordsNoExample()
     {
         // Arrange
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(listing);
         AuthenticateAs(AdminId, "Admin");
@@ -280,7 +280,7 @@ public sealed class HideListingTests : IntegrationTestBase
         // Arrange
         var ana = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
         var ion = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var oldReport = Report.Create(ana.Id, listing, "Pare o inselatorie", CreatedAt.AddHours(1)).Value;
         oldReport.Dismiss(CreatedAt.AddHours(2));

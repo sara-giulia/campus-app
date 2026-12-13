@@ -20,7 +20,7 @@ public class GetPublicProfileHandlerSuspendedTests
     {
         var members = new FakeMemberRepository();
         members.Items[_member.Id] = _member;
-        _listing = Listing.Create(_member.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        _listing = Listing.Create(new Listing.NewListing(_member.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         _listing.Publish(Now.AddDays(30));
         var listings = new FakeListingRepository();
         listings.Items[_listing.Id] = _listing;

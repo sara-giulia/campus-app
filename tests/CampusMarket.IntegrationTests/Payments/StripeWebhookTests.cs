@@ -19,7 +19,7 @@ public sealed class StripeWebhookTests : IntegrationTestBase
 
     private static Listing ActiveListing()
     {
-        var listing = Listing.Create(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(CreatedAt.AddDays(30));
         return listing;
     }

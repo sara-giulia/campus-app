@@ -17,7 +17,7 @@ public class HideListingHandlerTests
     private static readonly Guid OtherAdminId = new("55555555-5555-5555-5555-555555555555");
 
     private static Listing BuildDraftListing() =>
-        Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
 
     private static Listing BuildPublishedListing()
     {

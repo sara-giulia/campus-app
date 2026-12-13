@@ -28,7 +28,7 @@ public class GetListingsHandlerTranslationTests
 
     private Listing Active(string title, DateTimeOffset createdAt)
     {
-        var listing = Listing.Create(SellerId, title, Category.Textbook, Condition.Good, 25m, createdAt, "Stare buna").Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, title, Category.Textbook, Condition.Good, 25m, createdAt, "Stare buna")).Value;
         listing.Publish(Now.AddDays(30));
         _repository.Items[listing.Id] = listing;
         return listing;
@@ -57,7 +57,7 @@ public class GetListingsHandlerTranslationTests
     [Fact]
     public async Task Given_ListingEditedAfterTranslation_When_ListingInEn_Then_TitleIsTheOriginal()
     {
-        _translated.UpdateDetails("Manual de geometrie", Category.Textbook, Condition.Good, 25m, "Stare buna");
+        _translated.UpdateDetails(new Listing.ListingEdits("Manual de geometrie", Category.Textbook, Condition.Good, 25m, "Stare buna"));
 
         var result = await _handler.HandleAsync(new GetListingsQuery(Lang: "en"), CancellationToken.None);
 

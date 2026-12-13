@@ -24,7 +24,7 @@ public class CounterOfferHandlerSuspendedTests
 
     public CounterOfferHandlerSuspendedTests()
     {
-        _listing = Listing.Create(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 150m, Now).Value;
+        _listing = Listing.Create(new Listing.NewListing(_seller.Id, "Algebra book", Category.Textbook, Condition.Good, 150m, Now)).Value;
         _listing.Publish(Now.AddDays(30));
         var offer = Offer.Make(_listing, _buyer.Id, 100m, Now).Value;
         _counter = offer.Counter(_seller.Id, _listing, 130m, Now).Value;

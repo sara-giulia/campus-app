@@ -12,7 +12,7 @@ public class GetListingByIdHandlerTests
     [Fact]
     public async Task Given_ExistingListing_When_Handling_Then_ReturnsResponseMatchingEntity()
     {
-        var listing = Listing.Create(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(Guid.NewGuid(), "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         var repository = new FakeListingRepository();
         repository.Items[listing.Id] = listing;
         var handler = new GetListingByIdHandler(repository, new FakeMemberRepository(), new FixedTimeProvider(Now));
@@ -55,7 +55,7 @@ public class GetListingByIdHandlerTests
 
     private static (FakeListingRepository Repository, Listing Listing) SeedListing(bool publish)
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         if (publish)
             listing.Publish(Now.AddDays(30));
         var repository = new FakeListingRepository();

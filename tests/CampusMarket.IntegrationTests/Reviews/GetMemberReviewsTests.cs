@@ -204,7 +204,7 @@ public sealed class GetMemberReviewsTests : IntegrationTestBase
     // A listing of this seller, published, reserved by the buyer and sold to them.
     private static Listing SoldListing(Member seller, Member buyer, string title)
     {
-        var listing = Listing.Create(seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, title, Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var reservation = listing.Reserve(buyer.Id, CreatedAt).Value;
         listing.ConfirmSale(reservation.Id, CreatedAt);

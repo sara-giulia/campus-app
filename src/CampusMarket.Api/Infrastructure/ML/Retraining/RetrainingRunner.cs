@@ -261,7 +261,7 @@ public sealed partial class RetrainingRunner(
 
         await ProgressAsync(work, run, RetrainingStage.Saving, 90, ct);
         foreach (var (candidate, reasons, metrics, keyMetrics) in results)
-            await SaveVersionAsync(work, run, candidate, reasons, dataAt, metrics, keyMetrics, ct);
+            await SaveVersionAsync(new SaveVersionInput(work, run, candidate, reasons, dataAt, metrics, keyMetrics), ct);
 
         // The run is Running from Start to here: Complete cannot fail.
         run.Complete(timeProvider.GetUtcNow());
@@ -270,10 +270,22 @@ public sealed partial class RetrainingRunner(
         await work.UnitOfWork.CommitAsync(ct);
     }
 
-    private async Task SaveVersionAsync(
-        RunWork work, RetrainingRun run, CandidateModel candidate, IReadOnlyList<string> reasons, DateTimeOffset dataAt,
-        string metrics, string keyMetrics, CancellationToken ct)
+    // Everything SaveVersionAsync needs for one trained model: the scoped services and the run (ambient
+    // state), the candidate and its gate reasons (the result of the training), the dataset moment and the
+    // two JSON strings written to the version.
+    private sealed record SaveVersionInput(
+        RunWork Work,
+        RetrainingRun Run,
+        CandidateModel Candidate,
+        IReadOnlyList<string> Reasons,
+        DateTimeOffset DataAt,
+        string Metrics,
+        string KeyMetrics);
+
+    private async Task SaveVersionAsync(SaveVersionInput input, CancellationToken ct)
     {
+        var (work, run, candidate, reasons, dataAt, metrics, keyMetrics) = input;
+
         // The model has an active version (checked in TrainAndSaveAsync), so its history is never empty.
         var history = await work.Versions.GetByModelAsync(candidate.Model, ct);
         var number = history.Max(v => v.Version) + 1;
@@ -299,10 +311,10 @@ public sealed partial class RetrainingRunner(
             details = Inv($"{candidate.Model} v{number} rejected by the quality gate (run {run.Id}): {string.Join("; ", reasons)}. {keyMetrics}");
         }
 
-        work.AuditLog.AddIfValid(AuditEntry.Create(
+        work.AuditLog.AddIfValid(AuditEntry.Create(new AuditEntry.NewAuditEntry(
             timeProvider.GetUtcNow(), null, AuditActorRole.System,
             version.Status == ModelVersionStatus.Accepted ? AuditAction.ModelVersionAccepted : AuditAction.ModelVersionRejected,
-            AuditTargetType.ModelVersion, version.Id.ToString(), details));
+            AuditTargetType.ModelVersion, version.Id.ToString(), details)));
 
         LogVersion(logger, run.Id, candidate.Model, number, version.Status);
     }

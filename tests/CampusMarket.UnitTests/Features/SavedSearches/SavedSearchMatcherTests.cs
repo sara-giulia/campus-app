@@ -14,7 +14,7 @@ public class SavedSearchMatcherTests
     private static readonly IReadOnlySet<Guid> NoIds = new HashSet<Guid>();
 
     private static Listing Draft(string title = "Casio calculator", Guid? sellerId = null, string? description = null) =>
-        Listing.Create(sellerId ?? SellerId, title, Category.Electronics, Condition.Good, 25m, Now, description).Value;
+        Listing.Create(new Listing.NewListing(sellerId ?? SellerId, title, Category.Electronics, Condition.Good, 25m, Now, description)).Value;
 
     private static Listing Active(string title = "Casio calculator", Guid? sellerId = null, string? description = null)
     {
@@ -24,7 +24,7 @@ public class SavedSearchMatcherTests
     }
 
     private static SavedSearch Search(string? keyword, Category? category = null) =>
-        SavedSearch.Create(MemberId, keyword, category, null, null, null, Now).Value;
+        SavedSearch.Create(new SavedSearch.NewSavedSearch(MemberId, keyword, category, null, null, null, Now)).Value;
 
     private static IReadOnlyList<Listing> CandidatesOf(Listing listing) =>
         SavedSearchMatcher.Candidates([listing], MemberId, NoIds, NoIds);

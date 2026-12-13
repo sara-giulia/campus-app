@@ -16,7 +16,7 @@ public class DeletePhotoHandlerTests
     private static readonly byte[] ThumbnailBytes = [9, 9];
 
     private static Listing BuildListing(string title) =>
-        Listing.Create(SellerId, title, Category.Textbook, Condition.Good, 25m, Now).Value;
+        Listing.Create(new Listing.NewListing(SellerId, title, Category.Textbook, Condition.Good, 25m, Now)).Value;
 
     private static Photo AddPhoto(Listing listing, FakePhotoRepository photos, FakePhotoStorage storage)
     {

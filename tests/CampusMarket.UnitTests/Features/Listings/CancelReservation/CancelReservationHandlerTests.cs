@@ -15,7 +15,7 @@ public class CancelReservationHandlerTests
 
     private static (Listing Listing, Reservation Reservation) BuildReservedListing()
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var reservation = listing.Reserve(BuyerId, Now).Value;
         return (listing, reservation);

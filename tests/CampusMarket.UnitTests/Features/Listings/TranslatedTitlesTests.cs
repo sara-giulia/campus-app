@@ -13,7 +13,7 @@ public class TranslatedTitlesTests
     private readonly FakeListingTranslationRepository _translations = new();
 
     private static Listing Active(string title, string? description = "Stare buna") =>
-        Listing.Create(SellerId, title, Category.Textbook, Condition.Good, 30m, Now, description).Value;
+        Listing.Create(new Listing.NewListing(SellerId, title, Category.Textbook, Condition.Good, 30m, Now, description)).Value;
 
     private void Store(Listing listing, string title, string source = "ro", string? hash = null) =>
         _translations.Items.Add(ListingTranslation.Create(

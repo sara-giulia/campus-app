@@ -47,7 +47,7 @@ public class CheckSavedSearchesHandlerTests
 
     private Listing AddListing(string title = "Casio calculator", Guid? sellerId = null)
     {
-        var listing = Listing.Create(sellerId ?? _seller.Id, title, Category.Electronics, Condition.Good, 25m, Now.AddHours(-1)).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId ?? _seller.Id, title, Category.Electronics, Condition.Good, 25m, Now.AddHours(-1))).Value;
         listing.Publish(Now.AddDays(30));
         _listings.Items[listing.Id] = listing;
         return listing;
@@ -55,7 +55,7 @@ public class CheckSavedSearchesHandlerTests
 
     private SavedSearch AddSearch(Guid memberId, string? keyword = "casio", Category? category = null)
     {
-        var search = SavedSearch.Create(memberId, keyword, category, null, null, null, Now.AddDays(-1)).Value;
+        var search = SavedSearch.Create(new SavedSearch.NewSavedSearch(memberId, keyword, category, null, null, null, Now.AddDays(-1))).Value;
         _savedSearches.Add(search);
         return search;
     }

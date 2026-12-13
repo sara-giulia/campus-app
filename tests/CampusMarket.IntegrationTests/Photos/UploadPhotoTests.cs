@@ -220,7 +220,7 @@ public sealed class UploadPhotoTests : IntegrationTestBase
     {
         // Arrange
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         var existing = Enumerable.Range(0, 5)
             .Select(i => (object)Photo.Create(listing, new ProcessedPhoto([1], [1]), CreatedAt.AddMinutes(i)))
@@ -340,7 +340,7 @@ public sealed class UploadPhotoTests : IntegrationTestBase
     private async Task<(Member Seller, Listing Listing)> SeedSellerAndListingAsync(bool published)
     {
         var seller = Member.Create("Ion Ionescu", "ion@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         if (published)
             listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
 

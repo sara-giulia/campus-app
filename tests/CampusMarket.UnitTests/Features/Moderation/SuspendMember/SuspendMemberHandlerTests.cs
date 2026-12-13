@@ -42,7 +42,7 @@ public class SuspendMemberHandlerTests
 
     private Listing SeedActiveListing(Guid sellerId, string title)
     {
-        var listing = Listing.Create(sellerId, title, Category.Textbook, Condition.Good, 150m, Now.AddDays(-2)).Value;
+        var listing = Listing.Create(new Listing.NewListing(sellerId, title, Category.Textbook, Condition.Good, 150m, Now.AddDays(-2))).Value;
         listing.Publish(Now.AddDays(30));
         _listings.Items[listing.Id] = listing;
         return listing;
@@ -256,7 +256,7 @@ public class SuspendMemberHandlerTests
     [Fact]
     public async Task Given_PendingOfferWhoseListingIsNotInRepository_When_Suspending_Then_NotificationHasEmptyTitle()
     {
-        var listing = Listing.Create(OtherSellerId, "Physics notes", Category.Textbook, Condition.Good, 150m, Now.AddDays(-2)).Value;
+        var listing = Listing.Create(new Listing.NewListing(OtherSellerId, "Physics notes", Category.Textbook, Condition.Good, 150m, Now.AddDays(-2))).Value;
         listing.Publish(Now.AddDays(30));
         var offer = SeedOffer(listing, _member.Id, 120m);
 

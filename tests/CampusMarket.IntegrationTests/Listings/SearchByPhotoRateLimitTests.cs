@@ -103,7 +103,7 @@ public sealed class SearchByPhotoRateLimitTests : IntegrationTestBase
     {
         // Arrange
         var seller = Member.Create("Ana Popescu", "ana@student.ro", CreatedAt).Value;
-        var listing = Listing.Create(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         await SeedAsync(seller, listing);
         await using var app = WithPhotoSearchLimit(new FakeImageEmbedder());

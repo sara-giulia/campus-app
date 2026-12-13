@@ -23,7 +23,7 @@ public class GetListingShareHandlerTests
 
     private static Listing BuildListing(bool publish = true, string? description = null)
     {
-        var listing = Listing.Create(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, description).Value;
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, 25m, Now, description)).Value;
         if (publish)
             listing.Publish(Now.AddDays(30));
         return listing;
@@ -242,7 +242,7 @@ public class GetListingShareHandlerTests
         seller.Suspend(AdminId, "Scam", Now.AddDays(1), Now);
         var members = new FakeMemberRepository();
         members.Items[seller.Id] = seller;
-        var listing = Listing.Create(seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var listings = new FakeListingRepository();
         listings.Items[listing.Id] = listing;
@@ -261,7 +261,7 @@ public class GetListingShareHandlerTests
         seller.Suspend(AdminId, "Scam", Now.AddDays(1), Now);
         var members = new FakeMemberRepository();
         members.Items[seller.Id] = seller;
-        var listing = Listing.Create(seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now).Value;
+        var listing = Listing.Create(new Listing.NewListing(seller.Id, "Algebra book", Category.Textbook, Condition.Good, 25m, Now)).Value;
         listing.Publish(Now.AddDays(30));
         var listings = new FakeListingRepository();
         listings.Items[listing.Id] = listing;
@@ -277,7 +277,7 @@ public class GetListingShareHandlerTests
     public async Task Given_PhotosOfAnotherListing_When_Handling_Then_IgnoresThem()
     {
         var listing = BuildListing();
-        var otherListing = Listing.Create(SellerId, "Physics notes", Category.Textbook, Condition.Good, 10m, Now).Value;
+        var otherListing = Listing.Create(new Listing.NewListing(SellerId, "Physics notes", Category.Textbook, Condition.Good, 10m, Now)).Value;
         otherListing.Publish(Now.AddDays(30));
         var listings = new FakeListingRepository();
         listings.Items[listing.Id] = listing;
