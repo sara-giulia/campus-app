@@ -246,4 +246,5 @@ export const roMl = {
   'memberSearch.emptyText': 'Niciun nume nu conține „{q}”. Încearcă alt nume.',
   'memberSearch.emptyAll': 'Nu există încă alți membri.',
   'memberSearch.count': 'Membri găsiți: {count}',
+  'memberSearch.memberSince': 'Membru din {date}',
 }

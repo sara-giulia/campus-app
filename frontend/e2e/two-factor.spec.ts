@@ -1,6 +1,6 @@
 // 2 "login" permits (login + verify-code); the budget of the whole run is at the top of login.spec.ts.
 import { expect, test } from '@playwright/test'
-import { ro } from '../src/i18n/ro.ts'
+import { ro } from '../src/i18n/ro/index.ts'
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from './support/admin.ts'
 import { deleteMessagesTo, getLatestTwoFactorCode } from './support/mailpit.ts'
 

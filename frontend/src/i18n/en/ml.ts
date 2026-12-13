@@ -246,4 +246,5 @@ export const enMl = {
   'memberSearch.emptyText': 'No name contains “{q}”. Try another name.',
   'memberSearch.emptyAll': 'There are no other members yet.',
   'memberSearch.count': 'Members found: {count}',
+  'memberSearch.memberSince': 'Member since {date}',
 }
