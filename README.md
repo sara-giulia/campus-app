@@ -1058,7 +1058,7 @@ The files are stored under one key per listing: `<listingId>/<photoId>.webp` and
 A listing that is published without any photo gets a picture made by the app, so its card and its page are not empty. The picture is a photo with `isGenerated: true` and it goes away as soon as the seller adds a real photo (it does not count towards the 5-photo limit). The page labels an AI illustration "Ilustrație generată AI" / "AI-generated illustration" at the top of the picture (with a hint that it is not a photo of the item). The SVG is only a stand-in (`Photo.IsPlaceholder`): the frontend shows the category illustration instead, it is never a cover (`GetCoversAsync`), and when a model is set the SVG is replaced by the model's image (the service queues every Active listing at start, so the demo seed and older listings get a real picture too, within the daily limit).
 
 - Publishing does not wait: `PublishListingHandler` puts the listing id in a queue (`IImageGenerationQueue`) after the commit and the endpoint answers 204; `ImageGenerationService` (a background service) makes the images one by one through `GenerateListingImageHandler`. At start the service also goes through the `Active` listings, so the demo seed on Render gets its pictures after every deploy.
-- **Never for spam.** A listing the spam model flagged at publish (a pending automatic report, `Report.FlagsSpam`) is not queued, is skipped by the start-up pass, and is refused again by the handler (`Photo.ListingFlaggedAsSpam`), so no external API is called for it. When an Admin dismisses the report, the next start of the service gives it a picture; a confirmed report hides the listing.
+- **Never for spam.** A listing the spam model flagged at publish (a pending automatic report, `Report.IsOpenSpamFlag`) is not queued, is skipped by the start-up pass, and is refused again by the handler (`Photo.ListingFlaggedAsSpam`), so no external API is called for it. When an Admin dismisses the report, the next start of the service gives it a picture; a confirmed report hides the listing.
 - `GenerateListingImageHandler` checks again that the listing is `Active`, has no photo and is not flagged, because all three can change while it waits.
 - **Provider**, chosen with `ImageGeneration:Provider` (`IImageGenerator`):
   - `Svg` (default): an 800×600 SVG with the colour and icon of the category, the title (at most 3 lines, whole words) and the category name. Only the seller's own words; every text is XML-escaped. It is also the fallback of the two others.
@@ -1344,10 +1344,7 @@ However the work is split, every slice comes with its tests, its Postman request
 
 ### Code conventions
 
-- Private instance fields use `_camelCase`: `_reservations`, `_hasher`, `_value`. Decided in week 5, because code review v3 and v5 disagreed on the `_` (`REVIEW.md`, row 14).
-- Constructor parameters, including primary constructor parameters (`repository` in `RegisterHandler`), have no `_`.
-- `const` and `static readonly` fields use `PascalCase`: `Now`, `CreatedAt`, `InvalidCredentials`.
-- When EF Core uses a field by name (`HasField("_reservations")`), rename the string together with the field: a wrong name still builds, but fails at runtime.
+The naming and code conventions for C# and TypeScript/React, with the documented exceptions, are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Testing
 

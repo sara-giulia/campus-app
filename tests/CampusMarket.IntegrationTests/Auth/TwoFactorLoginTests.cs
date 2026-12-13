@@ -126,7 +126,7 @@ public sealed partial class TwoFactorLoginTests : IntegrationTestBase
     {
         // Arrange
         var admin = BuildAdmin();
-        admin.TwoFactorEnabled.Should().BeFalse();
+        admin.IsTwoFactorEnabled.Should().BeFalse();
         await SeedAsync(admin);
         var emails = new CapturingEmailSender();
         await using var host = WithEmailSender(emails);

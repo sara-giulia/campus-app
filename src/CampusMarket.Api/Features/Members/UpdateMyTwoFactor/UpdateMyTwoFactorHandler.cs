@@ -6,7 +6,7 @@ using CampusMarket.Api.Domain.Members;
 namespace CampusMarket.Api.Features.Members.UpdateMyTwoFactor;
 
 // Turns email-code 2FA on or off for the signed-in member. The current password must be right
-// (same error code as a wrong login password). Admin always has 2FA on — Member.TwoFactorRequired
+// (same error code as a wrong login password). Admin always has 2FA on — Member.IsTwoFactorRequired
 // enforces that whatever the stored flag says; writing false there is still accepted but keeps
 // having no effect on sign-in. The GET of the profile shows "always on" for Admin regardless.
 public sealed class UpdateMyTwoFactorHandler(
@@ -29,7 +29,7 @@ public sealed class UpdateMyTwoFactorHandler(
                 Error.Validation("Auth.InvalidCredentials", "The email or the password is wrong."));
 
         // Only a real change is recorded: sending the same value again changes nothing.
-        var changed = member.TwoFactorEnabled != command.Enabled;
+        var changed = member.IsTwoFactorEnabled != command.Enabled;
         member.SetTwoFactorEnabled(command.Enabled);
         repository.Update(member);
         if (changed)

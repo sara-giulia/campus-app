@@ -61,7 +61,7 @@ public class UpdateMyTwoFactorHandlerTests
         result.Error.Type.Should().Be(ErrorType.Validation);
         result.Error.Code.Should().Be("Auth.InvalidCredentials");
         result.Error.Message.Should().Be("The email or the password is wrong.");
-        member.TwoFactorEnabled.Should().BeFalse();
+        member.IsTwoFactorEnabled.Should().BeFalse();
         repository.UpdateCount.Should().Be(0);
         unitOfWork.SaveCount.Should().Be(0);
     }
@@ -81,7 +81,7 @@ public class UpdateMyTwoFactorHandlerTests
         result.Error.Type.Should().Be(ErrorType.Validation);
         result.Error.Code.Should().Be("Auth.InvalidCredentials");
         result.Error.Message.Should().Be("The email or the password is wrong.");
-        member.TwoFactorEnabled.Should().BeFalse();
+        member.IsTwoFactorEnabled.Should().BeFalse();
         repository.UpdateCount.Should().Be(0);
         unitOfWork.SaveCount.Should().Be(0);
     }
@@ -99,8 +99,8 @@ public class UpdateMyTwoFactorHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(member.Id);
-        member.TwoFactorEnabled.Should().BeTrue();
-        member.TwoFactorRequired.Should().BeTrue();
+        member.IsTwoFactorEnabled.Should().BeTrue();
+        member.IsTwoFactorRequired.Should().BeTrue();
         repository.UpdateCount.Should().Be(1);
         unitOfWork.SaveCount.Should().Be(1);
     }
@@ -118,8 +118,8 @@ public class UpdateMyTwoFactorHandlerTests
         var result = await handler.HandleAsync(new UpdateMyTwoFactorCommand(member.Id, false, "secret12"), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        member.TwoFactorEnabled.Should().BeFalse();
-        member.TwoFactorRequired.Should().BeFalse();
+        member.IsTwoFactorEnabled.Should().BeFalse();
+        member.IsTwoFactorRequired.Should().BeFalse();
         repository.UpdateCount.Should().Be(1);
         unitOfWork.SaveCount.Should().Be(1);
     }
@@ -136,8 +136,8 @@ public class UpdateMyTwoFactorHandlerTests
         var result = await handler.HandleAsync(new UpdateMyTwoFactorCommand(member.Id, false, "secret12"), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        member.TwoFactorEnabled.Should().BeFalse();
-        member.TwoFactorRequired.Should().BeTrue();
+        member.IsTwoFactorEnabled.Should().BeFalse();
+        member.IsTwoFactorRequired.Should().BeTrue();
         repository.UpdateCount.Should().Be(1);
         unitOfWork.SaveCount.Should().Be(1);
     }

@@ -87,7 +87,7 @@ public sealed class EfMemberRepository(CampusMarketDbContext db) : IMemberReposi
     {
         var startedBefore = now - Member.DigestPeriod;
         return await db.Members
-            .Where(m => m.WeeklyDigestEnabled && m.DigestPeriodStart != null && m.DigestPeriodStart <= startedBefore)
+            .Where(m => m.IsWeeklyDigestEnabled && m.DigestPeriodStart != null && m.DigestPeriodStart <= startedBefore)
             .ToListAsync(ct);
     }
 }

@@ -16,8 +16,10 @@ public sealed class TranslationOptions
 {
     public const string SectionName = "Translation";
 
-    // false in the tests, to keep the host quiet.
-    public bool BackgroundEnabled { get; set; } = true;
+    // false in the tests, to keep the host quiet. The configuration key stays "BackgroundEnabled"
+    // (Translation:BackgroundEnabled / Translation__BackgroundEnabled), only the C# name has the Is prefix.
+    [ConfigurationKeyName("BackgroundEnabled")]
+    public bool IsBackgroundEnabled { get; set; } = true;
 
     // The one-time backfill at startup (TranslationBackfillService): listings per batch and the pause between batches.
     public int BackfillBatchSize { get; set; } = 10;
