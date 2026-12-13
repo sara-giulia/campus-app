@@ -12,12 +12,12 @@ public static class LiftSuspensionEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{memberId:guid}/lift-suspension", Handle)
+        group.MapPost("/{memberId:guid}/lift-suspension", HandleAsync)
             .WithName("LiftSuspension")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid memberId,
         ClaimsPrincipal user,
         ICommandHandler<LiftSuspensionCommand, Guid> handler,

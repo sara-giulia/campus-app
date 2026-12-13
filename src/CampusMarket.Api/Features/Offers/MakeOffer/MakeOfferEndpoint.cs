@@ -10,13 +10,13 @@ public static class MakeOfferEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/offers", Handle)
+        group.MapPost("/{id:guid}/offers", HandleAsync)
             .WithName("MakeOffer")
             .RequireAuthorization()
             .AddEndpointFilter<ValidationFilter<OfferAmountRequest>>();
     }
 
-    private static async Task<Results<CreatedAtRoute<MakeOfferResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<MakeOfferResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         OfferAmountRequest request,
         ClaimsPrincipal user,

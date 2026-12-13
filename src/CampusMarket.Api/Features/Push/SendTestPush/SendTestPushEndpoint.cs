@@ -10,12 +10,12 @@ public static class SendTestPushEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/test", Handle)
+        group.MapPost("/test", HandleAsync)
             .WithName("SendTestPush")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<PushDelivery>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<PushDelivery>, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,
         ICommandHandler<SendTestPushCommand, PushDelivery> handler,
         CancellationToken ct)

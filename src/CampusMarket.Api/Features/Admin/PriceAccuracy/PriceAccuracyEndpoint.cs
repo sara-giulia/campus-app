@@ -7,12 +7,12 @@ public static class PriceAccuracyEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/price-accuracy", Handle)
+        group.MapGet("/price-accuracy", HandleAsync)
             .WithName("GetPriceAccuracy")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Ok<PriceAccuracyResponse>> Handle(
+    private static async Task<Ok<PriceAccuracyResponse>> HandleAsync(
         IQueryHandler<PriceAccuracyQuery, PriceAccuracyResponse> handler,
         CancellationToken ct)
     {

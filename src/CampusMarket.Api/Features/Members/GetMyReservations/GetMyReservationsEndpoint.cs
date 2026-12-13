@@ -9,12 +9,12 @@ public static class GetMyReservationsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/me/reservations", Handle)
+        group.MapGet("/me/reservations", HandleAsync)
             .WithName("GetMyReservations")
             .RequireAuthorization();
     }
 
-    private static async Task<Ok<GetMyReservationsResponse>> Handle(
+    private static async Task<Ok<GetMyReservationsResponse>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetMyReservationsQuery, GetMyReservationsResponse> handler,
         CancellationToken ct)

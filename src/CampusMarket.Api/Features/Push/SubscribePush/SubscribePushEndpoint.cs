@@ -10,12 +10,12 @@ public static class SubscribePushEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/subscriptions", Handle)
+        group.MapPost("/subscriptions", HandleAsync)
             .WithName("SubscribePush")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         SubscribePushRequest request,
         ClaimsPrincipal user,
         ICommandHandler<SubscribePushCommand, Guid> handler,

@@ -10,12 +10,12 @@ public static class GoogleSignInEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/google", Handle)
+        group.MapPost("/google", HandleAsync)
             .WithName("GoogleSignIn")
             .RequireRateLimiting("login");
     }
 
-    private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> HandleAsync(
         GoogleSignInRequest request,
         ICommandHandler<GoogleSignInCommand, LoginResponse> handler,
         HttpContext http,

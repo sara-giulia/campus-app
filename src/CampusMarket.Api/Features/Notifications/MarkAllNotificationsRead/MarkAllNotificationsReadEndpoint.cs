@@ -9,12 +9,12 @@ public static class MarkAllNotificationsReadEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/read-all", Handle)
+        group.MapPost("/read-all", HandleAsync)
             .WithName("MarkAllNotificationsRead")
             .RequireAuthorization();
     }
 
-    private static async Task<NoContent> Handle(
+    private static async Task<NoContent> HandleAsync(
         ClaimsPrincipal user,
         ICommandHandler<MarkAllNotificationsReadCommand, int> handler,
         CancellationToken ct)

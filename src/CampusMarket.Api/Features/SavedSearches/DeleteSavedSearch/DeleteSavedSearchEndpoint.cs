@@ -10,12 +10,12 @@ public static class DeleteSavedSearchEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapDelete("/{id:guid}", Handle)
+        group.MapDelete("/{id:guid}", HandleAsync)
             .WithName("DeleteSavedSearch")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<DeleteSavedSearchCommand, Guid> handler,

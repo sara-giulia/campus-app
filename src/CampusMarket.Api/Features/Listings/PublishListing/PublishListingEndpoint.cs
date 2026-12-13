@@ -12,12 +12,12 @@ public static class PublishListingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/publish", Handle)
+        group.MapPost("/{id:guid}/publish", HandleAsync)
             .WithName("PublishListing")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<PublishListingCommand, Guid> handler,

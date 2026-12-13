@@ -13,11 +13,11 @@ public static class RecordViewEndpoint
     // Public: a visitor who is not logged in is counted by the random id in X-Visitor-Id.
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/views", Handle)
+        group.MapPost("/{id:guid}/views", HandleAsync)
             .WithName("RecordListingView");
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         HttpRequest request,
         ClaimsPrincipal user,

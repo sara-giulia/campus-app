@@ -10,11 +10,11 @@ public static class GetSimilarListingsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{id:guid}/similar", Handle)
+        group.MapGet("/{id:guid}/similar", HandleAsync)
             .WithName("GetSimilarListings");
     }
 
-    private static async Task<Results<Ok<GetSimilarListingsResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetSimilarListingsResponse>, ProblemHttpResult>> HandleAsync(
         [AsParameters] GetSimilarListingsRequest request,
         string? lang,
         ClaimsPrincipal user,

@@ -14,13 +14,13 @@ public static class SearchByPhotoEndpoint
     {
         // multipart/form-data with the image in the "file" field, like the other photo endpoints. The search
         // works for anyone (no login required); the token is only used to apply the viewer's blocks.
-        group.MapPost("/search/photo", Handle)
+        group.MapPost("/search/photo", HandleAsync)
             .WithName("SearchByPhoto")
             .DisableAntiforgery()
             .RequireRateLimiting("photo-search");
     }
 
-    private static async Task<Results<Ok<SearchByPhotoResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<SearchByPhotoResponse>, ProblemHttpResult>> HandleAsync(
         IFormFile? file,
         string? lang,
         ClaimsPrincipal user,

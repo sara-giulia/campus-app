@@ -10,11 +10,11 @@ public static class GetMemberByIdEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{id:guid}", Handle)
+        group.MapGet("/{id:guid}", HandleAsync)
             .WithName("GetMemberById");
     }
 
-    private static async Task<Results<Ok<GetMemberByIdResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetMemberByIdResponse>, ProblemHttpResult>> HandleAsync(
         [AsParameters] GetMemberByIdRequest request,
         ClaimsPrincipal user,
         IQueryHandler<GetMemberByIdQuery, GetMemberByIdResponse> handler,

@@ -7,12 +7,12 @@ public static class GetMlModelsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/models", Handle)
+        group.MapGet("/models", HandleAsync)
             .WithName("GetMlModels")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Ok<GetMlModelsResponse>> Handle(
+    private static async Task<Ok<GetMlModelsResponse>> HandleAsync(
         IQueryHandler<GetMlModelsQuery, GetMlModelsResponse> handler,
         CancellationToken ct)
     {

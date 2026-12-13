@@ -10,12 +10,12 @@ public static class AddFavoriteEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{listingId:guid}", Handle)
+        group.MapPost("/{listingId:guid}", HandleAsync)
             .WithName("AddFavorite")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<AddFavoriteResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<AddFavoriteResponse>, ProblemHttpResult>> HandleAsync(
         Guid listingId,
         ClaimsPrincipal user,
         ICommandHandler<AddFavoriteCommand, AddFavoriteResponse> handler,

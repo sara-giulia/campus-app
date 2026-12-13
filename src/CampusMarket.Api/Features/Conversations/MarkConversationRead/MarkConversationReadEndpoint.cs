@@ -10,12 +10,12 @@ public static class MarkConversationReadEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/read", Handle)
+        group.MapPost("/{id:guid}/read", HandleAsync)
             .WithName("MarkConversationRead")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<MarkConversationReadCommand, int> handler,

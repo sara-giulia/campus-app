@@ -12,12 +12,12 @@ public static class UpdateListingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPut("/{id:guid}", Handle)
+        group.MapPut("/{id:guid}", HandleAsync)
             .WithName("UpdateListing")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         UpdateListingRequest request,
         ClaimsPrincipal user,

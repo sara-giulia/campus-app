@@ -10,12 +10,12 @@ public static class AddReviewEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{listingId:guid}/reviews", Handle)
+        group.MapPost("/{listingId:guid}/reviews", HandleAsync)
             .WithName("AddReview")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<AddReviewResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<AddReviewResponse>, ProblemHttpResult>> HandleAsync(
         Guid listingId,
         AddReviewRequest request,
         ClaimsPrincipal user,

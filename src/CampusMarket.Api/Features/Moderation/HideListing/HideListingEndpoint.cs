@@ -12,12 +12,12 @@ public static class HideListingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{listingId:guid}/hide", Handle)
+        group.MapPost("/{listingId:guid}/hide", HandleAsync)
             .WithName("HideListing")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid listingId,
         ClaimsPrincipal user,
         ICommandHandler<HideListingCommand, Guid> handler,
