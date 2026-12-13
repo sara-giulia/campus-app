@@ -60,7 +60,7 @@ public sealed class UpdateMyWeeklyDigestTests : IntegrationTestBase
         (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
 
         var saved = await SavedAsync(member.Id);
-        saved.WeeklyDigestEnabled.Should().BeTrue();
+        saved.IsWeeklyDigestEnabled.Should().BeTrue();
         saved.DigestPeriodStart.Should().Be(_clock.GetUtcNow().ToMicroseconds());
 
         var profile = await client.GetFromJsonAsync<GetMyProfileResponse>(ProfileUrl, Json);
@@ -83,7 +83,7 @@ public sealed class UpdateMyWeeklyDigestTests : IntegrationTestBase
         (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
 
         var saved = await SavedAsync(member.Id);
-        saved.WeeklyDigestEnabled.Should().BeTrue();
+        saved.IsWeeklyDigestEnabled.Should().BeTrue();
         saved.DigestPeriodStart.Should().Be(OptedInAt);
     }
 
@@ -103,7 +103,7 @@ public sealed class UpdateMyWeeklyDigestTests : IntegrationTestBase
         (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
 
         var saved = await SavedAsync(member.Id);
-        saved.WeeklyDigestEnabled.Should().BeFalse();
+        saved.IsWeeklyDigestEnabled.Should().BeFalse();
         saved.DigestPeriodStart.Should().BeNull();
     }
 
@@ -125,7 +125,7 @@ public sealed class UpdateMyWeeklyDigestTests : IntegrationTestBase
         profile.WeeklyDigestEnabled.Should().BeFalse();
 
         var saved = await SavedAsync(member.Id);
-        saved.WeeklyDigestEnabled.Should().BeFalse();
+        saved.IsWeeklyDigestEnabled.Should().BeFalse();
         saved.DigestPeriodStart.Should().BeNull();
     }
 
@@ -146,7 +146,7 @@ public sealed class UpdateMyWeeklyDigestTests : IntegrationTestBase
         problem!.Code.Should().Be("Auth.Unauthorized");
 
         var saved = await SavedAsync(member.Id);
-        saved.WeeklyDigestEnabled.Should().BeFalse();
+        saved.IsWeeklyDigestEnabled.Should().BeFalse();
         saved.DigestPeriodStart.Should().BeNull();
     }
 
@@ -171,7 +171,7 @@ public sealed class UpdateMyWeeklyDigestTests : IntegrationTestBase
         var members = await QueryDbAsync(db => db.Set<Member>().AsNoTracking().ToListAsync());
         var saved = members.Should().ContainSingle().Subject;
         saved.Id.Should().Be(other.Id);
-        saved.WeeklyDigestEnabled.Should().BeFalse();
+        saved.IsWeeklyDigestEnabled.Should().BeFalse();
         saved.DigestPeriodStart.Should().BeNull();
     }
 }

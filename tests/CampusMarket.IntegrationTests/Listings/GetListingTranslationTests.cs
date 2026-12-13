@@ -257,7 +257,7 @@ public sealed class GetListingTranslationTests : IntegrationTestBase
     public async Task Given_QuotaExceeded_When_GettingTranslation_Then_Returns503WithQuotaCodeAndStoresNothing()
     {
         var listing = await SeedListingAsync();
-        using var app = WithTranslator(new CountingTranslator { QuotaExceeded = true });
+        using var app = WithTranslator(new CountingTranslator { IsQuotaExceeded = true });
         using var client = ClientOf(app);
 
         var response = await client.GetAsync($"/api/v1/listings/{listing.Id}/translation?lang=en");

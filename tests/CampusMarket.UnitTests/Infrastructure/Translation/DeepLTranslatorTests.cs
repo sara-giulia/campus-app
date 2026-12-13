@@ -123,7 +123,7 @@ public class DeepLTranslatorTests
         var act = () => Create().TranslateAsync(Title, Description, "en");
 
         var thrown = await act.Should().ThrowAsync<TranslationUnavailableException>();
-        thrown.Which.QuotaExceeded.Should().BeTrue();
+        thrown.Which.IsQuotaExceeded.Should().BeTrue();
         _logger.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Message.Contains("456"));
     }
 
@@ -139,7 +139,7 @@ public class DeepLTranslatorTests
         var act = () => Create().TranslateAsync(Title, Description, "en");
 
         var thrown = await act.Should().ThrowAsync<TranslationUnavailableException>();
-        thrown.Which.QuotaExceeded.Should().BeFalse();
+        thrown.Which.IsQuotaExceeded.Should().BeFalse();
         _logger.Entries.Should().Contain(e => e.Message.Contains(((int)status).ToString()));
     }
 
@@ -151,7 +151,7 @@ public class DeepLTranslatorTests
         var act = () => Create().TranslateAsync(Title, Description, "en");
 
         var thrown = await act.Should().ThrowAsync<TranslationUnavailableException>();
-        thrown.Which.QuotaExceeded.Should().BeFalse();
+        thrown.Which.IsQuotaExceeded.Should().BeFalse();
         thrown.Which.InnerException.Should().BeOfType<HttpRequestException>();
     }
 

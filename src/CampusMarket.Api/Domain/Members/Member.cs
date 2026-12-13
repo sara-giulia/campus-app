@@ -16,19 +16,19 @@ public sealed class Member
 
     public bool IsAdmin => Role == MemberRole.Admin;
 
-    // Opt-in email-code 2FA for non-Admin members; Admin is always on (see TwoFactorRequired).
+    // Opt-in email-code 2FA for non-Admin members; Admin is always on (see IsTwoFactorRequired).
     // Flipped from the profile (PUT /members/me/two-factor) after the current password is verified.
-    public bool TwoFactorEnabled { get; private set; }
+    public bool IsTwoFactorEnabled { get; private set; }
 
-    // The Admin role always requires 2FA; everyone else follows the TwoFactorEnabled flag.
+    // The Admin role always requires 2FA; everyone else follows the IsTwoFactorEnabled flag.
     // Google sign-in later will also go through the 2FA step when this is true.
-    public bool TwoFactorRequired => IsAdmin || TwoFactorEnabled;
+    public bool IsTwoFactorRequired => IsAdmin || IsTwoFactorEnabled;
 
     // How much time a weekly digest email covers.
     public static readonly TimeSpan DigestPeriod = TimeSpan.FromDays(7);
 
     // Opt-in weekly digest email, turned on or off from the profile (PUT /members/me/weekly-digest).
-    public bool WeeklyDigestEnabled { get; private set; }
+    public bool IsWeeklyDigestEnabled { get; private set; }
 
     // Start of the period the next digest covers: when the member opted in, then when the last
     // digest was made. Null while the digest is off.
@@ -36,7 +36,7 @@ public sealed class Member
 
     // The digest is due once a whole period has passed since DigestPeriodStart.
     public bool IsDigestDue(DateTimeOffset now) =>
-        WeeklyDigestEnabled && DigestPeriodStart is { } start && now - start >= DigestPeriod;
+        IsWeeklyDigestEnabled && DigestPeriodStart is { } start && now - start >= DigestPeriod;
 
     public const int MaxSuspensionReasonLength = 500;
     // A temporary suspension lasts at most this long; anything longer is a permanent one (no end date).
@@ -189,25 +189,25 @@ public sealed class Member
     }
 
     // Turns email-code 2FA on or off for this member. The Admin role already requires it
-    // (TwoFactorRequired), so turning it off there is a no-op — same answer whether the flag
+    // (IsTwoFactorRequired), so turning it off there is a no-op — same answer whether the flag
     // ends true or false. The handler checks the current password before calling this.
-    public void SetTwoFactorEnabled(bool enabled) => TwoFactorEnabled = enabled;
+    public void SetTwoFactorEnabled(bool enabled) => IsTwoFactorEnabled = enabled;
 
     // Turns the weekly digest on or off. Turning it on starts a new period now, so the first digest
     // comes a week later and covers only that week; sending the same value again changes nothing.
     public void SetWeeklyDigest(bool enabled, DateTimeOffset now)
     {
-        if (enabled == WeeklyDigestEnabled)
+        if (enabled == IsWeeklyDigestEnabled)
             return;
 
-        WeeklyDigestEnabled = enabled;
+        IsWeeklyDigestEnabled = enabled;
         DigestPeriodStart = enabled ? now : null;
     }
 
     // A digest was made (sent, or skipped because there was nothing to tell): the next one covers the time from now.
     public void StartNextDigestPeriod(DateTimeOffset now)
     {
-        if (WeeklyDigestEnabled)
+        if (IsWeeklyDigestEnabled)
             DigestPeriodStart = now;
     }
 

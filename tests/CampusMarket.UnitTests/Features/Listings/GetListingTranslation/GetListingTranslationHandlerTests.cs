@@ -241,7 +241,7 @@ public class GetListingTranslationHandlerTests
     public async Task Given_QuotaExceeded_When_Handling_Then_QuotaExceededAndNothingSaved()
     {
         var listing = Active();
-        _translator.Failure = _ => new TranslationUnavailableException("quota", quotaExceeded: true);
+        _translator.Failure = _ => new TranslationUnavailableException("quota", isQuotaExceeded: true);
 
         var result = await Handle(listing.Id);
 

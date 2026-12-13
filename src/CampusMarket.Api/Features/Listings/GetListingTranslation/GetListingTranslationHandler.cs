@@ -51,7 +51,7 @@ public sealed class GetListingTranslationHandler(
         catch (TranslationUnavailableException ex)
         {
             // Nothing is stored: the next request tries again.
-            return Result<GetListingTranslationResponse>.Failure(ex.QuotaExceeded
+            return Result<GetListingTranslationResponse>.Failure(ex.IsQuotaExceeded
                 ? Error.Unavailable(TranslationErrors.QuotaExceededCode, "The translation quota is used up.")
                 : Error.Unavailable(TranslationErrors.UnavailableCode, "The translation is not available right now."));
         }

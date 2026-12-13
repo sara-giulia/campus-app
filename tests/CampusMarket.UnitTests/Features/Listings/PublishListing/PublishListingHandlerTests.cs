@@ -281,7 +281,7 @@ public class PublishListingHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         reports.Items.Should().ContainSingle();
-        reports.Items[0].FlagsSpam.Should().BeTrue();
+        reports.Items[0].IsOpenSpamFlag.Should().BeTrue();
         queue.Enqueued.Should().BeEmpty();
     }
 

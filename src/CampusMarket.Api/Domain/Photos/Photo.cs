@@ -81,7 +81,7 @@ public sealed class Photo
     }
 
     // Only an Active listing (a public page) with no photo at all gets a generated image, and never one the
-    // spam model flagged (a pending automatic report, see Report.FlagsSpam): no picture is made, and no
+    // spam model flagged (a pending automatic report, see Report.IsOpenSpamFlag): no picture is made, and no
     // external service is called, for a listing an Admin still has to check. Checked before the image is
     // drawn, and again when it is saved.
     public static Error? CheckCanGenerate(Listing listing, int existingCount, bool flaggedAsSpam = false)
