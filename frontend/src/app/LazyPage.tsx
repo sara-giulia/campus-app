@@ -15,6 +15,7 @@ export function LazyPage({ children }: { children: ReactNode }) {
   )
 }
 
+// Class on purpose: error boundaries have no hook API in React.
 class ChunkErrorBoundary extends Component<{ children: ReactNode }, { error: unknown }> {
   constructor(props: { children: ReactNode }) {
     super(props)
