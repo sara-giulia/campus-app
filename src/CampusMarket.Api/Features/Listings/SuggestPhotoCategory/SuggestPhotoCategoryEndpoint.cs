@@ -13,13 +13,13 @@ public static class SuggestPhotoCategoryEndpoint
     {
         // multipart/form-data with the image in the "file" field, like an upload. The token is in the
         // Authorization header (no cookies), so the antiforgery check of forms is not needed.
-        group.MapPost("/category-suggestion/photo", Handle)
+        group.MapPost("/category-suggestion/photo", HandleAsync)
             .WithName("SuggestPhotoCategory")
             .RequireAuthorization()
             .DisableAntiforgery();
     }
 
-    private static async Task<Results<Ok<SuggestCategoryResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<SuggestCategoryResponse>, ProblemHttpResult>> HandleAsync(
         IFormFile? file,
         IQueryHandler<SuggestPhotoCategoryQuery, SuggestCategoryResponse> handler,
         CancellationToken ct)

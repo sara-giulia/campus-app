@@ -8,11 +8,11 @@ public static class RefreshEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/refresh", Handle)
+        group.MapPost("/refresh", HandleAsync)
             .WithName("Refresh");
     }
 
-    private static async Task<Results<Ok<RefreshResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<RefreshResponse>, ProblemHttpResult>> HandleAsync(
         HttpContext http,
         ICommandHandler<RefreshCommand, RefreshResponse> handler,
         CancellationToken ct)

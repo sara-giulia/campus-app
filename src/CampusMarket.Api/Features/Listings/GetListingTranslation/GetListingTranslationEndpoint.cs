@@ -11,12 +11,12 @@ public static class GetListingTranslationEndpoint
     public static void Map(RouteGroupBuilder group)
     {
         // Public, like GetListingById: the handler only answers for listings the caller may see.
-        group.MapGet("/{id:guid}/translation", Handle)
+        group.MapGet("/{id:guid}/translation", HandleAsync)
             .WithName("GetListingTranslation")
             .RequireRateLimiting("translation");
     }
 
-    private static async Task<Results<Ok<GetListingTranslationResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetListingTranslationResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         string? lang,
         ClaimsPrincipal user,

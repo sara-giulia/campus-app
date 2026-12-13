@@ -10,11 +10,11 @@ public static class GetListingPhotosEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{listingId:guid}/photos", Handle)
+        group.MapGet("/{listingId:guid}/photos", HandleAsync)
             .WithName("GetListingPhotos");
     }
 
-    private static async Task<Results<Ok<GetListingPhotosResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetListingPhotosResponse>, ProblemHttpResult>> HandleAsync(
         Guid listingId,
         ClaimsPrincipal user,
         IQueryHandler<GetListingPhotosQuery, GetListingPhotosResponse> handler,

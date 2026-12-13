@@ -13,12 +13,12 @@ public static class StripeWebhookEndpoint
     {
         // Unauthenticated: Stripe does not send an Authorization header. Authenticity is proven by
         // the Stripe-Signature header; see StripeWebhookHandler.
-        group.MapPost("/stripe/webhook", Handle)
+        group.MapPost("/stripe/webhook", HandleAsync)
             .WithName("StripeWebhook")
             .AllowAnonymous();
     }
 
-    private static async Task<Results<Ok, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok, ProblemHttpResult>> HandleAsync(
         HttpRequest request,
         ICommandHandler<StripeWebhookCommand, int> handler,
         CancellationToken ct)

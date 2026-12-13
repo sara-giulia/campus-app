@@ -8,12 +8,12 @@ public static class SuggestPriceEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/price-suggestion", Handle)
+        group.MapPost("/price-suggestion", HandleAsync)
             .WithName("SuggestPrice")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<SuggestPriceResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<SuggestPriceResponse>, ProblemHttpResult>> HandleAsync(
         SuggestPriceRequest request,
         IQueryHandler<SuggestPriceQuery, SuggestPriceResponse> handler,
         CancellationToken ct)

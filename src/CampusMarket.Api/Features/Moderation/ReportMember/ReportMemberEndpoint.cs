@@ -10,12 +10,12 @@ public static class ReportMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/reports", Handle)
+        group.MapPost("/{id:guid}/reports", HandleAsync)
             .WithName("ReportMember")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Created<ReportMemberResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Created<ReportMemberResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         ReportMemberRequest request,
         ClaimsPrincipal user,

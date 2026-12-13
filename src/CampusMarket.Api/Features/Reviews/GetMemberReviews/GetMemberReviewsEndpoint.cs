@@ -9,11 +9,11 @@ public static class GetMemberReviewsEndpoint
     public static void Map(RouteGroupBuilder group)
     {
         // Public, like the other GET endpoints.
-        group.MapGet("/{id:guid}/reviews", Handle)
+        group.MapGet("/{id:guid}/reviews", HandleAsync)
             .WithName("GetMemberReviews");
     }
 
-    private static async Task<Results<Ok<GetMemberReviewsResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetMemberReviewsResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         IQueryHandler<GetMemberReviewsQuery, GetMemberReviewsResponse> handler,
         int? page,

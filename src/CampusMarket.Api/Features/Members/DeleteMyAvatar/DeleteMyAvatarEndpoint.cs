@@ -10,12 +10,12 @@ public static class DeleteMyAvatarEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapDelete("/me/avatar", Handle)
+        group.MapDelete("/me/avatar", HandleAsync)
             .WithName("DeleteMyAvatar")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,
         ICommandHandler<DeleteMyAvatarCommand, Guid> handler,
         CancellationToken ct)

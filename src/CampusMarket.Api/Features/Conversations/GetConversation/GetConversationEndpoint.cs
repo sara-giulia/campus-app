@@ -10,12 +10,12 @@ public static class GetConversationEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{id:guid}", Handle)
+        group.MapGet("/{id:guid}", HandleAsync)
             .WithName("GetConversation")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetConversationResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetConversationResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         IQueryHandler<GetConversationQuery, GetConversationResponse> handler,

@@ -8,11 +8,11 @@ public static class LogoutEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/logout", Handle)
+        group.MapPost("/logout", HandleAsync)
             .WithName("Logout");
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         HttpContext http,
         ICommandHandler<LogoutCommand, Guid> handler,
         CancellationToken ct)

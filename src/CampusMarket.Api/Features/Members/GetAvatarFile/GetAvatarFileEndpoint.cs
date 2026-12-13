@@ -11,15 +11,15 @@ public static class GetAvatarFileEndpoint
     {
         // Public, so an <img src> can load it without a token.
         group.MapGet("/{id:guid}/avatar/{avatarId:guid}", (Guid id, Guid avatarId, HttpContext context, IQueryHandler<GetAvatarFileQuery, PhotoFile> handler, CancellationToken ct) =>
-                Handle(new GetAvatarFileQuery(id, avatarId), context, handler, ct))
+                HandleAsync(new GetAvatarFileQuery(id, avatarId), context, handler, ct))
             .WithName("GetAvatarFile");
 
         group.MapGet("/{id:guid}/avatar/{avatarId:guid}/thumbnail", (Guid id, Guid avatarId, HttpContext context, IQueryHandler<GetAvatarFileQuery, PhotoFile> handler, CancellationToken ct) =>
-                Handle(new GetAvatarFileQuery(id, avatarId, Thumbnail: true), context, handler, ct))
+                HandleAsync(new GetAvatarFileQuery(id, avatarId, Thumbnail: true), context, handler, ct))
             .WithName("GetAvatarThumbnail");
     }
 
-    private static async Task<Results<FileStreamHttpResult, RedirectHttpResult, ProblemHttpResult>> Handle(
+    private static async Task<Results<FileStreamHttpResult, RedirectHttpResult, ProblemHttpResult>> HandleAsync(
         GetAvatarFileQuery query,
         HttpContext context,
         IQueryHandler<GetAvatarFileQuery, PhotoFile> handler,

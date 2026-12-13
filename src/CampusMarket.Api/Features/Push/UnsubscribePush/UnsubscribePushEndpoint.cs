@@ -10,12 +10,12 @@ public static class UnsubscribePushEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapDelete("/subscriptions", Handle)
+        group.MapDelete("/subscriptions", HandleAsync)
             .WithName("UnsubscribePush")
             .RequireAuthorization();
     }
 
-    private static async Task<NoContent> Handle(
+    private static async Task<NoContent> HandleAsync(
         [FromBody] UnsubscribePushRequest request,
         ClaimsPrincipal user,
         ICommandHandler<UnsubscribePushCommand, bool> handler,

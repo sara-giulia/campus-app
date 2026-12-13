@@ -11,12 +11,12 @@ public static class PromoteListingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/promote", Handle)
+        group.MapPost("/{id:guid}/promote", HandleAsync)
             .WithName("PromoteListing")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<PromoteListingResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<PromoteListingResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<PromoteListingCommand, StripeCheckoutSessionResult> handler,

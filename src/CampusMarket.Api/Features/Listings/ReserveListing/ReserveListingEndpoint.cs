@@ -11,12 +11,12 @@ public static class ReserveListingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/reservations", Handle)
+        group.MapPost("/{id:guid}/reservations", HandleAsync)
             .WithName("ReserveListing")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<CreatedAtRoute<ReserveListingResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<CreatedAtRoute<ReserveListingResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<ReserveListingCommand, ReserveListingResponse> handler,

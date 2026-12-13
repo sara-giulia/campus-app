@@ -12,12 +12,12 @@ public static class BlockMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/block", Handle)
+        group.MapPost("/{id:guid}/block", HandleAsync)
             .WithName("BlockMember")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<BlockMemberCommand, Guid> handler,
