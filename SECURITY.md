@@ -8,7 +8,7 @@ Paths are relative to `src/CampusMarket.Api/` unless they start at the repositor
 
 | OWASP | Control | Where |
 |---|---|---|
-| A01 Broken Access Control | Member emails hidden from other members, the member list is Admin-only, hidden listings answer 404 to everyone but their seller and Admins (PR #202, `fix/owasp-data-exposure`) | `Features/Members/GetMemberById/`, `Features/Members/GetMembers/GetMembersEndpoint.cs`, `Domain/Listings/Listing.cs`, `Features/Listings/GetSimilarListings/` |
+| A01 Broken Access Control | The member list (`GET /api/v1/members`) is authenticated (any logged-in member, `RequireAuthorization()` on `GetMembersEndpoint`); emails are left out of the response for everyone but an Admin, who is also the only role that can search by email. `GET /api/v1/members/{id}` returns the `email` only to the member themself or an Admin. Hidden listings answer 404 to everyone but their seller and Admins (PR #202, `fix/owasp-data-exposure`) | `Features/Members/GetMembers/GetMembersEndpoint.cs`, `Features/Members/GetMembers/GetMembersHandler.cs`, `Features/Members/GetMemberById/`, `Domain/Listings/Listing.cs`, `Features/Listings/GetSimilarListings/` |
 | A01 | Admin role policy on the admin endpoints | `CampusMarketSetup.cs` (`AddPolicy("Admin", ...)`), `Features/Admin/` |
 | A01 | CORS limited to the origins in `Cors:AllowedOrigins`, no credentials | `CampusMarketSetup.cs` (`FrontendCorsPolicy`) |
 | A02 Cryptographic Failures | Passwords hashed with ASP.NET Core Identity `PasswordHasher` (PBKDF2) | `Infrastructure/Auth/AspNetPasswordHasher.cs` |

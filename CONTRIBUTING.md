@@ -16,7 +16,7 @@ This file holds the naming and code conventions of the team. The README links he
 ### Async methods
 
 - Every method that returns `Task`, `Task<T>`, `ValueTask` or `IAsyncEnumerable<T>` ends in `Async`: `GetByIdAsync`, `SaveChangesAsync`, `ReadAllAsync`.
-- That includes the CQRS handlers (`HandleAsync`) and the static endpoint methods mapped with `MapGet`/`MapPost`/...: the endpoint method is `HandleAsync`, not `Handle`.
+- That includes the CQRS handlers (`HandleAsync`) and the static endpoint methods mapped with `MapGet`/`MapPost`/...: the endpoint method is `HandleAsync`, not `Handle`. The rule is pinned by an architecture test (`tests/CampusMarket.ArchitectureTests/EndpointMethodNameTests.cs`): it fails if a class ending in `Endpoint` under `CampusMarket.Api.Features` has a declared method named `Handle`, or an async method whose name does not end in `Async`. One synchronous exception is listed in `SyncHandleExceptions` and kept pinned by a canary: `StreamMyEventsEndpoint.Handle` returns a `ServerSentEventsResult<LiveEvent>` synchronously (the stream itself is the `IAsyncEnumerable` inside the result), so `Async` would be a wrong name. Any other synchronous `Endpoint.Handle` is a violation.
 - Framework methods whose name is fixed by the framework keep that name (`InvokeAsync` of a middleware, `ExecuteAsync` of a `BackgroundService`, xUnit's `InitializeAsync`/`DisposeAsync`).
 
 ### Booleans
@@ -50,6 +50,43 @@ This file holds the naming and code conventions of the team. The README links he
 - Only hooks start with `use` (`useAuth`, `useMyConversations`), and every function that calls a hook is a hook or a component. A plain function never starts with `use`.
 - Booleans start with `is`, `has` or `can`: `isActive`, `isBuyer`, `isPromoted`, `canUseCategory`. A field that is part of an API response keeps the name the API sends (`twoFactorEnabled`).
 - Names are descriptive; short names are allowed only for lambda parameters (`items.map((l) => l.id)`) and loop counters (`i`, `j`).
+
+## Vertical slices
+
+The API is organized by use case under `src/CampusMarket.Api/Features/<Aggregate>/<UseCase>/`, not by technical layer. One folder per use case holds everything the slice needs and nothing more: no shared "Controllers", "Services" or "DTOs" folders. The `cqrs` skill is the generator; this section is the rule the skill encodes.
+
+### Folder layout
+
+One folder per use case, named after it (`PublishListing`, `GetMembers`, `ReserveListing`). The folder contains:
+
+| file | required? | holds |
+|---|---|---|
+| `<UseCase>Endpoint.cs` | yes | the static endpoint class with `Map(RouteGroupBuilder)` and `HandleAsync(...)`; calls `.RequireAuthorization(...)` and `.WithName(...)` on the mapped route |
+| `<UseCase>Command.cs` or `<UseCase>Query.cs` | yes | the input record passed to the handler (one file per slice, never both) |
+| `<UseCase>Handler.cs` | yes | sealed class implementing `ICommandHandler<,>` or `IQueryHandler<,>`; one `HandleAsync` method, returns `Result<T>` |
+| `<UseCase>Request.cs` | optional | an `[AsParameters]` record for query-string or route inputs (`GetMembersRequest`), when the raw HTTP shape is different from the command/query |
+| `<UseCase>Response.cs` | optional | the response record and the item records it is made of (one file is allowed to carry both, e.g. `GetAuditLogResponse` with `AuditLogItem`) |
+
+Names follow the pattern `<UseCase>` + role (`PublishListingCommand`, `PublishListingHandler`, `PublishListingEndpoint`). One public type per file; see the N-CS-14 note in "Names and files" above.
+
+### Rules enforced by architecture tests
+
+`tests/CampusMarket.ArchitectureTests/` pins the dependency direction. Breaking one of these fails the build (`dotnet test`).
+
+- **`Features` does not depend on `Infrastructure`** (`FeatureTests`). A slice talks to the outside world through the interfaces it declares (`IListingRepository`, `IUnitOfWork`, `ITranslator`, ...), never through `DbContext`, `HttpClient`, Stripe clients or an S3 SDK directly.
+- **`Endpoint` classes do not depend on `Infrastructure`, `Microsoft.EntityFrameworkCore`, or repositories/`IUnitOfWork`** (`EndpointTests`). An endpoint parses the HTTP input, resolves the command/query handler through DI, and maps `Result<T>` to a typed result; it never queries the database. All data access goes through the handler.
+- **Query handlers (`Get*Handler`) do not depend on `IUnitOfWork`** (`HandlerTests`). A query reads; a command writes. A query that needs `IUnitOfWork` is a command in disguise and should be renamed.
+- **Every `*Handler` class is `sealed`** (`HandlerTests`). Handlers are not meant to be inherited from; the hand-written fakes in the unit tests substitute for the collaborators, not for the handler itself.
+- **Endpoint async methods end in `Async`, and `Handle` is not allowed** (`EndpointMethodNameTests`, see "Async methods" above). The one synchronous exception (`StreamMyEventsEndpoint`) is pinned by a canary.
+
+### What a slice does not hold
+
+- No controller base class, no `MediatR` pipeline, no behaviours: handlers are plain classes resolved from DI. "CQRS" here means hand-written `ICommandHandler<,>` / `IQueryHandler<,>` only.
+- No cross-slice `*Service` with business logic. A rule that is used by more than one slice goes on the domain entity (`Member.RecordFailedLogin`, `Listing.Publish`) or in `Domain/`. A reusable piece of HTTP glue (`ProblemDetails` mapping, `RefreshTokenCookie`) goes in `Common/` and is shared by composition, not inheritance.
+- No shared DTOs. Each slice owns its request and its response. Two slices that look identical today are still separate; a shared contract couples them to each other and fights the vertical cut.
+- No direct EF Core calls in the endpoint or the handler. The handler takes `IListingRepository` / `IMemberRepository` / `IUnitOfWork`; the EF implementation lives in `Infrastructure/Persistence/`.
+
+A useful example to copy from: `src/CampusMarket.Api/Features/Listings/PublishListing/` (three files, `Command` + `Endpoint` + `Handler`).
 
 ## Documented exceptions
 
