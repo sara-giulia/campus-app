@@ -11,12 +11,12 @@ public static class UnblockMemberEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapDelete("/{id:guid}/block", Handle)
+        group.MapDelete("/{id:guid}/block", HandleAsync)
             .WithName("UnblockMember")
             .RequireAuthorization();
     }
 
-    private static async Task<NoContent> Handle(
+    private static async Task<NoContent> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<UnblockMemberCommand, Guid> handler,

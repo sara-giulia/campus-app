@@ -13,16 +13,6 @@ namespace CampusMarket.ML.Tests.Support;
 // - Keyword: the search before this change (the title contains the text, case ignored, newest first);
 // - Meaning: only the order by similarity, every listing, no threshold (what the model can do);
 // - Hybrid: what GET /listings does now (ListingSearch.Rank with SemanticMatchSelection).
-public sealed record LabelledQuery(string Query, IReadOnlyList<string> Relevant);
-
-public sealed record CatalogItem(Listing Listing, string Label);
-
-public sealed record SearchMetrics(double HitAt3, double MrrAt10, double PrecisionAt10, double RecallAt10, double ResultsForAbsent)
-{
-    public override string ToString() =>
-        $"Hit@3 {HitAt3:F2} | MRR@10 {MrrAt10:F2} | P@10 {PrecisionAt10:F2} | R@10 {RecallAt10:F2} | results when nothing matches {ResultsForAbsent:F1}";
-}
-
 public static partial class SearchEvaluation
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };

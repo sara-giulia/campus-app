@@ -11,19 +11,20 @@ public static class DeleteListingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapDelete("/{id:guid}", Handle)
+        group.MapDelete("/{id:guid}", HandleAsync)
             .WithName("DeleteListing")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         [AsParameters] DeleteListingRequest request,
         ClaimsPrincipal user,
         ICommandHandler<DeleteListingCommand, Guid> handler,
         IOutputCacheStore cache,
         CancellationToken ct)
     {
-        var result = await handler.HandleAsync(new DeleteListingCommand(request.Id, user.GetMemberId(), user.IsAdmin()), ct);
+        var caller = user.AsCurrentMember();
+        var result = await handler.HandleAsync(new DeleteListingCommand(request.Id, caller.MemberId, caller.IsAdmin), ct);
 
         if (result.IsFailure)
             return result.Error.ToProblem();

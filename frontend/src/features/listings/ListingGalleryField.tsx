@@ -16,14 +16,7 @@ interface Props {
   onCategoryApplied: (key: Category) => void
 }
 
-export function ListingGalleryField({
-  photos,
-  onPhotosChange,
-  disabled,
-  showSuggestions = false,
-  initialCategory,
-  onCategoryApplied,
-}: Props): ReactNode {
+export function ListingGalleryField({ photos, onPhotosChange, disabled, showSuggestions = false, initialCategory, onCategoryApplied }: Props): ReactNode {
   const t = useT()
   const { categories, labelOf } = useCategories()
   const categoryOptions = categories.filter((c) => c.isActive || c.key === initialCategory)
@@ -32,11 +25,8 @@ export function ListingGalleryField({
   const photoCategory = usePhotoCategorySuggestion(photos, showSuggestions)
 
   function describe(sug: SuggestCategoryResponse): string {
-    if (sug.category === null)
-      return t('listingForm.noSureCategory', { percent: (sug.confidence * 100).toFixed(0) })
-    const name = canUseCategory(sug.category)
-      ? labelOf(sug.category)
-      : t('listingForm.inactive', { name: labelOf(sug.category) })
+    if (sug.category === null) return t('listingForm.noSureCategory', { percent: (sug.confidence * 100).toFixed(0) })
+    const name = canUseCategory(sug.category) ? labelOf(sug.category) : t('listingForm.inactive', { name: labelOf(sug.category) })
     return t('listingForm.categoryConfidence', { name, percent: (sug.confidence * 100).toFixed(0) })
   }
 

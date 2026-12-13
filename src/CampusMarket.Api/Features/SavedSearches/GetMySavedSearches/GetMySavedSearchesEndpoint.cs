@@ -9,13 +9,13 @@ public static class GetMySavedSearchesEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/", Handle)
+        group.MapGet("/", HandleAsync)
             .WithName("GetMySavedSearches")
             .RequireAuthorization();
     }
 
     // The handler has no failure: a member without searches gets an empty list.
-    private static async Task<Ok<GetMySavedSearchesResponse>> Handle(
+    private static async Task<Ok<GetMySavedSearchesResponse>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetMySavedSearchesQuery, GetMySavedSearchesResponse> handler,
         CancellationToken ct)

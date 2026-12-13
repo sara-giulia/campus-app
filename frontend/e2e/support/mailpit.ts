@@ -39,10 +39,7 @@ async function mailpit(path: string, init?: RequestInit): Promise<Response> {
   try {
     response = await fetch(`${MAILPIT_URL}${path}`, init)
   } catch (error) {
-    throw new Error(
-      `Mailpit is not reachable at ${MAILPIT_URL} (start it with "docker compose up -d mailpit", or set E2E_MAILPIT_URL).`,
-      { cause: error },
-    )
+    throw new Error(`Mailpit is not reachable at ${MAILPIT_URL} (start it with "docker compose up -d mailpit", or set E2E_MAILPIT_URL).`, { cause: error })
   }
   if (!response.ok) throw new Error(`Mailpit ${init?.method ?? 'GET'} ${path} answered ${response.status}.`)
   return response

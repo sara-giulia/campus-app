@@ -9,12 +9,12 @@ public static class GetUnreadMessagesEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/me/conversations/unread", Handle)
+        group.MapGet("/me/conversations/unread", HandleAsync)
             .WithName("GetUnreadMessages")
             .RequireAuthorization();
     }
 
-    private static async Task<Ok<GetUnreadMessagesResponse>> Handle(
+    private static async Task<Ok<GetUnreadMessagesResponse>> HandleAsync(
         ClaimsPrincipal user,
         IQueryHandler<GetUnreadMessagesQuery, GetUnreadMessagesResponse> handler,
         CancellationToken ct)

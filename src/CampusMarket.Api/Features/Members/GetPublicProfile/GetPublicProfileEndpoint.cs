@@ -10,11 +10,11 @@ public static class GetPublicProfileEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{id:guid}/profile", Handle)
+        group.MapGet("/{id:guid}/profile", HandleAsync)
             .WithName("GetPublicProfile");
     }
 
-    private static async Task<Results<Ok<GetPublicProfileResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetPublicProfileResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         IQueryHandler<GetPublicProfileQuery, GetPublicProfileResponse> handler,

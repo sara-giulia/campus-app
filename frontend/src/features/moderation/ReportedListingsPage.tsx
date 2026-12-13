@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../api/client'
-import { errorMessage, isAbort } from '../../app/errorMessage'
+import { errorMessage } from '../../app/errorMessage'
+import { useListQuery } from '../../app/useListQuery'
 import { Alert, Badge, Button, EmptyState, Loading, PageHeader, Pagination } from '../../app/ui'
 import { formatDateTime } from '../listings/publicTypes'
 import { LISTING_STATUS_LABELS, type ListingStatus } from '../listings/types'
@@ -36,27 +37,13 @@ const PAGE_SIZE = 20
 export function ReportedListingsPage() {
   const t = useT()
   const [page, setPage] = useState(1)
-  const [data, setData] = useState<GetReportedListingsResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [hiding, setHiding] = useState<string | null>(null)
   const [dismissing, setDismissing] = useState<string | null>(null)
 
-  // Bumped after a change, to load the page again.
-  const [version, setVersion] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    api
-      .get<GetReportedListingsResponse>(`/moderation/listings?page=${page}&pageSize=${PAGE_SIZE}`, { signal: controller.signal })
-      .then((result) => {
-        setData(result)
-        setError(null)
-      })
-      .catch((err: unknown) => {
-        if (!isAbort(err)) setError(errorMessage(err))
-      })
-    return () => controller.abort()
-  }, [page, version])
+  const { data, error, reload, setError } = useListQuery<GetReportedListingsResponse>(
+    `/moderation/listings?page=${page}&pageSize=${PAGE_SIZE}`,
+    [page],
+  )
 
   async function hide(item: ReportedListingItem) {
     if (!window.confirm(t('moderation.confirmHide', { title: item.title }))) return
@@ -64,7 +51,7 @@ export function ReportedListingsPage() {
     try {
       await api.post(`/moderation/listings/${item.listingId}/hide`)
       if (data && data.items.length === 1 && page > 1) setPage(page - 1)
-      else setVersion((v) => v + 1)
+      else reload()
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -80,7 +67,7 @@ export function ReportedListingsPage() {
       .post(`/moderation/listings/${item.listingId}/dismiss-reports`)
       .then(() => {
         if (data && data.items.length === 1 && page > 1) setPage(page - 1)
-        else setVersion((v) => v + 1)
+        else reload()
       })
       .catch((err: unknown) => {
         setError(errorMessage(err))

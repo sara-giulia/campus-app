@@ -3,15 +3,6 @@ using System.Text;
 
 namespace CampusMarket.ML.DatasetGenerator;
 
-public sealed record Row(
-    string Title,
-    string Description,
-    Category Category,
-    Condition Condition,
-    int Price,
-    bool IsSpam,
-    string TemplateId);
-
 // Dataset v2. Reads the full item catalog from JSON (see Catalog.LoadAll) and layers on top of it
 // the kinds of noise a scraped student marketplace would actually contain: stripped diacritics,
 // typos, abbreviations, casing changes, emojis, missing or very long descriptions, spam that does
@@ -378,12 +369,12 @@ public sealed class Generator
     {
         var normalized = value.Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(normalized.Length);
-        foreach (var ch in normalized)
+        foreach (var character in normalized)
         {
-            var category = CharUnicodeInfo.GetUnicodeCategory(ch);
+            var category = CharUnicodeInfo.GetUnicodeCategory(character);
             if (category != UnicodeCategory.NonSpacingMark)
             {
-                sb.Append(ch);
+                sb.Append(character);
             }
         }
         return sb.ToString()

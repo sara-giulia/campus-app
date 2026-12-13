@@ -10,13 +10,13 @@ public static class GetMembersEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/", Handle)
+        group.MapGet("/", HandleAsync)
             .WithName("GetMembers")
             // Any logged-in member; what they see depends on the role (GetMembersHandler).
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<GetMembersResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetMembersResponse>, ProblemHttpResult>> HandleAsync(
         [AsParameters] GetMembersRequest request,
         ClaimsPrincipal user,
         IQueryHandler<GetMembersQuery, GetMembersResponse> handler,

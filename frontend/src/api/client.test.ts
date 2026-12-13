@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError, openStream, refreshTokens } from './client'
 import { API_PREFIX, API_URL } from './config'
 import { isAccountSuspended } from './suspension'
-import { getTokens, hasSession, setTokens, type Tokens } from './tokens'
+import { getTokens, hasSession, SESSION_KEY, setTokens, type Tokens } from './tokens'
 
 const FRESH: Tokens = { token: 'access-1', expiresAt: '2999-01-01T00:00:00Z' }
 const EXPIRED: Tokens = { token: 'access-old', expiresAt: '2000-01-01T00:00:00Z' }
@@ -373,5 +373,16 @@ describe('client', () => {
 
     await expect(opening).rejects.toMatchObject({ status: 401, code: 'Http.401' })
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('given another tab logs in when the storage event fires then the client refreshes the tokens', async () => {
+    const fetchMock = server(jsonResponse(200, RENEWED))
+    localStorage.setItem(SESSION_KEY, `${Date.now()}-${Math.random()}`)
+
+    window.dispatchEvent(new StorageEvent('storage', { key: SESSION_KEY, newValue: 'new-marker' }))
+
+    // The onLoginInAnotherTab listener in client.ts calls refreshTokens() asynchronously; wait for it.
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(fetchMock).toHaveBeenCalledWith(REFRESH_URL, REFRESH_REQUEST)
   })
 })

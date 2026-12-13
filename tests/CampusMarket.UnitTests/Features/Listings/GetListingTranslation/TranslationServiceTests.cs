@@ -87,7 +87,7 @@ public sealed class TranslationServiceTests : IDisposable
         var first = _host.Add("Manual de algebra", Now);
         var second = _host.Add("Notite de analiza", Now.AddMinutes(-1));
         var third = _host.Add("Calculator", Now.AddMinutes(-2));
-        _translator.Failure = _ => new TranslationUnavailableException("quota", quotaExceeded: true);
+        _translator.Failure = _ => new TranslationUnavailableException("quota", isQuotaExceeded: true);
         _queue.Enqueue(first.Id);
         _queue.Enqueue(second.Id);
         _queue.Enqueue(third.Id);

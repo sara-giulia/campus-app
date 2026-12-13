@@ -59,7 +59,7 @@ jobs:
           /d:sonar.host.url="https://sonarcloud.io"
           /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
           /d:sonar.coverage.exclusions="**/Program.cs,ml/**,**/Migrations/**,load-tests/**,frontend/**"
-          /d:sonar.cpd.exclusions="ml/**,**/Migrations/**"
+          /d:sonar.cpd.exclusions="ml/**,**/Migrations/**,frontend/src/i18n/**"
           /d:sonar.exclusions="frontend/e2e/**,frontend/playwright.config.ts"
           /d:sonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
           /d:sonar.qualitygate.timeout=300
@@ -79,6 +79,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      # docker-compose.yml requires CAMPUSMARKET_* env vars (the committed YAML carries no defaults,
+      # so secret scanners never see them). The dev values in .env.example are enough for a /health probe.
+      - name: Seed the .env with the development defaults
+        run: cp .env.example .env
 
       - name: Build the image and wait until the container is healthy
         run: docker compose up -d --build --wait --wait-timeout 120

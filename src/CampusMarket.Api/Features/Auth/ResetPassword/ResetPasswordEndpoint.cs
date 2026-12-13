@@ -8,11 +8,11 @@ public static class ResetPasswordEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/reset-password", Handle)
+        group.MapPost("/reset-password", HandleAsync)
             .WithName("ResetPassword");
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         ResetPasswordRequest request,
         ICommandHandler<ResetPasswordCommand, Guid> handler,
         CancellationToken ct)

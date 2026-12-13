@@ -10,13 +10,13 @@ public static class CounterOfferEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/counter", Handle)
+        group.MapPost("/{id:guid}/counter", HandleAsync)
             .WithName("CounterOffer")
             .RequireAuthorization()
             .AddEndpointFilter<ValidationFilter<OfferAmountRequest>>();
     }
 
-    private static async Task<Results<Ok<OfferResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<OfferResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         OfferAmountRequest request,
         ClaimsPrincipal user,

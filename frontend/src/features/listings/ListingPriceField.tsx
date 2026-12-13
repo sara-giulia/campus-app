@@ -34,16 +34,7 @@ interface Props {
   showSuggestions?: boolean
 }
 
-export function ListingPriceField({
-  price,
-  onPriceChange,
-  fieldErrors,
-  title,
-  description,
-  category,
-  condition,
-  showSuggestions = false,
-}: Props): ReactNode {
+export function ListingPriceField({ price, onPriceChange, fieldErrors, title, description, category, condition, showSuggestions = false }: Props): ReactNode {
   const t = useT()
   const [suggestedPrice, setSuggestedPrice] = useState<number | null>(null)
   const [suggesting, setSuggesting] = useState(false)
@@ -135,12 +126,7 @@ export function ListingPriceField({
             <span>{rangeText(range, suggestedPrice, error, t)}</span>
             <div style={{ display: 'flex', gap: 8 }}>
               {suggestedPrice !== null && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => onPriceChange(String(suggestedPrice))}
-                >
+                <Button type="button" variant="secondary" size="sm" onClick={() => onPriceChange(String(suggestedPrice))}>
                   {t('listingForm.usePrice', { price: formatRon(suggestedPrice) })}
                 </Button>
               )}
@@ -165,12 +151,7 @@ export function ListingPriceField({
   )
 }
 
-function rangeText(
-  range: { low: number; high: number } | null,
-  suggestedPrice: number | null,
-  error: string | null,
-  t: ReturnType<typeof useT>,
-): string {
+function rangeText(range: { low: number; high: number } | null, suggestedPrice: number | null, error: string | null, t: ReturnType<typeof useT>): string {
   if (range !== null && suggestedPrice !== null) {
     return t('listingForm.priceRange', { low: formatRon(range.low), high: formatRon(range.high) })
   }

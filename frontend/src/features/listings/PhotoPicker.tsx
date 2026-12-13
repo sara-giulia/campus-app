@@ -15,7 +15,7 @@ export function PhotoPicker({ photos, onChange, disabled = false }: PhotoPickerP
   const t = useT()
   const [problems, setProblems] = useState<string[]>([])
 
-  // The local previews are freed when the form goes away.
+  // The local previews are freed when the form goes away (latest-ref pattern; no deps array on purpose).
   const latest = useRef(photos)
   useEffect(() => {
     latest.current = photos
@@ -75,13 +75,31 @@ export function PhotoPicker({ photos, onChange, disabled = false }: PhotoPickerP
               <img src={photo.previewUrl} alt={t('listings.photo.alt', { number: index + 1 })} />
               {index === 0 && <span className="photo-picker__cover">{t('listings.photo.cover')}</span>}
               <div className="photo-picker__buttons">
-                <Button variant="ghost" size="sm" disabled={disabled || index === 0} aria-label={t('listings.photo.moveUp', { number: index + 1 })} onClick={() => move(index, -1)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled || index === 0}
+                  aria-label={t('listings.photo.moveUp', { number: index + 1 })}
+                  onClick={() => move(index, -1)}
+                >
                   ←
                 </Button>
-                <Button variant="ghost" size="sm" disabled={disabled || index === photos.length - 1} aria-label={t('listings.photo.moveDown', { number: index + 1 })} onClick={() => move(index, 1)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled || index === photos.length - 1}
+                  aria-label={t('listings.photo.moveDown', { number: index + 1 })}
+                  onClick={() => move(index, 1)}
+                >
                   →
                 </Button>
-                <Button variant="ghost" size="sm" disabled={disabled} aria-label={t('listings.photo.removeLabel', { number: index + 1 })} onClick={() => remove(index)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled}
+                  aria-label={t('listings.photo.removeLabel', { number: index + 1 })}
+                  onClick={() => remove(index)}
+                >
                   {t('listings.photo.remove')}
                 </Button>
               </div>

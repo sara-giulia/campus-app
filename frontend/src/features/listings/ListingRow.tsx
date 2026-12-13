@@ -23,14 +23,7 @@ type Props = {
 }
 
 function RowThumbnail({ listing }: { listing: MyListingItem }) {
-  const art = (
-    <img
-      className="listing-row__thumb listing-row__thumb--art"
-      src={categoryIllustration(listing.category ?? '')}
-      alt=""
-      loading="lazy"
-    />
-  )
+  const art = <img className="listing-row__thumb listing-row__thumb--art" src={categoryIllustration(listing.category ?? '')} alt="" loading="lazy" />
   if (!listing.coverPhotoUrl) return art
   return <PhotoWithFallback className="listing-row__thumb" src={photoSrc(listing.coverPhotoUrl)} loading="lazy" fallback={art} />
 }

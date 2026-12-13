@@ -10,12 +10,12 @@ public static class MarkNotificationReadEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/read", Handle)
+        group.MapPost("/{id:guid}/read", HandleAsync)
             .WithName("MarkNotificationRead")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<MarkNotificationReadCommand, Guid> handler,

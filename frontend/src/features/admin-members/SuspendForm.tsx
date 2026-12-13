@@ -37,14 +37,14 @@ export function SuspendForm({ member, onDone, onCancel }: { member: ReportedMemb
 
   // The same checks as the API, so the Admin sees the problem before sending.
   function validate(): { reason: string; until: Date | null } | null {
-    let ok = true
+    let isOk = true
     const trimmed = reason.trim()
     if (trimmed === '') {
       setReasonError(t('adminMembers.error.ReasonEmpty'))
-      ok = false
+      isOk = false
     } else if (trimmed.length > SUSPENSION_REASON_MAX) {
       setReasonError(t('adminMembers.error.ReasonTooLong', { max: SUSPENSION_REASON_MAX }))
-      ok = false
+      isOk = false
     } else setReasonError(null)
 
     let untilDate: Date | null = null
@@ -53,17 +53,17 @@ export function SuspendForm({ member, onDone, onCancel }: { member: ReportedMemb
       const now = Date.now()
       if (until === '' || Number.isNaN(untilDate.getTime())) {
         setUntilError(t('adminMembers.suspend.untilRequired'))
-        ok = false
+        isOk = false
       } else if (untilDate.getTime() <= now) {
         setUntilError(t('adminMembers.error.UntilInPast'))
-        ok = false
+        isOk = false
       } else if (untilDate.getTime() - now > SUSPENSION_MAX_DAYS * DAY_MS) {
         setUntilError(t('adminMembers.error.TooLong', { days: SUSPENSION_MAX_DAYS }))
-        ok = false
+        isOk = false
       } else setUntilError(null)
     } else setUntilError(null)
 
-    return ok ? { reason: trimmed, until: untilDate } : null
+    return isOk ? { reason: trimmed, until: untilDate } : null
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {

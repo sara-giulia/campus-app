@@ -81,9 +81,7 @@ export function ListingBuyerActions({
 
       {canBuy && offering && (
         <div className="listing-page__offer">
-          {listing.price !== null && (
-            <p className="field__hint">{t('listingPage.offerAskingPrice', { price: formatPrice(listing.price) })}</p>
-          )}
+          {listing.price !== null && <p className="field__hint">{t('listingPage.offerAskingPrice', { price: formatPrice(listing.price) })}</p>}
           <OfferAmountForm
             label={t('offers.panel.howMuch')}
             submitText={t('offers.panel.submit')}

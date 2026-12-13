@@ -74,15 +74,7 @@ function StatusAction({ listing, busy, actions }: Omit<Props, 'statsOpen'>) {
         />
       )
     case 'Reserved':
-      return (
-        <ConfirmSaleButton
-          listingId={listing.id}
-          title={listing.title}
-          reservationId={listing.reservationId}
-          size="sm"
-          onConfirmed={actions.reload}
-        />
-      )
+      return <ConfirmSaleButton listingId={listing.id} title={listing.title} reservationId={listing.reservationId} size="sm" onConfirmed={actions.reload} />
     case 'Expired':
       return (
         <BusyButton

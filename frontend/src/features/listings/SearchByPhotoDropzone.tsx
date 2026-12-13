@@ -71,7 +71,17 @@ export function SearchByPhotoDropzone({ state, onUpload, onReset }: Props) {
     >
       {state.status === 'idle' ? (
         <div className="search-photo__dropzone-empty">
-          <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="48"
+            height="48"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <rect x="3" y="5" width="18" height="14" rx="2" />
             <circle cx="12" cy="12" r="3" />
             <path d="M3 8l3-3h3l2-2h4l2 2h3l3 3" />
@@ -79,21 +89,39 @@ export function SearchByPhotoDropzone({ state, onUpload, onReset }: Props) {
           <p className="search-photo__dropzone-title">{t('searchByPhoto.dropTitle')}</p>
           <p className="search-photo__dropzone-hint">{t('searchByPhoto.dropHint')}</p>
           <div className="search-photo__dropzone-actions">
-            <Button type="button" onClick={(e) => { e.stopPropagation(); pick() }}>
+            <Button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                pick()
+              }}
+            >
               {t('searchByPhoto.pickButton')}
             </Button>
-            <Button type="button" variant="ghost" onClick={(e) => { e.stopPropagation(); openCamera() }}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={(e) => {
+                e.stopPropagation()
+                openCamera()
+              }}
+            >
               {t('searchByPhoto.cameraButton')}
             </Button>
           </div>
         </div>
       ) : (
         <div className="search-photo__preview">
-          {state.previewUrl ? (
-            <img src={state.previewUrl} alt={t('searchByPhoto.previewAlt')} className="search-photo__preview-img" />
-          ) : null}
+          {state.previewUrl ? <img src={state.previewUrl} alt={t('searchByPhoto.previewAlt')} className="search-photo__preview-img" /> : null}
           <div className="search-photo__preview-actions">
-            <Button type="button" variant="ghost" onClick={(e) => { e.stopPropagation(); onReset() }}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={(e) => {
+                e.stopPropagation()
+                onReset()
+              }}
+            >
               {t('searchByPhoto.changeButton')}
             </Button>
           </div>

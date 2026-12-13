@@ -10,12 +10,12 @@ public static class UpdateMyProfileEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPut("/me", Handle)
+        group.MapPut("/me", HandleAsync)
             .WithName("UpdateMyProfile")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         UpdateMyProfileRequest request,
         ClaimsPrincipal user,
         ICommandHandler<UpdateMyProfileCommand, Guid> handler,

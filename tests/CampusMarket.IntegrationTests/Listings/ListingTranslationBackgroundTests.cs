@@ -152,7 +152,7 @@ public sealed class ListingTranslationBackgroundTests : IntegrationTestBase
     {
         var draft = NewListing("Manual de algebra", publish: false);
         await SeedAsync(_seller, draft);
-        _translator.QuotaExceeded = true;
+        _translator.IsQuotaExceeded = true;
         using var client = StartBackground();
 
         var response = await client.PostAsync($"/api/v1/listings/{draft.Id}/publish", null);
@@ -215,7 +215,7 @@ public sealed class ListingTranslationBackgroundTests : IntegrationTestBase
         var first = NewListing("Unu", publish: true);
         var second = NewListing("Doi", publish: true);
         await SeedAsync(_seller, first, second);
-        _translator.QuotaExceeded = true;
+        _translator.IsQuotaExceeded = true;
 
         using var client = StartBackground(asSeller: false);
 

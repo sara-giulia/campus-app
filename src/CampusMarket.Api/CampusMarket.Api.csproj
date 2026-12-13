@@ -4,34 +4,40 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Dev-only credentials (Jwt:Key, Seed:AdminPassword, ConnectionStrings:CampusMarket) live in the
+         developer's user-secrets store (~/.microsoft/usersecrets/<guid>/secrets.json), not in the
+         committed appsettings.Development.json: see README "Local development secrets" for the
+         `dotnet user-secrets set` commands that seed them with the dev defaults on the first run. -->
+    <UserSecretsId>campusmarket-api-dev</UserSecretsId>
   </PropertyGroup>
 
+  <!-- Package versions live in Directory.Packages.props (CPM, CI-bonus-d). -->
   <ItemGroup>
     <!-- Supabase Storage (S3-compatible): pinned so a new major does not change the client silently. -->
-    <PackageReference Include="AWSSDK.S3" Version="4.1.2.1" />
-    <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.*" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.*" />
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
-    <PackageReference Include="Microsoft.ML.Tokenizers" Version="3.0.0" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.*" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.*">
+    <PackageReference Include="AWSSDK.S3" />
+    <PackageReference Include="Lib.Net.Http.WebPush" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" />
+    <PackageReference Include="Microsoft.ML.Tokenizers" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.*" />
-    <PackageReference Include="Microsoft.ML" Version="5.0.1" />
-    <PackageReference Include="Microsoft.ML.FastTree" Version="5.0.1" />
-    <PackageReference Include="Microsoft.ML.LightGbm" Version="5.0.1" />
-    <PackageReference Include="Microsoft.Extensions.ML" Version="5.0.1" />
-    <PackageReference Include="Pgvector.EntityFrameworkCore" Version="0.3.0" />
-    <PackageReference Include="Scalar.AspNetCore" Version="2.20.0" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.ML" />
+    <PackageReference Include="Microsoft.ML.FastTree" />
+    <PackageReference Include="Microsoft.ML.LightGbm" />
+    <PackageReference Include="Microsoft.Extensions.ML" />
+    <PackageReference Include="Pgvector.EntityFrameworkCore" />
+    <PackageReference Include="Scalar.AspNetCore" />
     <!-- Photo processing (MIT). Kept on 3.119.x: 4.x crashes the process on Windows when a JPEG header is
          corrupt (AccessViolation in sk_codec_new_from_data), 3.119.4 returns null on Windows and Linux. -->
-    <PackageReference Include="SkiaSharp" Version="3.119.4" />
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <!-- Stripe SDK for the paid "Promovează" feature: creates Checkout sessions and verifies webhook signatures.
          The secret key and the webhook secret only come from env vars (Stripe__SecretKey / Stripe__WebhookSecret). -->
-    <PackageReference Include="Stripe.net" Version="47.1.0" />
+    <PackageReference Include="Stripe.net" />
   </ItemGroup>
 
   <ItemGroup>

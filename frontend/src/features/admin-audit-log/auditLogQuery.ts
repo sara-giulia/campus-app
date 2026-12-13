@@ -26,12 +26,12 @@ export function localDayBound(day: string, end: boolean): string {
 }
 
 export function buildQuery(filters: Filters, page: number): string {
-  const q = new URLSearchParams()
-  q.set('page', String(page))
-  q.set('pageSize', String(PAGE_SIZE))
-  if (filters.action) q.set('action', filters.action)
-  if (filters.targetType) q.set('targetType', filters.targetType)
-  if (filters.from) q.set('from', localDayBound(filters.from, false))
-  if (filters.to) q.set('to', localDayBound(filters.to, true))
-  return q.toString()
+  const params = new URLSearchParams()
+  params.set('page', String(page))
+  params.set('pageSize', String(PAGE_SIZE))
+  if (filters.action) params.set('action', filters.action)
+  if (filters.targetType) params.set('targetType', filters.targetType)
+  if (filters.from) params.set('from', localDayBound(filters.from, false))
+  if (filters.to) params.set('to', localDayBound(filters.to, true))
+  return params.toString()
 }

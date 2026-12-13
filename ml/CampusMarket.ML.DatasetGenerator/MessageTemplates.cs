@@ -1,9 +1,5 @@
 namespace CampusMarket.ML.DatasetGenerator;
 
-// One kind of chat message: its TemplateId (the split keeps every row of a template in one part, so test
-// has kinds of messages the model never saw), whether it is spam, and a few phrasings with {slots}.
-public sealed record MessageTemplate(string Id, bool IsSpam, string[] Phrasings);
-
 // The messages a buyer and a seller write to each other about a listing, and the spam and scams that
 // show up in the chat of a marketplace. Normal messages also give a phone number, a WhatsApp or an
 // e-mail address and talk about money: between two students who meet on campus that is normal, so the

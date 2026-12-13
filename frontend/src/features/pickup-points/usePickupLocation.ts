@@ -54,10 +54,7 @@ export function usePickupLocation({ pickupPointId, customPickup, onChange }: Par
 
   // `recenter` is true for a search pick or a geolocation jump (we want the map to fly to the new
   // point); it stays false for a plain map click so the map does not animate on top of the user.
-  async function pickOnMap(
-    coords: { latitude: number; longitude: number; label?: string },
-    recenter: boolean,
-  ): Promise<void> {
+  async function pickOnMap(coords: { latitude: number; longitude: number; label?: string }, recenter: boolean): Promise<void> {
     if (recenter) setFocus({ latitude: coords.latitude, longitude: coords.longitude })
     if (coords.label) {
       emitCustom(coords.latitude, coords.longitude, coords.label)

@@ -12,12 +12,12 @@ public static class UpdateListingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPut("/{id:guid}", Handle)
+        group.MapPut("/{id:guid}", HandleAsync)
             .WithName("UpdateListing")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         UpdateListingRequest request,
         ClaimsPrincipal user,
@@ -26,8 +26,9 @@ public static class UpdateListingEndpoint
         ITranslationQueue translationQueue,
         CancellationToken ct)
     {
+        var caller = user.AsCurrentMember();
         var command = new UpdateListingCommand(
-            id, user.GetMemberId(), user.IsAdmin(),
+            id, caller.MemberId, caller.IsAdmin,
             request.Title, request.Category, request.Condition, request.Price, request.Description,
             request.SuggestedCategory, request.PickupPointId, request.CustomPickup);
 

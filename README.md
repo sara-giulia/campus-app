@@ -5,11 +5,22 @@ Sellers publish listings, buyers reserve them, and an AI module suggests a fair 
 
 ## How to run
 
-1. Start PostgreSQL: `docker compose up -d db` (port **5433** on your machine; `appsettings.Development.json` already points at it with `Host=localhost;Port=5433;Database=campusmarket;Username=campusmarket;Password=campusmarket`). Docker must be running. The API creates the tables itself at startup (EF Core migrations), and the data stays in the `campusmarket-pg` volume, so it is not lost when you restart the API or run `docker compose down` (`docker compose down -v` removes it).
-2. Start the API: open `CampusMarket.sln` and run the **http** profile, or run `dotnet run --project src/CampusMarket.Api --launch-profile http`. It listens on `http://localhost:5112`. For the search by meaning, run `ml/scripts/download-search-model.sh` once before (Git Bash; ~200 MB, see [Search by meaning](#search-by-meaning)); without it the search works on words only. For the category from a photo, also run `ml/scripts/download-photo-model.sh` (~89 MB, see [Category from a photo](#category-from-a-photo)); without it the form simply shows no suggestion from the photo.
-3. In Postman: **Import** (`Ctrl+O`) the file `postman/CampusMarket.postman_collection.json`.
-4. Right-click the **CampusMarket** collection → **Run collection** → **Run**. Every request has tests; the `baseUrl` collection variable is `http://localhost:5112` (change it if your port is different).
-5. API documentation (Development only): open `http://localhost:5112/scalar` in a browser to see every endpoint. The OpenAPI document is at `http://localhost:5112/openapi/v1.json`.
+1. Local development secrets (first clone only). The dev database password, JWT key and seeded admin do not live in `appsettings.Development.json` anymore; set them once in your user-secrets store so secret scanners never see them in git. From the repository root:
+
+   ```
+   dotnet user-secrets set "ConnectionStrings:CampusMarket" "Host=localhost;Port=5433;Database=campusmarket;Username=campusmarket;Password=campusmarket" --project src/CampusMarket.Api
+   dotnet user-secrets set "Jwt:Key" "campusmarket-development-key-change-me-0123456789" --project src/CampusMarket.Api
+   dotnet user-secrets set "Seed:AdminEmail" "admin@campusmarket.ro" --project src/CampusMarket.Api
+   dotnet user-secrets set "Seed:AdminPassword" "Admin12345" --project src/CampusMarket.Api
+   ```
+
+   None of the values above is a real credential: PostgreSQL only listens on loopback, and the API only seeds the Admin in the Development environment.
+
+2. Start PostgreSQL: `docker compose up -d db` (port **5433** on your machine; the connection string above points at it). Docker must be running. The API creates the tables itself at startup (EF Core migrations), and the data stays in the `campusmarket-pg` volume, so it is not lost when you restart the API or run `docker compose down` (`docker compose down -v` removes it).
+3. Start the API: open `CampusMarket.sln` and run the **http** profile, or run `dotnet run --project src/CampusMarket.Api --launch-profile http`. It listens on `http://localhost:5112`. For the search by meaning, run `ml/scripts/download-search-model.sh` once before (Git Bash; ~200 MB, see [Search by meaning](#search-by-meaning)); without it the search works on words only. For the category from a photo, also run `ml/scripts/download-photo-model.sh` (~89 MB, see [Category from a photo](#category-from-a-photo)); without it the form simply shows no suggestion from the photo.
+4. In Postman: **Import** (`Ctrl+O`) the file `postman/CampusMarket.postman_collection.json`.
+5. Right-click the **CampusMarket** collection → **Run collection** → **Run**. Every request has tests; the `baseUrl` collection variable is `http://localhost:5112` (change it if your port is different).
+6. API documentation (Development only): open `http://localhost:5112/scalar` in a browser to see every endpoint. The OpenAPI document is at `http://localhost:5112/openapi/v1.json`.
 
 Tests: `dotnet test` from the repository root. The integration tests start their own PostgreSQL in Docker (Testcontainers, `pgvector/pgvector:pg17`, one container for the whole run, one database per test), so **Docker must be running**; they never use the database on port 5433. The evaluation of the search model in `CampusMarket.ML.Tests` is skipped when the model was not downloaded. The browser tests of the frontend (Playwright): [End-to-end tests](#end-to-end-tests-playwright). Load tests (k6 in Docker) and their results: [LOAD-TESTS.md](LOAD-TESTS.md).
 
@@ -31,11 +42,12 @@ Listings that are already `Active` in a deactivated category stay visible: they 
 
 ### With Docker
 
-1. `docker compose up --build` from the repository root. The API listens on `http://localhost:5080` (port 8080 inside the container).
-2. Check that it runs: `docker compose ps` shows `healthy`, and `GET http://localhost:5080/health` answers `200 Healthy`.
-3. In Postman, set the `baseUrl` collection variable to `http://localhost:5080` and run the collection.
+1. `cp .env.example .env` once in the repository root. The file carries the dev defaults (JWT key, seeded admin, PostgreSQL password); `docker compose` refuses to start without it, so secret scanners do not see the values in the committed YAML.
+2. `docker compose up --build` from the repository root. The API listens on `http://localhost:5080` (port 8080 inside the container).
+3. Check that it runs: `docker compose ps` shows `healthy`, and `GET http://localhost:5080/health` answers `200 Healthy`.
+4. In Postman, set the `baseUrl` collection variable to `http://localhost:5080` and run the collection.
 
-- `docker-compose.yml` sets `ASPNETCORE_ENVIRONMENT=Development`, so the container uses the development JWT key and the seeded Admin from `appsettings.Development.json`. It is a local demo, not a production setup.
+- `docker-compose.yml` sets `ASPNETCORE_ENVIRONMENT=Development`, so the container uses the development JWT key and the seeded Admin from `.env` (the defaults are in `.env.example`; `docker compose` refuses to start if any value is missing). It is a local demo, not a production setup.
 - The container runs as the non-root user of the .NET image. The API talks to the `db` service (PostgreSQL 17, `ConnectionStrings__CampusMarket` in `docker-compose.yml`), whose data is in the named volume `campusmarket-pg`; the uploaded photos are in `/app/data/photos` on the volume `campusmarket-data`. Both are kept after `docker compose down`; `docker compose down -v` removes them and starts from an empty database. `docker compose up -d db` starts only the database (port 5433), for running the API on the host.
 - The image has a Docker health check on `/health` (every 30 s). `docker compose ps` shows the container as `healthy` once the API answers and can reach the database, and `unhealthy` after three failed checks.
 - The image build downloads the search model (`ml/scripts/download-search-model.sh`) and the photo model (`ml/scripts/download-photo-model.sh`), both checked by SHA-256, and fails if one of the trained models (`price-regression.zip`, `category-classification.zip`, `spam-detection.zip`, `similar-listings.zip`, `message-spam.zip`), the search model, the photo model or `photo-category-prompts.json` was not copied to `ml-models/`.
@@ -533,7 +545,7 @@ Listings (with their reservations) and members are stored in PostgreSQL through 
 - Per-account lockout (OWASP, broken authentication): 5 wrong passwords on the same account within 15 minutes (counted from the first one) lock it for 15 minutes. While it is locked every login, even with the right password, gets the same 401 `Auth.InvalidCredentials` as a wrong password, before any 2FA code is sent, so the answer tells nothing about the lock. A failure after the 15 minutes of the first one starts a new count; failures while locked are not counted. The lock ends by itself, and a successful login or a password reset clears the failures and the lock. Unknown emails are not tracked (there is no account). Locking writes one `AccountLocked` audit entry (System, the member as target, `lockedUntil=...`, see [Audit log](#audit-log)). The limits are the `Auth:Lockout` options (`MaxFailedAttempts` 5, `FailureWindow` `00:15:00`, `LockoutDuration` `00:15:00`), checked at startup; the state is in `Members.FailedLoginCount`, `FirstFailedLoginAt` and `LockedUntil` (migration `AddAccountLockout`). It works together with the per-IP limit below: changing IP does not unlock an account.
 - Login allows 5 attempts per minute from the same IP, then 429. The number is `RateLimiting:LoginPermitLimit` (default 5, which production keeps; only the e2e tests raise it to 50, in `e2e.yml` and in the local e2e command).
 - Search by photo (`POST /api/v1/listings/search/photo`) allows 5 searches per minute from the same IP, then 429. The number is `RateLimiting:PhotoSearchPermitLimit` (default 5, which production keeps; no test raises it).
-- Roles: `Student` and `Admin`. In the Development environment an Admin account is created at startup from `Seed:AdminEmail` / `Seed:AdminPassword` in `appsettings.Development.json`. The JWT key is also there, for development only.
+- Roles: `Student` and `Admin`. In the Development environment an Admin account is created at startup from `Seed:AdminEmail` / `Seed:AdminPassword`; the JWT key, those values and the dev connection string live in the developer's user-secrets store (see [How to run](#how-to-run)) or in the `.env` file that `docker compose` reads, so no dev credential sits in the committed source.
 
 ### Two-factor sign-in (email code)
 
@@ -1046,7 +1058,7 @@ The files are stored under one key per listing: `<listingId>/<photoId>.webp` and
 A listing that is published without any photo gets a picture made by the app, so its card and its page are not empty. The picture is a photo with `isGenerated: true` and it goes away as soon as the seller adds a real photo (it does not count towards the 5-photo limit). The page labels an AI illustration "Ilustrație generată AI" / "AI-generated illustration" at the top of the picture (with a hint that it is not a photo of the item). The SVG is only a stand-in (`Photo.IsPlaceholder`): the frontend shows the category illustration instead, it is never a cover (`GetCoversAsync`), and when a model is set the SVG is replaced by the model's image (the service queues every Active listing at start, so the demo seed and older listings get a real picture too, within the daily limit).
 
 - Publishing does not wait: `PublishListingHandler` puts the listing id in a queue (`IImageGenerationQueue`) after the commit and the endpoint answers 204; `ImageGenerationService` (a background service) makes the images one by one through `GenerateListingImageHandler`. At start the service also goes through the `Active` listings, so the demo seed on Render gets its pictures after every deploy.
-- **Never for spam.** A listing the spam model flagged at publish (a pending automatic report, `Report.FlagsSpam`) is not queued, is skipped by the start-up pass, and is refused again by the handler (`Photo.ListingFlaggedAsSpam`), so no external API is called for it. When an Admin dismisses the report, the next start of the service gives it a picture; a confirmed report hides the listing.
+- **Never for spam.** A listing the spam model flagged at publish (a pending automatic report, `Report.IsOpenSpamFlag`) is not queued, is skipped by the start-up pass, and is refused again by the handler (`Photo.ListingFlaggedAsSpam`), so no external API is called for it. When an Admin dismisses the report, the next start of the service gives it a picture; a confirmed report hides the listing.
 - `GenerateListingImageHandler` checks again that the listing is `Active`, has no photo and is not flagged, because all three can change while it waits.
 - **Provider**, chosen with `ImageGeneration:Provider` (`IImageGenerator`):
   - `Svg` (default): an 800×600 SVG with the colour and icon of the category, the title (at most 3 lines, whole words) and the category name. Only the seller's own words; every text is XML-escaped. It is also the fallback of the two others.
@@ -1332,10 +1344,7 @@ However the work is split, every slice comes with its tests, its Postman request
 
 ### Code conventions
 
-- Private instance fields use `_camelCase`: `_reservations`, `_hasher`, `_value`. Decided in week 5, because code review v3 and v5 disagreed on the `_` (`REVIEW.md`, row 14).
-- Constructor parameters, including primary constructor parameters (`repository` in `RegisterHandler`), have no `_`.
-- `const` and `static readonly` fields use `PascalCase`: `Now`, `CreatedAt`, `InvalidCredentials`.
-- When EF Core uses a field by name (`HasField("_reservations")`), rename the string together with the field: a wrong name still builds, but fails at runtime.
+The naming and code conventions for C# and TypeScript/React, with the documented exceptions, are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Testing
 

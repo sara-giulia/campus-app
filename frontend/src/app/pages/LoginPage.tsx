@@ -20,7 +20,7 @@ function loginErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return translate('common.unexpectedError')
   switch (error.code) {
     case 'Auth.InvalidCredentials':
-      return translate('login.error.InvalidCredentials')
+      return translate('login.error.WrongLogin')
     case 'Auth.InvalidGoogleToken':
       return translate('login.google.error.InvalidToken')
     case ACCOUNT_SUSPENDED:
@@ -62,7 +62,9 @@ function suspendedMessage(apiMessage: string): string {
   if (until) {
     const date = new Date(`${until[1]}T${until[2]}:00Z`)
     if (!Number.isNaN(date.getTime()))
-      return translate('login.suspendedUntil', { date: formatDate(date, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })
+      return translate('login.suspendedUntil', {
+        date: formatDate(date, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      })
   }
   if (/permanently/.test(apiMessage)) return translate('login.suspendedPermanent')
   return translate('login.suspended')
@@ -132,7 +134,7 @@ export function LoginPage() {
         setSubmitting(false)
       }
     },
-    [googleSignIn, goHomeAfterLogin]
+    [googleSignIn, goHomeAfterLogin],
   )
 
   if (user) return <Navigate to={from} replace />
@@ -180,8 +182,24 @@ export function LoginPage() {
           <>
             <form onSubmit={handleSubmit} className="login__form">
               {notice && <Alert tone="info">{t(loginNoticeText[notice])}</Alert>}
-              <TextField label={t('login.email')} type="email" autoComplete="email" placeholder={t('login.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
-              <TextField label={t('login.password')} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <TextField
+                label={t('login.email')}
+                type="email"
+                autoComplete="email"
+                placeholder={t('login.emailPlaceholder')}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoFocus
+              />
+              <TextField
+                label={t('login.password')}
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
               <p className="login__forgot">
                 <Link to="/forgot-password">{t('login.forgot')}</Link>
               </p>
@@ -271,10 +289,7 @@ function TwoFactorStep({ challengeId, email, onBack, onSuccess, verify }: TwoFac
     }
   }
 
-  const resendLabel =
-    cooldown > 0
-      ? t('login.twoFactor.resendIn', { seconds: String(cooldown) })
-      : t('login.twoFactor.resend')
+  const resendLabel = cooldown > 0 ? t('login.twoFactor.resendIn', { seconds: String(cooldown) }) : t('login.twoFactor.resend')
 
   return (
     <form onSubmit={handleVerify} className="login__form" noValidate>

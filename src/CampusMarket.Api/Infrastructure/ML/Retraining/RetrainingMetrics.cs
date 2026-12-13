@@ -2,43 +2,6 @@ using CampusMarket.ML.Pipelines;
 
 namespace CampusMarket.Api.Infrastructure.ML.Retraining;
 
-// Category metrics on one set (non-spam rows), at the model's own minimum confidence.
-public sealed record CategorySetMetrics(
-    int Rows,
-    double MicroAccuracy,
-    double MacroF1,
-    double AccuracyAtMinConfidence,
-    double CoverageAtMinConfidence);
-
-// Spam metrics on one set (all rows), at the model's own threshold. Auc is null when the set has only one class
-// (the feedback holdout can be all spam).
-public sealed record SpamSetMetrics(
-    int Rows,
-    double? Auc,
-    double PrAuc,
-    double Accuracy,
-    double Precision,
-    double Recall,
-    double F1AtThreshold,
-    int FalsePositives,
-    int FalseNegatives);
-
-// The metrics of one model (the active version or the candidate) on every set of the run:
-// validation (V, gate), external (E, gate), feedback holdout (F, reported only) and test (reported only).
-public sealed record CategoryEvaluation(
-    double MinConfidence,
-    CategorySetMetrics Validation,
-    CategorySetMetrics External,
-    CategorySetMetrics FeedbackHoldout,
-    CategorySetMetrics Test);
-
-public sealed record SpamEvaluation(
-    double Threshold,
-    SpamSetMetrics Validation,
-    SpamSetMetrics External,
-    SpamSetMetrics FeedbackHoldout,
-    SpamSetMetrics Test);
-
 // Plain computations on (actual, predicted, probability) rows, the same for the active model and the candidate.
 public static class RetrainingMetrics
 {

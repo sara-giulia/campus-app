@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { api } from '../../api/client'
-import { errorMessage, isAbort } from '../../app/errorMessage'
+import { useListQuery } from '../../app/useListQuery'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { haversineKm, useGeolocation } from '../pickup-points/distance'
 import { usePickupPoints } from '../pickup-points/pickupPoints'
@@ -19,12 +18,11 @@ export function useListingSearch() {
   const page = Math.max(1, Number(params.get('page')) || 1)
 
   const [form, setForm] = useState<BrowseFormState>(() => readForm(params))
-  const [data, setData] = useState<GetListingsResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [closestOn, setClosestOn] = useState(false)
 
   // On the English site the cards show the cached English titles (the API keeps the original when there is none).
   const query = buildQuery(params, page) + (language === 'en' ? '&lang=en' : '')
+  const { data, error } = useListQuery<GetListingsResponse>(`/listings?${query}`, [query])
   const { points: pickupPoints } = usePickupPoints()
   const activePickupPoints = pickupPoints.filter((p) => p.isActive)
   const geo = useGeolocation(closestOn)
@@ -40,29 +38,13 @@ export function useListingSearch() {
     const byId = new Map(pickupPoints.map((p) => [p.id, p]))
     return items
       .map((listing, index): { listing: ListingSummary; distance: number; index: number } => {
-        const point = listing.pickupPointId ? byId.get(listing.pickupPointId) ?? null : null
-        const distance = point
-          ? haversineKm(viewer, { latitude: point.latitude, longitude: point.longitude })
-          : Number.POSITIVE_INFINITY
+        const point = listing.pickupPointId ? (byId.get(listing.pickupPointId) ?? null) : null
+        const distance = point ? haversineKm(viewer, { latitude: point.latitude, longitude: point.longitude }) : Number.POSITIVE_INFINITY
         return { listing, distance, index }
       })
-      .sort((a, b) => (a.distance - b.distance) || (a.index - b.index))
+      .sort((a, b) => a.distance - b.distance || a.index - b.index)
       .map((entry) => entry.listing)
   }, [data, closestOn, geo, pickupPoints])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    api
-      .get<GetListingsResponse>(`/listings?${query}`, { signal: controller.signal })
-      .then((result) => {
-        setData(result)
-        setError(null)
-      })
-      .catch((err: unknown) => {
-        if (!isAbort(err)) setError(errorMessage(err))
-      })
-    return () => controller.abort()
-  }, [query])
 
   return {
     params,

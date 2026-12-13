@@ -21,13 +21,7 @@ function statusTone(status: ListingStatus): 'success' | 'warning' | 'danger' | '
 
 // The warning shown before publishing when the seller already has almost identical listings.
 // A modal <dialog>: Esc counts as "Renunță". The links open in a new tab, so the draft stays here.
-export function DuplicateWarningDialog({
-  items,
-  onDecide,
-}: {
-  items: DuplicateListingItem[]
-  onDecide: (decision: PublishDecision) => void
-}) {
+export function DuplicateWarningDialog({ items, onDecide }: { items: DuplicateListingItem[]; onDecide: (decision: PublishDecision) => void }) {
   const t = useT()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [renewingId, setRenewingId] = useState<string | null>(null)
@@ -86,13 +80,7 @@ export function DuplicateWarningDialog({
               {item.status === 'Expired' && <p className="duplicate-dialog__hint">{t('listings.duplicate.expiredHint')}</p>}
             </div>
             {item.status === 'Expired' && (
-              <Button
-                size="sm"
-                variant="secondary"
-                loading={renewingId === item.id}
-                disabled={renewingId !== null}
-                onClick={() => renew(item)}
-              >
+              <Button size="sm" variant="secondary" loading={renewingId === item.id} disabled={renewingId !== null} onClick={() => renew(item)}>
                 {renewingId === item.id ? t('listings.duplicate.renewing') : t('listings.duplicate.renew')}
               </Button>
             )}

@@ -6,7 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "lint": "run-s lint:oxlint lint:eslint",
+    "lint:oxlint": "oxlint",
+    "lint:eslint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -27,6 +32,9 @@
     "react-router": "^8.5.3"
   },
   "devDependencies": {
+    "@babel/core": "^8.1.7",
+    "@babel/eslint-parser": "^8.1.7",
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "1.65.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "6.9.1",
@@ -38,10 +46,26 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "4.1.12",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "jsdom": "27.4.0",
+    "lint-staged": "^17.7.0",
+    "npm-run-all2": "^9.1.0",
     "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
     "typescript": "~7.0.2",
     "vite": "^8.4.2",
     "vitest": "4.1.12"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs}": [
+      "prettier --write",
+      "eslint --fix --no-warn-ignored"
+    ],
+    "*.{json,css,md,html,yml,yaml}": [
+      "prettier --write"
+    ]
   }
 }

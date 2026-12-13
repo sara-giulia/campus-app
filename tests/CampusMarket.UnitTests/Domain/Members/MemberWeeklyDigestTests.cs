@@ -28,7 +28,7 @@ public class MemberWeeklyDigestTests
     {
         var member = BuildMember();
 
-        member.WeeklyDigestEnabled.Should().BeFalse();
+        member.IsWeeklyDigestEnabled.Should().BeFalse();
         member.DigestPeriodStart.Should().BeNull();
     }
 
@@ -39,7 +39,7 @@ public class MemberWeeklyDigestTests
 
         member.SetWeeklyDigest(true, Now);
 
-        member.WeeklyDigestEnabled.Should().BeTrue();
+        member.IsWeeklyDigestEnabled.Should().BeTrue();
         member.DigestPeriodStart.Should().Be(Now);
     }
 
@@ -50,7 +50,7 @@ public class MemberWeeklyDigestTests
 
         member.SetWeeklyDigest(false, Now);
 
-        member.WeeklyDigestEnabled.Should().BeFalse();
+        member.IsWeeklyDigestEnabled.Should().BeFalse();
         member.DigestPeriodStart.Should().BeNull();
     }
 
@@ -61,7 +61,7 @@ public class MemberWeeklyDigestTests
 
         member.SetWeeklyDigest(true, Now);
 
-        member.WeeklyDigestEnabled.Should().BeTrue();
+        member.IsWeeklyDigestEnabled.Should().BeTrue();
         member.DigestPeriodStart.Should().Be(Now.AddDays(-2));
     }
 
@@ -72,7 +72,7 @@ public class MemberWeeklyDigestTests
 
         member.SetWeeklyDigest(false, Now);
 
-        member.WeeklyDigestEnabled.Should().BeFalse();
+        member.IsWeeklyDigestEnabled.Should().BeFalse();
         member.DigestPeriodStart.Should().BeNull();
     }
 
@@ -135,7 +135,7 @@ public class MemberWeeklyDigestTests
         member.StartNextDigestPeriod(Now);
 
         member.DigestPeriodStart.Should().Be(Now);
-        member.WeeklyDigestEnabled.Should().BeTrue();
+        member.IsWeeklyDigestEnabled.Should().BeTrue();
         member.IsDigestDue(Now).Should().BeFalse();
     }
 
@@ -147,6 +147,6 @@ public class MemberWeeklyDigestTests
         member.StartNextDigestPeriod(Now);
 
         member.DigestPeriodStart.Should().BeNull();
-        member.WeeklyDigestEnabled.Should().BeFalse();
+        member.IsWeeklyDigestEnabled.Should().BeFalse();
     }
 }

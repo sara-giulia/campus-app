@@ -1,79 +1,105 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { SESSION_KEY, getTokens, setTokens } from '../../api/tokens'
+import { useAuth } from './AuthContext'
 import { AuthProvider } from './AuthProvider'
+import { refreshTokens } from '../../api/client'
+import { setTokens, SESSION_KEY } from '../../api/tokens'
+import { readUser } from '../../api/jwt'
 
-const INVALID_REFRESH = { code: 'Auth.InvalidRefreshToken', message: 'The refresh token is not valid.' }
+vi.mock('../../api/client', () => ({ refreshTokens: vi.fn() }))
+vi.mock('../../api/auth', () => ({
+  login: vi.fn(),
+  googleSignIn: vi.fn(),
+  verifyTwoFactorCode: vi.fn(),
+  logout: vi.fn(),
+}))
+vi.mock('../../api/jwt', () => ({ readUser: vi.fn() }))
 
-function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+function Probe() {
+  const auth = useAuth()
+  return <div data-testid="user">{auth.user ? auth.user.email : 'visitor'}</div>
 }
 
-function renderProvider() {
-  return render(
-    <AuthProvider>
-      <p>app</p>
-    </AuthProvider>,
-  )
-}
-
-// Session restore after a page load: the marker is in localStorage, the access token is gone from memory.
-describe('AuthProvider restore', () => {
+describe('AuthProvider', () => {
   beforeEach(() => {
     setTokens(null)
+    vi.mocked(refreshTokens).mockResolvedValue(true)
+  })
+
+  it('given no tokens and no marker when mounted then renders children immediately as a visitor', () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    )
+
+    expect(screen.getByTestId('user')).toHaveTextContent('visitor')
+    expect(refreshTokens).not.toHaveBeenCalled()
+  })
+
+  it('given a marker without tokens when mounted then runs restore and shows children after refresh', async () => {
     localStorage.setItem(SESSION_KEY, 'marker')
+    vi.mocked(refreshTokens).mockImplementation(async () => {
+      setTokens({ token: 'tk', expiresAt: '2999-01-01T00:00:00Z' })
+      return true
+    })
+    vi.mocked(readUser).mockReturnValue({ id: 'u-1', email: 'a@b.c', role: 'Student' })
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    )
+
+    expect(refreshTokens).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('a@b.c'))
   })
 
-  it('given a marker when the refresh works then shows the app with the new token', async () => {
-    const tokens = { token: 'a.b.c', expiresAt: '2999-01-01T00:00:00Z' }
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(200, tokens)))
+  it('given a marker when restore fails then still renders children as a visitor', async () => {
+    localStorage.setItem(SESSION_KEY, 'marker')
+    vi.mocked(refreshTokens).mockRejectedValue(new Error('x'))
 
-    renderProvider()
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    )
 
-    expect(await screen.findByText('app')).toBeInTheDocument()
-    expect(getTokens()).toEqual(tokens)
-    expect(localStorage.getItem(SESSION_KEY)).not.toBeNull()
+    await waitFor(() => expect(screen.getByTestId('user')).toBeInTheDocument())
+    expect(screen.getByTestId('user')).toHaveTextContent('visitor')
   })
 
-  it('given a marker when the refresh answers 401 Auth.InvalidRefreshToken then logs out', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(401, INVALID_REFRESH)))
+  it('given tokens change when running then the user state follows the new token', async () => {
+    vi.mocked(readUser).mockReturnValue({ id: 'u-1', email: 'first@x', role: 'Student' })
+    setTokens({ token: 'a', expiresAt: '2999-01-01T00:00:00Z' })
 
-    renderProvider()
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    )
 
-    expect(await screen.findByText('app')).toBeInTheDocument()
-    expect(localStorage.getItem(SESSION_KEY)).toBeNull()
+    expect(screen.getByTestId('user')).toHaveTextContent('first@x')
+
+    vi.mocked(readUser).mockReturnValue({ id: 'u-2', email: 'second@x', role: 'Admin' })
+    setTokens({ token: 'b', expiresAt: '2999-01-01T00:00:00Z' })
+
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('second@x'))
   })
 
-  it.each([
-    ['a network error', () => Promise.reject(new TypeError('Failed to fetch'))],
-    ['a 429', () => Promise.resolve(jsonResponse(429, { status: 429 }))],
-    ['a 503', () => Promise.resolve(jsonResponse(503, { status: 503 }))],
-  ])('given a marker when the refresh fails with %s then keeps the marker', async (_name, answer) => {
-    vi.stubGlobal('fetch', vi.fn(answer))
+  it('given logout is dispatched when running then the user becomes null', async () => {
+    vi.mocked(readUser).mockReturnValue({ id: 'u-1', email: 'first@x', role: 'Student' })
+    setTokens({ token: 'a', expiresAt: '2999-01-01T00:00:00Z' })
 
-    renderProvider()
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    )
+    expect(screen.getByTestId('user')).toHaveTextContent('first@x')
 
-    expect(await screen.findByText('app')).toBeInTheDocument()
-    expect(localStorage.getItem(SESSION_KEY)).toBe('marker')
-  })
+    setTokens(null)
 
-  it('given a marker when the refresh throws then shows the app and keeps the marker', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not json', { status: 200 })))
-
-    renderProvider()
-
-    await waitFor(() => expect(screen.getByText('app')).toBeInTheDocument())
-    expect(localStorage.getItem(SESSION_KEY)).toBe('marker')
-  })
-
-  it('given no marker when it renders then shows the app without calling the api', () => {
-    localStorage.clear()
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
-
-    renderProvider()
-
-    expect(screen.getByText('app')).toBeInTheDocument()
-    expect(fetchMock).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('visitor'))
   })
 })

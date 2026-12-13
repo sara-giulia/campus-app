@@ -10,12 +10,12 @@ public static class WithdrawOfferEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{id:guid}/withdraw", Handle)
+        group.MapPost("/{id:guid}/withdraw", HandleAsync)
             .WithName("WithdrawOffer")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<Ok<OfferResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<OfferResponse>, ProblemHttpResult>> HandleAsync(
         Guid id,
         ClaimsPrincipal user,
         ICommandHandler<WithdrawOfferCommand, OfferResponse> handler,

@@ -9,12 +9,12 @@ public static class LoginEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/login", Handle)
+        group.MapPost("/login", HandleAsync)
             .WithName("Login")
             .RequireRateLimiting("login");
     }
 
-    private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> HandleAsync(
         LoginRequest request,
         ICommandHandler<LoginCommand, LoginResponse> handler,
         HttpContext http,

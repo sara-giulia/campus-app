@@ -11,12 +11,12 @@ public static class CancelReservationEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapDelete("/{id:guid}/reservations/{reservationId:guid}", Handle)
+        group.MapDelete("/{id:guid}/reservations/{reservationId:guid}", HandleAsync)
             .WithName("CancelReservation")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid id,
         Guid reservationId,
         ClaimsPrincipal user,
@@ -24,7 +24,8 @@ public static class CancelReservationEndpoint
         IOutputCacheStore cache,
         CancellationToken ct)
     {
-        var command = new CancelReservationCommand(id, reservationId, user.GetMemberId(), user.IsAdmin());
+        var caller = user.AsCurrentMember();
+        var command = new CancelReservationCommand(id, reservationId, caller.MemberId, caller.IsAdmin);
 
         var result = await handler.HandleAsync(command, ct);
 

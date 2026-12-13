@@ -26,7 +26,12 @@ interface Picked {
 
 // Upload, replace or remove the profile picture. The chosen file is cropped to a square in the browser:
 // zoom, then move it left/right and up/down.
-export function AvatarCard({ userId, name, avatarUrl, onChange }: {
+export function AvatarCard({
+  userId,
+  name,
+  avatarUrl,
+  onChange,
+}: {
   userId: string
   name: string
   avatarUrl: string | null
@@ -37,8 +42,8 @@ export function AvatarCard({ userId, name, avatarUrl, onChange }: {
   const [picked, setPicked] = useState<Picked | null>(null)
   const [zoom, setZoom] = useState(1)
   // 0 = left/top edge, 100 = right/bottom edge.
-  const [x, setX] = useState(50)
-  const [y, setY] = useState(50)
+  const [focusX, setFocusX] = useState(50)
+  const [focusY, setFocusY] = useState(50)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -49,8 +54,8 @@ export function AvatarCard({ userId, name, avatarUrl, onChange }: {
 
   // The square of the original picture that is kept.
   const side = picked ? Math.min(picked.image.naturalWidth, picked.image.naturalHeight) / zoom : 0
-  const left = picked ? (picked.image.naturalWidth - side) * (x / 100) : 0
-  const top = picked ? (picked.image.naturalHeight - side) * (y / 100) : 0
+  const left = picked ? (picked.image.naturalWidth - side) * (focusX / 100) : 0
+  const top = picked ? (picked.image.naturalHeight - side) * (focusY / 100) : 0
   const scale = picked ? VIEW / side : 1
 
   function pick(event: ChangeEvent<HTMLInputElement>) {
@@ -65,8 +70,8 @@ export function AvatarCard({ userId, name, avatarUrl, onChange }: {
     const image = new Image()
     image.onload = () => {
       setZoom(1)
-      setX(50)
-      setY(50)
+      setFocusX(50)
+      setFocusY(50)
       setPicked({ src, image })
     }
     image.onerror = () => {
@@ -80,8 +85,8 @@ export function AvatarCard({ userId, name, avatarUrl, onChange }: {
   function changeZoom(value: number) {
     setZoom(value)
     if (value === 1) {
-      setX(50)
-      setY(50)
+      setFocusX(50)
+      setFocusY(50)
     }
   }
 
@@ -156,8 +161,8 @@ export function AvatarCard({ userId, name, avatarUrl, onChange }: {
               />
             </div>
             {slider('profile.avatar.zoom', zoom, changeZoom, 1, 3, 0.05)}
-            {slider('profile.avatar.horizontal', x, setX, 0, 100, 1, zoom === 1)}
-            {slider('profile.avatar.vertical', y, setY, 0, 100, 1, zoom === 1)}
+            {slider('profile.avatar.horizontal', focusX, setFocusX, 0, 100, 1, zoom === 1)}
+            {slider('profile.avatar.vertical', focusY, setFocusY, 0, 100, 1, zoom === 1)}
             {zoom === 1 && <p className="profile__two-factor-hint">{t('profile.avatar.zoomToMove')}</p>}
           </div>
         ) : (
@@ -178,9 +183,7 @@ export function AvatarCard({ userId, name, avatarUrl, onChange }: {
             </>
           ) : (
             <>
-              <Button onClick={() => input.current?.click()}>
-                {avatarUrl ? t('profile.avatar.replace') : t('profile.avatar.upload')}
-              </Button>
+              <Button onClick={() => input.current?.click()}>{avatarUrl ? t('profile.avatar.replace') : t('profile.avatar.upload')}</Button>
               {avatarUrl && (
                 <Button variant="secondary" loading={saving} onClick={() => void remove()}>
                   {t('profile.avatar.remove')}

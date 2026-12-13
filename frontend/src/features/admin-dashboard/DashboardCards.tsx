@@ -3,13 +3,7 @@ import { Badge, ButtonLink, Card } from '../../app/ui'
 import { formatDate, formatNumber, formatRon } from '../../i18n/format'
 import { useT } from '../../i18n/LanguageContext'
 import type { TKey } from '../../i18n/ro'
-import {
-  MODEL_LABELS,
-  RUN_STATUS_LABELS,
-  RUN_STATUS_TONES,
-  VERSION_STATUS_LABELS,
-  VERSION_STATUS_TONES,
-} from '../admin-ml/modelTypes'
+import { MODEL_LABELS, RUN_STATUS_LABELS, RUN_STATUS_TONES, VERSION_STATUS_LABELS, VERSION_STATUS_TONES } from '../admin-ml/modelTypes'
 import {
   HEALTH_LABELS,
   HEALTH_TONES,
@@ -34,12 +28,7 @@ interface CardLink {
 
 const DATE_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
 
-function DashboardCard({
-  title,
-  note,
-  links = [],
-  children,
-}: Readonly<{ title: string; note?: string; links?: readonly CardLink[]; children: ReactNode }>) {
+function DashboardCard({ title, note, links = [], children }: Readonly<{ title: string; note?: string; links?: readonly CardLink[]; children: ReactNode }>) {
   const t = useT()
   return (
     <Card className="admin-dashboard__card">
@@ -87,17 +76,17 @@ function money(collected: DashboardCollected): string {
 
 export function ListingsCard({ listings }: Readonly<{ listings: DashboardListings }>) {
   const t = useT()
-  const s = listings.byStatus
+  const byStatus = listings.byStatus
   return (
     <DashboardCard title={t('dashboard.listings.title')} links={[{ to: '/admin/moderation', label: 'menu.moderation' }]}>
       <Stats>
         <Stat label={t('dashboard.listings.new')}>{count(listings.new)}</Stat>
-        <Stat label={t('dashboard.listings.active')}>{count(s.active)}</Stat>
-        <Stat label={t('dashboard.listings.reserved')}>{count(s.reserved)}</Stat>
-        <Stat label={t('dashboard.listings.sold')}>{count(s.sold)}</Stat>
-        <Stat label={t('dashboard.listings.draft')}>{count(s.draft)}</Stat>
-        <Stat label={t('dashboard.listings.hidden')}>{count(s.hidden)}</Stat>
-        <Stat label={t('dashboard.listings.expired')}>{count(s.expired)}</Stat>
+        <Stat label={t('dashboard.listings.active')}>{count(byStatus.active)}</Stat>
+        <Stat label={t('dashboard.listings.reserved')}>{count(byStatus.reserved)}</Stat>
+        <Stat label={t('dashboard.listings.sold')}>{count(byStatus.sold)}</Stat>
+        <Stat label={t('dashboard.listings.draft')}>{count(byStatus.draft)}</Stat>
+        <Stat label={t('dashboard.listings.hidden')}>{count(byStatus.hidden)}</Stat>
+        <Stat label={t('dashboard.listings.expired')}>{count(byStatus.expired)}</Stat>
         <Stat label={t('dashboard.listings.promotedNow')}>{count(listings.promotedNow)}</Stat>
       </Stats>
     </DashboardCard>
@@ -228,8 +217,7 @@ export function MlCard({ ml }: Readonly<{ ml: DashboardMl }>) {
         {ml.activeVersions.length === 0 && <Stat label={t('dashboard.ml.activeVersions')}>{t('dashboard.ml.noActive')}</Stat>}
         {ml.activeVersions.map((v) => (
           <Stat key={v.model} label={t('dashboard.ml.activeVersion', { model: t(MODEL_LABELS[v.model]) })}>
-            {t('dashboard.ml.version', { version: v.version })}{' '}
-            <Badge tone={VERSION_STATUS_TONES[v.status]}>{t(VERSION_STATUS_LABELS[v.status])}</Badge>
+            {t('dashboard.ml.version', { version: v.version })} <Badge tone={VERSION_STATUS_TONES[v.status]}>{t(VERSION_STATUS_LABELS[v.status])}</Badge>
           </Stat>
         ))}
         <LastRetraining run={ml.lastRetraining} />

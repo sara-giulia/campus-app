@@ -10,12 +10,12 @@ public static class DismissMemberReportsEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/{memberId:guid}/dismiss-reports", Handle)
+        group.MapPost("/{memberId:guid}/dismiss-reports", HandleAsync)
             .WithName("DismissMemberReports")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid memberId,
         ClaimsPrincipal user,
         ICommandHandler<DismissMemberReportsCommand, Guid> handler,

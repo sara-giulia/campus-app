@@ -5,25 +5,11 @@ import { HIGH_ERROR_RATE, errorRate, formatRate } from './metricsFormat'
 
 export type SortKey = 'requests' | 'errors' | 'p95Ms'
 
-export function SortHeader({
-  label,
-  column,
-  active,
-  onSort,
-}: {
-  label: string
-  column: SortKey
-  active: SortKey
-  onSort: (key: SortKey) => void
-}) {
+export function SortHeader({ label, column, active, onSort }: { label: string; column: SortKey; active: SortKey; onSort: (key: SortKey) => void }) {
   const selected = active === column
   return (
     <th scope="col" className="admin-ml__num" aria-sort={selected ? 'descending' : 'none'}>
-      <button
-        type="button"
-        className={selected ? 'admin-ml__sort admin-ml__sort--active' : 'admin-ml__sort'}
-        onClick={() => onSort(column)}
-      >
+      <button type="button" className={selected ? 'admin-ml__sort admin-ml__sort--active' : 'admin-ml__sort'} onClick={() => onSort(column)}>
         {label}
         {selected ? ' ↓' : ''}
       </button>

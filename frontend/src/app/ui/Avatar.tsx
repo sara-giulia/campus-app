@@ -8,11 +8,7 @@ export function Avatar({ url, initials, className }: { url?: string | null; init
 
   return (
     <span className={`avatar ${className}`} aria-hidden="true">
-      {url && failed !== url ? (
-        <img className="avatar-img" src={`${API_URL}${url}/thumbnail`} alt="" onError={() => setFailed(url)} />
-      ) : (
-        initials
-      )}
+      {url && failed !== url ? <img className="avatar-img" src={`${API_URL}${url}/thumbnail`} alt="" onError={() => setFailed(url)} /> : initials}
     </span>
   )
 }

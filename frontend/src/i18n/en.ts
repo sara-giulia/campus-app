@@ -99,7 +99,7 @@ export const en: Record<TKey, string> = {
   'home.publish': 'Post a listing',
 
   // --- login page ---
-  'login.error.InvalidCredentials': 'Wrong email or password.',
+  'login.error.WrongLogin': 'Wrong email or password.',
   'login.error.TooManyRequests': 'Too many attempts. Please try again in a minute.',
   'login.title': 'Welcome back',
   'login.subtitle': 'Log in to your CampusMarket account.',
@@ -110,8 +110,10 @@ export const en: Record<TKey, string> = {
   'login.checking': 'Checking…',
   'login.submit': 'Log in',
   'login.notice.passwordChanged': 'Your password was changed. Log in again with the new password.',
-  'login.suspended': 'Your account is suspended, so you have been logged out. You cannot log in while the suspension lasts. The reason and the length were sent to you by email; if this is a mistake, contact an administrator.',
-  'login.suspendedUntil': 'Your account is suspended until {date}. Until then you cannot log in. The reason was sent to you by email; if this is a mistake, contact an administrator.',
+  'login.suspended':
+    'Your account is suspended, so you have been logged out. You cannot log in while the suspension lasts. The reason and the length were sent to you by email; if this is a mistake, contact an administrator.',
+  'login.suspendedUntil':
+    'Your account is suspended until {date}. Until then you cannot log in. The reason was sent to you by email; if this is a mistake, contact an administrator.',
   'login.suspendedPermanent': 'Your account is suspended permanently. The reason was sent to you by email; if this is a mistake, contact an administrator.',
   'login.twoFactor.title': 'Code sent to your email',
   'login.twoFactor.sentTo': 'We sent a 6-digit code to {email}. Enter it to continue.',
@@ -240,7 +242,8 @@ export const en: Record<TKey, string> = {
   'push.unsupported': 'This browser does not support notifications.',
   'push.unavailable': 'Notifications are not available at the moment.',
   'push.denied': 'Notifications are blocked. Allow them for this site in the browser settings.',
-  'blocks.confirm': 'Block {name}? They will no longer be able to message you, make offers or reserve your listings, and their listings will no longer show up in your search. Pending offers between you are rejected.',
+  'blocks.confirm':
+    'Block {name}? They will no longer be able to message you, make offers or reserve your listings, and their listings will no longer show up in your search. Pending offers between you are rejected.',
   'blocks.unblock': 'Unblock',
   'blocks.block': 'Block',
   'blocks.title': 'Blocked users',
@@ -356,7 +359,8 @@ export const en: Record<TKey, string> = {
   'listings.photo.remove': 'Delete',
   'listings.photo.removeLabel': 'Delete photo {number}',
   'listings.photo.add': 'Add photos',
-  'listings.photo.hint': 'At most {max} photos, JPEG, PNG or WebP, up to 10 MB each. The first photo is the cover. Photos are made smaller and their location data is removed.',
+  'listings.photo.hint':
+    'At most {max} photos, JPEG, PNG or WebP, up to 10 MB each. The first photo is the cover. Photos are made smaller and their location data is removed.',
   'listings.action.saveDraft': 'Save as draft',
   'listings.action.saving': 'Saving…',
   'listings.action.publish': 'Publish',
@@ -367,7 +371,8 @@ export const en: Record<TKey, string> = {
   'listings.create.publishFailed': 'The listing was saved as a draft, but publishing failed.',
   'listings.duplicate.title': 'You already have an almost identical listing',
   'listings.duplicate.leadOne': 'The listing below is very similar to the one you want to publish. You can still publish it if it is a different item.',
-  'listings.duplicate.leadMany': 'The {count} listings below are very similar to the one you want to publish. You can still publish it if it is a different item.',
+  'listings.duplicate.leadMany':
+    'The {count} listings below are very similar to the one you want to publish. You can still publish it if it is a different item.',
   'listings.duplicate.postedOn': 'created on {date}',
   'listings.duplicate.similarity': '{percent}% similar',
   'listings.duplicate.expiredHint': 'This listing has expired. You can renew it instead of publishing a new one.',
@@ -415,7 +420,8 @@ export const en: Record<TKey, string> = {
   'listingPage.backToListings': 'Back to the listings',
   'listingPage.loading': 'Loading the listing…',
   'listingPage.all': '← All listings',
-  'listingPage.aiGeneratedHint': 'The listing has no photos yet; this illustration was made by AI from the title and the description. It is not a photo of the item.',
+  'listingPage.aiGeneratedHint':
+    'The listing has no photos yet; this illustration was made by AI from the title and the description. It is not a photo of the item.',
   'listingPage.photoNumber': 'Photo {number}',
   'listingPage.publishedOn': 'Published on {date}',
   'listingPage.noReviews': 'No reviews yet',
@@ -666,7 +672,8 @@ export const en: Record<TKey, string> = {
   'adminCategories.error.Forbidden': 'Only an administrator can change the categories.',
   'adminCategories.eyebrow': 'Administration',
   'adminCategories.title': 'Categories',
-  'adminCategories.lead': 'The names here show up everywhere in the app: in search, on cards and in the publish form. Deactivate a category when you no longer want new listings in it (the existing ones stay). The 5 categories are fixed, because the ML models use them for suggestions.',
+  'adminCategories.lead':
+    'The names here show up everywhere in the app: in search, on cards and in the publish form. Deactivate a category when you no longer want new listings in it (the existing ones stay). The 5 categories are fixed, because the ML models use them for suggestions.',
   'adminCategories.loading': 'Loading the categories…',
   'adminCategories.active': 'Active',
   'adminCategories.inactive': 'Inactive',
@@ -778,7 +785,8 @@ export const en: Record<TKey, string> = {
   'adminMembers.suspend.until': 'Suspended until (your time)',
   'adminMembers.suspend.untilHint': 'At most {days} days from now.',
   'adminMembers.suspend.untilRequired': 'Pick the date and time.',
-  'adminMembers.suspend.effects': 'The member is logged out, their listings are no longer shown, their active reservations and pending offers are cancelled and their reports are confirmed.',
+  'adminMembers.suspend.effects':
+    'The member is logged out, their listings are no longer shown, their active reservations and pending offers are cancelled and their reports are confirmed.',
   'adminMembers.suspend.submit': 'Suspend account',
   'adminMembers.suspend.cancel': 'Cancel',
   'adminMembers.error.ReasonEmpty': 'Write the reason for the suspension.',
@@ -828,7 +836,8 @@ export const en: Record<TKey, string> = {
   // --- admin pickup points ---
   'adminPickupPoints.eyebrow': 'Admin',
   'adminPickupPoints.title': 'Pickup points',
-  'adminPickupPoints.lead': 'Public campus locations (dorms, faculties, library) that sellers can choose when publishing a listing. We never store personal addresses. Click the map to set the coordinates.',
+  'adminPickupPoints.lead':
+    'Public campus locations (dorms, faculties, library) that sellers can choose when publishing a listing. We never store personal addresses. Click the map to set the coordinates.',
   'adminPickupPoints.loading': 'Loading pickup points…',
   'adminPickupPoints.newTitle': 'New pickup point',
   'adminPickupPoints.editTitle': 'Edit pickup point',
@@ -1222,7 +1231,8 @@ export const en: Record<TKey, string> = {
   'notifications.type.SavedSearchMatch': 'Saved search',
   'notifications.msg.savedSearchMatch': 'New listing for a saved search: "{title}".',
   'weeklyDigest.title': 'Weekly email digest',
-  'weeklyDigest.hint': 'Once a week you get an email with the favorites whose price changed, the new listings for your saved searches and your offers that were not accepted.',
+  'weeklyDigest.hint':
+    'Once a week you get an email with the favorites whose price changed, the new listings for your saved searches and your offers that were not accepted.',
   'weeklyDigest.on': 'The weekly digest is on. The first email comes a week after you turn it on.',
   'weeklyDigest.off': 'The weekly digest is off.',
   'weeklyDigest.enable': 'Turn on the digest',

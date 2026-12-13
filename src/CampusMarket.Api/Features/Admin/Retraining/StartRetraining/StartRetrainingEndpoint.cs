@@ -10,14 +10,14 @@ public static class StartRetrainingEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/retraining", Handle)
+        group.MapPost("/retraining", HandleAsync)
             .WithName("StartRetraining")
             .RequireAuthorization("Admin");
     }
 
     // 202 { runId } with Location = the run; 400 Retraining.NotEnoughExamples; 409 Retraining.AlreadyRunning;
     // 503 Retraining.Disabled (switched off or not configured) or Retraining.DispatchFailed (the run is then Failed).
-    private static async Task<Results<Accepted<StartRetrainingResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Accepted<StartRetrainingResponse>, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,
         ICommandHandler<StartRetrainingCommand, Guid> handler,
         CancellationToken ct)

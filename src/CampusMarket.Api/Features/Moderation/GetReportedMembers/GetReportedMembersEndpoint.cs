@@ -8,12 +8,12 @@ public static class GetReportedMembersEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/", Handle)
+        group.MapGet("/", HandleAsync)
             .WithName("GetReportedMembers")
             .RequireAuthorization("Admin");
     }
 
-    private static async Task<Results<Ok<GetReportedMembersResponse>, ProblemHttpResult>> Handle(
+    private static async Task<Results<Ok<GetReportedMembersResponse>, ProblemHttpResult>> HandleAsync(
         IQueryHandler<GetReportedMembersQuery, GetReportedMembersResponse> handler,
         int? page,
         int? pageSize,

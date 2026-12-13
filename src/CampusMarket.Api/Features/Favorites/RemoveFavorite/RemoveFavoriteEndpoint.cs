@@ -10,12 +10,12 @@ public static class RemoveFavoriteEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapDelete("/{listingId:guid}", Handle)
+        group.MapDelete("/{listingId:guid}", HandleAsync)
             .WithName("RemoveFavorite")
             .RequireAuthorization();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid listingId,
         ClaimsPrincipal user,
         ICommandHandler<RemoveFavoriteCommand, Guid> handler,

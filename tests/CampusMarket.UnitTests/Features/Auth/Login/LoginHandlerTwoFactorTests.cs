@@ -95,7 +95,7 @@ public class LoginHandlerTwoFactorTests
     {
         var hasher = new FakePasswordHasher();
         var member = Member.Register("Root", "root@ubb.ro", hasher.Hash("secret12"), Now, MemberRole.Admin).Value;
-        member.TwoFactorEnabled.Should().BeFalse();
+        member.IsTwoFactorEnabled.Should().BeFalse();
         var repository = new FakeMemberRepository();
         repository.Items[member.Id] = member;
         var tokenService = new FakeTokenService();
@@ -124,7 +124,7 @@ public class LoginHandlerTwoFactorTests
     {
         var hasher = new FakePasswordHasher();
         var member = Member.Register("Ada", "ada@ubb.ro", hasher.Hash("secret12"), Now).Value;
-        member.TwoFactorEnabled.Should().BeFalse();
+        member.IsTwoFactorEnabled.Should().BeFalse();
         var repository = new FakeMemberRepository();
         repository.Items[member.Id] = member;
         var tokenService = new FakeTokenService();

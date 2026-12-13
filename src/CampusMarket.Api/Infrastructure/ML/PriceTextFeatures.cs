@@ -66,11 +66,11 @@ public static class PriceTextFeatures
     {
         var decomposed = text.ToLowerInvariant().Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(decomposed.Length);
-        foreach (var c in decomposed)
+        foreach (var character in decomposed)
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
             {
-                sb.Append(c);
+                sb.Append(character);
             }
         }
 
@@ -100,11 +100,11 @@ public static class PriceTextFeatures
     private static float FindStorageGb(string text)
     {
         var largest = 0.0;
-        foreach (Match m in StorageRegex.Matches(text))
+        foreach (Match match in StorageRegex.Matches(text))
         {
-            var number = double.Parse(m.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture);
-            var gb = m.Groups[2].Value == "tb" ? number * 1024 : number;
-            largest = Math.Max(largest, gb);
+            var number = double.Parse(match.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture);
+            var gigabytes = match.Groups[2].Value == "tb" ? number * 1024 : number;
+            largest = Math.Max(largest, gigabytes);
         }
 
         return (float)largest;
@@ -113,9 +113,9 @@ public static class PriceTextFeatures
     private static float FindCpuTier(string text)
     {
         var best = 0;
-        foreach (Match m in CpuRegex.Matches(text))
+        foreach (Match match in CpuRegex.Matches(text))
         {
-            var digit = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+            var digit = match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value;
             best = Math.Max(best, int.Parse(digit, CultureInfo.InvariantCulture));
         }
 

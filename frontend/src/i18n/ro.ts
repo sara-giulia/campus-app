@@ -98,7 +98,7 @@ export const ro = {
   'home.publish': 'Publică un anunț',
 
   // --- login page ---
-  'login.error.InvalidCredentials': 'Email sau parolă greșită.',
+  'login.error.WrongLogin': 'Email sau parolă greșită.',
   'login.error.TooManyRequests': 'Prea multe încercări. Încearcă din nou peste un minut.',
   'login.title': 'Bine ai revenit',
   'login.subtitle': 'Intră în contul tău CampusMarket.',
@@ -109,8 +109,10 @@ export const ro = {
   'login.checking': 'Se verifică…',
   'login.submit': 'Intră în cont',
   'login.notice.passwordChanged': 'Parola a fost schimbată. Autentifică-te din nou cu parola nouă.',
-  'login.suspended': 'Contul tău este suspendat, așa că ai fost deconectat. Nu poți intra în cont cât timp suspendarea este activă. Motivul și durata ți-au fost trimise pe email; dacă e o greșeală, contactează un administrator.',
-  'login.suspendedUntil': 'Contul tău este suspendat până la {date}. Până atunci nu poți intra în cont. Motivul ți-a fost trimis pe email; dacă e o greșeală, contactează un administrator.',
+  'login.suspended':
+    'Contul tău este suspendat, așa că ai fost deconectat. Nu poți intra în cont cât timp suspendarea este activă. Motivul și durata ți-au fost trimise pe email; dacă e o greșeală, contactează un administrator.',
+  'login.suspendedUntil':
+    'Contul tău este suspendat până la {date}. Până atunci nu poți intra în cont. Motivul ți-a fost trimis pe email; dacă e o greșeală, contactează un administrator.',
   'login.suspendedPermanent': 'Contul tău este suspendat definitiv. Motivul ți-a fost trimis pe email; dacă e o greșeală, contactează un administrator.',
   'login.twoFactor.title': 'Codul trimis pe email',
   'login.twoFactor.sentTo': 'Am trimis un cod de 6 cifre la {email}. Introdu-l pentru a continua.',
@@ -239,7 +241,8 @@ export const ro = {
   'push.unsupported': 'Acest browser nu acceptă notificări.',
   'push.unavailable': 'Notificările nu sunt disponibile momentan.',
   'push.denied': 'Notificările sunt blocate. Permite-le din setările browserului pentru acest site.',
-  'blocks.confirm': 'Blochezi {name}? Nu îți va mai putea scrie, face oferte sau rezerva anunțurile tale, iar anunțurile sale nu îți vor mai apărea în căutare. Ofertele în așteptare dintre voi se refuză.',
+  'blocks.confirm':
+    'Blochezi {name}? Nu îți va mai putea scrie, face oferte sau rezerva anunțurile tale, iar anunțurile sale nu îți vor mai apărea în căutare. Ofertele în așteptare dintre voi se refuză.',
   'blocks.unblock': 'Deblochează',
   'blocks.block': 'Blochează',
   'blocks.title': 'Utilizatori blocați',
@@ -355,7 +358,8 @@ export const ro = {
   'listings.photo.remove': 'Șterge',
   'listings.photo.removeLabel': 'Șterge poza {number}',
   'listings.photo.add': 'Adaugă poze',
-  'listings.photo.hint': 'Maxim {max} poze, JPEG, PNG sau WebP, cel mult 10 MB fiecare. Prima poză este coperta. Pozele sunt micșorate, iar datele de locație sunt șterse.',
+  'listings.photo.hint':
+    'Maxim {max} poze, JPEG, PNG sau WebP, cel mult 10 MB fiecare. Prima poză este coperta. Pozele sunt micșorate, iar datele de locație sunt șterse.',
   'listings.action.saveDraft': 'Salvează ca ciornă',
   'listings.action.saving': 'Se salvează…',
   'listings.action.publish': 'Publică',
@@ -366,7 +370,8 @@ export const ro = {
   'listings.create.publishFailed': 'Anunțul a fost salvat ca ciornă, dar publicarea a eșuat.',
   'listings.duplicate.title': 'Ai deja un anunț aproape identic',
   'listings.duplicate.leadOne': 'Anunțul de mai jos seamănă foarte mult cu cel pe care vrei să-l publici. Poți publica oricum, dacă e alt obiect.',
-  'listings.duplicate.leadMany': 'Cele {count} anunțuri de mai jos seamănă foarte mult cu cel pe care vrei să-l publici. Poți publica oricum, dacă e alt obiect.',
+  'listings.duplicate.leadMany':
+    'Cele {count} anunțuri de mai jos seamănă foarte mult cu cel pe care vrei să-l publici. Poți publica oricum, dacă e alt obiect.',
   'listings.duplicate.postedOn': 'creat pe {date}',
   'listings.duplicate.similarity': 'asemănare {percent}%',
   'listings.duplicate.expiredHint': 'Acest anunț a expirat. Îl poți reînnoi în loc să publici unul nou.',
@@ -665,7 +670,8 @@ export const ro = {
   'adminCategories.error.Forbidden': 'Doar un administrator poate modifica categoriile.',
   'adminCategories.eyebrow': 'Administrare',
   'adminCategories.title': 'Categorii',
-  'adminCategories.lead': 'Numele de aici apar peste tot în aplicație: în căutare, pe carduri și în formularul de publicare. Dezactivează o categorie când nu mai vrei anunțuri noi în ea (cele existente rămân). Cele 5 categorii sunt fixe, pentru că modelele ML le folosesc la sugestii.',
+  'adminCategories.lead':
+    'Numele de aici apar peste tot în aplicație: în căutare, pe carduri și în formularul de publicare. Dezactivează o categorie când nu mai vrei anunțuri noi în ea (cele existente rămân). Cele 5 categorii sunt fixe, pentru că modelele ML le folosesc la sugestii.',
   'adminCategories.loading': 'Se încarcă categoriile…',
   'adminCategories.active': 'Activă',
   'adminCategories.inactive': 'Inactivă',
@@ -777,7 +783,8 @@ export const ro = {
   'adminMembers.suspend.until': 'Suspendat până la (ora ta)',
   'adminMembers.suspend.untilHint': 'Cel mult {days} de zile de acum.',
   'adminMembers.suspend.untilRequired': 'Alege data și ora.',
-  'adminMembers.suspend.effects': 'Membrul este deconectat, anunțurile sale nu mai apar, rezervările active și ofertele în așteptare se anulează, iar rapoartele sale se confirmă.',
+  'adminMembers.suspend.effects':
+    'Membrul este deconectat, anunțurile sale nu mai apar, rezervările active și ofertele în așteptare se anulează, iar rapoartele sale se confirmă.',
   'adminMembers.suspend.submit': 'Suspendă contul',
   'adminMembers.suspend.cancel': 'Renunță',
   'adminMembers.error.ReasonEmpty': 'Scrie motivul suspendării.',
@@ -827,7 +834,8 @@ export const ro = {
   // --- admin pickup points ---
   'adminPickupPoints.eyebrow': 'Administrare',
   'adminPickupPoints.title': 'Locuri de predare',
-  'adminPickupPoints.lead': 'Locuri publice din campus (cămine, facultăți, biblioteca) pe care vânzătorii le pot alege la publicarea unui anunț. Nu salvăm niciodată adrese personale. Apasă pe hartă pentru a seta coordonatele.',
+  'adminPickupPoints.lead':
+    'Locuri publice din campus (cămine, facultăți, biblioteca) pe care vânzătorii le pot alege la publicarea unui anunț. Nu salvăm niciodată adrese personale. Apasă pe hartă pentru a seta coordonatele.',
   'adminPickupPoints.loading': 'Se încarcă locurile…',
   'adminPickupPoints.newTitle': 'Loc nou',
   'adminPickupPoints.editTitle': 'Modifică locul',
@@ -1044,7 +1052,8 @@ export const ro = {
   'models.error.VersionNotFound': 'Versiunea nu mai există.',
   'models.error.ActivateFailed': 'Modelul nu a putut fi încărcat, așa că a rămas activă versiunea anterioară.',
   'models.catalog.title': 'Alte modele',
-  'models.catalog.lead': 'Doar Categorie și Spam anunțuri (mai sus) se reantrenează de aici, din deciziile moderatorilor. Modelele de mai jos sunt doar afișate.',
+  'models.catalog.lead':
+    'Doar Categorie și Spam anunțuri (mai sus) se reantrenează de aici, din deciziile moderatorilor. Modelele de mai jos sunt doar afișate.',
   'models.catalog.loading': 'Se încarcă modelele…',
   'models.catalog.loaded': 'Încărcat',
   'models.catalog.notLoaded': 'Neîncărcat',
@@ -1221,7 +1230,8 @@ export const ro = {
   'notifications.type.SavedSearchMatch': 'Căutare salvată',
   'notifications.msg.savedSearchMatch': 'Anunț nou pentru o căutare salvată: „{title}”.',
   'weeklyDigest.title': 'Rezumat săptămânal pe email',
-  'weeklyDigest.hint': 'O dată pe săptămână primești pe email favoritele cu preț modificat, anunțurile noi din căutările salvate și ofertele tale care nu au fost acceptate.',
+  'weeklyDigest.hint':
+    'O dată pe săptămână primești pe email favoritele cu preț modificat, anunțurile noi din căutările salvate și ofertele tale care nu au fost acceptate.',
   'weeklyDigest.on': 'Rezumatul săptămânal este activ. Primul email vine la o săptămână după activare.',
   'weeklyDigest.off': 'Rezumatul săptămânal este oprit.',
   'weeklyDigest.enable': 'Activează rezumatul',

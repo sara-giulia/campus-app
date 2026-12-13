@@ -4,13 +4,7 @@ import { api } from '../../api/client'
 import { Button } from '../../app/ui'
 import { categoryName, useCategories } from './categories'
 import { placeListingError, type FieldErrors } from './errors'
-import {
-  CONDITIONS,
-  CONDITION_LABELS,
-  type Category,
-  type Condition,
-  type SuggestCategoryResponse,
-} from './types'
+import { CONDITIONS, CONDITION_LABELS, type Category, type Condition, type SuggestCategoryResponse } from './types'
 import { useT } from '../../i18n/LanguageContext'
 import { translate } from '../../i18n/store'
 
@@ -72,15 +66,12 @@ export function ListingCategoryFields({
   }
 
   function describe(sug: SuggestCategoryResponse): string {
-    if (sug.category === null)
-      return t('listingForm.noSureCategory', { percent: (sug.confidence * 100).toFixed(0) })
-    const name = canUseCategory(sug.category)
-      ? labelOf(sug.category)
-      : t('listingForm.inactive', { name: labelOf(sug.category) })
+    if (sug.category === null) return t('listingForm.noSureCategory', { percent: (sug.confidence * 100).toFixed(0) })
+    const name = canUseCategory(sug.category) ? labelOf(sug.category) : t('listingForm.inactive', { name: labelOf(sug.category) })
     return t('listingForm.categoryConfidence', { name, percent: (sug.confidence * 100).toFixed(0) })
   }
 
-  const suggestionText = suggestion ? describe(suggestion) : error ?? t('listingForm.noSuggestion')
+  const suggestionText = suggestion ? describe(suggestion) : (error ?? t('listingForm.noSuggestion'))
   const suggestedKey: Category | null = suggestion?.category ?? null
   const canApply = suggestedKey !== null && canUseCategory(suggestedKey)
   const canSuggest = title.trim().length > 0
@@ -89,7 +80,9 @@ export function ListingCategoryFields({
     <>
       <div className="listings-form__row">
         <div className={fieldErrors.category ? 'field field--error' : 'field'}>
-          <label className="field__label" htmlFor={categoryId}>{t('listingForm.category')}</label>
+          <label className="field__label" htmlFor={categoryId}>
+            {t('listingForm.category')}
+          </label>
           <select
             id={categoryId}
             className="listings-form__select"
@@ -98,7 +91,9 @@ export function ListingCategoryFields({
             aria-invalid={fieldErrors.category ? true : undefined}
             required
           >
-            <option value="" disabled>{t('listingForm.chooseCategory')}</option>
+            <option value="" disabled>
+              {t('listingForm.chooseCategory')}
+            </option>
             {categoryOptions.map((c) => (
               <option key={c.key} value={c.key}>
                 {c.isActive ? categoryName(c) : t('listingForm.inactive', { name: categoryName(c) })}
@@ -109,7 +104,9 @@ export function ListingCategoryFields({
         </div>
 
         <div className={fieldErrors.condition ? 'field field--error' : 'field'}>
-          <label className="field__label" htmlFor={conditionId}>{t('listingForm.condition')}</label>
+          <label className="field__label" htmlFor={conditionId}>
+            {t('listingForm.condition')}
+          </label>
           <select
             id={conditionId}
             className="listings-form__select"
@@ -118,9 +115,13 @@ export function ListingCategoryFields({
             aria-invalid={fieldErrors.condition ? true : undefined}
             required
           >
-            <option value="" disabled>{t('listingForm.chooseCondition')}</option>
+            <option value="" disabled>
+              {t('listingForm.chooseCondition')}
+            </option>
             {CONDITIONS.map((c) => (
-              <option key={c} value={c}>{CONDITION_LABELS[c]}</option>
+              <option key={c} value={c}>
+                {CONDITION_LABELS[c]}
+              </option>
             ))}
           </select>
           {fieldErrors.condition && <span className="field__error">{fieldErrors.condition}</span>}
@@ -143,7 +144,9 @@ export function ListingCategoryFields({
               size="sm"
               disabled={!canSuggest || suggesting}
               loading={suggesting}
-              onClick={() => { void handleSuggest() }}
+              onClick={() => {
+                void handleSuggest()
+              }}
             >
               {t('listingForm.suggestCategory')}
             </Button>

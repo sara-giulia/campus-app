@@ -4,13 +4,7 @@ import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
 import { Card, PageHeader } from '../../app/ui'
 import { placeListingError } from './errors'
-import {
-  ListingForm,
-  type ListingFormAction,
-  type ListingFormIntent,
-  type ListingFormSubmitResult,
-  type ListingFormValues,
-} from './ListingForm'
+import { ListingForm, type ListingFormAction, type ListingFormIntent, type ListingFormSubmitResult, type ListingFormValues } from './ListingForm'
 import { syncPhotos, type PhotoEntry } from './photoEntries'
 import type { CreateListingResponse } from './types'
 import { useDuplicateCheck } from './useDuplicateCheck'
@@ -97,13 +91,7 @@ export function CreateListingPage() {
       <PageHeader eyebrow={t('listings.browse.eyebrow')} title={t('listings.create.title')} lead={t('listings.create.lead')} />
 
       <Card className="listings-card">
-        <ListingForm
-          onSubmit={handleSubmit}
-          actions={ACTIONS}
-          photos={photos}
-          onPhotosChange={setPhotos}
-          showSuggestions
-        />
+        <ListingForm onSubmit={handleSubmit} actions={ACTIONS} photos={photos} onPhotosChange={setPhotos} showSuggestions />
       </Card>
       {dialog}
     </div>

@@ -4,6 +4,9 @@ using CampusMarket.ML.Training;
 using CampusMarket.ML.Training.Evaluation;
 using Microsoft.ML;
 
+// CLI tool: stdout is the product (Markdown tables for docs/ml, asserted by FeedbackEvaluationTests).
+// Not an ASP.NET host: no ILogger on purpose. See CONTRIBUTING.md, "Code smells: documented decisions".
+
 var mlContext = new MLContext(seed: DatasetSplit.Seed);
 
 var mlDir = ResolveMlDirectory();
@@ -200,7 +203,6 @@ static void CheckProportion(string name, int count, int total, double target)
             $"Part '{name}' is {actual * 100:F1}% of the dataset, which is {driftPp:F1} pp away " +
             $"from the 70/15/15 target of {target * 100:F0}%. Stopping before training because the " +
             $"group split has drifted too far — adjust the dataset or the TemplateId assignment.";
-        Console.Error.WriteLine(msg);
         throw new InvalidOperationException(msg);
     }
 }

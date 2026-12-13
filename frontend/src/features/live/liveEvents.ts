@@ -14,11 +14,7 @@ export interface LiveEvent {
 // or the network closes it, or the signal aborts. fetch instead of EventSource, because
 // EventSource cannot send the Authorization header and the token must not go in the URL
 // (it would end up in logs).
-export async function readLiveEvents(
-  onOpen: () => void,
-  onEvent: (event: LiveEvent) => void,
-  signal: AbortSignal,
-): Promise<void> {
+export async function readLiveEvents(onOpen: () => void, onEvent: (event: LiveEvent) => void, signal: AbortSignal): Promise<void> {
   const response = await openStream('/members/me/events', signal)
   if (!response.body) return
   onOpen()
