@@ -4001,6 +4001,46 @@ At the end: files (skill, tests) and the PROMPTS.md data for the architecture-te
 - **Change to SKILL.md:** none (the "Never do" list forbids editing `.claude/skills/` in a run). Rules 16–18, the canary approach for empty selections and the count of 22 tests are not in the skill's table yet.
 - **Commits:** skill 8fe71da (unchanged); generated code 7d44a1d
 
+### Run 5, skill v4 (Code review N-CS-13, endpoint HandleAsync)
+
+- **Why this run:** on `refactor/endpoint-handle-async` (e385ed30) every endpoint's async method was renamed `Handle` → `HandleAsync` (code review rule N-CS-13). The rule needed an architecture test so the old name cannot come back.
+- **Prompt:** `VERY IMPORTANT: do NOT run git commit, git push, git merge, git add, git rm, git mv, git checkout, git restore, git stash, git reset or any other git command that changes the repository, the index or the branch. ... Use the architecture-testing skill. On this branch every endpoint's async method was renamed Handle → HandleAsync (code review rule N-CS-13). Add an architecture rule so it cannot come back: every class whose name ends with "Endpoint" in CampusMarket.Api.Features has no method named "Handle", and every such class that has an async handler method (returns Task/ValueTask) names it with the Async suffix. Synchronous exceptions that exist today (StreamMyEventsEndpoint, MetricsRouteExtensions) must be handled explicitly and documented in the test, not by weakening the rule. NetArchTest cannot see method names well, so use plain reflection in the same project as the skill says; include a canary test proving the rule catches a violation (as done in ValidationTests). Run the architecture tests and show the results. Add the PROMPTS.md entry as the skill says (leave the Commits line for me).`
+- **Skill version:** v4, commit 8fe71da. The skill does not mention reflection or a PROMPTS.md entry yet; both follow the prompt and the earlier runs recorded in this section.
+- **Selection (plain reflection, NetArchTest does not check method names):** top-level classes in `CampusMarket.Api.Features` whose name ends with `Endpoint`; the methods declared on the class itself (any visibility, static or instance), without compiler-generated methods (lambdas, local functions, state machines) and without property accessors. A method is async when it returns `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>`.
+- **Rules:**
+
+| # | Test (`EndpointMethodNameTests`) | Rule | Why |
+|---|---|---|---|
+| 19 | `Given_EndpointClasses_When_CheckingMethodNames_Then_HaveNoMethodNamedHandle` | no endpoint class has a method named `Handle`, except the explicit list `SyncHandleExceptions` | N-CS-13. |
+| 20 | `Given_EndpointClasses_When_CheckingAsyncMethods_Then_NamesEndWithAsync` | every async method of an endpoint class ends with `Async` | N-CS-13, for any async method, not only the handler. |
+| 21 | `Given_SyncHandleExceptions_When_CheckingTheMethods_Then_StillExistAndAreSynchronous` | every entry of `SyncHandleExceptions` names a `Handle` of a selected endpoint class that still exists and is synchronous | An exception cannot outlive its method or cover an async `Handle` later. |
+| 22 | `Given_MetricsRouteExtensions_When_SelectingEndpointClasses_Then_IsOutsideTheRuleAndSynchronous` | `MetricsRouteExtensions` is not selected, and its single `Handle` is synchronous | Pins why it needs no entry; if it moves into Features or becomes async, the exception has to be decided again. |
+
+- **Exceptions, today:**
+  - `StreamMyEventsEndpoint.Handle` returns `ServerSentEventsResult<LiveEvent>` synchronously (the stream is the `IAsyncEnumerable` inside the result), so `Async` would be a wrong name. It is the only entry of `SyncHandleExceptions`.
+  - `MetricsRouteExtensions.Handle` (`Ok<MetricsSnapshot>`, synchronous) is in `CampusMarket.Api.Infrastructure.Observability` and its name does not end with `Endpoint`, so rules 19 and 20 never select it; rule 22 records that.
+- **Canaries:** `EndpointMethodNameCanaries.cs` (namespace `CampusMarket.ArchitectureTests.EndpointMethodNameCanaries`, test assembly) has `HandleCanaryEndpoint` (a sync `Handle` and a correct `HandleAsync`) and `MissingAsyncSuffixCanaryEndpoint` (`Task<int> Process()`). Three canary tests run the same functions on them: rule 19 reports exactly `HandleCanaryEndpoint.Handle`, rule 20 reports exactly `MissingAsyncSuffixCanaryEndpoint.Process`, and listing `HandleCanaryEndpoint.Handle` as an exception makes rule 19 accept it (an exception covers only the method it names). Both selections are checked for 2 classes first.
+- **Check on the real code (once, by hand, then reverted):** with `SyncHandleExceptions` emptied, rule 19 fails with `CampusMarket.Api.Features.Members.StreamMyEvents.StreamMyEventsEndpoint.Handle`, so the selection and the method filter find a real endpoint `Handle`.
+- **Result:** new files `tests/CampusMarket.ArchitectureTests/EndpointMethodNameTests.cs` (4 rules, 3 canaries) and `EndpointMethodNameCanaries.cs`. Nothing changed in `src/`. Build with `TreatWarningsAsErrors`: 0 errors, no warnings except the known NU1903 advisory on `Microsoft.Bcl.Cryptography`. **29/29 architecture tests pass** (22 before, 4 new rules, 3 canaries).
+- **Problems seen:** none in the production code.
+
+#### Change to SKILL.md (v4 → v5) and why
+
+The run itself did not edit the skill (the "Never do" list forbids editing `.claude/skills/` in a run); v5 was written right after it, in a separate step, from Runs 4 and 5.
+
+| # | v4 (before) | v5 (after) | Why |
+|---|---|---|---|
+| 1 | Table of 15 rules. | Rows 16–18: `IValidatable` types reside in Features and are sealed (`ValidationTests`); Domain does not depend on `Common.Validation` (`DomainTests`), with a note that rule 14 already covers `Common.Validation` → ASP.NET Core. | Added in Run 4 but not in the skill, so a new run would not know them. |
+| 2 | — | Rows 19–22 (`EndpointMethodNameTests`): no `Handle` in endpoint classes except `SyncHandleExceptions`; async methods end with `Async`; the exception list cannot go stale; `MetricsRouteExtensions` is outside the selection and synchronous. | This run (N-CS-13). |
+| 3 | Goal: types are checked "with NetArchTest.Rules". | NetArchTest.Rules, or plain reflection where NetArchTest cannot see what the rule is about; new section **Plain reflection** (selection with LINQ, `DeclaredOnly` methods without accessors and compiler-generated methods, helpers that take the `Assembly`, violations as `Type.Method` strings in the message). | NetArchTest does not see method names or generic arguments; rules 19–22 needed reflection. |
+| 4 | "Every rule must select at least one type." | Same, with one exception: a rule whose real set may be empty leaves out the not-empty check, says why, and is proven by canary tests. New section **Canary tests** (canary types in the test assembly, exact-match assertions, an "accepts it" canary for exception lists, naming, one manual check on the real code). | Run 4 (no `IValidatable` yet) and this run (explicit exceptions) both needed proof that the rule can fail. |
+| 5 | — | New section **Explicit exceptions**: list them by `typeof` and name, document them, add a rule that the list cannot go stale, pin types the rule does not select. | How `StreamMyEventsEndpoint` and `MetricsRouteExtensions` were handled without weakening the rule. |
+| 6 | Layout listed 6 test classes. | Adds `MlTests.cs`, `ValidationTests.cs`, `EndpointMethodNameTests.cs`, `EndpointMethodNameCanaries.cs`. | Matches the project. |
+| 7 | "No `if`, no loops." with `GetResult()` only. | Reflection rules assert on the list of violations instead of `GetResult()`. | Matches rules 19–22. |
+| 8 | 15 table rules + 2 `MlTests` = 17 tests. | 22 table rules + 2 `MlTests` + 5 canaries = 29 tests. | Matches the project. |
+
+- **Commits:** skill 5f80408; generated code 5367761
+
 ---
 
 ## e2e-testing
