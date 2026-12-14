@@ -1,10 +1,10 @@
 {
   "algorithm": "SDCA maximum entropy",
   "dataset": {
-    "rowCountTest": 711,
-    "rowCountTrain": 3380,
-    "rowCountValidation": 909,
-    "sha256": "0b1ad7f4e36f5c01a9da90897252770d7c840e57bdd9275c678602940cd451ad"
+    "rowCountTest": 780,
+    "rowCountTrain": 3378,
+    "rowCountValidation": 842,
+    "sha256": "3a404e1453b9f6b7da2923c5fecc65a04812334874369a7c028aff8a2df7672a"
   },
   "gitCommit": null,
   "modelFileName": "category-classification.zip",
@@ -23,5 +23,5 @@
     "macroF1": 0.863569,
     "microAccuracy": 0.852814
   },
-  "trainedAt": "2026-11-21T12:41:49Z"
+  "trainedAt": "2026-12-14T19:22:52Z"
 }
