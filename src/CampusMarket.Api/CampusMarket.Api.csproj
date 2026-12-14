@@ -84,7 +84,7 @@
   <!--
     The image part of CLIP (category from a photo) is not in git either (ml/scripts/download-photo-model.sh).
     The vision file is always needed; text_model.onnx + vocab.json + merges.txt are optional and only
-    present when the script ran with --with-text (they turn on the title lane of the search by photo).
+    present when the script ran with the with-text flag (they turn on the title lane of the search by photo).
   -->
   <ItemGroup>
     <_PhotoModel Include="..\..\ml\models\photo-category\*"
