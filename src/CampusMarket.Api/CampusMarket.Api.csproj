@@ -83,10 +83,11 @@
 
   <!--
     The image part of CLIP (category from a photo) is not in git either (ml/scripts/download-photo-model.sh).
-    Only the file the API needs is copied; without it the form simply shows no suggestion from the photo.
+    The vision file is always needed; text_model.onnx + vocab.json + merges.txt are optional and only
+    present when the script ran with --with-text (they turn on the title lane of the search by photo).
   -->
   <ItemGroup>
-    <_PhotoModel Include="..\..\ml\models\photo-category\vision_model_int8.onnx"
+    <_PhotoModel Include="..\..\ml\models\photo-category\*"
                  Condition="Exists('$(MSBuildThisFileDirectory)..\..\ml\models\photo-category\vision_model_int8.onnx')" />
     <None Include="@(_PhotoModel)" Link="ml-models\photo-category\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
