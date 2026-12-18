@@ -5694,3 +5694,12 @@ Prompt: upgrade the frontend dev dependency `vitest` to the latest major (4.x to
 - **Caveat:** jsdom 31.3.0 declares `engines.node: ^22.22.2 || ^24.15.0 || >=26`. The local Node is 24.14.1, so npm prints EBADENGINE warnings (not errors). CI uses `node-version: 22`, which resolves to a version that satisfies it.
 - **Changes:** only `frontend/package.json` and `frontend/package-lock.json`. No config, test or code changes were needed.
 - **Result:** `npm ci`, `npm run build`, `npm run lint` and `npm test` (52 files, 515 tests) pass.
+
+## Upgrade @testing-library/jest-dom to 8.0.0
+
+- **Prompt:** upgrade only `@testing-library/jest-dom` to its latest major in `frontend/`; first check it is outdated and compatible with vitest, jsdom and `@testing-library/dom`; adapt only what breaks; run `npm ci`, build, lint, test and coverage; do not commit or push.
+- **Version:** 6.9.1 -> 8.0.0 (devDependency).
+- **Compatibility:** 8.0.0 peers are `vitest >=5 <6` (installed 5.1.2) and `@testing-library/dom >=10 <11` (installed 10.4.2); engines `node >=22` (local 24.14.1, CI 22). jsdom is not a peer.
+- **Breaking change:** only that vitest versions lower than 5 are no longer supported (the v7/v8 notes). The `@testing-library/jest-dom/vitest` import in `src/test/setup.ts` is unchanged.
+- **Changes:** only `frontend/package.json` and `frontend/package-lock.json`. No config, test or code changes.
+- **Result:** `npm ci`, `npm run build`, `npm run lint`, `npm test` (52 files, 515 tests) and `npm run test:coverage` all succeed. No coverage threshold is configured.
