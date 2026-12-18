@@ -749,7 +749,7 @@ Every error body has a `code`. There are two shapes, depending on who answers:
 
 The code is in `Infrastructure/ErrorHandling/`: `GlobalExceptionHandler` turns exceptions into ProblemDetails, and `AddCampusMarketErrorHandling` adds `code`, `instance` and `traceId` to every ProblemDetails. In `Program.cs`, `UseExceptionHandler` and `UseStatusCodePages` come before authentication, authorization and rate limiting, so the empty 401/403/429 answers get a body too.
 
-**Correlation id.** Every response has an `X-Correlation-Id` header. It is the value the client sent in the same header, or a new Guid when there is none, and it is written in every console log line of the request (`CorrelationId` in the log scope). The code is in `Infrastructure/Logging/CorrelationIdMiddleware.cs`, the first middleware in `Program.cs`, so error responses have the header too.
+**Correlation id.** Every response has an `X-Correlation-Id` header. The client may send one: it is accepted only if it has at most 64 characters, all letters, digits, `-` or `_`; otherwise it is ignored and a new Guid is generated. The final value is returned in the response header, is the `traceId` of every ProblemDetails error body (`traceId` equals the header), and is in the logging scope (`CorrelationId`) of every log line of the request. In Production the console writes JSON (one object per line, scopes included); in Development the logs stay readable. Request bodies, tokens and passwords are never logged. The code is in `Infrastructure/Logging/` (`CorrelationIdMiddleware`, `LoggingExtensions`), the middleware runs before the exception handler, and the header is written in `OnStarting` so the 500 answers have it too.
 
 ### Example scenario: reserving a listing
 

@@ -27,8 +27,8 @@ public sealed class GetMyFavoritesHandler(
                     $"Page size must be between 1 and {GetMyFavoritesQuery.MaxPageSize}."));
 
         var memberFavorites = await favorites.GetByMemberAsync(query.MemberId, ct);
-        var allListings = await listings.GetAllAsync(ct);
-        var listingsById = allListings.ToDictionary(l => l.Id);
+        var favoriteListingIds = memberFavorites.Select(f => f.ListingId).Distinct().ToList();
+        var listingsById = (await listings.GetByIdsAsync(favoriteListingIds, ct)).ToDictionary(l => l.Id);
         var blockedIds = await blocks.GetBlockedIdsAsync(query.MemberId, ct);
         var suspendedIds = await members.GetSuspendedIdsAsync(timeProvider.GetUtcNow(), ct);
 

@@ -49,4 +49,12 @@ public interface IMemberRepository
     /// StartNextDigestPeriod on each one is saved by the next CommitAsync.
     /// </summary>
     Task<IReadOnlyList<Member>> GetDigestDueAsync(DateTimeOffset now, CancellationToken ct = default);
+
+    // Targeted reads (load by ids instead of GetAllAsync).
+
+    /// <summary>
+    /// The members with these ids (an id that does not exist is simply missing from the result),
+    /// loaded in the database. Read-only, not tracked, like GetAllAsync.
+    /// </summary>
+    Task<IReadOnlyList<Member>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
 }
