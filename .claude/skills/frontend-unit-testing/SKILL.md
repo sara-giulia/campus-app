@@ -13,7 +13,7 @@ Generate unit tests for the files in `frontend/src` that the PR targets, reachin
 ## Project facts (read the real files, do not guess)
 - Stack (pinned in `frontend/package.json`): Vitest **4.1.12** with `@vitest/coverage-v8` 4.1.12, `jsdom` 27.4.0, `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2, `@testing-library/user-event` 14.6.15, `@testing-library/jest-dom` 6.9.1. React 19, React Router 8 (`react-router`). Never add another test library (no MSW, no Enzyme, no react-test-renderer, no Jest).
 - `frontend/vitest.config.ts` merges `vite.config.ts`: `environment: 'jsdom'`, `setupFiles: ['./src/test/setup.ts']`, `include: ['src/**/*.{test,spec}.{ts,tsx}']`, coverage `v8` over `src/**/*.{ts,tsx}` (without the tests, `src/test/**`, `src/main.tsx`, `*.d.ts`), reports `text`, `html`, `lcov` in `frontend/coverage/` (git-ignored). **Globals are off**: import `describe`, `it`, `expect`, `vi`, `beforeEach` from `vitest` in every file.
-- `src/test/setup.ts` loads `@testing-library/jest-dom/vitest` (the matchers `toBeInTheDocument`, `toBeVisible`, `toHaveValue`, `toHaveAttribute`, …) and calls `cleanup()` after each test. On Node 25+ it also puts jsdom's `localStorage`/`sessionStorage` back as the globals (Node's own `localStorage` is `undefined` without `--localstorage-file` and hides jsdom's, so every test failed with `Cannot read properties of undefined (reading 'getItem')`); CI runs Node 20, where the fix does nothing.
+- `src/test/setup.ts` loads `@testing-library/jest-dom/vitest` (the matchers `toBeInTheDocument`, `toBeVisible`, `toHaveValue`, `toHaveAttribute`, …) and calls `cleanup()` after each test. On Node 25+ it also puts jsdom's `localStorage`/`sessionStorage` back as the globals (Node's own `localStorage` is `undefined` without `--localstorage-file` and hides jsdom's, so every test failed with `Cannot read properties of undefined (reading 'getItem')`); CI runs Node 22, where the fix does nothing.
 - Scripts, from `frontend/`: `npm test` (`vitest run`), `npm run test:coverage` (`vitest run --coverage`), `npm run lint` (oxlint), `npm run typecheck` (`tsc -b`). CI (`.github/workflows/frontend-ci.yml`) runs lint, typecheck, `npm run test:coverage` and the build on every PR that touches `frontend/`.
 - `frontend/tests/*.test.ts` are older `node:test` files (`npm run test:node`) and `frontend/e2e/` is Playwright (e2e-testing skill). Neither belongs to this skill: never move, change or copy them.
 - `tsconfig.app.json` includes all of `src`, so the test files are type-checked by `npm run typecheck` and the build (`noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`: type-only imports use `import type`). Imports inside `src` have **no** `.ts`/`.tsx` extension, like the production files.
@@ -57,7 +57,7 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { applyLanguage } from '../i18n/store'
 
 // Node 25+ has its own localStorage global, undefined without --localstorage-file, and it hides the one
-// of jsdom: put jsdom's back (Vitest keeps the JSDOM instance in globalThis.jsdom). No effect on Node 20-24.
+// of jsdom: put jsdom's back (Vitest keeps the JSDOM instance in globalThis.jsdom). No effect on Node 22-24.
 const jsdomWindow = (globalThis as { jsdom?: { window: Window } }).jsdom?.window
 if (jsdomWindow && globalThis.localStorage === undefined) {
   Object.defineProperty(globalThis, 'localStorage', { value: jsdomWindow.localStorage, configurable: true })

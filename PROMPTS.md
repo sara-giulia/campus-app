@@ -5540,7 +5540,7 @@ Skill written and run by Carina Coman. It generates Vitest unit tests (Testing L
 
   | # | v1 (before) | v2 (after) | Why |
   |---|---|---|---|
-  | 1 | `setup.ts` assumes jsdom's `localStorage` is the global | add the Node 25+ fix above to the `setup.ts` the skill writes, or pin Node 20–24 for local runs (`.nvmrc`/`engines`) | All tests fail on Node ≥ 25 locally; CI uses Node 20. |
+  | 1 | `setup.ts` assumes jsdom's `localStorage` is the global | add the Node 25+ fix above to the `setup.ts` the skill writes, or pin Node 22–24 for local runs (`.nvmrc`/`engines`) | All tests fail on Node ≥ 25 locally; CI uses Node 22. |
   | 2 | "One `describe` per file, the exported name" | for a module with several exports, the module name (`describe('errors')`) | `errors.ts` exports `toApiError`, `networkError` and `ApiError`. |
   | 3 | API layer: `vi.stubGlobal('fetch', vi.fn())` | also say how to queue several answers (one `Response` per call, a rejection for anything that is not a `Response`) and that `DOMException` is not an `Error` in jsdom | The 401 → refresh → retry flow needs ordered answers. |
   | 4 | Coverage check "in the text report" | add `--coverage.reporter=json-summary` (or `text` with `skipFull: false`) to see files at 100% | The text report leaves fully covered files out. |
@@ -5654,3 +5654,14 @@ Follow-up on the correlation id (`correlation-id` section above), written with C
   - JSON console logging is in `LoggingExtensions.AddCampusMarketLogging`, only for `IsProduction()`, with `IncludeScopes` so the CorrelationId is on every line; Development keeps the readable console. No code logs bodies, tokens or passwords (checked every `Log*` call).
   - The Postman collection documents no custom headers except `X-CampusMarket-Auth`, so it was not changed.
 - **Result:** `CorrelationIdMiddleware.cs`, `LoggingExtensions.cs` (new), `ErrorHandlingExtensions.cs`, `Program.cs`, README, SECURITY.md; unit tests (`CorrelationIdMiddlewareTests`, `LoggingExtensionsTests`, `ErrorHandlingExtensionsTests`) and integration tests (valid echoed, invalid replaced, `traceId` equals the id on 404 and 500).
+
+## node-22
+
+Move every Node pin from 20 to 22 (current LTS), on branch `chore/node-22-ci`, with Claude Code.
+
+### Run 1
+
+- **Prompt:** "Node 20 is no longer supported, so move all Node usage in this repo to Node 22": workflows, `actions/setup-node`, `.nvmrc`/`.node-version`, `engines`, the Dockerfile frontend stage; no major dependency upgrades; verify with `npm ci`, build, lint and Vitest; no commit, no push.
+- **Changed:** `node-version: 22` in `.github/workflows/e2e.yml` and `frontend-ci.yml` (no other workflow uses Node), `FROM node:22-alpine` in the `Dockerfile`, and the "CI runs Node 20" notes in `.claude/skills/frontend-unit-testing/SKILL.md` and in an older `PROMPTS.md` entry.
+- **Not present:** there is no `.nvmrc`, `.node-version` or `engines` field in this repo, so none was added.
+- **Result:** the lockfile did not change. Local checks ran on Node 24.14.1 (22 is not installed here): `npm ci`, build, lint and 515 Vitest tests pass. Playwright e2e was not run (needs the API and PostgreSQL). Node 22 itself is first exercised by CI.
