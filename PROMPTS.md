@@ -5650,3 +5650,12 @@ Move every Node pin from 20 to 22 (current LTS), on branch `chore/node-22-ci`, w
 - **Changed:** `node-version: 22` in `.github/workflows/e2e.yml` and `frontend-ci.yml` (no other workflow uses Node), `FROM node:22-alpine` in the `Dockerfile`, and the "CI runs Node 20" notes in `.claude/skills/frontend-unit-testing/SKILL.md` and in an older `PROMPTS.md` entry.
 - **Not present:** there is no `.nvmrc`, `.node-version` or `engines` field in this repo, so none was added.
 - **Result:** the lockfile did not change. Local checks ran on Node 24.14.1 (22 is not installed here): `npm ci`, build, lint and 515 Vitest tests pass. Playwright e2e was not run (needs the API and PostgreSQL). Node 22 itself is first exercised by CI.
+
+
+## Upgrade jsdom to the latest major (27.4.0 -> 31.3.0)
+
+- **Task:** upgrade only the dev dependency `jsdom` in `frontend/` to the latest major, keeping the exact pin style (`"jsdom": "31.3.0"`).
+- **Checks before:** `npm outdated jsdom` reported 27.4.0 (the registry `latest` dist-tag is 31.3.0; `npm outdated` showed 29.1.1 as latest, which disagrees with `npm view`). vitest 4.1.12 declares `jsdom: "*"` as a peer, so it is compatible. jsdom 31 has no required peer upgrade (`@napi-rs/canvas` is optional).
+- **Caveat:** jsdom 31.3.0 declares `engines.node: ^22.22.2 || ^24.15.0 || >=26`. The local Node is 24.14.1, so npm prints EBADENGINE warnings (not errors). CI uses `node-version: 22`, which resolves to a version that satisfies it.
+- **Changes:** only `frontend/package.json` and `frontend/package-lock.json`. No config, test or code changes were needed.
+- **Result:** `npm ci`, `npm run build`, `npm run lint` and `npm test` (52 files, 515 tests) pass.
