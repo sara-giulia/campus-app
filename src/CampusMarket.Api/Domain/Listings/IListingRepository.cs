@@ -30,4 +30,22 @@ public interface IListingRepository
     /// if it returns null, then call Delete with the loaded listing.
     /// </summary>
     void Delete(Listing listing);
+
+    // Targeted reads (load by ids / by seller / count instead of GetAllAsync).
+
+    /// <summary>
+    /// The listings with these ids (an id that does not exist is simply missing from the result),
+    /// with their reservations, tracked like GetAllAsync.
+    /// </summary>
+    Task<IReadOnlyList<Listing>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
+
+    /// <summary>
+    /// The Active listings of one seller, newest first (CreatedAt descending, then Id), with their reservations.
+    /// </summary>
+    Task<IReadOnlyList<Listing>> GetActiveBySellerAsync(Guid sellerId, CancellationToken ct = default);
+
+    /// <summary>
+    /// How many reservations of this member are Active, counted in the database.
+    /// </summary>
+    Task<int> CountActiveReservationsAsync(Guid memberId, CancellationToken ct = default);
 }

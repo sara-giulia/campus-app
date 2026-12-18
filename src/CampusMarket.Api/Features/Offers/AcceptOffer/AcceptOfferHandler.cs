@@ -42,10 +42,7 @@ public sealed class AcceptOfferHandler(
             return Result<AcceptOfferResponse>.Failure(
                 Error.NotFound("Listing.NotFound", $"Listing '{listing.Id}' was not found."));
 
-        var allListings = await listings.GetAllAsync(ct);
-        var activeReservations = allListings
-            .SelectMany(l => l.Reservations)
-            .Count(r => r.MemberId == offer.BuyerId && r.Status == ReservationStatus.Active);
+        var activeReservations = await listings.CountActiveReservationsAsync(offer.BuyerId, ct);
         if (activeReservations >= ReserveListingHandler.MaxActiveReservations)
             return Result<AcceptOfferResponse>.Failure(
                 Error.Validation("Offer.BuyerReservationLimit",
