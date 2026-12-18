@@ -1,7 +1,7 @@
 # Build the React frontend in its own stage. The dist/ output is copied into
 # the API's wwwroot below, so the API serves the SPA from the same origin and
 # the browser calls /api/v1/... on that same host (no CORS, no absolute URL).
-FROM node:20-alpine AS frontend-build
+FROM node:22-alpine AS frontend-build
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --ignore-scripts
