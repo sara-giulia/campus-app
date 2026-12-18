@@ -20,8 +20,10 @@ public sealed class GetMyConversationsHandler(
             return new GetMyConversationsResponse([], 0);
 
         // The listings and the members exist: deleting one of them deletes its conversations (cascade).
-        var titles = (await listings.GetAllAsync(ct)).ToDictionary(l => l.Id, l => l.Title);
-        var people = (await members.GetAllAsync(ct)).ToDictionary(m => m.Id);
+        var listingIds = mine.Select(c => c.ListingId).Distinct().ToList();
+        var titles = (await listings.GetByIdsAsync(listingIds, ct)).ToDictionary(l => l.Id, l => l.Title);
+        var otherIds = mine.Select(c => c.OtherParticipant(query.MemberId)).Distinct().ToList();
+        var people = (await members.GetByIdsAsync(otherIds, ct)).ToDictionary(m => m.Id);
 
         var items = mine
             .Select(c =>

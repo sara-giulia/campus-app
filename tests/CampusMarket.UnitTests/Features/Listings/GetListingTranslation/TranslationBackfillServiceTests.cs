@@ -210,5 +210,8 @@ public class TranslationBackfillServiceTests
         public Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken ct = default) => throw new InvalidOperationException("db down");
         public void Update(Listing listing) => throw new InvalidOperationException("db down");
         public void Delete(Listing listing) => throw new InvalidOperationException("db down");
+        public Task<IReadOnlyList<Listing>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) => throw new InvalidOperationException("db down");
+        public Task<IReadOnlyList<Listing>> GetActiveBySellerAsync(Guid sellerId, CancellationToken ct = default) => throw new InvalidOperationException("db down");
+        public Task<int> CountActiveReservationsAsync(Guid memberId, CancellationToken ct = default) => throw new InvalidOperationException("db down");
     }
 }

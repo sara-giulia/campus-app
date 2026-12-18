@@ -90,4 +90,16 @@ public sealed class EfMemberRepository(CampusMarketDbContext db) : IMemberReposi
             .Where(m => m.IsWeeklyDigestEnabled && m.DigestPeriodStart != null && m.DigestPeriodStart <= startedBefore)
             .ToListAsync(ct);
     }
+
+    // Targeted reads (load by ids instead of GetAllAsync).
+
+    // Not tracked, like GetAllAsync: the callers only read names and avatars.
+    public async Task<IReadOnlyList<Member>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        var wanted = ids.ToArray();
+        return await db.Members
+            .AsNoTracking()
+            .Where(m => wanted.Contains(m.Id))
+            .ToListAsync(ct);
+    }
 }

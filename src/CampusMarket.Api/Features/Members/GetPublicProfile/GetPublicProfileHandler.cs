@@ -25,11 +25,7 @@ public sealed class GetPublicProfileHandler(
                 Error.NotFound("Member.NotFound", $"Member '{query.MemberId}' was not found."));
 
         // Only what anyone may see: the member's Active listings, newest first.
-        var mine = (await listings.GetAllAsync(ct))
-            .Where(l => l.SellerId == member.Id && l.Status == ListingStatus.Active)
-            .OrderByDescending(l => l.CreatedAt)
-            .ThenBy(l => l.Id)
-            .ToList();
+        var mine = await listings.GetActiveBySellerAsync(member.Id, ct);
 
         // The covers of all the listings come from one query.
         var covers = await photos.GetCoversAsync(mine.Select(l => l.Id).ToList(), ct);

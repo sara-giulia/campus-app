@@ -33,6 +33,7 @@ public sealed class FakeMemberRepository : IMemberRepository
 
     public Task<IReadOnlyList<Member>> GetAllAsync(CancellationToken ct = default)
     {
+        GetAllCount++;
         IReadOnlyList<Member> snapshot = Items.Values.ToList();
         return Task.FromResult(snapshot);
     }
@@ -111,5 +112,15 @@ public sealed class FakeMemberRepository : IMemberRepository
     {
         IReadOnlyList<Member> due = Items.Values.Where(m => m.IsDigestDue(now)).ToList();
         return Task.FromResult(due);
+    }
+
+    // How many times a handler loaded every row; the handlers that were moved to targeted reads must keep it at 0.
+    public int GetAllCount { get; private set; }
+
+    // Like EfMemberRepository.GetByIdsAsync: the members that exist; unknown ids are missing.
+    public Task<IReadOnlyList<Member>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        IReadOnlyList<Member> found = Items.Values.Where(m => ids.Contains(m.Id)).ToList();
+        return Task.FromResult(found);
     }
 }
