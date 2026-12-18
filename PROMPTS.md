@@ -5640,6 +5640,33 @@ Code review fixes MIN-03 (refresh token reuse) and the CSP part of MIN-02, backe
 - **Prompt:** "SonarCloud S2092 on `RefreshTokenCookie.Options`": resolve it with the smallest change, without changing the runtime behavior or weakening a cookie flag.
 - **Decision:** option 1, `// NOSONAR S2092` on the creation and on the `Secure` assignment, with a justification above. Secure is always true outside Development; in Development the API is on plain http behind the Vite proxy, where a Secure cookie would not be sent back, so `Secure = true` unconditionally was not used. SECURITY.md notes it next to the cookie description.
 
+## load-by-ids-handlers
+
+### Run 1
+
+- **Prompt:** "Five handlers load every row of a table with GetAllAsync and then filter in memory": replace it with targeted queries done in the database, without changing any behavior or API response (GetMyConversations, GetMyBlocked, GetMyFavorites, GetPublicProfile, AcceptOffer); new methods at the very end of the interfaces and Ef repositories (a teammate edits them at the same time); 100% coverage of the new and changed code; no commit, no push.
+- **Skill version:** the conventions of the unit-testing and integration-testing skills were followed; no SKILL.md changed.
+- **Decisions:**
+    - `IMemberRepository.GetByIdsAsync` is not tracked, like `GetAllAsync` (the two handlers only read names and avatars). `IListingRepository.GetByIdsAsync` and `GetActiveBySellerAsync` are tracked and include the reservations, like `GetAllAsync` (the expiry job and the concurrency token need the tracked listing). `CountActiveReservationsAsync` is one `COUNT` on the reservations, so nothing is tracked.
+    - `GetActiveBySellerAsync` keeps the order `GetPublicProfile` had: `CreatedAt` descending, then `Id`.
+    - The handlers pass the distinct ids they need. The "cascade guarantees the row exists" comments stay in GetMyConversations and GetMyBlocked, where they were already valid. GetMyFavorites still skips a favorite whose listing is missing, so blocked, suspended, Hidden and Expired rules, the order, Skip/Take and the total are as before.
+    - `FakeListingRepository` and `FakeMemberRepository` got the same methods plus a `GetAllCount`, so the new handler tests prove that `GetAllAsync` is no longer called. Two hand-written implementations of `IListingRepository` (`ThrowingListingRepository`, `DuplicateIdListingRepository`) only needed the new members.
+- **Result:** new unit tests for the fakes and for each handler; integration tests for the new Ef methods and for the five endpoints on data with several members and listings (a wrong filter, ordering or count would show).
+## correlation-id-hardening
+
+Follow-up on the correlation id (`correlation-id` section above), written with Claude Code.
+
+### Run 1
+
+- **Prompt:** "The API already has CorrelationIdMiddleware ... Do NOT rewrite it; read it and the existing tests first, then complete what is missing": validate the incoming header (at most 64 characters, letters, digits, `-`, `_`), `traceId` equal to the correlation id in every ProblemDetails, JSON console logs in Production with the CorrelationId scope, tests with 100% coverage of the changed code, docs. Do not commit, do not push.
+- **Decisions:**
+  - The middleware was extended, not rewritten: two static methods, `IsValid` and `Resolve`, and the id is now set as `HttpContext.TraceIdentifier`.
+  - The response header is written in `OnStarting`: `UseExceptionHandler` clears the response headers, so a plain assignment would lose the header on 500 answers.
+  - `ErrorHandlingExtensions` assigns `traceId` instead of `TryAdd`: ASP.NET adds its own `traceId` (the Activity id) before the callback, so `TryAdd` never replaced it. The error format is otherwise unchanged.
+  - JSON console logging is in `LoggingExtensions.AddCampusMarketLogging`, only for `IsProduction()`, with `IncludeScopes` so the CorrelationId is on every line; Development keeps the readable console. No code logs bodies, tokens or passwords (checked every `Log*` call).
+  - The Postman collection documents no custom headers except `X-CampusMarket-Auth`, so it was not changed.
+- **Result:** `CorrelationIdMiddleware.cs`, `LoggingExtensions.cs` (new), `ErrorHandlingExtensions.cs`, `Program.cs`, README, SECURITY.md; unit tests (`CorrelationIdMiddlewareTests`, `LoggingExtensionsTests`, `ErrorHandlingExtensionsTests`) and integration tests (valid echoed, invalid replaced, `traceId` equals the id on 404 and 500).
+
 ## node-22
 
 Move every Node pin from 20 to 22 (current LTS), on branch `chore/node-22-ci`, with Claude Code.

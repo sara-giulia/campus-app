@@ -29,6 +29,13 @@ Paths are relative to `src/CampusMarket.Api/` unless they start at the repositor
 | A09 Security Logging and Monitoring Failures | Audit log for admin, security and payment actions; correlation id in every log line; request metrics | `Domain/AuditLog/`, `Features/AuditLog/`, `Infrastructure/Logging/CorrelationIdMiddleware.cs`, `Infrastructure/Observability/` |
 | A05 Security Misconfiguration | OpenAPI / Scalar only in Development; the container runs as a non-root user | `Program.cs`, `Dockerfile` (root) |
 
+## Correlation id and logging
+
+- `X-Correlation-Id` is validated (at most 64 characters; letters, digits, `-` and `_`); anything else is replaced by a new Guid, so a client cannot inject newlines, markup or very long values into the logs.
+- The final id is returned in the `X-Correlation-Id` response header, is the `traceId` of every ProblemDetails body, and is in the logging scope of every log line.
+- In Production the console logs are JSON (built-in JSON formatter, scopes included), which keeps one event per line. Request bodies, tokens and passwords are never logged.
+- Code: `Infrastructure/Logging/CorrelationIdMiddleware.cs`, `Infrastructure/Logging/LoggingExtensions.cs`, `Infrastructure/ErrorHandling/ErrorHandlingExtensions.cs`.
+
 ## Added by this change
 
 | OWASP | Control | Where |
