@@ -16,6 +16,9 @@ if (!string.IsNullOrWhiteSpace(port))
     builder.WebHost.UseUrls($"http://0.0.0.0:{port}"); // NOSONAR: TLS is terminated by the platform proxy; the container listens on plain HTTP inside the private network
 }
 
+// JSON console logs in Production (with the CorrelationId scope), readable logs in Development
+builder.Logging.AddCampusMarketLogging(builder.Environment);
+
 // Services and endpoints are set up in CampusMarketSetup, so the tests can reuse them
 builder.Services.AddCampusMarket(builder.Configuration);
 builder.Services.AddCampusMarketErrorHandling();
