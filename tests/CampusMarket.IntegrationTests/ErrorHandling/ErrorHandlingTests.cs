@@ -122,6 +122,30 @@ public sealed class ErrorHandlingTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Given_CorrelationIdHeader_When_UnexpectedException_Then_500HasTheHeaderAndTheSameTraceId()
+    {
+        // Arrange
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Manual POO", Category.Textbook, Condition.Good, 50m, CreatedAt)).Value;
+        await SeedAsync(listing);
+        await using var factory = Factory.WithWebHostBuilder(b =>
+            b.ConfigureTestServices(s => s.AddScoped<IUnitOfWork, ThrowingUnitOfWork>()));
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", TestTokens.Create(SellerId));
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/listings/{listing.Id}/publish");
+        request.Headers.Add("X-Correlation-Id", "boom_7");
+
+        // Act
+        var response = await client.SendAsync(request);
+
+        // Assert (the exception handler clears the response headers, the id must still be there)
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        response.Headers.GetValues("X-Correlation-Id").Should().Equal("boom_7");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.TraceId.Should().Be("boom_7");
+    }
+
+    [Fact]
     public async Task Given_UnexpectedException_When_PublishingListing_Then_Returns500ProblemDetailsWithoutExceptionMessage()
     {
         // Arrange
