@@ -9,7 +9,9 @@ public static class ErrorHandlingExtensions
             {
                 context.ProblemDetails.Instance = context.HttpContext.Request.Path;
                 context.ProblemDetails.Extensions.TryAdd("code", CodeFor(context.ProblemDetails.Status));
-                context.ProblemDetails.Extensions.TryAdd("traceId", context.HttpContext.TraceIdentifier);
+                // The correlation id (CorrelationIdMiddleware sets it as TraceIdentifier). Assigned, not TryAdd:
+                // ASP.NET already added its own traceId (the Activity id) before this callback runs.
+                context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
             });
 
         services.AddExceptionHandler<GlobalExceptionHandler>();
