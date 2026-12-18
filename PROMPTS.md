@@ -5678,6 +5678,14 @@ Move every Node pin from 20 to 22 (current LTS), on branch `chore/node-22-ci`, w
 - **Not present:** there is no `.nvmrc`, `.node-version` or `engines` field in this repo, so none was added.
 - **Result:** the lockfile did not change. Local checks ran on Node 24.14.1 (22 is not installed here): `npm ci`, build, lint and 515 Vitest tests pass. Playwright e2e was not run (needs the API and PostgreSQL). Node 22 itself is first exercised by CI.
 
+## vitest-5
+
+Prompt: upgrade the frontend dev dependency `vitest` to the latest major (4.x to 5.x) in `frontend/`, moving only the packages that must move with it, and stop and undo if it does not become green.
+
+- **Checked first:** `npm view vitest` gives `latest` 5.1.2. Its peers are `vite ^6.4 || ^7 || ^8` (installed 8.4.2), `jsdom *` and `@vitest/coverage-v8 5.1.2`. Its engines are Node `^22.12 || ^24 || >=26` (local Node 24.14.1). So no vite or jsdom upgrade was needed.
+- **Changed:** `vitest` and `@vitest/coverage-v8` from `4.1.12` to `5.1.2` (exact pins, as before) in `frontend/package.json` and `frontend/package-lock.json`. No other package was upgraded on purpose.
+- **Migration notes:** the listed breaking changes (mocks cleared by default, unawaited `.rejects`/`.resolves`, `vi.mock` only at top level, `vitest/coverage` subpaths, `.vitest` output folder) did not affect this repo. No config, test or source change was needed, and no rule or coverage threshold was touched.
+- **Result:** `npm ci`, `npm run build`, `npm run lint` pass. `npm test` passes (52 files, 515 tests) and `npm run test:coverage` exits 0. Playwright e2e was not run.
 
 ## Upgrade jsdom to the latest major (27.4.0 -> 31.3.0)
 
