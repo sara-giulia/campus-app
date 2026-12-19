@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../../api/client'
+import { ApiError, api } from '../../api/client'
 import { answer } from '../../test/apiClient'
 import { LiveEventsContext, type LiveEventsState } from '../live/LiveEventsContext'
+import type { LiveEvent } from '../live/liveEvents'
 import { NotificationsContext, type NotificationsState } from './NotificationsContext'
 import { renderPage, STUDENT, t } from '../../test/render'
 import { NotificationsPage } from './NotificationsPage'
@@ -61,5 +62,92 @@ describe('NotificationsPage', () => {
     openPage()
 
     expect(await screen.findByText(t('error.Network.Unreachable'))).toBeVisible()
+  })
+
+  it('given an unread notification when "mark read" is clicked then calls the API and refreshes the badge', async () => {
+    answer('get', { [PATH]: { items: [notification()], totalCount: 1, unreadCount: 1 } })
+    vi.mocked(api.post).mockResolvedValue(undefined)
+
+    const { user } = openPage()
+    await screen.findByText(/Ana/)
+    await user.click(screen.getByRole('button', { name: t('notifications.markRead') }))
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/members/me/notifications/n-1/read'))
+    expect(notifState.refresh).toHaveBeenCalled()
+  })
+
+  it('given "mark all" is clicked when there are unread then calls the all-read endpoint', async () => {
+    answer('get', { [PATH]: { items: [notification()], totalCount: 1, unreadCount: 1 } })
+    vi.mocked(api.post).mockResolvedValue(undefined)
+
+    const { user } = openPage()
+    await screen.findByText(/Ana/)
+    await user.click(screen.getByRole('button', { name: t('notifications.markAll') }))
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/members/me/notifications/read-all'))
+  })
+
+  it('given no unread when rendered then disables the "mark all" button', async () => {
+    answer('get', { [PATH]: { items: [notification({ readAt: '2026-06-15T13:00:00Z' })], totalCount: 1, unreadCount: 0 } })
+
+    openPage()
+    await screen.findByText(/Ana/)
+
+    expect(screen.getByRole('button', { name: t('notifications.markAll') })).toBeDisabled()
+  })
+
+  it('given a ListingExpired notification when rendered then links to /my/listings instead of the listing', async () => {
+    answer('get', {
+      [PATH]: {
+        items: [notification({ type: 'ListingExpired', message: 'Algebra expired', listingId: 'l-1' } as Partial<NotificationItem>)],
+        totalCount: 1,
+        unreadCount: 1,
+      },
+    })
+
+    openPage()
+
+    expect(await screen.findByRole('link', { name: t('notifications.renew') })).toHaveAttribute('href', '/my/listings')
+  })
+
+  it('given a ListingSold notification when rendered then shows the leave-review link', async () => {
+    answer('get', {
+      [PATH]: {
+        items: [notification({ type: 'ListingSold', message: 'Listing sold', listingId: 'l-1' } as Partial<NotificationItem>)],
+        totalCount: 1,
+        unreadCount: 1,
+      },
+    })
+
+    openPage()
+
+    expect(await screen.findByRole('link', { name: t('notifications.leaveReview') })).toHaveAttribute('href', '/listings/l-1?review=1')
+  })
+
+  it('given a live notification event when fired then re-queries the current page', async () => {
+    const subscribers: ((e: LiveEvent) => void)[] = []
+    const live: LiveEventsState = {
+      connected: true,
+      subscribe: (cb) => {
+        subscribers.push(cb)
+        return () => subscribers.splice(subscribers.indexOf(cb), 1)
+      },
+    }
+    answer('get', { [PATH]: { items: [notification()], totalCount: 1, unreadCount: 1 } })
+
+    renderPage(
+      <LiveEventsContext.Provider value={live}>
+        <NotificationsContext.Provider value={notifState}>
+          <NotificationsPage />
+        </NotificationsContext.Provider>
+      </LiveEventsContext.Provider>,
+      { member: STUDENT },
+    )
+
+    await screen.findByText(/Ana/)
+    answer('get', { [PATH]: { items: [notification({ id: 'n-2', message: 'Another' })], totalCount: 1, unreadCount: 1 } })
+    subscribers[0]!({ type: 'notification', conversationId: null })
+
+    await waitFor(() => expect(screen.getByText(/Another/)).toBeVisible())
   })
 })
