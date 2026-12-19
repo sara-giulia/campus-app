@@ -1,55 +1,84 @@
 import { describe, expect, it } from 'vitest'
+import type { NotificationItem, NotificationType } from './types'
 import { messageText } from './messageText'
-import type { NotificationItem } from './types'
 
-function n(type: NotificationItem['type'], message: string): NotificationItem {
+function entry(type: NotificationType, message: string): NotificationItem {
   return {
     id: 'n-1',
     type,
     message,
-    linkUrl: null,
-    listingId: null,
-    createdAt: '2026-06-01T00:00:00Z',
+    occurredAt: '2026-01-01T10:00:00Z',
     readAt: null,
-  } as unknown as NotificationItem
+    data: {},
+  } as NotificationItem
 }
 
 describe('messageText', () => {
-  it('given a ReservationCreated message when translated then formats with name and title', () => {
-    expect(messageText(n('ReservationCreated', 'Ana reserved Casio'))).toMatch(/Ana/)
+  it('given a ReservationCreated message when mapped then returns the translated text', () => {
+    expect(messageText(entry('ReservationCreated', 'Ana reserved Algebra'))).toContain('Ana')
   })
 
-  it('given a ListingSold message when translated then includes the title', () => {
-    expect(messageText(n('ListingSold', 'Manual was sold to you'))).toMatch(/Manual/)
+  it('given a ListingSold message when mapped then returns the translated text', () => {
+    expect(messageText(entry('ListingSold', 'Algebra was sold to you'))).toContain('Algebra')
   })
 
-  it('given a ReviewReceived 5/5 message when translated then uses the reviewMany pattern', () => {
-    const text = messageText(n('ReviewReceived', 'Ana rated Casio 5/5'))
-    expect(text).toMatch(/Ana/)
-    expect(text).toMatch(/5/)
+  it('given a ReservationExpired message when mapped then returns the translated text', () => {
+    expect(messageText(entry('ReservationExpired', 'Your reservation for Algebra expired'))).toContain('Algebra')
   })
 
-  it('given a ReviewReceived 1/5 message when translated then uses the reviewOne pattern', () => {
-    expect(messageText(n('ReviewReceived', 'Ana rated Casio 1/5'))).toMatch(/Ana/)
+  it('given a one-star ReviewReceived message when mapped then returns the singular translated text', () => {
+    expect(messageText(entry('ReviewReceived', 'Ana rated Algebra 1/5'))).toContain('Ana')
   })
 
-  it('given an OfferAccepted "by you" message when translated then matches the by-you pattern', () => {
-    expect(messageText(n('OfferAccepted', 'You accepted the offer of 50 lei for Casio'))).toMatch(/50/)
+  it('given a multi-star ReviewReceived message when mapped then returns the plural translated text', () => {
+    expect(messageText(entry('ReviewReceived', 'Ana rated Algebra 5/5'))).toContain('Ana')
   })
 
-  it('given an OfferAccepted "by other" message when translated then matches the other pattern', () => {
-    expect(messageText(n('OfferAccepted', 'Dan accepted your offer of 50 lei for Casio'))).toMatch(/Dan/)
+  it('given a ListingExpired message when mapped then returns the translated text', () => {
+    expect(messageText(entry('ListingExpired', 'Your listing Algebra expired'))).toContain('Algebra')
   })
 
-  it('given an unrecognised message when translated then returns the original text', () => {
-    expect(messageText(n('ReservationCreated', 'Totally different wording'))).toBe('Totally different wording')
+  it('given an OfferReceived message when mapped then returns the translated text', () => {
+    expect(messageText(entry('OfferReceived', 'Ana offered 20 lei for Algebra'))).toContain('Algebra')
   })
 
-  it('given a SavedSearchMatch message when translated then includes the title', () => {
-    expect(messageText(n('SavedSearchMatch', 'New listing for your saved search: Casio'))).toMatch(/Casio/)
+  it('given an OfferCountered message when mapped then returns the translated text', () => {
+    expect(messageText(entry('OfferCountered', 'Ana countered with 18 lei for Algebra'))).toContain('Algebra')
   })
 
-  it('given a ReservationCancelled seller-gone message when translated then the title appears', () => {
-    expect(messageText(n('ReservationCancelled', 'Your reservation for Casio was cancelled: the seller is no longer available'))).toMatch(/Casio/)
+  it('given an OfferAccepted by me message when mapped then returns the translated text', () => {
+    expect(messageText(entry('OfferAccepted', 'You accepted the offer of 20 lei for Algebra'))).toContain('Algebra')
+  })
+
+  it('given an OfferAccepted by other message when mapped then returns the translated text', () => {
+    expect(messageText(entry('OfferAccepted', 'Ana accepted your offer of 20 lei for Algebra'))).toContain('Ana')
+  })
+
+  it('given an OfferRejected closed by reservation when mapped then returns the translated text', () => {
+    expect(messageText(entry('OfferRejected', 'The offer of 20 lei for Algebra was closed: the listing was reserved by another buyer'))).toContain('Algebra')
+  })
+
+  it('given an OfferRejected closed by unavailable member when mapped then returns the translated text', () => {
+    expect(messageText(entry('OfferRejected', 'The offer of 20 lei for Algebra was closed: the other member is no longer available'))).toContain('Algebra')
+  })
+
+  it('given an OfferRejected plain message when mapped then returns the translated text', () => {
+    expect(messageText(entry('OfferRejected', 'Ana rejected your offer of 20 lei for Algebra'))).toContain('Ana')
+  })
+
+  it('given a ReservationCancelled by seller message when mapped then returns the translated text', () => {
+    expect(messageText(entry('ReservationCancelled', 'Your reservation for Algebra was cancelled: the seller is no longer available'))).toContain('Algebra')
+  })
+
+  it('given a ReservationCancelled by buyer message when mapped then returns the translated text', () => {
+    expect(messageText(entry('ReservationCancelled', 'The reservation of Algebra was cancelled: the buyer is no longer available'))).toContain('Algebra')
+  })
+
+  it('given a SavedSearchMatch message when mapped then returns the translated text', () => {
+    expect(messageText(entry('SavedSearchMatch', 'New listing for your saved search: Algebra'))).toContain('Algebra')
+  })
+
+  it('given an unknown message shape when mapped then returns it unchanged', () => {
+    expect(messageText(entry('ReservationCreated', 'nothing matches this pattern'))).toBe('nothing matches this pattern')
   })
 })
