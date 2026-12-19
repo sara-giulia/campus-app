@@ -22,12 +22,8 @@ function pngFile(name = 'ok.png', size = 100) {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  if (!(URL as unknown as { createObjectURL?: typeof URL.createObjectURL }).createObjectURL) {
-    Object.defineProperty(URL, 'createObjectURL', { value: () => 'blob:mock', configurable: true })
-  }
-  if (!(URL as unknown as { revokeObjectURL?: typeof URL.revokeObjectURL }).revokeObjectURL) {
-    Object.defineProperty(URL, 'revokeObjectURL', { value: () => {}, configurable: true })
-  }
+  Object.defineProperty(URL, 'createObjectURL', { value: () => 'blob:mock', configurable: true })
+  Object.defineProperty(URL, 'revokeObjectURL', { value: () => {}, configurable: true })
   if (typeof globalThis.crypto?.randomUUID !== 'function') {
     Object.defineProperty(globalThis, 'crypto', { value: { randomUUID: () => 'u-' + Math.random() }, configurable: true })
   }
