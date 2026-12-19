@@ -164,7 +164,7 @@ describe('EditListingPage', () => {
     const result = await capturedSubmit.fn!(values, 'save')
 
     expect(result.ok).toBe(false)
-    expect(result.formError).toBeTruthy()
+    if (!result.ok) expect(result.formError).toBeTruthy()
   })
 
   it('given a not found listing when the page opens then shows the error alert', async () => {

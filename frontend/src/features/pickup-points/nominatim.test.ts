@@ -41,7 +41,7 @@ describe('searchPlaces', () => {
       { id: '1', latitude: 46.77, longitude: 23.6, label: 'Cluj-Napoca' },
       { id: '2', latitude: 44.43, longitude: 26.1, label: 'București' },
     ])
-    const [url, init] = fetchMock.mock.calls[0]
+    const [url, init] = fetchMock.mock.calls[0]!
     expect(url).toMatch(/\/search\?format=json&limit=5&addressdetails=0&q=cluj/)
     expect((init as RequestInit).headers).toMatchObject({ Accept: 'application/json' })
   })
@@ -59,7 +59,7 @@ describe('searchPlaces', () => {
 
     await searchPlaces('cluj', controller.signal)
 
-    expect((fetchMock.mock.calls[0][1] as RequestInit).signal).toBe(controller.signal)
+    expect((fetchMock.mock.calls[0]![1] as RequestInit).signal).toBe(controller.signal)
   })
 })
 
@@ -69,7 +69,7 @@ describe('reverseGeocode', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     expect(await reverseGeocode(46, 23)).toBe('Piața Avram Iancu')
-    expect(fetchMock.mock.calls[0][0]).toMatch(/\/reverse\?format=json&lat=46&lon=23&zoom=18&addressdetails=0/)
+    expect(fetchMock.mock.calls[0]![0]).toMatch(/\/reverse\?format=json&lat=46&lon=23&zoom=18&addressdetails=0/)
   })
 
   it('given Nominatim has no name for the point when called then returns null', async () => {

@@ -130,7 +130,7 @@ describe('LiveEventsProvider', () => {
 
     await waitFor(() => expect(captured.length).toBe(1))
     act(() => {
-      captured[0].onOpen()
+      captured[0]!.onOpen()
     })
 
     await act(async () => {
@@ -138,7 +138,7 @@ describe('LiveEventsProvider', () => {
     })
     await waitFor(() => expect(captured.length).toBe(2))
     act(() => {
-      captured[1].onOpen()
+      captured[1]!.onOpen()
     })
 
     expect(listener).toHaveBeenCalledWith({ type: 'reconnected', conversationId: null })

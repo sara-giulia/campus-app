@@ -43,8 +43,6 @@ describe('criteriaFromParams', () => {
   })
 
   it('given an invalid price when read then drops it', () => {
-    const params = new URLSearchParams({ keyword: 'x', minPrice: 'abc' })
-
     expect(criteriaFromParams(new URLSearchParams({ search: 'x', minPrice: 'abc' }))?.minPrice).toBeNull()
   })
 

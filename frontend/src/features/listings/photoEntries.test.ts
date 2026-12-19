@@ -97,7 +97,7 @@ describe('loadServerPhotos', () => {
     const result = await loadServerPhotos('l-1')
 
     expect(result).toHaveLength(1)
-    expect(result[0].key).toBe('ph-1')
+    expect(result[0]!.key).toBe('ph-1')
   })
 })
 
@@ -110,7 +110,7 @@ describe('uploadPending', () => {
     const result = await uploadPending('l-1', entries, setPhotos)
 
     expect(result.error).toBeNull()
-    expect(result.photos[1].kind).toBe('server')
+    expect(result.photos[1]!.kind).toBe('server')
     expect(setPhotos).toHaveBeenCalled()
   })
 
@@ -122,7 +122,7 @@ describe('uploadPending', () => {
     const result = await uploadPending('l-1', [local], setPhotos)
 
     expect(result.error).not.toBeNull()
-    expect(result.photos[0].kind).toBe('local')
+    expect(result.photos[0]!.kind).toBe('local')
     expect((result.photos[0] as PhotoEntry & { error?: string }).error).toBeDefined()
   })
 })

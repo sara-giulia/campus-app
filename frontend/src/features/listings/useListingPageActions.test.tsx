@@ -256,9 +256,9 @@ describe('useListingPageActions', () => {
   it('given a running action when another starts then busy reflects the active one', async () => {
     let resolveIt: ((v: unknown) => void) | null = null
     vi.mocked(api.post).mockReturnValue(
-      new Promise((resolve) => {
+      new Promise<unknown>((resolve) => {
         resolveIt = resolve
-      }),
+      }) as never,
     )
 
     const { result } = renderHook(() => useActions(), { wrapper: wrapper() })
@@ -269,7 +269,7 @@ describe('useListingPageActions', () => {
 
     await waitFor(() => expect(result.current.actions.busy).toBe('reserve'))
 
-    resolveIt?.({ reservationId: 'r-1', expiresAt: '2026-01-02T00:00:00Z' })
+    ;(resolveIt as ((v: unknown) => void) | null)?.({ reservationId: 'r-1', expiresAt: '2026-01-02T00:00:00Z' })
     vi.mocked(api.get).mockResolvedValue(listing)
     await act(async () => {
       await pending

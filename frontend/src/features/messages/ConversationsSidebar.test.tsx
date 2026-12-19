@@ -16,6 +16,7 @@ function conversation(overrides: Partial<MyConversationItem> = {}): MyConversati
     lastMessageAt: '2026-01-01T10:00:00Z',
     lastMessageSenderId: 'u-2',
     lastMessageIsSuspicious: false,
+    messageCount: 1,
     unreadCount: 0,
     ...overrides,
   }

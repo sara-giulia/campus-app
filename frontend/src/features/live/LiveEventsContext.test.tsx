@@ -45,7 +45,7 @@ describe('useLiveEvents', () => {
     const onEvent = vi.fn()
 
     renderHook(() => useLiveEvents(onEvent), { wrapper })
-    subscribers[0]({ kind: 'NotificationCreated' } as LiveEvent)
+    subscribers[0]!({ type: 'notification', conversationId: null })
 
     expect(onEvent).toHaveBeenCalled()
   })

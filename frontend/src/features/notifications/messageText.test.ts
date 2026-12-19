@@ -7,10 +7,10 @@ function entry(type: NotificationType, message: string): NotificationItem {
     id: 'n-1',
     type,
     message,
-    occurredAt: '2026-01-01T10:00:00Z',
+    listingId: null,
+    createdAt: '2026-01-01T10:00:00Z',
     readAt: null,
-    data: {},
-  } as NotificationItem
+  }
 }
 
 describe('messageText', () => {

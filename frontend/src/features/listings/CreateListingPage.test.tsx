@@ -134,7 +134,7 @@ describe('CreateListingPage', () => {
     const result = await capturedSubmit.fn!(values, 'save')
 
     expect(result.ok).toBe(false)
-    expect(result.formError).toBeTruthy()
+    if (!result.ok) expect(result.formError).toBeTruthy()
   })
 
   it('given a publish submit when confirmPublish returns renewed then navigates to my listings', async () => {

@@ -24,6 +24,7 @@ function duplicate(overrides: Partial<DuplicateListingItem> = {}): DuplicateList
     status: 'Active',
     price: 25,
     createdAt: '2026-01-01T10:00:00Z',
+    expiresAt: null,
     similarity: 0.85,
     ...overrides,
   }

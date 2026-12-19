@@ -43,7 +43,7 @@ describe('GoogleSignInButton', () => {
       expect(api.initialize).toHaveBeenCalled()
       expect(api.renderButton).toHaveBeenCalled()
     })
-    expect(vi.mocked(api.initialize).mock.calls[0][0].client_id).toBe('client-id-123')
+    expect(vi.mocked(api.initialize).mock.calls[0]![0].client_id).toBe('client-id-123')
   })
 
   it('given the script fails to load when rendered then shows the load failed alert', async () => {
@@ -75,7 +75,7 @@ describe('GoogleSignInButton', () => {
     renderPage(<GoogleSignInButton mode="signup" onCredential={onCredential} />)
 
     await waitFor(() => expect(api.initialize).toHaveBeenCalled())
-    const config = vi.mocked(api.initialize).mock.calls[0][0]
+    const config = vi.mocked(api.initialize).mock.calls[0]![0]
     config.callback({ credential: 'id.token.value' })
     expect(onCredential).toHaveBeenCalledWith({ idToken: 'id.token.value', email: 'ana@example.com' })
   })

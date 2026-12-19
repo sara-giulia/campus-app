@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { answer } from '../../test/apiClient'
-import { renderPage, STUDENT, t } from '../../test/render'
+import { renderPage, STUDENT } from '../../test/render'
 import { SellerProfilePage } from './SellerProfilePage'
 import type { PublicProfile } from '../listings/publicTypes'
 
@@ -23,7 +23,7 @@ function profile(overrides: Partial<PublicProfile> = {}): PublicProfile {
   }
 }
 
-function reviews(items = [], total = 0) {
+function reviews(items: Array<Record<string, unknown>> = [], total = 0) {
   return { memberId: 'm-1', averageRating: null, reviewCount: total, items, count: items.length, page: 1, pageSize: 10 }
 }
 

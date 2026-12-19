@@ -12,16 +12,15 @@ const LATEST = '/listings?pageSize=8'
 
 const LISTING: ListingSummary = {
   id: 'l-1',
+  sellerId: 's-1',
   title: 'Algebra liniară',
-  price: 25,
-  currency: 'RON',
-  thumbnailUrl: null,
   category: 'Textbook',
   condition: 'Good',
+  price: 25,
   status: 'Active',
-  sellerId: 's-1',
-  sellerName: 'Ana',
-  publishedAt: '2026-01-01T10:00:00Z',
+  pickupPointId: null,
+  customPickup: null,
+  isPromoted: false,
 }
 
 function latest(items: ListingSummary[]): GetListingsResponse {

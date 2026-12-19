@@ -67,7 +67,7 @@ describe('useDuplicateCheck', () => {
     vi.mocked(api.get).mockResolvedValue({ checked: true, items: [DUPLICATE] })
 
     const { result } = renderHook(() => useDuplicateCheck(), { wrapper })
-    let pending: Promise<'publish' | 'cancel'> | null = null
+    let pending: Promise<'publish' | 'cancel' | 'renewed'> | null = null
     act(() => {
       pending = result.current.confirmPublish('l-1')
     })
@@ -85,7 +85,7 @@ describe('useDuplicateCheck', () => {
     vi.mocked(api.get).mockResolvedValue({ checked: true, items: [DUPLICATE] })
 
     const { result } = renderHook(() => useDuplicateCheck(), { wrapper })
-    let pending: Promise<'publish' | 'cancel'> | null = null
+    let pending: Promise<'publish' | 'cancel' | 'renewed'> | null = null
     act(() => {
       pending = result.current.confirmPublish('l-1')
     })

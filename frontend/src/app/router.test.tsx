@@ -11,7 +11,7 @@ describe('router', () => {
   it('builds a single root route whose children contain the feature and admin routes', async () => {
     const { router } = await import('./router')
 
-    const root = router.routes[0]
+    const root = router.routes[0]!
     expect(root.path).toBe('/')
     expect(root.children).toBeDefined()
     expect(root.children!.length).toBeGreaterThan(5)
@@ -20,7 +20,7 @@ describe('router', () => {
   it('has an index home route', async () => {
     const { router } = await import('./router')
 
-    const root = router.routes[0]
+    const root = router.routes[0]!
     const index = root.children!.find((r) => 'index' in r && r.index === true)
     expect(index).toBeDefined()
   })
@@ -28,7 +28,7 @@ describe('router', () => {
   it('has a wildcard route for 404s', async () => {
     const { router } = await import('./router')
 
-    const root = router.routes[0]
+    const root = router.routes[0]!
     const star = root.children!.find((r) => 'path' in r && r.path === '*')
     expect(star).toBeDefined()
   })

@@ -46,13 +46,13 @@ describe('parseMetrics', () => {
       endpoints: [{ route: 'r', requests: 1, errors: 0, averageMs: 1, p95Ms: 2, statusCodes: { '200': 'bad', '500': 2 } }],
     })
 
-    expect(result?.endpoints[0].statusCodes).toEqual({ '500': 2 })
+    expect(result?.endpoints[0]!.statusCodes).toEqual({ '500': 2 })
   })
 
   it('given invalid status codes when parsed then returns an empty map', () => {
     const result = parseMetrics({ endpoints: [{ route: 'r', requests: 1, errors: 0, averageMs: null, p95Ms: null, statusCodes: 'not-object' }] })
 
-    expect(result?.endpoints[0].statusCodes).toEqual({})
+    expect(result?.endpoints[0]!.statusCodes).toEqual({})
   })
 
   it('given mlPredictions when parsed then keeps the valid rows', () => {

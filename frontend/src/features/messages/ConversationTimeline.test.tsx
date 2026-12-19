@@ -53,6 +53,7 @@ function offer(overrides: Partial<Offer> = {}): Offer {
     status: 'Pending',
     createdAt: '2026-01-01T10:05:00Z',
     buyerId: 'b-1',
+    ...overrides,
   } as unknown as Offer
 }
 
@@ -154,7 +155,7 @@ describe('ConversationTimeline', () => {
     )
 
     const nodes = screen.getByText('Salut').closest('.chat__messages')!
-    const first = nodes.children[0]
+    const first = nodes.children[0]!
     expect(first.classList.contains('bubble')).toBe(true)
   })
 })

@@ -131,7 +131,7 @@ describe('AdminPickupPointsPage', () => {
 
   it('given a save when the api rejects with a field error then shows the field error', async () => {
     await loadPoints()
-    const err = new ApiError(422, 'PickupPoint.NameEmpty', '', { fields: ['name'] })
+    const err = new ApiError(422, 'PickupPoint.NameEmpty', '')
     vi.mocked(api.put).mockRejectedValue(err)
 
     const { user } = renderPage(<AdminPickupPointsPage />, { member: ADMIN })

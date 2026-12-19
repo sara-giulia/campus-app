@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { decodeBase64Url, disablePush, enablePush, isPushSupported, readPushState, toPushKeys, type PushBackend, type PushKeys } from './subscription'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { decodeBase64Url, disablePush, enablePush, isPushSupported, readPushState, toPushKeys, type PushBackend } from './subscription'
 
 type Permission = 'default' | 'granted' | 'denied'
 
@@ -144,10 +144,6 @@ describe('readPushState', () => {
 })
 
 describe('enablePush', () => {
-  beforeEach(() => {
-    vi.stubGlobal('atob', (input: string) => Buffer.from(input, 'base64').toString('binary'))
-  })
-
   it('given push is not supported when called then returns unsupported', async () => {
     Object.defineProperty(navigator, 'serviceWorker', { value: {}, configurable: true })
 

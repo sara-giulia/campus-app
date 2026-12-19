@@ -21,6 +21,7 @@ function conversation(overrides: Partial<MyConversationItem> = {}): MyConversati
     lastMessageAt: '2026-01-01T10:00:00Z',
     lastMessageSenderId: 'u-2',
     lastMessageIsSuspicious: false,
+    messageCount: 1,
     unreadCount: 0,
     ...overrides,
   }
@@ -61,7 +62,7 @@ describe('useMyConversations', () => {
     act(() => result.current.setSearch('ana'))
 
     expect(result.current.filtered).toHaveLength(1)
-    expect(result.current.filtered[0].id).toBe('c-1')
+    expect(result.current.filtered[0]!.id).toBe('c-1')
   })
 
   it('given an empty search when used then returns every item', async () => {
