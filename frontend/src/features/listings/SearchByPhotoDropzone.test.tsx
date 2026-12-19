@@ -51,12 +51,19 @@ describe('SearchByPhotoDropzone', () => {
     expect(zone).not.toHaveClass('search-photo__dropzone--active')
   })
 
-  it('given Enter is pressed on the zone when fired then does not throw (opens the picker)', () => {
+  it('given Enter or Space is pressed on the zone when fired then opens the picker', () => {
     const { container } = renderPage(<SearchByPhotoDropzone state={idleState()} onUpload={vi.fn()} onReset={vi.fn()} />)
 
     const zone = container.querySelector('.search-photo__dropzone') as HTMLDivElement
+    const input = container.querySelector('input[type=file]') as HTMLInputElement
+    const clickSpy = vi.spyOn(input, 'click')
+
     fireEvent.keyDown(zone, { key: 'Enter' })
+    const afterEnter = clickSpy.mock.calls.length
+    expect(afterEnter).toBeGreaterThan(0)
+
     fireEvent.keyDown(zone, { key: ' ' })
+    expect(clickSpy.mock.calls.length).toBeGreaterThan(afterEnter)
   })
 
   it('given the picker input receives a file when changed then calls onUpload', () => {
