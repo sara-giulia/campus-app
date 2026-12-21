@@ -1,5 +1,9 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn()
+})
 import { api } from '../../api/client'
 import { answer, pending } from '../../test/apiClient'
 import { renderPage, STUDENT, t } from '../../test/render'
@@ -99,5 +103,41 @@ describe('ConversationPage', () => {
     await user.click(screen.getByRole('button', { name: t('messages.send') }))
 
     expect(api.post).toHaveBeenCalledWith('/conversations/c-1/messages', { text: 'Salut' })
+  })
+
+  it('shows the send error when the send call fails', async () => {
+    answer('get', { '/conversations/c-1': conversation(), '/members/me/blocked': { items: [] } })
+    vi.mocked(api.post).mockRejectedValue(new Error('boom'))
+
+    const { user } = open()
+    await screen.findByText(/Manual/)
+    const inputs = screen.getAllByRole('textbox')
+    const messageInput = inputs[inputs.length - 1]!
+    await user.type(messageInput, 'Salut')
+    await user.click(screen.getByRole('button', { name: t('messages.send') }))
+
+    expect(await screen.findByRole('alert')).toBeVisible()
+  })
+
+  it('given a pending offer when the buyer looks at it then the offer button is blocked', async () => {
+    answer('get', {
+      '/conversations/c-1': conversation({
+        offers: [{ id: 'o-1', amount: 50, status: 'Pending', createdAt: '2026-01-01T00:00:00Z', buyerId: STUDENT.id } as never],
+      }),
+    })
+
+    open()
+    await screen.findByText(/Manual/)
+
+    expect(screen.getByRole('button', { name: t('offers.panel.make') })).toBeDisabled()
+  })
+
+  it('given the listing is no longer active when the buyer looks at it then the offer button is blocked', async () => {
+    answer('get', { '/conversations/c-1': conversation({ listingStatus: 'Sold' }) })
+
+    open()
+    await screen.findByText(/Manual/)
+
+    expect(screen.getByRole('button', { name: t('offers.panel.make') })).toBeDisabled()
   })
 })
