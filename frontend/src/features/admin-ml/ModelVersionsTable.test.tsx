@@ -150,7 +150,7 @@ describe('ModelVersionsTable', () => {
     expect(screen.getByText(t('models.metric.eMicroAccuracy'))).toBeVisible()
   })
 
-  it('given a non-Category model (Suspicious) when rendered then shows the AUC and FP/FN metric labels', async () => {
+  it('given a non-Category model (Spam) when rendered then shows the AUC and FP/FN metric labels', async () => {
     const metrics = {
       candidate: {
         validation: { auc: 0.9, f1AtThreshold: 0.8 },
@@ -164,14 +164,14 @@ describe('ModelVersionsTable', () => {
       },
     } as never
     const resp: GetModelVersionsResponse = {
-      model: 'Suspicious',
+      model: 'Spam',
       activeVersionId: 'v-1',
       loadedVersionId: 'v-1',
       versions: [version({ metrics })],
     }
-    answer('get', { '/admin/ml/models/Suspicious/versions': resp })
+    answer('get', { '/admin/ml/models/Spam/versions': resp })
 
-    renderPage(<ModelVersionsTable model="Suspicious" reloadKey={0} />)
+    renderPage(<ModelVersionsTable model="Spam" reloadKey={0} />)
 
     expect(await screen.findByText(t('models.metric.vAuc'))).toBeVisible()
     expect(screen.getByText(t('models.metric.vF1'))).toBeVisible()

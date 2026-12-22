@@ -88,10 +88,7 @@ describe('ConfirmSaleButton', () => {
   it('given onConfirmed throws after the api succeeds then shows the error next to the button (dialog closed)', async () => {
     answer('post', { '/listings/l-1/reservations/r-1/confirm': undefined })
     const onConfirmed = vi.fn().mockRejectedValue(new Error('post-hook boom'))
-    const { user } = {
-      user: (await import('@testing-library/user-event')).default.setup(),
-      ...renderPage(<ConfirmSaleButton listingId="l-1" title="Algebra" reservationId="r-1" onConfirmed={onConfirmed} />),
-    }
+    const { user } = renderPage(<ConfirmSaleButton listingId="l-1" title="Algebra" reservationId="r-1" onConfirmed={onConfirmed} />)
 
     await user.click(screen.getByRole('button', { name: t('confirmSale.button') }))
     await user.click(screen.getByRole('button', { name: t('confirmSale.yes') }))

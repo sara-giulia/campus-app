@@ -113,7 +113,7 @@ describe('MlCard', () => {
           lastRetraining: {
             id: 'r-2',
             status: 'Running',
-            stage: 'Train',
+            stage: 'TrainingCategory',
             progress: 42,
             requestedAt: '2026-01-01T10:00:00Z',
             finishedAt: null,
