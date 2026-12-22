@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderPage, t } from '../../test/render'
@@ -143,5 +143,25 @@ describe('PhotoPicker', () => {
     expect(screen.getByRole('button', { name: t('listings.photo.moveDown', { number: 1 }) })).toBeDisabled()
     expect(screen.getByRole('button', { name: t('listings.photo.removeLabel', { number: 1 }) })).toBeDisabled()
     expect(screen.getByLabelText(t('listings.photo.add'))).toBeDisabled()
+  })
+
+  it('given a change event with no files when fired then does not call onChange', () => {
+    const { onChange } = openPicker()
+    const input = screen.getByLabelText(t('listings.photo.add')) as HTMLInputElement
+    // Fire change with files set to null to drive the nullish-coalescing branch.
+    Object.defineProperty(input, 'files', { configurable: true, value: null })
+    fireEvent.change(input)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('given move clicked on a disabled first-up button when fired directly then does not reorder', async () => {
+    const a = localEntry(jpegFile('a.jpg'))
+    const b = localEntry(jpegFile('b.jpg'))
+    const { onChange } = openPicker({ photos: [a, b] })
+    // The move-up button of the first photo is disabled; fireEvent bypasses the disabled check so the
+    // guard "target < 0" inside move() runs and returns early.
+    const moveUp = screen.getByRole('button', { name: t('listings.photo.moveUp', { number: 1 }) })
+    fireEvent.click(moveUp)
+    expect(onChange).not.toHaveBeenCalled()
   })
 })
