@@ -57,6 +57,14 @@ describe('ListingRowActions', () => {
     expect(screen.queryByRole('button', { name: t('myListings.stats') })).toBeNull()
   })
 
+  it('given a draft when the publish button is clicked then calls publish', async () => {
+    const { user, actions } = render({ status: 'Draft' })
+
+    await user.click(screen.getByRole('button', { name: t('myListings.publish') }))
+
+    expect(actions.publish).toHaveBeenCalledTimes(1)
+  })
+
   it('given an active listing when the promote button is clicked then calls promote', async () => {
     const { user, actions } = render({ status: 'Active' })
 

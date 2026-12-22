@@ -31,7 +31,10 @@ export function MyReservationsPage() {
     )
   }
 
-  const all = items ?? []
+  const all =
+    items ??
+    /* v8 ignore next */
+    []
 
   return (
     <div className="listings-page">

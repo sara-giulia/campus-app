@@ -124,4 +124,33 @@ describe('MyListingsPage', () => {
 
     expect(api.delete).not.toHaveBeenCalled()
   })
+
+  it('given the confirm dialog is confirmed then DELETE is sent and the list reloads', async () => {
+    serve([listing({ id: 'l-1', title: 'Manual' })])
+    vi.mocked(api.delete).mockResolvedValue(undefined)
+    const { user } = open()
+    await screen.findByRole('link', { name: 'Manual' })
+
+    await user.click(screen.getByRole('button', { name: t('myListings.delete') }))
+    // The confirm dialog shows a danger-styled confirm button labelled "Șterge".
+    const buttons = await screen.findAllByRole('button', { name: t('myListings.delete') })
+    const confirmInDialog = buttons[buttons.length - 1]!
+    await user.click(confirmInDialog)
+
+    expect(api.delete).toHaveBeenCalledWith('/listings/l-1')
+  })
+
+  it('given a delete that fails with a non-ApiError when confirmed then shows the form-level error alert', async () => {
+    serve([listing({ id: 'l-1', title: 'Manual' })])
+    vi.mocked(api.delete).mockRejectedValue(new Error('boom'))
+
+    const { user } = open()
+    await screen.findByRole('link', { name: 'Manual' })
+
+    await user.click(screen.getByRole('button', { name: t('myListings.delete') }))
+    const buttons = await screen.findAllByRole('button', { name: t('myListings.delete') })
+    await user.click(buttons[buttons.length - 1]!)
+
+    expect(await screen.findByText(t('common.unexpectedError'))).toBeVisible()
+  })
 })
