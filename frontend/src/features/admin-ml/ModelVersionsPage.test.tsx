@@ -90,4 +90,54 @@ describe('ModelVersionsPage', () => {
 
     expect(await screen.findByText(t('models.error.Http.403'))).toBeVisible()
   })
+
+  it('given retraining is disabled when started then shows the Disabled alert with the server detail', async () => {
+    answer('get', {
+      [LATEST]: { items: [], totalCount: 0, page: 1, pageSize: 1, totalPages: 1 },
+      [CATEGORY_VERSIONS]: { ...emptyVersions, model: 'Category' },
+      [SPAM_VERSIONS]: { ...emptyVersions, model: 'Spam' },
+      [RUNS]: { items: [], totalCount: 0, page: 1, pageSize: 5, totalPages: 1 },
+      [MODELS]: { items: [] },
+    })
+    answer('post', { '/admin/ml/retraining': new ApiError(503, 'Retraining.Disabled', 'config missing') })
+
+    const { user } = renderPage(<ModelVersionsPage />, { member: ADMIN })
+    await user.click(await screen.findByRole('button', { name: t('models.retrain') }))
+
+    expect(await screen.findByText('config missing')).toBeVisible()
+  })
+
+  it('given retrain succeeds when started then shows the loading-run placeholder while the run fetches', async () => {
+    answer('get', {
+      [LATEST]: { items: [], totalCount: 0, page: 1, pageSize: 1, totalPages: 1 },
+      [CATEGORY_VERSIONS]: { ...emptyVersions, model: 'Category' },
+      [SPAM_VERSIONS]: { ...emptyVersions, model: 'Spam' },
+      [RUNS]: { items: [], totalCount: 0, page: 1, pageSize: 5, totalPages: 1 },
+      [MODELS]: { items: [] },
+      '/admin/ml/retraining/runs/r-new': new Promise(() => {}),
+    })
+    answer('post', { '/admin/ml/retraining': { runId: 'r-new' } })
+
+    const { user } = renderPage(<ModelVersionsPage />, { member: ADMIN })
+
+    await user.click(await screen.findByRole('button', { name: t('models.retrain') }))
+
+    // Starting a retrain sets watched while the run fetch is pending; the UI shows loadingRun.
+    expect(await screen.findByText(t('models.loadingRun'))).toBeVisible()
+  })
+
+  it('given the latest-run api aborts when unmounted then stays silent', async () => {
+    answer('get', {
+      [LATEST]: new DOMException('aborted', 'AbortError'),
+      [CATEGORY_VERSIONS]: { ...emptyVersions, model: 'Category' },
+      [SPAM_VERSIONS]: { ...emptyVersions, model: 'Spam' },
+      [RUNS]: { items: [], totalCount: 0, page: 1, pageSize: 5, totalPages: 1 },
+      [MODELS]: { items: [] },
+    })
+
+    renderPage(<ModelVersionsPage />, { member: ADMIN })
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })

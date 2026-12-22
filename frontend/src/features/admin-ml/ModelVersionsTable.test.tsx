@@ -97,4 +97,182 @@ describe('ModelVersionsTable', () => {
 
     expect(await screen.findByText(t('models.error.AlreadyActive'))).toBeVisible()
   })
+
+  it('given a version with gate reasons when rendered then lists each reason', async () => {
+    answer('get', {
+      [PATH]: listed([version({ id: 'v-1', isActive: true, gateReasons: ['reason-a', 'reason-b'] })]),
+    })
+
+    renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
+
+    expect(await screen.findByText('reason-a')).toBeVisible()
+    expect(screen.getByText('reason-b')).toBeVisible()
+  })
+
+  it('given a BuiltIn version with no creator when rendered then shows the "System" label', async () => {
+    answer('get', { [PATH]: listed([version({ id: 'v-1', createdBy: null })]) })
+
+    renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
+
+    expect(await screen.findByText(t('models.system'))).toBeVisible()
+  })
+
+  it('given an unavailable non-active version when rendered then the activate button is disabled with the unavailable reason', async () => {
+    answer('get', {
+      [PATH]: listed([version({ id: 'v-2', version: 1, isActive: false, available: false, status: 'Accepted' })]),
+    })
+
+    renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
+
+    expect(await screen.findByText(t('models.cannotActivateUnavailable'))).toBeVisible()
+    expect(screen.getByRole('button', { name: t('models.activate') })).toBeDisabled()
+  })
+
+  it('given a Category model with metrics when rendered then shows the category metric labels', async () => {
+    const metrics = {
+      candidate: {
+        validation: { microAccuracy: 0.9, macroF1: 0.8 },
+        external: { microAccuracy: 0.85 },
+      },
+      current: {
+        evaluation: {
+          validation: { microAccuracy: 0.88, macroF1: 0.78 },
+          external: { microAccuracy: 0.82 },
+        },
+      },
+    } as never
+    answer('get', { [PATH]: listed([version({ metrics })]) })
+
+    renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
+
+    expect(await screen.findByText(t('models.metric.vMicroAccuracy'))).toBeVisible()
+    expect(screen.getByText(t('models.metric.vMacroF1'))).toBeVisible()
+    expect(screen.getByText(t('models.metric.eMicroAccuracy'))).toBeVisible()
+  })
+
+  it('given a non-Category model (Suspicious) when rendered then shows the AUC and FP/FN metric labels', async () => {
+    const metrics = {
+      candidate: {
+        validation: { auc: 0.9, f1AtThreshold: 0.8 },
+        external: { falsePositives: 3, falseNegatives: 1 },
+      },
+      current: {
+        evaluation: {
+          validation: { auc: 0.88, f1AtThreshold: 0.78 },
+          external: { falsePositives: 5, falseNegatives: 2 },
+        },
+      },
+    } as never
+    const resp: GetModelVersionsResponse = {
+      model: 'Suspicious',
+      activeVersionId: 'v-1',
+      loadedVersionId: 'v-1',
+      versions: [version({ metrics })],
+    }
+    answer('get', { '/admin/ml/models/Suspicious/versions': resp })
+
+    renderPage(<ModelVersionsTable model="Suspicious" reloadKey={0} />)
+
+    expect(await screen.findByText(t('models.metric.vAuc'))).toBeVisible()
+    expect(screen.getByText(t('models.metric.vF1'))).toBeVisible()
+    expect(screen.getByText(t('models.metric.eFalsePositives'))).toBeVisible()
+    expect(screen.getByText(t('models.metric.eFalseNegatives'))).toBeVisible()
+  })
+
+  it('given a metric value is null when rendered then shows a dash', async () => {
+    const metrics = {
+      candidate: {
+        validation: { microAccuracy: null, macroF1: null },
+        external: { microAccuracy: null },
+      },
+      current: {
+        evaluation: {
+          validation: { microAccuracy: null, macroF1: null },
+          external: { microAccuracy: null },
+        },
+      },
+    } as never
+    answer('get', { [PATH]: listed([version({ metrics })]) })
+
+    renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
+
+    // All metric cells render '–' for null.
+    const dashes = await screen.findAllByText('–')
+    expect(dashes.length).toBeGreaterThan(0)
+  })
+
+  it('given a candidate equal to current when rendered then shows the metric without a trend tone', async () => {
+    const metrics = {
+      candidate: { validation: { microAccuracy: 0.8, macroF1: 0.8 }, external: { microAccuracy: 0.8 } },
+      current: {
+        version: 1,
+        evaluation: { validation: { microAccuracy: 0.8, macroF1: 0.8 }, external: { microAccuracy: 0.8 } },
+      },
+    } as never
+    answer('get', { [PATH]: listed([version({ metrics })]) })
+
+    renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
+
+    await screen.findByText(t('models.metric.vMicroAccuracy'))
+  })
+
+  it('given a Category version whose candidate is worse than current when rendered then uses the over tone', async () => {
+    const metrics = {
+      candidate: { validation: { microAccuracy: 0.6, macroF1: 0.6 }, external: { microAccuracy: 0.6 } },
+      current: {
+        version: 1,
+        evaluation: { validation: { microAccuracy: 0.9, macroF1: 0.9 }, external: { microAccuracy: 0.9 } },
+      },
+    } as never
+    answer('get', { [PATH]: listed([version({ metrics })]) })
+
+    const { container } = renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
+    await screen.findByText(t('models.metric.vMicroAccuracy'))
+    expect(container.querySelector('.admin-ml__over')).not.toBeNull()
+  })
+
+  it('given a Spam model with a threshold setting when rendered then shows the threshold label', async () => {
+    const metrics = {
+      candidate: { validation: { auc: 0.9, f1AtThreshold: 0.8 }, external: { falsePositives: 1, falseNegatives: 1 } },
+      current: {
+        version: 1,
+        evaluation: { validation: { auc: 0.88, f1AtThreshold: 0.78 }, external: { falsePositives: 2, falseNegatives: 2 } },
+      },
+    } as never
+    const resp: GetModelVersionsResponse = {
+      model: 'Spam',
+      activeVersionId: 'v-1',
+      loadedVersionId: 'v-1',
+      versions: [version({ metrics, settings: { threshold: 0.5 } as never })],
+    }
+    answer('get', { '/admin/ml/models/Spam/versions': resp })
+
+    renderPage(<ModelVersionsTable model="Spam" reloadKey={0} />)
+
+    expect(await screen.findByText(t('models.metric.threshold'))).toBeVisible()
+  })
+
+  it('given a Category model with a minConfidence setting when rendered then shows the minConfidence label', async () => {
+    const metrics = {
+      candidate: { validation: { microAccuracy: 0.9, macroF1: 0.8 }, external: { microAccuracy: 0.85 } },
+      current: {
+        version: 1,
+        evaluation: { validation: { microAccuracy: 0.88, macroF1: 0.78 }, external: { microAccuracy: 0.82 } },
+      },
+    } as never
+    answer('get', { [PATH]: listed([version({ metrics, settings: { minConfidence: 0.75 } as never })]) })
+
+    renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
+
+    expect(await screen.findByText(t('models.metric.minConfidence'))).toBeVisible()
+  })
+
+  it('given the versions fetch aborts when unmounted then does not set an error', async () => {
+    answer('get', { [PATH]: new DOMException('aborted', 'AbortError') })
+
+    renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })

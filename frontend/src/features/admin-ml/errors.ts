@@ -125,16 +125,16 @@ export function translateReason(reason: string): string {
   const newExamples = /^(Category|Spam): (\d+) new examples since the last retraining, at least (\d+) needed\.$/.exec(reason)
   if (newExamples) {
     const model = newExamples[1] === 'Spam' ? translate('models.model.Spam') : translate('models.model.Category')
-    return translate('models.reason.newExamples', { model, count: newExamples[2] ?? '', min: newExamples[3] ?? '' })
+    return translate('models.reason.newExamples', { model, count: newExamples[2]!, min: newExamples[3]! })
   }
   const spamLabel = /^Spam: (\d+) '([^']+)' examples, at least (\d+) needed\.$/.exec(reason)
   if (spamLabel) {
     const label = spamLabel[2] === 'spam' ? translate('models.label.spam') : translate('models.label.notSpam')
-    return translate('models.reason.spamLabel', { count: spamLabel[1] ?? '', label, min: spamLabel[3] ?? '' })
+    return translate('models.reason.spamLabel', { count: spamLabel[1]!, label, min: spamLabel[3]! })
   }
   const categoryTotal = /^Category: (\d+) examples, at least (\d+) needed\.$/.exec(reason)
   if (categoryTotal) {
-    return translate('models.reason.categoryTotal', { count: categoryTotal[1] ?? '', min: categoryTotal[2] ?? '' })
+    return translate('models.reason.categoryTotal', { count: categoryTotal[1]!, min: categoryTotal[2]! })
   }
   return reason
 }

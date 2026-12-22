@@ -167,4 +167,10 @@ describe('translateReason', () => {
   it('given an unknown reason when translated then returns it unchanged', () => {
     expect(translateReason('Something else.')).toBe('Something else.')
   })
+
+  it('given a spam new-examples reason when translated then returns the translated text for the spam model', () => {
+    const text = translateReason('Spam: 7 new examples since the last retraining, at least 10 needed.')
+
+    expect(text).not.toBe('Spam: 7 new examples since the last retraining, at least 10 needed.')
+  })
 })
