@@ -46,4 +46,13 @@ describe('AuditLogFilters', () => {
 
     expect(screen.getByText(t('auditLog.error.InvalidRange'))).toBeVisible()
   })
+
+  it('when the user types in the to date then onChange is called', async () => {
+    const onChange = vi.fn()
+    const { user } = renderPage(<AuditLogFilters filters={NO_FILTERS} rangeInvalid={false} onChange={onChange} />)
+
+    await user.type(screen.getByLabelText(t('auditLog.filter.to')), '2026-06-20')
+
+    expect(onChange).toHaveBeenCalled()
+  })
 })

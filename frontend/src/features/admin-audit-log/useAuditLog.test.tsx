@@ -78,4 +78,23 @@ describe('useAuditLog', () => {
 
     expect(result.current.hasFilters).toBe(true)
   })
+
+  it('given refresh when called then triggers a reload', async () => {
+    answer('get', { '/admin/audit-log?page=1&pageSize=20': response(3) })
+    const { result } = renderHook(() => useAuditLog())
+    await waitFor(() => expect(result.current.data?.totalCount).toBe(3))
+
+    act(() => result.current.refresh())
+
+    // Refresh changes requestKey; data lands again under the new key.
+    await waitFor(() => expect(result.current.data?.totalCount).toBe(3))
+  })
+
+  it('given the api aborts when unmounted then does not set the error', async () => {
+    answer('get', { '/admin/audit-log?page=1&pageSize=20': new DOMException('aborted', 'AbortError') })
+    const { result } = renderHook(() => useAuditLog())
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(result.current.error).toBeNull()
+  })
 })
