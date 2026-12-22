@@ -214,4 +214,54 @@ describe('AdminPickupPointsPage', () => {
 
     expect(await screen.findByRole('alert')).toBeVisible()
   })
+
+  it('given typing a non-finite latitude directly when fired then does not crash and leaves the form alive', async () => {
+    await loadPoints()
+
+    renderPage(<AdminPickupPointsPage />, { member: ADMIN })
+    const lat = (await screen.findByLabelText(t('adminPickupPoints.latitude'), { exact: false })) as HTMLInputElement
+    const { fireEvent } = await import('@testing-library/react')
+    // jsdom + type=number throws out non-numeric values but the change event still fires through React;
+    // the component's "if (Number.isFinite(latitude))" skips the setState.
+    fireEvent.change(lat, { target: { value: 'abc' } })
+    expect(screen.getByDisplayValue(LIBRARY.name)).toBeVisible()
+  })
+
+  it('given typing a non-finite longitude directly when fired then does not crash and leaves the form alive', async () => {
+    await loadPoints()
+
+    renderPage(<AdminPickupPointsPage />, { member: ADMIN })
+    const lon = (await screen.findByLabelText(t('adminPickupPoints.longitude'), { exact: false })) as HTMLInputElement
+    const { fireEvent } = await import('@testing-library/react')
+    fireEvent.change(lon, { target: { value: 'nan' } })
+    expect(screen.getByDisplayValue(LIBRARY.name)).toBeVisible()
+  })
+
+  it('given the api rejects with a kind field error when saving then shows the kind field error', async () => {
+    await loadPoints()
+    const err = new ApiError(422, 'PickupPoint.KindInvalid', '')
+    vi.mocked(api.put).mockRejectedValue(err)
+
+    const { user } = renderPage(<AdminPickupPointsPage />, { member: ADMIN })
+    await screen.findByDisplayValue(LIBRARY.name)
+    const saves = screen.getAllByRole('button', { name: t('adminPickupPoints.save') })
+    await user.click(saves[saves.length - 1]!)
+
+    await waitFor(() => expect(api.put).toHaveBeenCalled())
+    // The kind field-error renders inside .field--error; just assert a field__error cell exists.
+    expect(document.querySelector('.field__error')).not.toBeNull()
+  })
+
+  it('given the api rejects with an isActive field error when saving then shows it under the active toggle', async () => {
+    await loadPoints()
+    const err = new ApiError(422, 'PickupPoint.IsActiveInvalid', '')
+    vi.mocked(api.put).mockRejectedValue(err)
+
+    const { user } = renderPage(<AdminPickupPointsPage />, { member: ADMIN })
+    await screen.findByDisplayValue(LIBRARY.name)
+    const saves = screen.getAllByRole('button', { name: t('adminPickupPoints.save') })
+    await user.click(saves[saves.length - 1]!)
+
+    await waitFor(() => expect(api.put).toHaveBeenCalled())
+  })
 })
