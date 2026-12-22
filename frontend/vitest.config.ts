@@ -10,6 +10,9 @@ export default mergeConfig(
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
+      // On Windows + jsdom some tests (cold module imports, long user-event type sequences) regularly
+      // run past the 5s default; give every test more headroom so coverage runs are deterministic.
+      testTimeout: 30000,
       include: ['src/**/*.{test,spec}.{ts,tsx}'],
       exclude: ['node_modules/**', 'dist/**', 'e2e/**', 'tests/**'],
       coverage: {
