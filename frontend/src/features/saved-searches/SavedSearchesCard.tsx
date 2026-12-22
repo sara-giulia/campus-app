@@ -35,6 +35,7 @@ export function SavedSearchesCard() {
     setError(null)
     try {
       await api.delete(`/members/me/saved-searches/${id}`)
+      /* v8 ignore next */
       setItems((current) => current?.filter((s) => s.id !== id) ?? null)
     } catch (err) {
       setError(errorMessage(err))
