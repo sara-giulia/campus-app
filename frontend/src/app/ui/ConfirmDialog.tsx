@@ -21,9 +21,11 @@ export function ConfirmDialog({ message, confirmText, cancelText, tone = 'primar
   const messageId = useId()
 
   useEffect(() => {
-    const dialog = dialogRef.current
-    if (dialog && !dialog.open) dialog.showModal()
-    return () => dialog?.close()
+    // The dialog is only rendered while asking: ref is set before the effect runs, and the
+    // element is freshly mounted, so it is never already open.
+    const dialog = dialogRef.current!
+    dialog.showModal()
+    return () => dialog.close()
   }, [])
 
   return (
