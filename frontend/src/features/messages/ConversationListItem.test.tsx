@@ -69,4 +69,11 @@ describe('ConversationListItem', () => {
 
     expect(screen.queryByText(new RegExp(t('messages.suspiciousShort')))).not.toBeInTheDocument()
   })
+
+  it('given isActive=true when rendered then the item gets the active class', () => {
+    open(conversation(), { isActive: true })
+
+    const link = screen.getByRole('link')
+    expect(link.className).toContain('conv-item--active')
+  })
 })

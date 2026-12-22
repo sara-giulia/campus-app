@@ -6,6 +6,8 @@ import { LiveEventsContext, type LiveEventsState } from '../live/LiveEventsConte
 import { renderPage, STUDENT, t } from '../../test/render'
 import { MessagesPage } from './MessagesPage'
 import type { MyConversationItem } from './types'
+import { UnreadMessagesProvider } from './UnreadMessagesProvider'
+import { NotificationsProvider } from '../notifications/NotificationsProvider'
 
 vi.mock('../../api/client', () => import('../../test/apiClient'))
 
@@ -69,5 +71,44 @@ describe('MessagesPage', () => {
     openMessages()
 
     expect(await screen.findByRole('heading', { name: t('messages.title') })).toBeVisible()
+  })
+
+  it('given an active conversation id in the URL when the page opens then renders the split layout with the conversation pane', async () => {
+    answer('get', {
+      '/members/me/conversations': { items: [conversation()], count: 1 },
+      '/members/me/conversations/unread': { unreadMessages: 0 },
+      '/members/me/notifications?page=1&pageSize=1': { items: [], unreadCount: 0, totalCount: 0 },
+      '/conversations/c-1': {
+        id: 'c-1',
+        listingId: 'l-1',
+        listingTitle: 'Algebra',
+        listingPrice: 100,
+        listingStatus: 'Active',
+        sellerId: 'u-2',
+        sellerName: 'Ana',
+        buyerId: STUDENT.id,
+        buyerName: 'Student',
+        sellerAvatarUrl: null,
+        buyerAvatarUrl: null,
+        createdAt: '2026-01-01T00:00:00Z',
+        messages: [],
+        offers: [],
+        unreadCount: 0,
+      },
+    })
+
+    const { container } = renderPage(
+      <LiveEventsContext.Provider value={liveState}>
+        <UnreadMessagesProvider>
+          <NotificationsProvider>
+            <MessagesPage />
+          </NotificationsProvider>
+        </UnreadMessagesProvider>
+      </LiveEventsContext.Provider>,
+      { route: '/messages/c-1', path: '/messages/:id', member: STUDENT },
+    )
+
+    await screen.findByText('Algebra')
+    expect(container.querySelector('.messages.messages--split')).not.toBeNull()
   })
 })

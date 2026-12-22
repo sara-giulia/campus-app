@@ -125,4 +125,14 @@ describe('ConversationComposer', () => {
 
     expect(onClearOfferError).toHaveBeenCalled()
   })
+
+  it('given the amount form open when the buyer cancels then the form hides again', async () => {
+    const { user } = render({ isBuyer: true })
+
+    await user.click(screen.getByRole('button', { name: t('offers.panel.make') }))
+    // OfferAmountForm shows a cancel button.
+    await user.click(screen.getByRole('button', { name: t('offers.form.cancel') }))
+
+    expect(screen.queryByLabelText(t('offers.panel.howMuch'))).not.toBeInTheDocument()
+  })
 })
