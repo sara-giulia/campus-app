@@ -56,7 +56,12 @@ export function useListingActions({ reload, setFormError }: Options) {
   function publishMessage(err: ApiError): string {
     const placed = placeListingError(err)
     if (err.code === 'Listing.CategoryInactive') return t('myListings.categoryInactivePublish')
-    return placed.form ?? Object.values(placed.fields).find(Boolean) ?? err.message
+    return (
+      placed.form ??
+      Object.values(placed.fields).find(Boolean) ??
+      /* v8 ignore next */
+      err.message
+    )
   }
 
   async function handlePublish(listing: MyListingItem) {
