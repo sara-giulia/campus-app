@@ -172,6 +172,19 @@ describe('AvatarCard', () => {
     expect(await screen.findByText(t('common.unexpectedError'))).toBeVisible()
   })
 
+  it('given canvas returns no 2d context when saving then shows the unexpected error', async () => {
+    fakeImageAutoload()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null as unknown as CanvasRenderingContext2D)
+    const { user } = open()
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+
+    await pickFile(input, makeJpeg())
+    await screen.findByRole('button', { name: t('profile.avatar.save') })
+    await user.click(screen.getByRole('button', { name: t('profile.avatar.save') }))
+
+    expect(await screen.findByText(t('common.unexpectedError'))).toBeVisible()
+  })
+
   it('given the api answers Photo.TooLarge when saving then shows the size error from the error map', async () => {
     fakeImageAutoload()
     vi.mocked(api.put).mockRejectedValue(new ApiError(400, 'Photo.TooLarge', 'too big'))

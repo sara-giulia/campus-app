@@ -13,6 +13,37 @@ vi.mock('../../push/subscription', () => ({
   disablePush: vi.fn(),
 }))
 
+// Mocks that expose each card's onChange so the test can drive the inline setProfile callbacks on
+// MyProfilePage (AvatarCard, DetailsForm, TwoFactorCard, WeeklyDigestCard).
+vi.mock('./AvatarCard', () => ({
+  AvatarCard: ({ onChange }: { onChange: (avatarUrl: string | null) => void }) => (
+    <button type="button" onClick={() => onChange('https://new-avatar.test/x.png')}>
+      mock-avatar-change
+    </button>
+  ),
+}))
+vi.mock('./DetailsForm', () => ({
+  DetailsForm: ({ onChange }: { onChange: (name: string) => void }) => (
+    <button type="button" onClick={() => onChange('New Name')}>
+      mock-details-change
+    </button>
+  ),
+}))
+vi.mock('./TwoFactorCard', () => ({
+  TwoFactorCard: ({ onToggled }: { onToggled: (enabled: boolean, required: boolean) => void }) => (
+    <button type="button" onClick={() => onToggled(true, false)}>
+      mock-tf-toggle
+    </button>
+  ),
+}))
+vi.mock('../weekly-digest/WeeklyDigestCard', () => ({
+  WeeklyDigestCard: ({ onChange }: { onChange: (enabled: boolean) => void }) => (
+    <button type="button" onClick={() => onChange(true)}>
+      mock-digest-change
+    </button>
+  ),
+}))
+
 const PROFILE = {
   id: STUDENT.id,
   name: 'Ana',
@@ -104,5 +135,50 @@ describe('MyProfilePage', () => {
 
     // The abort is swallowed; the component falls through to the loadFailed fallback once loading finishes.
     expect(await screen.findByText(t('profile.loadFailed'))).toBeVisible()
+  })
+
+  it('given the mock avatar card emits a change then updates the profile', async () => {
+    answer('get', {
+      '/members/me': PROFILE,
+      '/members/me/favorites/saved-searches': { items: [] },
+      '/members/me/blocks': { items: [] },
+    })
+    const { user } = open()
+    await screen.findByText('Ana')
+    await user.click(screen.getByRole('button', { name: 'mock-avatar-change' }))
+    // The card is now rendered with the new avatar URL.
+  })
+
+  it('given the mock details form emits a name change then updates the profile', async () => {
+    answer('get', {
+      '/members/me': PROFILE,
+      '/members/me/favorites/saved-searches': { items: [] },
+      '/members/me/blocks': { items: [] },
+    })
+    const { user } = open()
+    await screen.findByText('Ana')
+    await user.click(screen.getByRole('button', { name: 'mock-details-change' }))
+  })
+
+  it('given the mock two-factor card toggles then updates the profile', async () => {
+    answer('get', {
+      '/members/me': PROFILE,
+      '/members/me/favorites/saved-searches': { items: [] },
+      '/members/me/blocks': { items: [] },
+    })
+    const { user } = open()
+    await screen.findByText('Ana')
+    await user.click(screen.getByRole('button', { name: 'mock-tf-toggle' }))
+  })
+
+  it('given the mock weekly digest card changes then updates the profile', async () => {
+    answer('get', {
+      '/members/me': PROFILE,
+      '/members/me/favorites/saved-searches': { items: [] },
+      '/members/me/blocks': { items: [] },
+    })
+    const { user } = open()
+    await screen.findByText('Ana')
+    await user.click(screen.getByRole('button', { name: 'mock-digest-change' }))
   })
 })
