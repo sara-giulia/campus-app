@@ -124,6 +124,91 @@ describe('NotificationsPage', () => {
     expect(await screen.findByRole('link', { name: t('notifications.leaveReview') })).toHaveAttribute('href', '/listings/l-1?review=1')
   })
 
+  it('given markOne when the api rejects then shows the error', async () => {
+    answer('get', { [PATH]: { items: [notification()], totalCount: 1, unreadCount: 1 } })
+    vi.mocked(api.post).mockRejectedValueOnce(new ApiError(0, 'Network.Unreachable', ''))
+
+    const { user } = openPage()
+    await screen.findByText(/Ana/)
+    await user.click(screen.getByRole('button', { name: t('notifications.markRead') }))
+
+    expect(await screen.findByText(t('error.Network.Unreachable'))).toBeVisible()
+  })
+
+  it('given markAll when the api rejects then shows the error', async () => {
+    answer('get', { [PATH]: { items: [notification()], totalCount: 1, unreadCount: 1 } })
+    vi.mocked(api.post).mockRejectedValueOnce(new ApiError(0, 'Network.Unreachable', ''))
+
+    const { user } = openPage()
+    await screen.findByText(/Ana/)
+    await user.click(screen.getByRole('button', { name: t('notifications.markAll') }))
+
+    expect(await screen.findByText(t('error.Network.Unreachable'))).toBeVisible()
+  })
+
+  it('given a reconnected live event when fired then re-queries the current page', async () => {
+    const subscribers: ((e: LiveEvent) => void)[] = []
+    const live: LiveEventsState = {
+      connected: true,
+      subscribe: (cb) => {
+        subscribers.push(cb)
+        return () => {}
+      },
+    }
+    answer('get', { [PATH]: { items: [notification()], totalCount: 1, unreadCount: 1 } })
+
+    renderPage(
+      <LiveEventsContext.Provider value={live}>
+        <NotificationsContext.Provider value={notifState}>
+          <NotificationsPage />
+        </NotificationsContext.Provider>
+      </LiveEventsContext.Provider>,
+      { member: STUDENT },
+    )
+
+    await screen.findByText(/Ana/)
+    answer('get', { [PATH]: { items: [notification({ id: 'n-2', message: 'Reconnected refresh' })], totalCount: 1, unreadCount: 1 } })
+    subscribers[0]!({ type: 'reconnected', conversationId: null })
+
+    await waitFor(() => expect(screen.getByText(/Reconnected refresh/)).toBeVisible())
+  })
+
+  it('given a message live event when fired then does not re-query (ignored)', async () => {
+    const subscribers: ((e: LiveEvent) => void)[] = []
+    const live: LiveEventsState = {
+      connected: true,
+      subscribe: (cb) => {
+        subscribers.push(cb)
+        return () => {}
+      },
+    }
+    answer('get', { [PATH]: { items: [notification()], totalCount: 1, unreadCount: 1 } })
+
+    renderPage(
+      <LiveEventsContext.Provider value={live}>
+        <NotificationsContext.Provider value={notifState}>
+          <NotificationsPage />
+        </NotificationsContext.Provider>
+      </LiveEventsContext.Provider>,
+      { member: STUDENT },
+    )
+
+    await screen.findByText(/Ana/)
+    const callsBefore = vi.mocked(api.get).mock.calls.length
+    subscribers[0]!({ type: 'message', conversationId: 'c-1' })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(vi.mocked(api.get).mock.calls.length).toBe(callsBefore)
+  })
+
+  it('given the page fetch aborts when unmounted then does not set the error', async () => {
+    answer('get', { [PATH]: new DOMException('aborted', 'AbortError') })
+
+    openPage()
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText(t('error.Network.Unreachable'))).not.toBeInTheDocument()
+  })
+
   it('given a live notification event when fired then re-queries the current page', async () => {
     const subscribers: ((e: LiveEvent) => void)[] = []
     const live: LiveEventsState = {

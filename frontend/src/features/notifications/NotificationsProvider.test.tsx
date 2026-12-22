@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { useNavigate } from 'react-router'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/errors'
@@ -170,5 +171,69 @@ describe('NotificationsProvider', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(result.current.unreadCount).toBeNull()
+  })
+
+  it('given an AbortError on fetch when raised then is ignored and the previous value is kept', async () => {
+    answer('get', { '/members/me/notifications?page=1&pageSize=1': new DOMException('aborted', 'AbortError') })
+
+    const { result } = renderHook(() => useNotifications(), { wrapper: buildWrapper({ user: STUDENT }) })
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(result.current.unreadCount).toBeNull()
+  })
+
+  it('given refresh called from a non-logged-in state then cancels in-flight and returns without fetching', async () => {
+    const subscribers: ((e: LiveEvent) => void)[] = []
+    answer('get', { '/members/me/notifications?page=1&pageSize=1': { items: [], unreadCount: 1, totalCount: 1 } })
+
+    const { result } = renderHook(() => useNotifications(), { wrapper: buildWrapper({ user: null, subscribers }) })
+
+    // Refresh called while no user is logged in triggers the `if (!user)` branch that aborts the controller
+    // and returns without issuing a request.
+    act(() => result.current.refresh())
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(result.current.unreadCount).toBeNull()
+  })
+
+  it('given a route change within the throttle window when fired then the hook does NOT refetch', async () => {
+    // Capture navigate so the test can change the pathname after the initial fetch.
+    let doNavigate: ((to: string) => void) | null = null
+    function NavigateCapture() {
+      doNavigate = useNavigate() as unknown as (to: string) => void
+      return null
+    }
+
+    answer('get', { '/members/me/notifications?page=1&pageSize=1': { items: [], unreadCount: 1, totalCount: 1 } })
+    const liveState: LiveEventsState = { connected: true, subscribe: () => () => {} }
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <MemoryRouter initialEntries={['/a']}>
+        <AuthContext.Provider value={authState(STUDENT)}>
+          <LiveEventsContext.Provider value={liveState}>
+            <Routes>
+              <Route
+                path="*"
+                element={
+                  <NotificationsProvider>
+                    <NavigateCapture />
+                    {children}
+                  </NotificationsProvider>
+                }
+              />
+            </Routes>
+          </LiveEventsContext.Provider>
+        </AuthContext.Provider>
+      </MemoryRouter>
+    )
+    const { result } = renderHook(() => useNotifications(), { wrapper })
+    await waitFor(() => expect(result.current.unreadCount).toBe(1))
+    const callsBefore = vi.mocked(api.get).mock.calls.length
+
+    // A navigation inside the throttle window reruns the effect but must NOT refetch.
+    act(() => doNavigate!('/b'))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(vi.mocked(api.get).mock.calls.length).toBe(callsBefore)
   })
 })
