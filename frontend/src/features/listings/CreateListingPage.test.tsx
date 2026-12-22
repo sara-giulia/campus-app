@@ -10,9 +10,18 @@ vi.mock('../../api/client', () => import('../../test/apiClient'))
 
 const capturedSubmit: { fn: ((values: ListingFormValues, intent: ListingFormIntent) => Promise<ListingFormSubmitResult>) | null } = { fn: null }
 
+const capturedOnPhotosChange: { fn: ((photos: import('./photoEntries').PhotoEntry[]) => void) | null } = { fn: null }
+
 vi.mock('./ListingForm', () => ({
-  ListingForm: ({ onSubmit }: { onSubmit: (values: ListingFormValues, intent: ListingFormIntent) => Promise<ListingFormSubmitResult> }) => {
+  ListingForm: ({
+    onSubmit,
+    onPhotosChange,
+  }: {
+    onSubmit: (values: ListingFormValues, intent: ListingFormIntent) => Promise<ListingFormSubmitResult>
+    onPhotosChange?: (photos: import('./photoEntries').PhotoEntry[]) => void
+  }) => {
     capturedSubmit.fn = onSubmit
+    capturedOnPhotosChange.fn = onPhotosChange ?? null
     return <div data-testid="listing-form" />
   },
 }))
@@ -148,5 +157,64 @@ describe('CreateListingPage', () => {
 
     expect(result.ok).toBe(true)
     expect(router.state.location.pathname).toBe('/my/listings')
+  })
+
+  it('given a second save when the draft already exists then updates it with PUT', async () => {
+    answer('get', { '/categories': CATEGORIES })
+    vi.mocked(api.post).mockResolvedValue({ id: 'l-new' })
+    vi.mocked(api.put).mockResolvedValue(undefined)
+
+    open()
+    await waitFor(() => expect(capturedSubmit.fn).not.toBeNull())
+    // First save creates the draft; the second one updates it.
+    await capturedSubmit.fn!(values, 'save')
+    await capturedSubmit.fn!(values, 'save')
+
+    expect(api.put).toHaveBeenCalledWith('/listings/l-new', expect.any(Object))
+  })
+
+  it('given a save when syncPhotos reports an upload error then returns the savedButUpload form error', async () => {
+    answer('get', { '/categories': CATEGORIES })
+    vi.mocked(api.post).mockImplementation((path: string) => {
+      if (path === '/listings') return Promise.resolve({ id: 'l-new' })
+      // A photos endpoint rejects: syncPhotos surfaces the uploadError.
+      if (path === '/listings/l-new/photos') return Promise.reject(new Error('upload-fail'))
+      return Promise.resolve(undefined)
+    })
+
+    const { act } = await import('@testing-library/react')
+    const { localEntry } = await import('./photoEntries')
+    open()
+    await waitFor(() => expect(capturedSubmit.fn).not.toBeNull())
+    await waitFor(() => expect(capturedOnPhotosChange.fn).not.toBeNull())
+    // Inject one local photo so syncPhotos has something to upload.
+    const file = new File([new Uint8Array(100)], 'p.png', { type: 'image/png' })
+    Object.defineProperty(URL, 'createObjectURL', { value: () => 'blob:x', configurable: true })
+    Object.defineProperty(URL, 'revokeObjectURL', { value: () => {}, configurable: true })
+    act(() => {
+      capturedOnPhotosChange.fn!([localEntry(file)])
+    })
+
+    const result = await capturedSubmit.fn!(values, 'save')
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.formError).toContain(t('listings.create.savedButUpload', { error: '' }).split('{error}')[0]!.trim().slice(0, 10))
+  })
+
+  it('given a publish submit with a category-only error then uses the category field in the publish failed message', async () => {
+    answer('get', { '/categories': CATEGORIES })
+    confirmPublishMock.mockResolvedValue('publish')
+    vi.mocked(api.post).mockImplementation((path: string) => {
+      if (path === '/listings') return Promise.resolve({ id: 'l-new' })
+      if (path.endsWith('/publish')) return Promise.reject(new ApiError(422, 'Listing.CategoryRequired', ''))
+      return Promise.resolve(undefined)
+    })
+
+    open()
+    await waitFor(() => expect(capturedSubmit.fn).not.toBeNull())
+    const result = await capturedSubmit.fn!(values, 'publish')
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.formError).toBeTruthy()
   })
 })

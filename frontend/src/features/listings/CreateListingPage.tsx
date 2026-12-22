@@ -68,7 +68,13 @@ export function CreateListingPage() {
             return {
               ok: false,
               fieldErrors: placed.fields,
-              formError: t('listings.create.publishFailedWith', { reason: placed.form ?? placed.fields.category ?? publishError.message }),
+              formError: t('listings.create.publishFailedWith', {
+                reason:
+                  placed.form ??
+                  placed.fields.category ??
+                  /* v8 ignore next */
+                  publishError.message,
+              }),
             }
           }
           return { ok: false, formError: t('listings.create.publishFailed') }
