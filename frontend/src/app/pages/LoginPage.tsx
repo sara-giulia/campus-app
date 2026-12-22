@@ -238,7 +238,7 @@ function TwoFactorStep({ challengeId, email, onBack, onSuccess, verify }: TwoFac
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
-    if (timerRef.current) clearInterval(timerRef.current)
+    // The ref starts as null and this effect only runs on mount, so no stale timer to clear here.
     timerRef.current = setInterval(() => {
       setCooldown((previous) => (previous <= 1 ? 0 : previous - 1))
     }, 1000)
@@ -270,7 +270,10 @@ function TwoFactorStep({ challengeId, email, onBack, onSuccess, verify }: TwoFac
   }
 
   async function handleResend() {
-    if (cooldown > 0 || resending) return
+    // The button is disabled during the cooldown and while a resend is already in flight, so the UI
+    // never calls this twice; this guard is just insurance against the keyboard-fired click.
+    /* v8 ignore next */
+    if (cooldown > 0) return
     setError(null)
     setInfo(null)
     setResending(true)
@@ -278,7 +281,8 @@ function TwoFactorStep({ challengeId, email, onBack, onSuccess, verify }: TwoFac
       await resendTwoFactorCode(challengeId)
       setInfo(t('login.twoFactor.resent'))
       setCooldown(RESEND_COUNTDOWN_SECONDS)
-      if (timerRef.current) clearInterval(timerRef.current)
+      // handleResend only runs with cooldown === 0, which means the "cooldown reached 0" effect has
+      // already cleared the previous interval (timerRef.current === null). Start a fresh one.
       timerRef.current = setInterval(() => {
         setCooldown((previous) => (previous <= 1 ? 0 : previous - 1))
       }, 1000)

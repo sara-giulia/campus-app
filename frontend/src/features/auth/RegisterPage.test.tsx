@@ -6,7 +6,13 @@ import { renderPage, STUDENT, t } from '../../test/render'
 import { RegisterPage } from './RegisterPage'
 
 vi.mock('../../api/auth', () => ({ register: vi.fn() }))
-vi.mock('../../app/auth/GoogleSignInButton', () => ({ GoogleAlternative: () => null }))
+vi.mock('../../app/auth/GoogleSignInButton', () => ({
+  GoogleAlternative: ({ onCredential }: { onCredential: (r: { idToken: string; email: string | null }) => void }) => (
+    <button type="button" onClick={() => onCredential({ idToken: 'tok', email: 'g@x.ro' })}>
+      mock-google
+    </button>
+  ),
+}))
 
 function open() {
   return renderPage(<RegisterPage />, {
@@ -86,6 +92,16 @@ describe('RegisterPage', () => {
     expect(await screen.findByText(t('auth.error.EmailInvalid'))).toBeVisible()
   })
 
+  it('given an empty email error when submitted then shows the email invalid message', async () => {
+    vi.mocked(register).mockRejectedValue(new ApiError(400, 'Email.Empty', ''))
+    const { user } = open()
+
+    await fill(user)()
+    await user.click(screen.getByRole('button', { name: t('auth.register.submit') }))
+
+    expect(await screen.findByText(t('auth.error.EmailInvalid'))).toBeVisible()
+  })
+
   it('given an invalid name error when submitted then shows the invalid name message', async () => {
     vi.mocked(register).mockRejectedValue(new ApiError(400, 'Member.InvalidName', ''))
     const { user } = open()
@@ -143,6 +159,63 @@ describe('RegisterPage', () => {
     await fill(user)()
     await user.click(screen.getByRole('button', { name: t('auth.register.submit') }))
 
+    expect(await screen.findByText(t('common.unexpectedError'))).toBeVisible()
+  })
+
+  it('given a Google credential that returns ok when clicked then navigates home', async () => {
+    const { user, auth, router } = open()
+    auth.googleSignIn.mockResolvedValue({ kind: 'ok' } as never)
+    await user.click(screen.getByRole('button', { name: 'mock-google' }))
+    expect(await screen.findByText('home')).toBeVisible()
+    void router
+  })
+
+  it('given a Google credential that needs 2FA when clicked then shows the twoFactorNotice', async () => {
+    const { user, auth } = open()
+    auth.googleSignIn.mockResolvedValue({ kind: 'twoFactor', challengeId: 'ch-1' } as never)
+    await user.click(screen.getByRole('button', { name: 'mock-google' }))
+    expect(await screen.findByText(t('auth.register.google.twoFactorNotice'))).toBeVisible()
+  })
+
+  it('given a Google invalid token error when clicked then shows the invalid token message', async () => {
+    const { user, auth } = open()
+    auth.googleSignIn.mockRejectedValue(new ApiError(401, 'Auth.InvalidGoogleToken', ''))
+    await user.click(screen.getByRole('button', { name: 'mock-google' }))
+    expect(await screen.findByText(t('login.google.error.InvalidToken'))).toBeVisible()
+  })
+
+  it('given a Google account suspended error when clicked then shows the suspended message', async () => {
+    const { user, auth } = open()
+    auth.googleSignIn.mockRejectedValue(new ApiError(403, 'Member.AccountSuspended', 'suspended'))
+    await user.click(screen.getByRole('button', { name: 'mock-google' }))
+    expect(await screen.findByText(t('login.suspended'))).toBeVisible()
+  })
+
+  it('given a Google too many requests error when clicked then shows the too many requests message', async () => {
+    const { user, auth } = open()
+    auth.googleSignIn.mockRejectedValue(new ApiError(429, 'Request.TooManyRequests', ''))
+    await user.click(screen.getByRole('button', { name: 'mock-google' }))
+    expect(await screen.findByText(t('login.error.TooManyRequests'))).toBeVisible()
+  })
+
+  it('given a Google network error when clicked then shows the network message', async () => {
+    const { user, auth } = open()
+    auth.googleSignIn.mockRejectedValue(new ApiError(0, 'Network.Unreachable', ''))
+    await user.click(screen.getByRole('button', { name: 'mock-google' }))
+    expect(await screen.findByText(t('common.networkUnreachable'))).toBeVisible()
+  })
+
+  it('given a Google unknown api error when clicked then shows its message', async () => {
+    const { user, auth } = open()
+    auth.googleSignIn.mockRejectedValue(new ApiError(500, 'Server.Oops', 'something weird'))
+    await user.click(screen.getByRole('button', { name: 'mock-google' }))
+    expect(await screen.findByText('something weird')).toBeVisible()
+  })
+
+  it('given a Google non-api error when clicked then shows the unexpected error', async () => {
+    const { user, auth } = open()
+    auth.googleSignIn.mockRejectedValue(new Error('boom'))
+    await user.click(screen.getByRole('button', { name: 'mock-google' }))
     expect(await screen.findByText(t('common.unexpectedError'))).toBeVisible()
   })
 })

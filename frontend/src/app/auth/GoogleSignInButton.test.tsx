@@ -66,6 +66,51 @@ describe('GoogleSignInButton', () => {
     expect(await screen.findByText(t('login.google.error.loadFailed'))).toBeVisible()
   })
 
+  it('given disabled when rendered then forwards the aria-busy and data-disabled attributes', async () => {
+    const api = fakeApi()
+    vi.spyOn(googleModule, 'loadGoogleIdentity').mockResolvedValue(api)
+
+    const { container } = renderPage(<GoogleSignInButton mode="signin" disabled onCredential={vi.fn()} />)
+
+    const host = container.querySelector('.google-signin') as HTMLElement
+    expect(host).not.toBeNull()
+    expect(host.getAttribute('aria-busy')).toBe('true')
+    expect(host.getAttribute('data-disabled')).toBe('true')
+  })
+
+  it('given the script fails to load after the component unmounts then setFailed is never called', async () => {
+    let reject: (err: Error) => void = () => {}
+    const loadPromise = new Promise<googleModule.GoogleIdApi>((_, r) => {
+      reject = r
+    })
+    vi.spyOn(googleModule, 'loadGoogleIdentity').mockReturnValue(loadPromise)
+
+    const { unmount } = renderPage(<GoogleSignInButton mode="signin" onCredential={vi.fn()} />)
+    unmount()
+    reject(new Error('load failed'))
+    await loadPromise.catch(() => undefined)
+
+    // The alert never shows because the cancelled flag is set before the rejection resolves.
+    expect(screen.queryByText(t('login.google.error.loadFailed'))).not.toBeInTheDocument()
+  })
+
+  it('given the component unmounts before the script loads then skips initialize and cancels', async () => {
+    const api = fakeApi()
+    let resolve: (api: GoogleIdApi) => void = () => {}
+    const loadPromise = new Promise<GoogleIdApi>((r) => {
+      resolve = r
+    })
+    vi.spyOn(googleModule, 'loadGoogleIdentity').mockReturnValue(loadPromise)
+
+    const { unmount } = renderPage(<GoogleSignInButton mode="signin" onCredential={vi.fn()} />)
+    unmount()
+    resolve(api)
+    await loadPromise
+
+    expect(api.initialize).not.toHaveBeenCalled()
+    expect(api.renderButton).not.toHaveBeenCalled()
+  })
+
   it('given Google answers with a credential when initialize fires the callback then calls onCredential with the email claim', async () => {
     const api = fakeApi()
     vi.spyOn(googleModule, 'loadGoogleIdentity').mockResolvedValue(api)
