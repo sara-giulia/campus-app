@@ -127,4 +127,26 @@ describe('OfferBubble', () => {
 
     expect(screen.getAllByText(t('offers.card.counter'))[0]).toBeVisible()
   })
+
+  it('when the user submits a counter offer then onCounter fires and the counter form closes', async () => {
+    const { user, onCounter } = open(makeOffer(), 'seller-1', 25)
+
+    await user.click(screen.getByRole('button', { name: t('offers.card.counter') }))
+    const amount = await screen.findByLabelText(t('offers.card.counterLabel'))
+    await user.type(amount, '22')
+    await user.click(screen.getByRole('button', { name: t('offers.card.counterSubmit') }))
+
+    expect(onCounter).toHaveBeenCalledWith(22)
+    // The form closes after the submit resolves.
+    expect(screen.queryByLabelText(t('offers.card.counterLabel'))).not.toBeInTheDocument()
+  })
+
+  it('when the user cancels the counter form then it closes', async () => {
+    const { user } = open(makeOffer(), 'seller-1', 25)
+
+    await user.click(screen.getByRole('button', { name: t('offers.card.counter') }))
+    await user.click(screen.getByRole('button', { name: t('offers.form.cancel') }))
+
+    expect(screen.queryByLabelText(t('offers.card.counterLabel'))).not.toBeInTheDocument()
+  })
 })
