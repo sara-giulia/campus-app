@@ -79,4 +79,47 @@ describe('MemberSearchPage', () => {
 
     expect(await screen.findByRole('link', { name: /Zorro/ })).toBeVisible()
   })
+
+  it('given the user types in the search box when the debounce fires then the api is called with q', async () => {
+    const qPath = '/members?page=1&pageSize=12&sort=name&q=ion'
+    answer('get', { [BASE]: listed([member()]), [qPath]: listed([member({ id: 'm-2', name: 'Ion' })]) })
+
+    const { user } = renderPage(<MemberSearchPage />, { fakeTimers: true, member: STUDENT })
+
+    await screen.findByRole('link', { name: /Ana/ })
+
+    const input = screen.getByRole('searchbox', { name: t('memberSearch.search') })
+    await user.type(input, 'ion')
+
+    expect(await screen.findByRole('link', { name: /Ion/ })).toBeVisible()
+    vi.useRealTimers()
+  })
+
+  it('given the user submits the form when pressing Enter then triggers the search immediately', async () => {
+    const qPath = '/members?page=1&pageSize=12&sort=name&q=ana'
+    answer('get', { [BASE]: listed([member()]), [qPath]: listed([member({ id: 'm-3', name: 'AnaX' })]) })
+
+    const { user } = renderPage(<MemberSearchPage />, { member: STUDENT })
+    await screen.findByRole('link', { name: /Ana/ })
+
+    const input = screen.getByRole('searchbox', { name: t('memberSearch.search') })
+    await user.type(input, 'ana{Enter}')
+
+    expect(await screen.findByRole('link', { name: /AnaX/ })).toBeVisible()
+  })
+
+  it('given multiple pages when the user picks page 2 then the api is called with page 2', async () => {
+    const page2 = '/members?page=2&pageSize=12&sort=name'
+    answer('get', {
+      [BASE]: { items: [member()], count: 1, totalCount: 24, page: 1, pageSize: 12, totalPages: 2 },
+      [page2]: { items: [member({ id: 'm-4', name: 'Pop' })], count: 1, totalCount: 24, page: 2, pageSize: 12, totalPages: 2 },
+    })
+
+    const { user } = renderPage(<MemberSearchPage />, { member: STUDENT })
+    await screen.findByRole('link', { name: /Ana/ })
+
+    await user.click(screen.getByRole('button', { name: '2' }))
+
+    expect(await screen.findByRole('link', { name: /Pop/ })).toBeVisible()
+  })
 })

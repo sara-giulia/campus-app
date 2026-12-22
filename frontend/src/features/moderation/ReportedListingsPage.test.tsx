@@ -157,4 +157,48 @@ describe('ReportedListingsPage', () => {
 
     expect(await screen.findByText(t('error.Network.Unreachable'))).toBeVisible()
   })
+
+  it('given the admin hides the last item on page 2 then goes back to page 1', async () => {
+    const SECOND = '/moderation/listings?page=2&pageSize=20'
+    answer('get', {
+      [FIRST_PAGE]: {
+        items: [item({ listingId: 'l-1', title: 'Algebra' }), item({ listingId: 'l-2', title: 'Fizica' })],
+        count: 2,
+        totalCount: 21,
+        page: 1,
+        pageSize: 20,
+      },
+      [SECOND]: { items: [item({ listingId: 'l-3', title: 'Chimie' })], count: 1, totalCount: 21, page: 2, pageSize: 20 },
+    })
+    answer('post', { '/moderation/listings/l-3/hide': undefined })
+    const { user } = renderPage(<ReportedListingsPage />, { member: ADMIN })
+
+    await user.click(await screen.findByRole('button', { name: '2' }))
+    await screen.findByText('Chimie')
+    await user.click(screen.getByRole('button', { name: t('moderation.hide') }))
+
+    expect(await screen.findByText('Algebra')).toBeVisible()
+  })
+
+  it('given the admin dismisses the last item on page 2 then goes back to page 1', async () => {
+    const SECOND = '/moderation/listings?page=2&pageSize=20'
+    answer('get', {
+      [FIRST_PAGE]: {
+        items: [item({ listingId: 'l-1', title: 'Algebra' }), item({ listingId: 'l-2', title: 'Fizica' })],
+        count: 2,
+        totalCount: 21,
+        page: 1,
+        pageSize: 20,
+      },
+      [SECOND]: { items: [item({ listingId: 'l-3', title: 'Chimie' })], count: 1, totalCount: 21, page: 2, pageSize: 20 },
+    })
+    answer('post', { '/moderation/listings/l-3/dismiss-reports': undefined })
+    const { user } = renderPage(<ReportedListingsPage />, { member: ADMIN })
+
+    await user.click(await screen.findByRole('button', { name: '2' }))
+    await screen.findByText('Chimie')
+    await user.click(screen.getByRole('button', { name: t('moderation.dismiss') }))
+
+    expect(await screen.findByText('Algebra')).toBeVisible()
+  })
 })
