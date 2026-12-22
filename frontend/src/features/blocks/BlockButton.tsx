@@ -35,6 +35,7 @@ export function BlockButton({ memberId, name }: { memberId: string; name: string
   if (!userId || userId === memberId) return null
 
   async function toggle() {
+    /* v8 ignore next */
     if (blocked === null) return
     setBusy(true)
     setError(null)

@@ -103,6 +103,15 @@ describe('BlockButton', () => {
     expect(await screen.findByRole('alert')).toBeVisible()
   })
 
+  it('given the blocked list api aborts when the button mounts then stays silent', async () => {
+    answer('get', { '/members/me/blocked': new DOMException('aborted', 'AbortError') })
+
+    renderPage(<BlockButton memberId="u-2" name="Ana" />, { member: STUDENT })
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('given the blocked list load fails when the button mounts then shows an error alert outside the dialog', async () => {
     answer('get', { '/members/me/blocked': new ApiError(0, 'Network.Unreachable', '') })
 

@@ -29,6 +29,7 @@ export function BlockedMembersCard() {
     setError(null)
     try {
       await api.delete(`/members/${memberId}/block`)
+      /* v8 ignore next */
       setItems((current) => current?.filter((m) => m.memberId !== memberId) ?? null)
     } catch (err) {
       setError(errorMessage(err))

@@ -45,6 +45,15 @@ describe('BlockedMembersCard', () => {
     expect(await screen.findByRole('alert')).toBeVisible()
   })
 
+  it('given the api aborts the blocked list when the card mounts then stays silent', async () => {
+    answer('get', { '/members/me/blocked': new DOMException('aborted', 'AbortError') })
+
+    renderPage(<BlockedMembersCard />, { member: STUDENT })
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('given the api fails on unblock then shows an error alert and keeps the row', async () => {
     answer('get', { '/members/me/blocked': { items: [{ memberId: 'u-2', name: 'Ana' }] } })
     vi.mocked(api.delete).mockRejectedValue(new ApiError(0, 'Network.Unreachable', ''))
