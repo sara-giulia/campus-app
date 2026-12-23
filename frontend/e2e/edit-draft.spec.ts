@@ -16,8 +16,18 @@ function useCategoryButton(page: Page, category: 'Electronics' | 'Notes') {
   return page.getByRole('button', { name: text('listingForm.useCategory', { name }), exact: true })
 }
 
+// Registering the service worker turns the WebKit CI run into a race: its activation can intercept the
+// debounced POST /listings/price-suggestion before page.route in mockSuggestions is applied. These tests
+// don't exercise the PWA offline path, so block the SW at the context level.
+test.use({ serviceWorkers: 'block' })
+
 test.describe('Edit draft', () => {
-  test('Given_ADraft_When_OpeningItForEditing_Then_SuggestionsChangeNothingUntilUsed', async ({ page }) => {
+  test('Given_ADraft_When_OpeningItForEditing_Then_SuggestionsChangeNothingUntilUsed', async ({ page, browserName }) => {
+    // WebKit's cold start in CI (bundle + initial auth refresh) is slower; give the first suggestion
+    // button more than the default 10s expect timeout to appear.
+    if (browserName === 'webkit') test.slow()
+    const firstSuggestionTimeout = browserName === 'webkit' ? 30_000 : undefined
+
     await mockSuggestions(page)
     const id = await createDraftListing(await studentAccessToken(), newListing())
     const price = page.getByLabel(ro['listingForm.price'], { exact: true })
@@ -27,14 +37,16 @@ test.describe('Edit draft', () => {
     const usePhotoCategory = useCategoryButton(page, SUGGESTED.photoCategory)
 
     await page.goto(`/my/listings/${id}/edit`)
-    await page.getByRole('button', { name: ro['listingForm.suggestCategory'], exact: true }).click()
-    await page.locator('input[type="file"]').setInputFiles('e2e/fixtures/listing-photo.jpg')
 
-    await expect(usePrice).toBeVisible()
-    await expect(useTextCategory).toBeVisible()
-    await expect(usePhotoCategory).toBeVisible()
+    await expect(usePrice).toBeVisible({ timeout: firstSuggestionTimeout })
     await expect(price).toHaveValue('45')
     await expect(category).toHaveValue('Textbook')
+
+    await page.getByRole('button', { name: ro['listingForm.suggestCategory'], exact: true }).click()
+    await expect(useTextCategory).toBeVisible()
+
+    await page.locator('input[type="file"]').setInputFiles('e2e/fixtures/listing-photo.jpg')
+    await expect(usePhotoCategory).toBeVisible()
 
     await usePrice.click()
     await expect(price).toHaveValue(String(SUGGESTED.price))

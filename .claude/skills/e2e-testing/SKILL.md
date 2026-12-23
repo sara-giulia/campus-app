@@ -24,7 +24,7 @@ Generate Playwright tests that check what a user sees and does in the browser, f
 - Enum values used by the selects (`value` attribute, never the visible text): `Category` Textbook, Notes, Electronics, LabEquipment, Other; `Condition` New, Good, Worn.
 - The photo model `ml/models/photo-category/vision_model_int8.onnx` (git-ignored) is needed to **build** the API: `CampusMarket.Api.csproj` names it by its exact path, so without it `dotnet build`/`dotnet run` fails with `MSB3030: Could not copy … vision_model_int8.onnx`. Download it once with `bash ml/scripts/download-photo-model.sh` (pinned revision, SHA-256 checked); CI does it in `e2e.yml` before "Build the API", as `build.yml` does.
 - The ONNX features are turned off when the e2e tests run (`SemanticSearch__Enabled=false`, `Ml__PhotoCategory__Enabled=false`, in CI and in the local command below), so the model file is only there for the build: search by words only (no "Găsit după sens" badge), no duplicate-listing dialog (the check answers `checked: false` and the page publishes at once), no category suggestion from a photo (the form just shows none). Photos are stored on the local disk (no S3 credentials). The price suggestion runs automatically after category and condition are chosen; it never blocks the form.
-- Rate limits (per IP address, and every test runs from the same one): policy `login`, shared by `/auth/login`, `/auth/login/verify-code`, `/auth/login/resend-code` and `/auth/forgot-password`: 5 per minute by default (production), raised with `RateLimiting__LoginPermitLimit` (**50** in CI and in the local command below). Policy `register`: 5 per minute by default, raised with `RateLimiting__RegisterPermitLimit` (50 in CI and in the local commands below). Both are read in `src/CampusMarket.Api/CampusMarketSetup.cs`; neither has a key in any `appsettings*.json`.
+- Rate limits (per IP address, and every test runs from the same one): policy `login`, shared by `/auth/login`, `/auth/login/verify-code`, `/auth/login/resend-code` and `/auth/forgot-password`: 5 per minute by default (production), raised with `RateLimiting__LoginPermitLimit` (**100** in CI and in the local command below, so the non-mailbox specs can run on chromium, firefox and webkit without tripping the limit). Policy `register`: 5 per minute by default, raised with `RateLimiting__RegisterPermitLimit` (100 in CI and in the local commands below). Both are read in `src/CampusMarket.Api/CampusMarketSetup.cs`; neither has a key in any `appsettings*.json`.
 - More routes used by the full flow: `/messages/:id` (a conversation), `/my/reservations` (the buyer's reservations and the review form), `/members/:id` (public seller profile with reviews), `/admin/moderation` and `/admin/audit-log` (Admin only).
 - There is **no page to confirm a sale**: only `POST /api/v1/listings/{id}/reservations/{reservationId}/confirm` (seller's token). `/my/listings` has no button and no reservation id; the buyer's `GET /api/v1/members/me/reservations` gives the `reservationId` (`getReservationId()` in `api.ts`).
 - A reserved listing in `/my/listings`: after a **direct** reservation (at the listing's price) the row shows only the status badge `ro['listings.status.Reserved']`; "Rezervat la {price}" (`myListings.reservedAt`) appears only when the reserved price differs from the listing's price (an accepted offer).
@@ -71,7 +71,7 @@ frontend/
 
 ## Rate-limit rules
 - Count the `login` permits of the whole run: the setup (1), every UI login, every verify-code (1 each), every resend-code, every API login (an Admin API login is 2: login + verify-code). Write the count, file by file, in a comment at the top of `login.spec.ts`.
-- **Budget:** all the logins of a full run must fit under the e2e limit, `RateLimiting__LoginPermitLimit=50` (CI and the local command below). Keep the total well below it (at most 25), so two consecutive runs in the same one-minute window still never see a 429; no pause between runs is needed.
+- **Budget:** all the logins of a full run (counted ×3 for the non-mailbox specs that run on chromium, firefox and webkit) must fit under the e2e limit, `RateLimiting__LoginPermitLimit=100` (CI and the local command below). Keep the total at most 50, so two consecutive runs in the same one-minute window still never see a 429; no pause between runs is needed.
 - Production keeps the default of **5**: never add `LoginPermitLimit` to an `appsettings*.json`, never disable the limiter, never raise it anywhere other than `e2e.yml` and the local e2e command.
 - Never test the 429 of login in e2e (the integration tests do it, on the default of 5).
 - "No 429" is proven by the tests, not by the API log: the API logs `Microsoft.AspNetCore` at `Warning`, the rate limiter logs a rejection only at `Debug`, and there is no line per request with its status, so a grep for 429 finds nothing even when one happens. Every login of the e2e helpers and pages checks success (`loginThroughApi` / `loginAdminThroughApi` throw on any non-2xx answer, the UI logins assert the page they land on), so green runs mean no 429. Report it that way.
@@ -132,8 +132,8 @@ bash ml/scripts/download-photo-model.sh   # once: the API does not build without
 ```
 ```
 cd src/CampusMarket.Api
-Email__Host=localhost Email__Port=1025 Email__UseSsl=false RateLimiting__RegisterPermitLimit=50 \
-  RateLimiting__LoginPermitLimit=50 SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
+Email__Host=localhost Email__Port=1025 Email__UseSsl=false RateLimiting__RegisterPermitLimit=100 \
+  RateLimiting__LoginPermitLimit=100 SemanticSearch__Enabled=false Ml__PhotoCategory__Enabled=false \
   dotnet run --launch-profile http
 ```
 ```
