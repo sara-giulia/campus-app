@@ -17,7 +17,13 @@ function useCategoryButton(page: Page, category: 'Electronics' | 'Notes') {
 }
 
 test.describe('Edit draft', () => {
-  test('Given_ADraft_When_OpeningItForEditing_Then_SuggestionsChangeNothingUntilUsed', async ({ page }) => {
+  test('Given_ADraft_When_OpeningItForEditing_Then_SuggestionsChangeNothingUntilUsed', async ({ page, browserName }) => {
+    // WebKit's cold start in CI (bundle + service worker registration) is slow enough that the default
+    // 10s expect timeout races the 300ms-debounced price suggestion of ListingPriceField.tsx; triple
+    // the test timeout and use a longer per-assertion timeout for the first suggestion button.
+    if (browserName === 'webkit') test.slow()
+    const firstSuggestionTimeout = browserName === 'webkit' ? 30_000 : undefined
+
     await mockSuggestions(page)
     const id = await createDraftListing(await studentAccessToken(), newListing())
     const price = page.getByLabel(ro['listingForm.price'], { exact: true })
@@ -26,13 +32,9 @@ test.describe('Edit draft', () => {
     const useTextCategory = useCategoryButton(page, SUGGESTED.textCategory)
     const usePhotoCategory = useCategoryButton(page, SUGGESTED.photoCategory)
 
-    // The price suggestion fires on its own from a mount effect (ListingPriceField.tsx): wait for the
-    // mocked POST to complete before the first assertion, so the 10s expect timeout does not race the
-    // 300ms debounce on WebKit, where the first load (bundle + SW registration) is slower.
-    const priceSuggestion = page.waitForResponse((r) => r.url().includes('/listings/price-suggestion'))
     await page.goto(`/my/listings/${id}/edit`)
-    await priceSuggestion
-    await expect(usePrice).toBeVisible()
+
+    await expect(usePrice).toBeVisible({ timeout: firstSuggestionTimeout })
     await expect(price).toHaveValue('45')
     await expect(category).toHaveValue('Textbook')
 
