@@ -1,8 +1,10 @@
 using CampusMarket.Api.Common.Email;
+using CampusMarket.Api.Common.Help;
 using CampusMarket.Api.Common.Payments;
 using CampusMarket.Api.Common.Push;
 using CampusMarket.Api.Domain.Push;
 using CampusMarket.Api.Features.Push;
+using CampusMarket.Api.Infrastructure.Help;
 using CampusMarket.Api.Infrastructure.Mailing;
 using CampusMarket.Api.Infrastructure.Payments;
 using CampusMarket.Api.Infrastructure.Persistence;
@@ -62,6 +64,21 @@ public static partial class CampusMarketSetup
         else
             services.AddSingleton<IEmailSender, LoggingEmailSender>();
 
+        return services;
+    }
+
+    // Chat help assistant over Google Gemini. The API key is only read at runtime through the
+    // options (Gemini__ApiKey env var, or user secrets in Development). The HttpClient targets
+    // the public v1beta endpoint with a short timeout, so a slow Gemini answer cannot stall a
+    // request thread for long; the handler catches HttpRequestException and returns a 503.
+    internal static IServiceCollection AddCampusMarketHelp(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<AgentOptions>().Bind(configuration.GetSection(AgentOptions.SectionName));
+        services.AddHttpClient<ICampusMarketAgent, GeminiAgent>(client =>
+        {
+            client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
         return services;
     }
 }
