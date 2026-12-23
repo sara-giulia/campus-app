@@ -3,10 +3,14 @@
 // activate then deletes the old caches.
 
 const CACHE_PREFIX = 'campusmarket-'
-const CACHE_VERSION = 'v2'
+const CACHE_VERSION = 'v3'
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION
+const API_CACHE_NAME = CACHE_PREFIX + 'api-' + CACHE_VERSION
 const OFFLINE_URL = '/offline.html'
 const STATIC_FILE = /\.(?:js|css|png|jpe?g|svg|webp|avif|gif|ico|woff2?|ttf)$/i
+// Browse/view listings offline: GET /api/listings and GET /api/listings/{id} are the only writes-free
+// read endpoints we cache. Everything else under /api stays network-only (writes, auth, messaging, admin).
+const CACHEABLE_API = /^\/api\/listings(?:\/[^/]+)?$/i
 
 // ---- Lifecycle ----
 
@@ -19,9 +23,31 @@ async function precache() {
 
 async function deleteOldCaches() {
   const names = await caches.keys()
-  const old = names.filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+  const kept = new Set([CACHE_NAME, API_CACHE_NAME])
+  const old = names.filter((name) => name.startsWith(CACHE_PREFIX) && !kept.has(name))
   await Promise.all(old.map((name) => caches.delete(name)))
   await self.clients.claim()
+}
+
+// Stale-while-revalidate: answer from cache if there, kick off a background refresh in any case.
+// On a cold cache, wait for the network so the first request still gets fresh data (or fails).
+async function staleWhileRevalidate(event) {
+  const cache = await caches.open(API_CACHE_NAME)
+  const cached = await cache.match(event.request)
+  const networkPromise = fetch(event.request)
+    .then((response) => {
+      if (response.status === 200) {
+        cache.put(event.request, response.clone()).catch(() => {})
+      }
+      return response
+    })
+    .catch(() => cached ?? Response.error())
+
+  if (cached) {
+    event.waitUntil(networkPromise.catch(() => {}))
+    return cached
+  }
+  return networkPromise
 }
 
 self.addEventListener('install', (event) => event.waitUntil(precache()))
@@ -58,10 +84,17 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
 
-  // Left to the browser: writes, other origins (fonts are bundled, map tiles are not ours)
-  // and everything under /api, which is never cached.
+  // Left to the browser: writes and other origins (fonts are bundled, map tiles are not ours).
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
-  if (url.pathname.toLowerCase() === '/api' || url.pathname.toLowerCase().startsWith('/api/')) return
+
+  const path = url.pathname.toLowerCase()
+
+  // Listings (list + detail) use stale-while-revalidate so the last view stays readable offline.
+  // Every other /api path stays network-only (writes, auth, messaging, admin, ML endpoints).
+  if (path === '/api' || path.startsWith('/api/')) {
+    if (CACHEABLE_API.test(path)) event.respondWith(staleWhileRevalidate(event))
+    return
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request))
