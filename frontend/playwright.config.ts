@@ -40,6 +40,20 @@ export default defineConfig({
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'] },
     },
+    // Cross-browser coverage: Firefox and WebKit run the same non-mailbox specs as Chromium. The admin-mailbox
+    // specs stay on Chromium only because they read one shared Mailpit inbox and must not race across projects.
+    {
+      name: 'firefox',
+      testIgnore: [/.*\.setup\.ts/, ...ADMIN_MAILBOX_SPECS],
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      testIgnore: [/.*\.setup\.ts/, ...ADMIN_MAILBOX_SPECS],
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Safari'] },
+    },
     // The tests that read the seeded Admin's 2FA emails in Mailpit (same mailbox) run one after the other, never in
     // parallel: admin-mailbox-2 starts only when admin-mailbox-1 is done. Both run next to chromium.
     {
