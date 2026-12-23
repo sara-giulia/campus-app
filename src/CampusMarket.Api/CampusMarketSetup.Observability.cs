@@ -45,8 +45,7 @@ public static partial class CampusMarketSetup
             .WithTracing(tracing =>
             {
                 tracing
-                    .AddAspNetCoreInstrumentation(options => options.Filter = context =>
-                        !context.Request.Path.StartsWithSegments("/health"))
+                    .AddAspNetCoreInstrumentation(options => options.Filter = IsNotHealthRequest)
                     .AddHttpClientInstrumentation()
                     .AddEntityFrameworkCoreInstrumentation();
                 if (!string.IsNullOrWhiteSpace(endpoint))
@@ -65,6 +64,11 @@ public static partial class CampusMarketSetup
 
         return services;
     }
+
+    // The health probe hits /health on every scrape and the trace pipeline would store one span per
+    // probe; filtering it out at the AspNetCore instrumentation keeps those probes out of the tracer.
+    internal static bool IsNotHealthRequest(Microsoft.AspNetCore.Http.HttpContext context) =>
+        !context.Request.Path.StartsWithSegments("/health");
 
     internal static IServiceCollection AddCampusMarketHealthAndCache(this IServiceCollection services, IConfiguration configuration)
     {
