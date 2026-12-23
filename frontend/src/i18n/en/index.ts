@@ -8,6 +8,7 @@ import { enModeration } from './moderation.ts'
 import { enUi } from './ui.ts'
 import { enMl } from './ml.ts'
 import { enSaved } from './saved.ts'
+import { enHelp } from './help.ts'
 
 // English texts. Same keys as ro, grouped across en/*.ts.
 export const en: Record<TKey, string> = {
@@ -20,4 +21,5 @@ export const en: Record<TKey, string> = {
   ...enUi,
   ...enMl,
   ...enSaved,
+  ...enHelp,
 }

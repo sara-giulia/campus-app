@@ -9,6 +9,7 @@ import { roModeration } from './moderation.ts'
 import { roUi } from './ui.ts'
 import { roMl } from './ml.ts'
 import { roSaved } from './saved.ts'
+import { roHelp } from './help.ts'
 
 export const ro = {
   ...roCommon,
@@ -20,6 +21,7 @@ export const ro = {
   ...roUi,
   ...roMl,
   ...roSaved,
+  ...roHelp,
 }
 
 export type TKey = keyof typeof ro

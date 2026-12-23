@@ -1,0 +1,16 @@
+export const enHelp = {
+  'help.title': 'CampusMarket help',
+  'help.subtitle': 'I only answer CampusMarket questions.',
+  'help.openBubble': 'Open the CampusMarket assistant',
+  'help.close': 'Close',
+  'help.clear': 'Clear chat',
+  'help.welcome': 'Hi! I can help you with CampusMarket. Try for example:',
+  'help.exampleBrowse': '"How do I search for a listing?"',
+  'help.examplePublish': '"How do I post a listing?"',
+  'help.exampleFindItem': '"Do you have an iPhone 13?"',
+  'help.inputPlaceholder': 'Ask a question about CampusMarket…',
+  'help.send': 'Send',
+  'help.error': 'The assistant hit a problem. Please try again.',
+  'help.rateLimited': 'Too many messages in a minute. Please wait and try again.',
+  'help.unavailable': 'The assistant is temporarily unavailable. Try again later.',
+}
