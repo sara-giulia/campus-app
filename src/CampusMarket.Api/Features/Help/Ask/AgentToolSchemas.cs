@@ -17,7 +17,7 @@ internal static class AgentToolSchemas
 
     public static IReadOnlyList<AgentToolSchema> ForAnonymousUser { get; } = BuildAll(includeMyListings: false);
 
-    private static IReadOnlyList<AgentToolSchema> BuildAll(bool includeMyListings)
+    private static List<AgentToolSchema> BuildAll(bool includeMyListings)
     {
         var tools = new List<AgentToolSchema>
         {

@@ -228,7 +228,7 @@ public class AskHelpHandlerTests
         _ = await handler.HandleAsync(query, CancellationToken.None);
 
         repo.GetAllCount.Should().Be(0);
-        agent.Requests[1].Messages.Last().ToolResponse!.ResultJson.Should().Contain("query is required");
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("query is required");
     }
 
     [Fact]
@@ -267,7 +267,7 @@ public class AskHelpHandlerTests
         _ = await handler.HandleAsync(query, CancellationToken.None);
 
         repo.GetAllCount.Should().Be(0);
-        agent.Requests[1].Messages.Last().ToolResponse!.ResultJson.Should().Contain("must be a GUID");
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("must be a GUID");
     }
 
     [Fact]
@@ -282,7 +282,7 @@ public class AskHelpHandlerTests
 
         _ = await handler.HandleAsync(query, CancellationToken.None);
 
-        agent.Requests[1].Messages.Last().ToolResponse!.ResultJson.Should().Contain("not found");
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("not found");
     }
 
     [Fact]
@@ -317,7 +317,7 @@ public class AskHelpHandlerTests
 
         _ = await handler.HandleAsync(query, CancellationToken.None);
 
-        agent.Requests[1].Messages.Last().ToolResponse!.ResultJson.Should().Contain("not logged in");
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("not logged in");
     }
 
     [Fact]
@@ -367,7 +367,7 @@ public class AskHelpHandlerTests
 
         _ = await handler.HandleAsync(query, CancellationToken.None);
 
-        agent.Requests[1].Messages.Last().ToolResponse!.ResultJson.Should().Contain("must be a GUID");
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("must be a GUID");
     }
 
     [Fact]
@@ -382,7 +382,7 @@ public class AskHelpHandlerTests
 
         _ = await handler.HandleAsync(query, CancellationToken.None);
 
-        agent.Requests[1].Messages.Last().ToolResponse!.ResultJson.Should().Contain("not found");
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("not found");
     }
 
     [Fact]
@@ -396,7 +396,7 @@ public class AskHelpHandlerTests
 
         _ = await handler.HandleAsync(query, CancellationToken.None);
 
-        agent.Requests[1].Messages.Last().ToolResponse!.ResultJson.Should().Contain("Unknown tool").And.Contain("make_sandwich");
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("Unknown tool").And.Contain("make_sandwich");
     }
 
     [Fact]
@@ -452,6 +452,87 @@ public class AskHelpHandlerTests
         var result = await handler.HandleAsync(query, CancellationToken.None);
 
         result.Value.Text.Should().Be("Nu știu.");
+    }
+
+    [Fact]
+    public async Task Given_SearchListingsArgsJsonIsNullLiteral_When_Handling_Then_FallsBackToEmptyArgsAndRequiresQuery()
+    {
+        var repo = new FakeListingRepository();
+        var agent = new FakeCampusMarketAgent()
+            .WithToolCalls(new AgentToolCall(AgentToolSchemas.SearchListings, "null"))
+            .WithText("ok");
+        var handler = BuildHandler(agent, repo);
+        var query = new AskHelpQuery("hi", NoHistory, null, null);
+
+        _ = await handler.HandleAsync(query, CancellationToken.None);
+
+        repo.GetAllCount.Should().Be(0);
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("query is required");
+    }
+
+    [Fact]
+    public async Task Given_GetSimilarArgsJsonIsNullLiteral_When_Handling_Then_FallsBackToEmptyArgsAndReportsGuid()
+    {
+        var repo = new FakeListingRepository();
+        var agent = new FakeCampusMarketAgent()
+            .WithToolCalls(new AgentToolCall(AgentToolSchemas.GetSimilarListings, "null"))
+            .WithText("ok");
+        var handler = BuildHandler(agent, repo);
+        var query = new AskHelpQuery("altele?", NoHistory, null, null);
+
+        _ = await handler.HandleAsync(query, CancellationToken.None);
+
+        repo.GetAllCount.Should().Be(0);
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("must be a GUID");
+    }
+
+    [Fact]
+    public async Task Given_GetListingDetailsArgsJsonIsNullLiteral_When_Handling_Then_FallsBackToEmptyArgsAndReportsGuid()
+    {
+        var repo = new FakeListingRepository();
+        var agent = new FakeCampusMarketAgent()
+            .WithToolCalls(new AgentToolCall(AgentToolSchemas.GetListingDetails, "null"))
+            .WithText("ok");
+        var handler = BuildHandler(agent, repo);
+        var query = new AskHelpQuery("detalii?", NoHistory, null, null);
+
+        _ = await handler.HandleAsync(query, CancellationToken.None);
+
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("must be a GUID");
+    }
+
+    [Fact]
+    public async Task Given_GetSimilarOnDraftWithNoCategory_When_Handling_Then_SendsNotFoundToAgent()
+    {
+        var draft = Listing.Create(new Listing.NewListing(OtherSellerId, "Draft", null, null, null, Now)).Value;
+        var repo = new FakeListingRepository();
+        repo.Items[draft.Id] = draft;
+        var agent = new FakeCampusMarketAgent()
+            .WithToolCalls(new AgentToolCall(AgentToolSchemas.GetSimilarListings, $"{{\"listingId\":\"{draft.Id}\"}}"))
+            .WithText("ok");
+        var handler = BuildHandler(agent, repo);
+        var query = new AskHelpQuery("altele?", NoHistory, null, null);
+
+        _ = await handler.HandleAsync(query, CancellationToken.None);
+
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("not found");
+    }
+
+    [Fact]
+    public async Task Given_GetSimilarOnDraftWithCategoryButNoPrice_When_Handling_Then_SendsNotFoundToAgent()
+    {
+        var draft = Listing.Create(new Listing.NewListing(OtherSellerId, "Draft", Category.Electronics, Condition.Good, null, Now)).Value;
+        var repo = new FakeListingRepository();
+        repo.Items[draft.Id] = draft;
+        var agent = new FakeCampusMarketAgent()
+            .WithToolCalls(new AgentToolCall(AgentToolSchemas.GetSimilarListings, $"{{\"listingId\":\"{draft.Id}\"}}"))
+            .WithText("ok");
+        var handler = BuildHandler(agent, repo);
+        var query = new AskHelpQuery("altele?", NoHistory, null, null);
+
+        _ = await handler.HandleAsync(query, CancellationToken.None);
+
+        agent.Requests[1].Messages[^1].ToolResponse!.ResultJson.Should().Contain("not found");
     }
 
     [Fact]

@@ -124,6 +124,42 @@ public sealed class AskHelpTests : IntegrationTestBase
         agent.Requests[0].Tools.Should().NotContain(t => t.Name == AgentToolSchemas.GetMyListings);
     }
 
+    [Fact]
+    public async Task Given_RequestWithNullHistory_When_Asking_Then_TreatsHistoryAsEmptyAndReaches200()
+    {
+        // Arrange
+        var agent = new ScriptedAgent().WithText("ok");
+        await using var api = ApiWith(agent);
+        var client = api.CreateClient();
+        var request = new AskHelpRequest("salut", History: null, Lang: null);
+
+        // Act
+        var response = await client.PostAsJsonAsync(AskUrl, request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        agent.Requests[0].Messages.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_RequestWithNullMessage_When_Asking_Then_Returns400EmptyMessage()
+    {
+        // Arrange
+        var agent = new ScriptedAgent().WithText("ok");
+        await using var api = ApiWith(agent);
+        var client = api.CreateClient();
+        var request = new AskHelpRequest(null!, Array.Empty<AskHelpHistoryTurn>(), null);
+
+        // Act
+        var response = await client.PostAsJsonAsync(AskUrl, request, Json);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Help.EmptyMessage");
+        agent.Requests.Should().BeEmpty();
+    }
+
     private WebApplicationFactory<Program> ApiWith(ScriptedAgent agent) =>
         Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
