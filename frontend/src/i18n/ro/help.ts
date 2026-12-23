@@ -1,0 +1,16 @@
+export const roHelp = {
+  'help.title': 'Ajutor CampusMarket',
+  'help.subtitle': 'Răspund doar la întrebări despre CampusMarket.',
+  'help.openBubble': 'Deschide asistentul CampusMarket',
+  'help.close': 'Închide',
+  'help.clear': 'Șterge conversația',
+  'help.welcome': 'Salut! Te pot ajuta cu CampusMarket. Încearcă de exemplu:',
+  'help.exampleBrowse': '"Cum caut un anunț?"',
+  'help.examplePublish': '"Cum public un anunț?"',
+  'help.exampleFindItem': '"Aveți un iPhone 13?"',
+  'help.inputPlaceholder': 'Scrie o întrebare despre CampusMarket…',
+  'help.send': 'Trimite',
+  'help.error': 'Asistentul a întâmpinat o problemă. Încearcă din nou.',
+  'help.rateLimited': 'Prea multe mesaje într-un minut. Așteaptă puțin și încearcă din nou.',
+  'help.unavailable': 'Asistentul nu e disponibil acum. Încearcă mai târziu.',
+}

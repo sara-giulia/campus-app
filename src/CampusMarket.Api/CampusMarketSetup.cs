@@ -11,6 +11,7 @@ using CampusMarket.Api.Features.Blocks;
 using CampusMarket.Api.Features.Categories;
 using CampusMarket.Api.Features.Conversations;
 using CampusMarket.Api.Features.Favorites;
+using CampusMarket.Api.Features.Help;
 using CampusMarket.Api.Features.Listings;
 using CampusMarket.Api.Features.Members;
 using CampusMarket.Api.Features.Moderation;
@@ -68,6 +69,7 @@ public static partial class CampusMarketSetup
 
         services.AddCampusMarketPayments(configuration);
         services.AddCampusMarketPush(configuration);
+        services.AddCampusMarketHelp(configuration);
 
         // Enums are sent as text in JSON ("Active"), not as numbers (1)
         services.ConfigureHttpJsonOptions(options =>
@@ -303,6 +305,7 @@ public static partial class CampusMarketSetup
         api.MapPushEndpoints();
         api.MapSavedSearchesEndpoints();
         api.MapWeeklyDigestEndpoints();
+        api.MapHelpEndpoints();
 
         return app;
     }

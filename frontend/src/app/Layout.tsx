@@ -12,6 +12,7 @@ import { AccountSuspendedRedirect } from './auth/AccountSuspendedRedirect'
 import { useAuth } from './auth/AuthContext'
 import { useMyAvatar } from '../features/profile/myAvatar'
 import { ErrorBoundary } from './ErrorBoundary'
+import { HelpChatWidget } from '../features/help/HelpChatWidget'
 import { menuItems, type MenuItem } from './menu'
 import { Avatar, ButtonLink, CloseIcon, Logo, LogoutIcon, MenuIcon, ThemeToggle } from './ui'
 import './layout.css'
@@ -193,6 +194,8 @@ function LayoutShell() {
           <span>{t('layout.footer')}</span>
         </div>
       </footer>
+
+      <HelpChatWidget />
     </div>
   )
 }

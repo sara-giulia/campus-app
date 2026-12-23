@@ -36,6 +36,9 @@ public static partial class CampusMarketSetup
             AddFixedWindowPolicy(options, "register", configuration, "RateLimiting:RegisterPermitLimit", 5);
             AddFixedWindowPolicy(options, "translation", configuration, "RateLimiting:TranslationPermitLimit", 30);
             AddFixedWindowPolicy(options, "photo-search", configuration, "RateLimiting:PhotoSearchPermitLimit", 5);
+            // Help chat talks to Gemini, which has a 15/min free-tier ceiling. Cap each IP well below that
+            // so one open tab cannot drain the shared quota for everyone else.
+            AddFixedWindowPolicy(options, "help-ask", configuration, "RateLimiting:HelpAskPermitLimit", 10);
         });
 
         return services;
