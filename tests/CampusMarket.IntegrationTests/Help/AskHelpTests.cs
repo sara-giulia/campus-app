@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using CampusMarket.Api.Common.Help;
-using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
 using CampusMarket.Api.Features.Help.Ask;
 using CampusMarket.IntegrationTests.Infrastructure;
@@ -63,9 +62,8 @@ public sealed class AskHelpTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Help.EmptyMessage");
-        error.Type.Should().Be(ErrorType.Validation);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Help.EmptyMessage");
         agent.Requests.Should().BeEmpty();
     }
 
@@ -83,9 +81,8 @@ public sealed class AskHelpTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        var error = await response.Content.ReadFromJsonAsync<Error>(Json);
-        error!.Code.Should().Be("Help.AgentUnavailable");
-        error.Type.Should().Be(ErrorType.Unavailable);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(Json);
+        problem!.Code.Should().Be("Help.AgentUnavailable");
     }
 
     [Fact]
