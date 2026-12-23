@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing on the frontend. Mirror of tests/CampusMarket.UnitTests/stryker-config.json: narrow scope (plain-TS logic only, not React components), vitest runner, run manually with `npm run test:mutation`. Not wired into CI because a mutation run takes 10x the time of one test run.",
+  "packageManager": "npm",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.config.ts"
+  },
+  "coverageAnalysis": "perTest",
+  "mutate": [
+    "src/api/**/*.ts",
+    "src/i18n/*.ts",
+    "src/features/**/*.ts",
+    "!src/**/*.test.ts",
+    "!src/**/*.d.ts",
+    "!src/**/types.ts",
+    "!src/**/routes.ts",
+    "!src/**/lazyPages.ts"
+  ],
+  "checkers": ["typescript"],
+  "tsconfigFile": "tsconfig.app.json",
+  "reporters": ["html", "json", "progress"],
+  "htmlReporter": {
+    "fileName": "reports/mutation/mutation-report.html"
+  },
+  "thresholds": {
+    "high": 80,
+    "low": 60,
+    "break": 50
+  }
+}
