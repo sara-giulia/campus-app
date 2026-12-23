@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:node": "node --test --experimental-test-coverage \"tests/**/*.test.ts\"",
+    "test:mutation": "stryker run",
     "preview": "vite preview",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
@@ -34,6 +35,9 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
     "@babel/core": "^8.1.9",
+    "@stryker-mutator/core": "^9.1.1",
+    "@stryker-mutator/typescript-checker": "^9.1.1",
+    "@stryker-mutator/vitest-runner": "^9.1.1",
     "@babel/eslint-parser": "^8.1.8",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "1.66.1",
