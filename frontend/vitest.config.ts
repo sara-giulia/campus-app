@@ -21,6 +21,14 @@ export default mergeConfig(
         exclude: ['src/**/*.{test,spec}.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/**/*.d.ts'],
         reporter: ['text', 'html', 'lcov'],
         reportsDirectory: './coverage',
+        // MIN-06: blocking coverage gate. `npm run test:coverage` exits non-zero and the
+        // Frontend CI job fails when any of these drop below the threshold.
+        thresholds: {
+          lines: 80,
+          functions: 80,
+          branches: 75,
+          statements: 80,
+        },
       },
     },
   }),
