@@ -27,14 +27,18 @@ test.describe('Edit draft', () => {
     const usePhotoCategory = useCategoryButton(page, SUGGESTED.photoCategory)
 
     await page.goto(`/my/listings/${id}/edit`)
-    await page.getByRole('button', { name: ro['listingForm.suggestCategory'], exact: true }).click()
-    await page.locator('input[type="file"]').setInputFiles('e2e/fixtures/listing-photo.jpg')
 
+    // The price suggestion fires on its own from a mount effect (ListingPriceField.tsx). Wait for its button
+    // before any user action, so the debounce does not race with the click and the file upload on WebKit.
     await expect(usePrice).toBeVisible()
-    await expect(useTextCategory).toBeVisible()
-    await expect(usePhotoCategory).toBeVisible()
     await expect(price).toHaveValue('45')
     await expect(category).toHaveValue('Textbook')
+
+    await page.getByRole('button', { name: ro['listingForm.suggestCategory'], exact: true }).click()
+    await expect(useTextCategory).toBeVisible()
+
+    await page.locator('input[type="file"]').setInputFiles('e2e/fixtures/listing-photo.jpg')
+    await expect(usePhotoCategory).toBeVisible()
 
     await usePrice.click()
     await expect(price).toHaveValue(String(SUGGESTED.price))
