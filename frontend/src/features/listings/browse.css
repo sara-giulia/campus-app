@@ -32,7 +32,6 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--ink-soft);
-  opacity: 0.75;
 }
 
 .browse__hero-title {
@@ -95,7 +94,7 @@
   margin: 12px 0 0;
   text-align: center;
   font-size: 0.95rem;
-  color: var(--color-muted, #64748b);
+  color: var(--ink-soft);
 }
 
 .browse__hero-photo-link {
