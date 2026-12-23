@@ -1,18 +1,19 @@
 // "login" rate-limit budget of a full run, per minute per IP, shared by /auth/login, /auth/login/verify-code,
-// /auth/login/resend-code and /auth/forgot-password. The e2e limit is RateLimiting__LoginPermitLimit=50 (e2e.yml and
-// the local command of the e2e-testing skill); production keeps the default of 5.
+// /auth/login/resend-code and /auth/forgot-password. The e2e limit is RateLimiting__LoginPermitLimit=100 (e2e.yml and
+// the local command of the e2e-testing skill); production keeps the default of 5. The non-mailbox specs run
+// three times (chromium + firefox + webkit), so their logins are counted ×3.
 //   auth.setup.ts            API login of the shared Student                         1
-//   support/test.ts          shared Student, once per test that starts logged in     8
-//   login.spec.ts            UI login of a Student without 2FA                       1
-//   login.spec.ts            UI login with a wrong password                          1
-//   login.spec.ts            UI login, reload and logout                             1
-//   two-factor.spec.ts       UI login of the Admin + verify-code                     2
-//   messaging.spec.ts        API login of the buyer                                  1
-//   reservation-sale.spec.ts API login of the buyer                                  1
-//   review.spec.ts           API login of the buyer                                  1
-//   report-listing.spec.ts   API login of the seller                                 1
-//   moderation.spec.ts       API login of the seller, Admin API login + verify-code  3
-//   total                                                                           21 (keep <= 25 of the 50,
+//   support/test.ts          shared Student, once per test that starts logged in     8 × 3 browsers = 24
+//   login.spec.ts            UI login of a Student without 2FA                       1 × 3 =  3
+//   login.spec.ts            UI login with a wrong password                          1 × 3 =  3
+//   login.spec.ts            UI login, reload and logout                             1 × 3 =  3
+//   two-factor.spec.ts       UI login of the Admin + verify-code (admin-mailbox-1)   2
+//   messaging.spec.ts        API login of the buyer                                  1 × 3 =  3
+//   reservation-sale.spec.ts API login of the buyer                                  1 × 3 =  3
+//   review.spec.ts           API login of the buyer                                  1 × 3 =  3
+//   report-listing.spec.ts   API login of the seller                                 1 × 3 =  3
+//   moderation.spec.ts       API login of the seller, Admin API login + verify-code  3 (admin-mailbox-2)
+//   total                                                                           51 (keep <= 50 of the 100,
 //                                                                                       so two runs in one minute fit)
 // A wrong 2FA code is not tested here: the integration test
 // TwoFactorLoginTests.Given_WrongCode_When_VerifyingCode_Then_Returns400AndIncrementsAttempts covers it.

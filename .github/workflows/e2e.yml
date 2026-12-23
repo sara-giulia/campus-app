@@ -88,8 +88,8 @@ jobs:
           Email__Port: "1025"
           Email__UseSsl: "false"
           Email__From: noreply@campusmarket.local
-          RateLimiting__RegisterPermitLimit: "50"
-          RateLimiting__LoginPermitLimit: "50"
+          RateLimiting__RegisterPermitLimit: "100"
+          RateLimiting__LoginPermitLimit: "100"
           SemanticSearch__Enabled: "false"
           Ml__PhotoCategory__Enabled: "false"
         run: nohup dotnet run -c Release --no-build --no-launch-profile > "$GITHUB_WORKSPACE/api.log" 2>&1 &
