@@ -108,7 +108,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json', 'frontend/package.json') }}
 
       - name: Install Chromium, Firefox and WebKit
         if: steps.playwright-cache.outputs.cache-hit != 'true'
