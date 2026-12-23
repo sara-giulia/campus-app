@@ -272,8 +272,8 @@ describe('EditListingPage', () => {
     })
 
     // When useParams gives no id the component never resolves initialValues, so the form is not rendered.
-    // Nothing else to assert beyond "did not crash".
     await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByTestId('listing-form')).toBeNull()
   })
 
   it('given a publish submit when confirmPublish returns renewed then navigates home', async () => {

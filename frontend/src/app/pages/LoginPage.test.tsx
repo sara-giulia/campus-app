@@ -200,6 +200,7 @@ describe('LoginPage', () => {
   })
 
   it('two-factor resend works and resets the cooldown', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.mocked(auth.resendTwoFactorCode).mockResolvedValue(undefined)
     const { user, auth: authState } = open()
     authState.login.mockResolvedValue({ kind: 'twoFactor', challengeId: 'ch-1' } as never)
@@ -210,10 +211,12 @@ describe('LoginPage', () => {
 
     await screen.findByText(t('login.twoFactor.sentTo', { email: 'x@y.ro' }))
     // Advance the cooldown timer
-    vi.useFakeTimers({ shouldAdvanceTime: true })
     for (let i = 0; i < 61; i++) {
       await vi.advanceTimersByTimeAsync(1000)
     }
+
+    const resend = await screen.findByRole('button', { name: t('login.twoFactor.resend') })
+    expect(resend).toBeEnabled()
     vi.useRealTimers()
   })
 

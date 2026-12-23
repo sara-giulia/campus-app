@@ -211,9 +211,11 @@ describe('ModelVersionsTable', () => {
     } as never
     answer('get', { [PATH]: listed([version({ metrics })]) })
 
-    renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
+    const { container } = renderPage(<ModelVersionsTable model="Category" reloadKey={0} />)
 
     await screen.findByText(t('models.metric.vMicroAccuracy'))
+    expect(container.querySelector('.admin-ml__over')).toBeNull()
+    expect(container.querySelector('.admin-ml__under')).toBeNull()
   })
 
   it('given a Category version whose candidate is worse than current when rendered then uses the over tone', async () => {
