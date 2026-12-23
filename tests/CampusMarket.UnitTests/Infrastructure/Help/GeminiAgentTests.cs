@@ -1,0 +1,222 @@
+using System.Net;
+using System.Text.Json;
+using CampusMarket.Api.Common.Help;
+using CampusMarket.Api.Infrastructure.Help;
+using CampusMarket.UnitTests.Fakes;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace CampusMarket.UnitTests.Infrastructure.Help;
+
+public class GeminiAgentTests
+{
+    private static readonly AgentToolSchema[] NoTools = Array.Empty<AgentToolSchema>();
+
+    [Fact]
+    public async Task Given_ValidResponseWithText_When_Generating_Then_ReturnsThatText()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """{"candidates":[{"content":{"role":"model","parts":[{"text":"Salut"}]}}]}""",
+        };
+        var agent = BuildAgent(handler);
+        var request = new AgentRequest("system", new[] { new AgentMessage(AgentMessageRole.User, Text: "hi") }, NoTools);
+
+        var reply = await agent.GenerateAsync(request, CancellationToken.None);
+
+        reply.Text.Should().Be("Salut");
+        reply.ToolCalls.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_ValidResponse_When_Generating_Then_SendsSystemInstructionAndMessagesInPayload()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """{"candidates":[{"content":{"role":"model","parts":[{"text":"ok"}]}}]}""",
+        };
+        var agent = BuildAgent(handler);
+        var request = new AgentRequest("sys", new[] { new AgentMessage(AgentMessageRole.User, Text: "hi") }, NoTools);
+
+        _ = await agent.GenerateAsync(request, CancellationToken.None);
+
+        using var json = JsonDocument.Parse(handler.Requests[0].Body);
+        json.RootElement.GetProperty("systemInstruction").GetProperty("parts")[0].GetProperty("text").GetString().Should().Be("sys");
+        json.RootElement.GetProperty("contents")[0].GetProperty("role").GetString().Should().Be("user");
+        json.RootElement.GetProperty("contents")[0].GetProperty("parts")[0].GetProperty("text").GetString().Should().Be("hi");
+    }
+
+    [Fact]
+    public async Task Given_ApiKeyConfigured_When_Generating_Then_SendsKeyAsQueryParameter()
+    {
+        var handler = new FakeHttpMessageHandler { ResponseBody = """{"candidates":[]}""" };
+        var agent = BuildAgent(handler, apiKey: "secret-key");
+
+        _ = await agent.GenerateAsync(new AgentRequest("", Array.Empty<AgentMessage>(), NoTools), CancellationToken.None);
+
+        handler.Requests[0].Request.RequestUri!.ToString().Should().Contain("key=secret-key");
+    }
+
+    [Fact]
+    public async Task Given_ApiKeyMissing_When_Generating_Then_ThrowsInvalidOperationException()
+    {
+        var handler = new FakeHttpMessageHandler();
+        var agent = BuildAgent(handler, apiKey: "");
+
+        var act = async () => await agent.GenerateAsync(new AgentRequest("", Array.Empty<AgentMessage>(), NoTools), CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Gemini:ApiKey*");
+    }
+
+    [Fact]
+    public async Task Given_Non200Status_When_Generating_Then_ThrowsHttpRequestException()
+    {
+        var handler = new FakeHttpMessageHandler { Status = HttpStatusCode.TooManyRequests, ResponseBody = "quota" };
+        var agent = BuildAgent(handler);
+
+        var act = async () => await agent.GenerateAsync(new AgentRequest("", Array.Empty<AgentMessage>(), NoTools), CancellationToken.None);
+
+        await act.Should().ThrowAsync<HttpRequestException>().WithMessage("*429*");
+    }
+
+    [Fact]
+    public async Task Given_ResponseWithFunctionCall_When_Generating_Then_ReturnsToolCallWithArgumentsJson()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """
+            {"candidates":[{"content":{"role":"model","parts":[
+              {"functionCall":{"name":"search_listings","args":{"query":"iPhone","minPrice":100}}}
+            ]}}]}
+            """,
+        };
+        var agent = BuildAgent(handler);
+
+        var reply = await agent.GenerateAsync(new AgentRequest("", Array.Empty<AgentMessage>(), NoTools), CancellationToken.None);
+
+        reply.Text.Should().BeNull();
+        reply.ToolCalls.Should().ContainSingle();
+        reply.ToolCalls[0].Name.Should().Be("search_listings");
+        reply.ToolCalls[0].ArgumentsJson.Should().Contain("iPhone");
+    }
+
+    [Fact]
+    public async Task Given_FunctionCallWithoutArgs_When_Generating_Then_ReturnsEmptyObjectArguments()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """
+            {"candidates":[{"content":{"role":"model","parts":[
+              {"functionCall":{"name":"get_my_listings"}}
+            ]}}]}
+            """,
+        };
+        var agent = BuildAgent(handler);
+
+        var reply = await agent.GenerateAsync(new AgentRequest("", Array.Empty<AgentMessage>(), NoTools), CancellationToken.None);
+
+        reply.ToolCalls.Should().ContainSingle();
+        reply.ToolCalls[0].ArgumentsJson.Should().Be("{}");
+    }
+
+    [Fact]
+    public async Task Given_FunctionCallAndText_When_Generating_Then_PrefersFunctionCallAsReply()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """
+            {"candidates":[{"content":{"role":"model","parts":[
+              {"text":"calling tool"},
+              {"functionCall":{"name":"search_listings","args":{"query":"x"}}}
+            ]}}]}
+            """,
+        };
+        var agent = BuildAgent(handler);
+
+        var reply = await agent.GenerateAsync(new AgentRequest("", Array.Empty<AgentMessage>(), NoTools), CancellationToken.None);
+
+        reply.Text.Should().BeNull();
+        reply.ToolCalls.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_ResponseWithNoCandidates_When_Generating_Then_ReturnsEmptyText()
+    {
+        var handler = new FakeHttpMessageHandler { ResponseBody = """{"candidates":[]}""" };
+        var agent = BuildAgent(handler);
+
+        var reply = await agent.GenerateAsync(new AgentRequest("", Array.Empty<AgentMessage>(), NoTools), CancellationToken.None);
+
+        reply.Text.Should().Be(string.Empty);
+        reply.ToolCalls.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_ToolResponseMessage_When_Generating_Then_SendsFunctionResponsePart()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """{"candidates":[{"content":{"role":"model","parts":[{"text":"ok"}]}}]}""",
+        };
+        var agent = BuildAgent(handler);
+        var toolResponse = new AgentMessage(
+            AgentMessageRole.ToolResponse,
+            ToolResponse: new AgentToolResponse("search_listings", "{\"items\":[]}"));
+        var request = new AgentRequest("sys", new[] { toolResponse }, NoTools);
+
+        _ = await agent.GenerateAsync(request, CancellationToken.None);
+
+        using var json = JsonDocument.Parse(handler.Requests[0].Body);
+        var part = json.RootElement.GetProperty("contents")[0].GetProperty("parts")[0];
+        part.GetProperty("functionResponse").GetProperty("name").GetString().Should().Be("search_listings");
+    }
+
+    [Fact]
+    public async Task Given_ModelMessageWithToolCall_When_Generating_Then_SendsFunctionCallPart()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """{"candidates":[{"content":{"role":"model","parts":[{"text":"ok"}]}}]}""",
+        };
+        var agent = BuildAgent(handler);
+        var modelTurn = new AgentMessage(
+            AgentMessageRole.Model,
+            ToolCalls: new[] { new AgentToolCall("search_listings", "{\"query\":\"x\"}") });
+        var request = new AgentRequest("sys", new[] { modelTurn }, NoTools);
+
+        _ = await agent.GenerateAsync(request, CancellationToken.None);
+
+        using var json = JsonDocument.Parse(handler.Requests[0].Body);
+        var part = json.RootElement.GetProperty("contents")[0].GetProperty("parts")[0];
+        part.GetProperty("functionCall").GetProperty("name").GetString().Should().Be("search_listings");
+    }
+
+    [Fact]
+    public async Task Given_ToolsDeclared_When_Generating_Then_SendsFunctionDeclarationsInPayload()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """{"candidates":[{"content":{"role":"model","parts":[{"text":"ok"}]}}]}""",
+        };
+        var agent = BuildAgent(handler);
+        var tool = new AgentToolSchema("search_listings", "desc", """{"type":"object","properties":{"query":{"type":"string"}}}""");
+        var request = new AgentRequest("sys", Array.Empty<AgentMessage>(), new[] { tool });
+
+        _ = await agent.GenerateAsync(request, CancellationToken.None);
+
+        using var json = JsonDocument.Parse(handler.Requests[0].Body);
+        var decl = json.RootElement.GetProperty("tools")[0].GetProperty("functionDeclarations")[0];
+        decl.GetProperty("name").GetString().Should().Be("search_listings");
+        decl.GetProperty("description").GetString().Should().Be("desc");
+    }
+
+    private static GeminiAgent BuildAgent(FakeHttpMessageHandler messageHandler, string apiKey = "test-key")
+    {
+        var httpClient = new HttpClient(messageHandler)
+        {
+            BaseAddress = new Uri("https://generativelanguage.googleapis.com/"),
+        };
+        var options = Options.Create(new AgentOptions { ApiKey = apiKey, Model = "gemini-2.0-flash" });
+        return new GeminiAgent(httpClient, options, NullLogger<GeminiAgent>.Instance);
+    }
+}
