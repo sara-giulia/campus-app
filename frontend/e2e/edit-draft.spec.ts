@@ -16,11 +16,15 @@ function useCategoryButton(page: Page, category: 'Electronics' | 'Notes') {
   return page.getByRole('button', { name: text('listingForm.useCategory', { name }), exact: true })
 }
 
+// Registering the service worker turns the WebKit CI run into a race: its activation can intercept the
+// debounced POST /listings/price-suggestion before page.route in mockSuggestions is applied. These tests
+// don't exercise the PWA offline path, so block the SW at the context level.
+test.use({ serviceWorkers: 'block' })
+
 test.describe('Edit draft', () => {
   test('Given_ADraft_When_OpeningItForEditing_Then_SuggestionsChangeNothingUntilUsed', async ({ page, browserName }) => {
-    // WebKit's cold start in CI (bundle + service worker registration) is slow enough that the default
-    // 10s expect timeout races the 300ms-debounced price suggestion of ListingPriceField.tsx; triple
-    // the test timeout and use a longer per-assertion timeout for the first suggestion button.
+    // WebKit's cold start in CI (bundle + initial auth refresh) is slower; give the first suggestion
+    // button more than the default 10s expect timeout to appear.
     if (browserName === 'webkit') test.slow()
     const firstSuggestionTimeout = browserName === 'webkit' ? 30_000 : undefined
 
