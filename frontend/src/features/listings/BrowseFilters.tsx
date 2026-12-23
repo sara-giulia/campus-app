@@ -55,7 +55,7 @@ export function BrowseFilters({ form, onFormChange, activePickupPoints, closestO
 
         <fieldset className="browse__group">
           <legend className="browse__group-title">{t('listings.browse.category')}</legend>
-          <SelectField value={form.category} onChange={(v) => onFormChange({ ...form, category: v })}>
+          <SelectField label={t('listings.browse.category')} value={form.category} onChange={(v) => onFormChange({ ...form, category: v })}>
             <option value="">{t('listings.browse.all')}</option>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
@@ -89,7 +89,7 @@ export function BrowseFilters({ form, onFormChange, activePickupPoints, closestO
 
         <fieldset className="browse__group">
           <legend className="browse__group-title">{t('listings.browse.condition')}</legend>
-          <SelectField value={form.condition} onChange={(v) => onFormChange({ ...form, condition: v })}>
+          <SelectField label={t('listings.browse.condition')} value={form.condition} onChange={(v) => onFormChange({ ...form, condition: v })}>
             <option value="">{t('listings.browse.any')}</option>
             {CONDITIONS.map((c) => (
               <option key={c} value={c}>
@@ -101,7 +101,7 @@ export function BrowseFilters({ form, onFormChange, activePickupPoints, closestO
 
         <fieldset className="browse__group">
           <legend className="browse__group-title">{t('pickupPoints.browse.filterLabel')}</legend>
-          <SelectField value={form.pickupPointId} onChange={(v) => onFormChange({ ...form, pickupPointId: v })}>
+          <SelectField label={t('pickupPoints.browse.filterLabel')} value={form.pickupPointId} onChange={(v) => onFormChange({ ...form, pickupPointId: v })}>
             <option value="">{t('pickupPoints.browse.filterAll')}</option>
             {activePickupPoints.map((p) => (
               <option key={p.id} value={p.id}>
@@ -117,7 +117,7 @@ export function BrowseFilters({ form, onFormChange, activePickupPoints, closestO
 
         <fieldset className="browse__group">
           <legend className="browse__group-title">{t('listings.browse.order')}</legend>
-          <SelectField value={form.sort} onChange={(v) => onFormChange({ ...form, sort: v })}>
+          <SelectField label={t('listings.browse.order')} value={form.sort} onChange={(v) => onFormChange({ ...form, sort: v })}>
             <option value="">{form.search.trim() ? SORT_LABELS.relevance : SORT_LABELS.newest}</option>
             {form.search.trim() && <option value="newest">{SORT_LABELS.newest}</option>}
             {PRICE_SORTS.map((s) => (
@@ -139,10 +139,10 @@ export function BrowseFilters({ form, onFormChange, activePickupPoints, closestO
   )
 }
 
-function SelectField({ value, onChange, children }: { value: string; onChange: (value: string) => void; children: ReactNode }) {
+function SelectField({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
   return (
     <label className="field">
-      <select className="field__input browse__select" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className="field__input browse__select" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
         {children}
       </select>
     </label>
