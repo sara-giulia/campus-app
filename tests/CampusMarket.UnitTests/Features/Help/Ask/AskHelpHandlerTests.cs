@@ -131,6 +131,22 @@ public class AskHelpHandlerTests
     }
 
     [Fact]
+    public async Task Given_HistoryTurnWithNullText_When_Handling_Then_PassesEmptyStringToAgent()
+    {
+        var agent = new FakeCampusMarketAgent().WithText("ok");
+        var handler = BuildHandler(agent);
+        var history = new List<AskHelpHistoryTurn>
+        {
+            new(AskHelpHistoryRole.User, null!),
+        };
+        var query = new AskHelpQuery("salut", history, null, null);
+
+        _ = await handler.HandleAsync(query, CancellationToken.None);
+
+        agent.Requests[0].Messages[0].Text.Should().Be(string.Empty);
+    }
+
+    [Fact]
     public async Task Given_PublishedListingMatchesText_When_AgentCallsSearch_Then_ReturnsCardAndLoopsBack()
     {
         var listing = BuildPublishedListing(OtherSellerId, "iPhone 13 Pro", Category.Electronics, Condition.Good, 2000m, Now);

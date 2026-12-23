@@ -222,6 +222,25 @@ public class GeminiAgentTests
     }
 
     [Fact]
+    public async Task Given_UserMessageWithNullText_When_Generating_Then_SendsEmptyTextPart()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """{"candidates":[{"content":{"role":"model","parts":[{"text":"ok"}]}}]}""",
+        };
+        var agent = BuildAgent(handler);
+        var userTurn = new AgentMessage(AgentMessageRole.User);
+        var request = new AgentRequest("sys", new[] { userTurn }, NoTools);
+
+        _ = await agent.GenerateAsync(request, CancellationToken.None);
+
+        using var json = JsonDocument.Parse(handler.Requests[0].Body);
+        var parts = json.RootElement.GetProperty("contents")[0].GetProperty("parts");
+        parts.GetArrayLength().Should().Be(1);
+        parts[0].GetProperty("text").GetString().Should().Be(string.Empty);
+    }
+
+    [Fact]
     public async Task Given_ModelMessageWithOnlyText_When_Generating_Then_SendsSingleTextPart()
     {
         var handler = new FakeHttpMessageHandler
