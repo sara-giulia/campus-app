@@ -26,10 +26,12 @@ test.describe('Edit draft', () => {
     const useTextCategory = useCategoryButton(page, SUGGESTED.textCategory)
     const usePhotoCategory = useCategoryButton(page, SUGGESTED.photoCategory)
 
+    // The price suggestion fires on its own from a mount effect (ListingPriceField.tsx): wait for the
+    // mocked POST to complete before the first assertion, so the 10s expect timeout does not race the
+    // 300ms debounce on WebKit, where the first load (bundle + SW registration) is slower.
+    const priceSuggestion = page.waitForResponse((r) => r.url().includes('/listings/price-suggestion'))
     await page.goto(`/my/listings/${id}/edit`)
-
-    // The price suggestion fires on its own from a mount effect (ListingPriceField.tsx). Wait for its button
-    // before any user action, so the debounce does not race with the click and the file upload on WebKit.
+    await priceSuggestion
     await expect(usePrice).toBeVisible()
     await expect(price).toHaveValue('45')
     await expect(category).toHaveValue('Textbook')
