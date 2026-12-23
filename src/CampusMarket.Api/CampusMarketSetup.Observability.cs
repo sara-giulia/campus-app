@@ -6,6 +6,9 @@ using CampusMarket.Api.Infrastructure.Events;
 using CampusMarket.Api.Infrastructure.ML;
 using CampusMarket.Api.Infrastructure.Observability;
 using CampusMarket.Api.Infrastructure.Persistence;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 namespace CampusMarket.Api;
 
@@ -24,6 +27,42 @@ public static partial class CampusMarketSetup
         services.AddSingleton<CampusMarketMeters>();
         services.AddSingleton<MetricsRegistry>();
         services.AddSingleton<IRequestMetricsSummary, RequestMetricsSummary>();
+        return services;
+    }
+
+    // OpenTelemetry: tracing + metrics shipped over OTLP to a collector (Grafana / Jaeger / OTEL collector).
+    // Off by default (Otel:Enabled false in appsettings), so local dev without a collector is unaffected. In
+    // production, set Otel:Enabled=true and Otel:Endpoint to the collector URL; no code change needed.
+    internal static IServiceCollection AddCampusMarketOpenTelemetry(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (!configuration.GetValue("Otel:Enabled", false)) return services;
+
+        var endpoint = configuration.GetValue<string>("Otel:Endpoint");
+        var serviceName = configuration.GetValue("Otel:ServiceName", "campus-market-api")!;
+
+        services.AddOpenTelemetry()
+            .ConfigureResource(resource => resource.AddService(serviceName))
+            .WithTracing(tracing =>
+            {
+                tracing
+                    .AddAspNetCoreInstrumentation(options => options.Filter = context =>
+                        !context.Request.Path.StartsWithSegments("/health"))
+                    .AddHttpClientInstrumentation()
+                    .AddEntityFrameworkCoreInstrumentation();
+                if (!string.IsNullOrWhiteSpace(endpoint))
+                    tracing.AddOtlpExporter(options => options.Endpoint = new Uri(endpoint));
+            })
+            .WithMetrics(metrics =>
+            {
+                metrics
+                    .AddAspNetCoreInstrumentation()
+                    .AddHttpClientInstrumentation()
+                    .AddRuntimeInstrumentation()
+                    .AddMeter(CampusMarketMeters.MeterName);
+                if (!string.IsNullOrWhiteSpace(endpoint))
+                    metrics.AddOtlpExporter(options => options.Endpoint = new Uri(endpoint));
+            });
+
         return services;
     }
 
