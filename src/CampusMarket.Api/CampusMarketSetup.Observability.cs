@@ -6,6 +6,9 @@ using CampusMarket.Api.Infrastructure.Events;
 using CampusMarket.Api.Infrastructure.ML;
 using CampusMarket.Api.Infrastructure.Observability;
 using CampusMarket.Api.Infrastructure.Persistence;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 namespace CampusMarket.Api;
 
@@ -26,6 +29,46 @@ public static partial class CampusMarketSetup
         services.AddSingleton<IRequestMetricsSummary, RequestMetricsSummary>();
         return services;
     }
+
+    // OpenTelemetry: tracing + metrics shipped over OTLP to a collector (Grafana / Jaeger / OTEL collector).
+    // Off by default (Otel:Enabled false in appsettings), so local dev without a collector is unaffected. In
+    // production, set Otel:Enabled=true and Otel:Endpoint to the collector URL; no code change needed.
+    internal static IServiceCollection AddCampusMarketOpenTelemetry(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (!configuration.GetValue("Otel:Enabled", false)) return services;
+
+        var endpoint = configuration.GetValue<string>("Otel:Endpoint");
+        var serviceName = configuration.GetValue("Otel:ServiceName", "campus-market-api")!;
+
+        services.AddOpenTelemetry()
+            .ConfigureResource(resource => resource.AddService(serviceName))
+            .WithTracing(tracing =>
+            {
+                tracing
+                    .AddAspNetCoreInstrumentation(options => options.Filter = IsNotHealthRequest)
+                    .AddHttpClientInstrumentation()
+                    .AddEntityFrameworkCoreInstrumentation();
+                if (!string.IsNullOrWhiteSpace(endpoint))
+                    tracing.AddOtlpExporter(options => options.Endpoint = new Uri(endpoint));
+            })
+            .WithMetrics(metrics =>
+            {
+                metrics
+                    .AddAspNetCoreInstrumentation()
+                    .AddHttpClientInstrumentation()
+                    .AddRuntimeInstrumentation()
+                    .AddMeter(CampusMarketMeters.MeterName);
+                if (!string.IsNullOrWhiteSpace(endpoint))
+                    metrics.AddOtlpExporter(options => options.Endpoint = new Uri(endpoint));
+            });
+
+        return services;
+    }
+
+    // The health probe hits /health on every scrape and the trace pipeline would store one span per
+    // probe; filtering it out at the AspNetCore instrumentation keeps those probes out of the tracer.
+    internal static bool IsNotHealthRequest(Microsoft.AspNetCore.Http.HttpContext context) =>
+        !context.Request.Path.StartsWithSegments("/health");
 
     internal static IServiceCollection AddCampusMarketHealthAndCache(this IServiceCollection services, IConfiguration configuration)
     {

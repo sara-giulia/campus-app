@@ -51,6 +51,7 @@ public static partial class CampusMarketSetup
         services.AddSingleton(TimeProvider.System);
 
         services.AddCampusMarketObservability();
+        services.AddCampusMarketOpenTelemetry(configuration);
         services.AddCampusMarketMl(configuration);
         services.AddCampusMarketPersistence(configuration);
         services.AddCampusMarketAuth(configuration);
