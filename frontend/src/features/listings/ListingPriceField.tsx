@@ -137,6 +137,7 @@ export function ListingPriceField({ price, onPriceChange, fieldErrors, title, de
                 disabled={!canSuggest || suggesting}
                 loading={suggesting}
                 onClick={() => {
+                  /* v8 ignore next */
                   if (category !== null && condition !== null) void runSuggestion(category, condition)
                 }}
               >

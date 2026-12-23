@@ -167,4 +167,30 @@ describe('ListingSummary', () => {
 
     expect(screen.getByRole('button', { name: t('listingPage.showTranslation') })).toBeVisible()
   })
+
+  it('given language is en and the translated view is active when rendered then the back button uses the English label', () => {
+    const trans = { title: 'Casio EN', description: 'x', isOriginal: false } as unknown as ListingTranslation
+    renderPage(
+      <ListingSummary
+        listing={listing()}
+        title="Casio EN"
+        categoryLabel="Electronics"
+        seller={null}
+        translation={trans}
+        translated
+        translating={false}
+        translationError={null}
+        notice={null}
+        actionError={null}
+        shareBusy={false}
+        onShowOriginal={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onTranslate={vi.fn()}
+        onShare={vi.fn()}
+      />,
+      { language: 'en' },
+    )
+
+    expect(screen.getByRole('button', { name: t('listingPage.showOriginalEn') })).toBeVisible()
+  })
 })

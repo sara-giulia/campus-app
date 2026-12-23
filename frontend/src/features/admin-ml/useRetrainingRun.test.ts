@@ -85,4 +85,40 @@ describe('useRetrainingRun', () => {
 
     await waitFor(() => expect(result.current.run?.id).toBe('r-2'))
   })
+
+  it('given an open run when fetched then schedules another poll via pollAgain', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    // First poll returns Running, next poll returns Succeeded so onSettled fires.
+    vi.mocked(api.get)
+      .mockResolvedValueOnce(run({ status: 'Running' }))
+      .mockResolvedValue(run({ status: 'Succeeded' }))
+    const onSettled = vi.fn()
+    const watched: WatchedRun = { id: 'r-1', started: true }
+
+    renderHook(() => useRetrainingRun(watched, onSettled))
+
+    await vi.waitFor(() => expect(api.get).toHaveBeenCalledTimes(1))
+    await vi.advanceTimersByTimeAsync(3100)
+    await vi.waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1))
+    vi.useRealTimers()
+  })
+
+  it('given a server (5xx) error while the run is open then keeps polling', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.mocked(api.get)
+      .mockResolvedValueOnce(run({ status: 'Running' }))
+      .mockRejectedValueOnce(new ApiError(503, 'Server.Down', ''))
+      .mockResolvedValue(run({ status: 'Succeeded' }))
+    const onSettled = vi.fn()
+    const watched: WatchedRun = { id: 'r-1', started: true }
+
+    renderHook(() => useRetrainingRun(watched, onSettled))
+
+    await vi.waitFor(() => expect(api.get).toHaveBeenCalledTimes(1))
+    await vi.advanceTimersByTimeAsync(3100)
+    await vi.waitFor(() => expect(api.get).toHaveBeenCalledTimes(2))
+    await vi.advanceTimersByTimeAsync(3100)
+    await vi.waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1))
+    vi.useRealTimers()
+  })
 })

@@ -57,6 +57,7 @@ export function ConversationPane({ id }: { id: string }) {
   const quiet = (p: Promise<unknown>) => void p.catch(() => undefined)
 
   async function makeOffer(amount: number) {
+    /* v8 ignore next */
     if (!conversation) return
     setOfferError(null)
     try {

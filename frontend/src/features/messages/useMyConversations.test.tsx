@@ -93,4 +93,50 @@ describe('useMyConversations', () => {
 
     await waitFor(() => expect(result.current.error).not.toBeNull())
   })
+
+  it('given a read live event when fired then reloads the list', async () => {
+    const subscribers: ((e: LiveEvent) => void)[] = []
+    answer('get', { '/members/me/conversations': { items: [conversation()], count: 1 } })
+    const { result } = renderHook(() => useMyConversations(), { wrapper: withLive(subscribers) })
+    await waitFor(() => expect(result.current.data?.count).toBe(1))
+
+    answer('get', { '/members/me/conversations': { items: [conversation({ unreadCount: 0 })], count: 1 } })
+    act(() => subscribers[0]?.({ type: 'read' } as LiveEvent))
+
+    await waitFor(() => expect(result.current.data?.items[0]!.unreadCount).toBe(0))
+  })
+
+  it('given a reconnected live event when fired then reloads the list', async () => {
+    const subscribers: ((e: LiveEvent) => void)[] = []
+    answer('get', { '/members/me/conversations': { items: [conversation()], count: 1 } })
+    const { result } = renderHook(() => useMyConversations(), { wrapper: withLive(subscribers) })
+    await waitFor(() => expect(result.current.data?.count).toBe(1))
+
+    answer('get', { '/members/me/conversations': { items: [conversation(), conversation({ id: 'c-2' })], count: 2 } })
+    act(() => subscribers[0]?.({ type: 'reconnected' } as LiveEvent))
+
+    await waitFor(() => expect(result.current.data?.count).toBe(2))
+  })
+
+  it('given the fetch aborts when unmounted then does not set the error', async () => {
+    answer('get', { '/members/me/conversations': new DOMException('aborted', 'AbortError') })
+    const { result } = renderHook(() => useMyConversations(), { wrapper: withLive() })
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(result.current.error).toBeNull()
+  })
+
+  it('given a ping live event when fired then does NOT reload the list', async () => {
+    const subscribers: ((e: LiveEvent) => void)[] = []
+    answer('get', { '/members/me/conversations': { items: [conversation()], count: 1 } })
+    const { result } = renderHook(() => useMyConversations(), { wrapper: withLive(subscribers) })
+    await waitFor(() => expect(result.current.data?.count).toBe(1))
+
+    // A different answer so we would see a change if the hook reloaded.
+    answer('get', { '/members/me/conversations': { items: [conversation(), conversation({ id: 'c-2' })], count: 2 } })
+    act(() => subscribers[0]?.({ type: 'ping' } as LiveEvent))
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(result.current.data?.count).toBe(1)
+  })
 })

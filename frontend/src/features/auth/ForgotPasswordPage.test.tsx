@@ -57,6 +57,16 @@ describe('ForgotPasswordPage', () => {
     expect(await screen.findByText(t('auth.error.EmailInvalid'))).toBeVisible()
   })
 
+  it('given an empty email error when submitted then shows the email invalid message on the field', async () => {
+    vi.mocked(forgotPassword).mockRejectedValue(new ApiError(400, 'Email.Empty', ''))
+    const { user } = open()
+
+    await user.type(screen.getByLabelText(t('login.email')), 'x')
+    await user.click(screen.getByRole('button', { name: t('auth.forgot.submit') }))
+
+    expect(await screen.findByText(t('auth.error.EmailInvalid'))).toBeVisible()
+  })
+
   it('given a network error when submitted then shows the network message as a form alert', async () => {
     vi.mocked(forgotPassword).mockRejectedValue(new ApiError(0, 'Network.Unreachable', ''))
     const { user } = open()

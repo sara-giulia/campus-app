@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError } from '../../api/client'
 import { answer } from '../../test/apiClient'
@@ -101,5 +101,41 @@ describe('DuplicateWarningDialog', () => {
     renderPage(<DuplicateWarningDialog items={[duplicate({ status: 'Reserved' })]} onDecide={vi.fn()} />)
 
     expect(screen.getByText(/Rezervat|Reserved/i)).toBeVisible()
+  })
+
+  it('given a draft duplicate when rendered then shows the neutral status badge', () => {
+    renderPage(<DuplicateWarningDialog items={[duplicate({ status: 'Draft' })]} onDecide={vi.fn()} />)
+
+    expect(screen.getByText(/Draft|Ciornă|Draft/i)).toBeVisible()
+  })
+
+  it('given Escape when pressed on the dialog then onDecide gets cancel', async () => {
+    const onDecide = vi.fn()
+    const { container } = renderPage(<DuplicateWarningDialog items={[duplicate()]} onDecide={onDecide} />)
+    const dialog = container.querySelector('dialog')!
+    fireEvent(dialog, new Event('cancel', { cancelable: true, bubbles: false }))
+    expect(onDecide).toHaveBeenCalledWith('cancel')
+  })
+
+  it('given the renew call fails with an ApiError whose placeListingError returns a field-only error then falls back to err.message', async () => {
+    answer('post', { '/listings/l-1/renew': new ApiError(422, 'Listing.TitleEmpty', 'something') })
+    const { user } = renderPage(<DuplicateWarningDialog items={[duplicate({ status: 'Expired' })]} onDecide={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: t('listings.duplicate.renew') }))
+
+    expect(await screen.findByRole('alert')).toBeVisible()
+  })
+
+  it('given a renew is in flight when Escape is pressed then onDecide is NOT called with cancel', async () => {
+    // A never-resolving renew keeps renewingId non-null, so onCancel's `if (renewingId === null)` falls through.
+    answer('post', { '/listings/l-1/renew': new Promise(() => {}) })
+    const onDecide = vi.fn()
+    const { user, container } = renderPage(<DuplicateWarningDialog items={[duplicate({ status: 'Expired' })]} onDecide={onDecide} />)
+    await user.click(screen.getByRole('button', { name: t('listings.duplicate.renew') }))
+
+    const dialog = container.querySelector('dialog')!
+    fireEvent(dialog, new Event('cancel', { cancelable: true, bubbles: false }))
+
+    expect(onDecide).not.toHaveBeenCalledWith('cancel')
   })
 })

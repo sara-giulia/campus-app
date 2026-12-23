@@ -100,4 +100,22 @@ describe('OtherModels', () => {
 
     expect(await screen.findByText(t('common.networkUnreachable'))).toBeVisible()
   })
+
+  it('given a mape metric when rendered then shows a percent-formatted value', async () => {
+    answer('get', { '/admin/ml/models': listed([model({ metrics: [{ name: 'mape', value: 12.3 }] })]) })
+
+    renderPage(<OtherModels />)
+
+    expect(await screen.findByText(/%/)).toBeVisible()
+  })
+
+  it('given the api aborts when the page unmounts then does not set an error', async () => {
+    answer('get', { '/admin/ml/models': new DOMException('aborted', 'AbortError') })
+
+    renderPage(<OtherModels />)
+
+    // A moment for the catch to run; no error alert.
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })

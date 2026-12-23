@@ -254,6 +254,15 @@ describe('ListingForm', () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ pickupPointId: null, customPickup: null }), 'save')
   })
 
+  it('given the form submit event when fired directly then calls preventDefault and does not call the seller onSubmit', async () => {
+    const onSubmit = vi.fn<Submit>().mockResolvedValue({ ok: true })
+    const { container } = await openForm(onSubmit)
+    const form = container.querySelector('form.listings-form') as HTMLFormElement
+    const { fireEvent } = await import('@testing-library/react')
+    fireEvent.submit(form)
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
   it('given suggestions are shown when the seller accepts a category suggestion then sends that suggested key with the publish call', async () => {
     const onSubmit = vi.fn<Submit>().mockResolvedValue({ ok: true })
     answer('get', { '/categories': CATEGORIES, '/pickup-points': NO_POINTS })

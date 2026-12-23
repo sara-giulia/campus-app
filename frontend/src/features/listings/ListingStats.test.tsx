@@ -82,4 +82,14 @@ describe('ListingStats', () => {
 
     expect(totalFavorites!).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('given the fetch aborts when the component unmounts then does not set an error', async () => {
+    answer('get', { '/listings/l-1/stats?days=30': new DOMException('aborted', 'AbortError') })
+
+    renderPage(<ListingStats listingId="l-1" />)
+
+    // Give React a tick for the catch handler.
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })

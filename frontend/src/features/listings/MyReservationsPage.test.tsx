@@ -108,4 +108,33 @@ describe('MyReservationsPage', () => {
 
     expect(screen.queryAllByRole('button', { name: t('myReservations.review') })).toHaveLength(0)
   })
+
+  it('given the review form is open when the buyer cancels then the review button returns', async () => {
+    serve([reservation({ status: 'Completed', reviewed: false })])
+
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: t('myReservations.review') }))
+    // ReviewForm shows a Renunță / cancel button.
+    const cancelReview = screen.getAllByRole('button', { name: /Renunță|Cancel/i })
+    await user.click(cancelReview[0]!)
+
+    expect(await screen.findByRole('button', { name: t('myReservations.review') })).toBeVisible()
+  })
+
+  it('given the review form submits when sent then marks the row as reviewed', async () => {
+    serve([reservation({ status: 'Completed', reviewed: false })])
+    vi.mocked(api.post).mockResolvedValue(undefined)
+
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: t('myReservations.review') }))
+    // Give the review a rating and submit.
+    const stars = screen.getAllByRole('radio')
+    await user.click(stars[stars.length - 1]!)
+    const submits = screen.getAllByRole('button', { name: /trimite|send/i })
+    await user.click(submits[submits.length - 1]!)
+
+    await vi.waitFor(() => {
+      expect(screen.queryByText(t('myReservations.reviewSent'))).toBeTruthy()
+    })
+  })
 })

@@ -1,10 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { useNavigate } from 'react-router'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/errors'
 import { AuthContext, type AuthState } from '../../app/auth/AuthContext'
 import type { CurrentUser } from '../../api/jwt'
-import { answer } from '../../test/apiClient'
+import { answer, api } from '../../test/apiClient'
 import { LiveEventsContext, type LiveEventsState } from '../live/LiveEventsContext'
 import type { LiveEvent } from '../live/liveEvents'
 import { useUnreadMessages } from './UnreadMessagesContext'
@@ -138,6 +139,25 @@ describe('UnreadMessagesProvider', () => {
     expect(result.current.unreadMessages).toBeNull()
   })
 
+  it('given refresh called while no user is logged in then aborts and returns without a fetch', async () => {
+    answer('get', { '/members/me/conversations/unread': { unreadMessages: 7 } })
+
+    const { result } = renderHook(() => useUnreadMessages(), { wrapper: buildWrapper({ user: null }) })
+
+    act(() => result.current.refresh())
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(result.current.unreadMessages).toBeNull()
+  })
+
+  it('given the api aborts the request when loading then the previous value is kept and no error is set', async () => {
+    answer('get', { '/members/me/conversations/unread': new DOMException('aborted', 'AbortError') })
+
+    const { result } = renderHook(() => useUnreadMessages(), { wrapper: buildWrapper({ user: STUDENT }) })
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(result.current.unreadMessages).toBeNull()
+  })
+
   it('given a ping live event when fired then does not refresh', async () => {
     const subscribers: ((e: LiveEvent) => void)[] = []
     answer('get', { '/members/me/conversations/unread': { unreadMessages: 1 } })
@@ -150,5 +170,44 @@ describe('UnreadMessagesProvider', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(result.current.unreadMessages).toBe(1)
+  })
+
+  it('given a route change within the throttle window when fired then the hook does NOT refetch', async () => {
+    let doNavigate: ((to: string) => void) | null = null
+    function NavigateCapture() {
+      doNavigate = useNavigate() as unknown as (to: string) => void
+      return null
+    }
+
+    answer('get', { '/members/me/conversations/unread': { unreadMessages: 1 } })
+    const liveState: LiveEventsState = { connected: true, subscribe: () => () => {} }
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <MemoryRouter initialEntries={['/a']}>
+        <AuthContext.Provider value={authState(STUDENT)}>
+          <LiveEventsContext.Provider value={liveState}>
+            <Routes>
+              <Route
+                path="*"
+                element={
+                  <UnreadMessagesProvider>
+                    <NavigateCapture />
+                    {children}
+                  </UnreadMessagesProvider>
+                }
+              />
+            </Routes>
+          </LiveEventsContext.Provider>
+        </AuthContext.Provider>
+      </MemoryRouter>
+    )
+    const { result } = renderHook(() => useUnreadMessages(), { wrapper })
+    await waitFor(() => expect(result.current.unreadMessages).toBe(1))
+    const callsBefore = vi.mocked(api.get).mock.calls.length
+
+    act(() => doNavigate!('/b'))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(vi.mocked(api.get).mock.calls.length).toBe(callsBefore)
   })
 })

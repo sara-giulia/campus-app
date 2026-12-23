@@ -112,4 +112,13 @@ describe('RecentRuns', () => {
 
     expect(await screen.findByText(new RegExp(t('models.run.skipped')))).toBeVisible()
   })
+
+  it('given the api aborts when the component unmounts then does not set a failure', async () => {
+    answer('get', { [PATH]: new DOMException('aborted', 'AbortError') })
+
+    renderPage(<RecentRuns reloadKey={0} selectedId={null} liveRun={null} onSelect={vi.fn()} />)
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })

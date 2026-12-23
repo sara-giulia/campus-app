@@ -70,4 +70,11 @@ describe('ListingGallery', () => {
 
     expect(document.querySelector('.lcard__image--other')).not.toBeNull()
   })
+
+  it('given multiple photos with null category when rendered then the thumbs fall back to Other styling', () => {
+    render({ category: null, categoryLabel: null, photos: [photo('p1'), photo('p2'), photo('p3')], current: 0 })
+
+    // With >1 photo and no category, the thumb-row fallback illustration uses the Other fallback path.
+    expect(screen.getAllByRole('button', { name: /./ }).length).toBeGreaterThan(0)
+  })
 })

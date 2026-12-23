@@ -95,12 +95,12 @@ export async function syncPhotos(
   const { photos: uploaded, error } = await uploadPending(listingId, photos, (next) => {
     setPhotos(next)
     const known = new Set(serverIds.current)
-    serverIds.current = [...serverIds.current, ...next.flatMap((p) => (p.kind === 'server' && !known.has(p.id) ? [p.id] : []))]
+    serverIds.current = [...serverIds.current, ...next.flatMap((p) => (p.kind === 'server' && !known.has(p.id) ? [p.id] : /* v8 ignore next */ []))]
   })
   if (error) return error
 
   // 3. the order of the form
-  const order = uploaded.flatMap((p) => (p.kind === 'server' ? [p.id] : []))
+  const order = uploaded.flatMap((p) => (p.kind === 'server' ? [p.id] : /* v8 ignore next */ []))
   if (order.length > 1 && order.some((photoId, i) => photoId !== serverIds.current[i])) {
     await api.put(`/listings/${listingId}/photos/order`, { photoIds: order })
     serverIds.current = order

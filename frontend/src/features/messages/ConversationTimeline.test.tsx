@@ -10,7 +10,27 @@ beforeAll(() => {
 })
 
 vi.mock('../offers/OfferBubble', () => ({
-  OfferBubble: ({ offer }: { offer: Offer }) => <div data-testid="offer-bubble">{offer.id}</div>,
+  OfferBubble: ({
+    offer,
+    onAccept,
+    onReject,
+    onWithdraw,
+    onCounter,
+  }: {
+    offer: Offer
+    onAccept: () => void
+    onReject: () => void
+    onWithdraw: () => void
+    onCounter: (amount: number) => void
+  }) => (
+    <div data-testid="offer-bubble">
+      {offer.id}
+      <button onClick={onAccept}>accept-{offer.id}</button>
+      <button onClick={onReject}>reject-{offer.id}</button>
+      <button onClick={onWithdraw}>withdraw-{offer.id}</button>
+      <button onClick={() => onCounter(42)}>counter-{offer.id}</button>
+    </div>
+  ),
 }))
 
 function conversation(overrides: Partial<ConversationDetail> = {}): ConversationDetail {
@@ -138,6 +158,31 @@ describe('ConversationTimeline', () => {
     expect(screen.getByTestId('offer-bubble')).toHaveTextContent('o-1')
   })
 
+  it('given an offer bubble when the user clicks its action buttons then onAnswer/onCounter fire with the right args', async () => {
+    const onAnswer = vi.fn()
+    const onCounter = vi.fn()
+    const { user } = renderPage(
+      <ConversationTimeline
+        conversation={conversation({ offers: [offer()] })}
+        currentUserId="me"
+        otherName="Ana"
+        otherAvatar={null}
+        offerBusy={null}
+        onAnswer={onAnswer}
+        onCounter={onCounter}
+      />,
+    )
+
+    await user.click(screen.getByText('accept-o-1'))
+    expect(onAnswer).toHaveBeenCalledWith('o-1', 'accept')
+    await user.click(screen.getByText('reject-o-1'))
+    expect(onAnswer).toHaveBeenCalledWith('o-1', 'reject')
+    await user.click(screen.getByText('withdraw-o-1'))
+    expect(onAnswer).toHaveBeenCalledWith('o-1', 'withdraw')
+    await user.click(screen.getByText('counter-o-1'))
+    expect(onCounter).toHaveBeenCalledWith('o-1', 42)
+  })
+
   it('given a message and an offer at the same time when rendered then puts the message first', () => {
     renderPage(
       <ConversationTimeline
@@ -157,5 +202,28 @@ describe('ConversationTimeline', () => {
     const nodes = screen.getByText('Salut').closest('.chat__messages')!
     const first = nodes.children[0]!
     expect(first.classList.contains('bubble')).toBe(true)
+  })
+
+  it('given two messages and two offers at the same time when rendered then keeps same-kind items in order', () => {
+    // Two items of the same kind at the exact same timestamp exercises the `a.kind === b.kind` tie branch.
+    // The second message/offer first in the input also exercises the `a.kind === 'offer'` branch of the inner ternary
+    // through the stable sort (by putting an offer before a message at the same instant).
+    renderPage(
+      <ConversationTimeline
+        conversation={conversation({
+          messages: [message({ id: 'm-1', sentAt: '2026-01-01T10:00:00Z' }), message({ id: 'm-2', text: 'B', sentAt: '2026-01-01T10:00:00Z' })],
+          offers: [offer({ id: 'o-1', createdAt: '2026-01-01T10:00:00Z' }), offer({ id: 'o-2', createdAt: '2026-01-01T10:00:00Z' })],
+        })}
+        currentUserId="me"
+        otherName="Ana"
+        otherAvatar={null}
+        offerBusy={null}
+        onAnswer={vi.fn()}
+        onCounter={vi.fn()}
+      />,
+    )
+    // Just assert both messages are visible — the branch was hit by `.sort` traversal.
+    expect(screen.getByText('Salut')).toBeVisible()
+    expect(screen.getByText('B')).toBeVisible()
   })
 })

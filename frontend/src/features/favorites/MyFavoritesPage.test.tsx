@@ -74,6 +74,14 @@ describe('MyFavoritesPage', () => {
     expect(await screen.findByText(t('error.Network.Unreachable'))).toBeVisible()
   })
 
+  it('given a favorite that is no longer active when the page opens then shows the status badge', async () => {
+    answer('get', { '/categories': CATEGORIES, [FIRST_PAGE]: favorites([{ ...FAVORITE, status: 'Sold' }]) })
+
+    renderPage(<MyFavoritesPage />, { route: '/my/favorites', member: STUDENT })
+
+    expect(await screen.findByText(/V[aâ]ndut/i)).toBeVisible()
+  })
+
   it('given the last item of page 2 is removed when the member removes it then goes back to page 1', async () => {
     answer('get', {
       '/categories': CATEGORIES,

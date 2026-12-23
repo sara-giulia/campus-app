@@ -164,4 +164,15 @@ describe('LiveEventsProvider', () => {
       await vi.advanceTimersByTimeAsync(5000)
     })
   })
+
+  it('given the stream rejects with an AbortError when unmounted then stops retrying silently', async () => {
+    readLiveEventsMock.mockRejectedValue(new DOMException('aborted', 'AbortError'))
+
+    renderHook(() => useLiveEventsState(), { wrapper: wrapper(STUDENT) })
+
+    await waitFor(() => expect(readLiveEventsMock).toHaveBeenCalledTimes(1))
+    // No second call because isAbort(err) returns early from keepOpen.
+    await new Promise((r) => setTimeout(r, 50))
+    expect(readLiveEventsMock).toHaveBeenCalledTimes(1)
+  })
 })

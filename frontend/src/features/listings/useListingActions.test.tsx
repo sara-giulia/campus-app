@@ -184,4 +184,109 @@ describe('useListingActions', () => {
 
     expect(options.setFormError).toHaveBeenCalled()
   })
+
+  it('given delete when the api rejects with an unknown ApiError then falls back to the error message', async () => {
+    vi.mocked(api.delete).mockRejectedValue(new ApiError(500, 'Listing.Random', 'specific delete msg'))
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handleDelete(listing())
+    })
+    expect(result.current.rowError['l-1']).toBe('specific delete msg')
+  })
+
+  it('given publish when the api rejects with an unknown ApiError then falls back to the error message', async () => {
+    confirmPublishMock.mockResolvedValue('publish')
+    vi.mocked(api.post).mockRejectedValue(new ApiError(500, 'Listing.Random', 'specific publish msg'))
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handlePublish(listing())
+    })
+    expect(result.current.rowError['l-1']).toBe('specific publish msg')
+  })
+
+  it('given renew when the api rejects with an unknown ApiError then falls back to the error message', async () => {
+    vi.mocked(api.post).mockRejectedValue(new ApiError(500, 'Listing.Random', 'specific renew msg'))
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handleRenew(listing())
+    })
+    expect(result.current.rowError['l-1']).toBe('specific renew msg')
+  })
+
+  it('given promote when the api rejects with an unknown ApiError then falls back to the error message', async () => {
+    vi.mocked(api.post).mockRejectedValue(new ApiError(500, 'Listing.Random', 'specific promote msg'))
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handlePromote(listing())
+    })
+    expect(result.current.rowError['l-1']).toBe('specific promote msg')
+  })
+
+  it('given renew when a generic error is thrown then sets a form error', async () => {
+    vi.mocked(api.post).mockRejectedValue(new Error('boom'))
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handleRenew(listing())
+    })
+    expect(options.setFormError).toHaveBeenCalled()
+  })
+
+  it('given publish when a generic error is thrown then sets a form error', async () => {
+    confirmPublishMock.mockResolvedValue('publish')
+    vi.mocked(api.post).mockRejectedValue(new Error('boom'))
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handlePublish(listing())
+    })
+    expect(options.setFormError).toHaveBeenCalled()
+  })
+
+  it('given publish when confirmPublish returns renewed then still reloads the list', async () => {
+    confirmPublishMock.mockResolvedValue('renewed' as never)
+
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handlePublish(listing())
+    })
+
+    expect(options.reload).toHaveBeenCalled()
+  })
+
+  it('given delete when placeListingError returns a field-only error then falls back to the error message', async () => {
+    // Listing.TitleTooLong sets placed.fields.title with form: null, so messageOf falls back to err.message.
+    vi.mocked(api.delete).mockRejectedValue(new ApiError(422, 'Listing.TitleTooLong', 'tttl'))
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handleDelete(listing())
+    })
+    expect(result.current.rowError['l-1']).toBe('tttl')
+  })
+
+  it('given publish when placeListingError returns a field-only error then uses the field message', async () => {
+    confirmPublishMock.mockResolvedValue('publish')
+    vi.mocked(api.post).mockRejectedValue(new ApiError(422, 'Listing.TitleEmpty', ''))
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handlePublish(listing())
+    })
+    expect(result.current.rowError['l-1']).toBeTruthy()
+  })
+
+  it('given renew when placeListingError returns a field-only error then falls back to err.message', async () => {
+    vi.mocked(api.post).mockRejectedValue(new ApiError(422, 'Listing.TitleTooLong', 'rr'))
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handleRenew(listing())
+    })
+    expect(result.current.rowError['l-1']).toBe('rr')
+  })
+
+  it('given promote when placeListingError returns a field-only error then falls back to err.message', async () => {
+    vi.mocked(api.post).mockRejectedValue(new ApiError(422, 'Listing.TitleTooLong', 'pp'))
+    const { result } = renderHook(() => useListingActions(options), { wrapper })
+    await act(async () => {
+      await result.current.handlePromote(listing())
+    })
+    expect(result.current.rowError['l-1']).toBe('pp')
+  })
 })

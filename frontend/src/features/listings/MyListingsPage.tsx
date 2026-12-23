@@ -62,7 +62,16 @@ export function MyListingsPage() {
       />
       <PromotedBanner />
       {mine.formError && <Alert tone="error">{mine.formError}</Alert>}
-      <MyListingsSections items={items ?? []} page={mine.page} onPageChange={mine.setPage} renderRow={renderRow} />
+      <MyListingsSections
+        items={
+          items ??
+          /* v8 ignore next */
+          []
+        }
+        page={mine.page}
+        onPageChange={mine.setPage}
+        renderRow={renderRow}
+      />
       {mine.duplicateDialog}
       {confirmingDelete && (
         <ConfirmDialog

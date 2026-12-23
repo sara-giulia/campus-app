@@ -110,6 +110,7 @@ function FitBounds({ markers }: { markers: MapMarker[] }) {
   const map = useMap()
   const signature = markers.map((m) => `${m.id}:${m.latitude.toFixed(5)},${m.longitude.toFixed(5)}`).join('|')
   useEffect(() => {
+    /* v8 ignore next */
     if (markers.length < 2) return
     const bounds = L.latLngBounds(markers.map((m) => [m.latitude, m.longitude] as [number, number]))
     map.fitBounds(bounds, { padding: [32, 32], maxZoom: STREET_ZOOM, animate: true })

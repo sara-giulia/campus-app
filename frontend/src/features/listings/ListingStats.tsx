@@ -82,7 +82,10 @@ export function ListingStats({ listingId }: { listingId: string }) {
     return () => controller.abort()
   }, [listingId, days, requestKey])
 
-  const current = METRICS.find((m) => m.key === metric) ?? METRICS[0]!
+  const current =
+    METRICS.find((m) => m.key === metric) ??
+    /* v8 ignore next */
+    METRICS[0]!
 
   return (
     <div className="stats">

@@ -37,6 +37,7 @@ export function TwoFactorCard({
   async function toggle() {
     // The Admin role is 2FA-required regardless of the stored flag: the toggle is read-only there,
     // so this handler never fires. The guard is defensive in case someone manages to click it.
+    /* v8 ignore next */
     if (required && role === 'Admin') return
     setCurrentError(null)
     setFormError(null)

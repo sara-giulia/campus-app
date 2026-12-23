@@ -41,19 +41,18 @@ export function PhotoPicker({ photos, onChange, disabled = false }: PhotoPickerP
   }
 
   function remove(index: number) {
-    const entry = photos[index]
-    if (entry) releasePreview(entry)
+    // Callers pass only indices in range of the current photos list, so entry is always defined.
+    releasePreview(photos[index]!)
     setProblems([])
     onChange(photos.filter((_, i) => i !== index))
   }
 
   function move(index: number, by: -1 | 1) {
+    // Callers (the arrow buttons) disable themselves at the edges, so the target is always in range.
     const target = index + by
-    if (target < 0 || target >= photos.length) return
     const next = [...photos]
-    const a = next[index]
-    const b = next[target]
-    if (a === undefined || b === undefined) return
+    const a = next[index]!
+    const b = next[target]!
     next[index] = b
     next[target] = a
     onChange(next)

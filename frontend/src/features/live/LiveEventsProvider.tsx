@@ -30,10 +30,8 @@ export function LiveEventsProvider({ children }: { children: ReactNode }) {
     if (!userId) return
     const controller = new AbortController()
     // keepOpen handles its own errors and ends when the signal aborts, so it is only started here.
-    keepOpen(controller.signal, setConnected, (event) => {
+    void keepOpen(controller.signal, setConnected, (event) => {
       listeners.current.forEach((listener) => listener(event))
-    }).catch(() => {
-      // Not reached: keepOpen does not throw.
     })
     return () => {
       controller.abort()

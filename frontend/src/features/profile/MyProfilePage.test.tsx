@@ -13,6 +13,49 @@ vi.mock('../../push/subscription', () => ({
   disablePush: vi.fn(),
 }))
 
+// Mocks that expose each card's onChange so the test can drive the inline setProfile callbacks on
+// MyProfilePage (AvatarCard, DetailsForm, TwoFactorCard, WeeklyDigestCard).
+vi.mock('./AvatarCard', () => ({
+  AvatarCard: ({ avatarUrl, onChange }: { avatarUrl: string | null; onChange: (avatarUrl: string | null) => void }) => (
+    <div>
+      <span data-testid="mock-avatar-url">avatar={avatarUrl ?? 'none'}</span>
+      <button type="button" onClick={() => onChange('https://new-avatar.test/x.png')}>
+        mock-avatar-change
+      </button>
+    </div>
+  ),
+}))
+vi.mock('./DetailsForm', () => ({
+  DetailsForm: ({ name, onChange }: { name: string; onChange: (name: string) => void }) => (
+    <div>
+      <span data-testid="mock-details-name">details-name={name}</span>
+      <button type="button" onClick={() => onChange('New Name')}>
+        mock-details-change
+      </button>
+    </div>
+  ),
+}))
+vi.mock('./TwoFactorCard', () => ({
+  TwoFactorCard: ({ enabled, onToggled }: { enabled: boolean; onToggled: (enabled: boolean, required: boolean) => void }) => (
+    <div>
+      <span data-testid="mock-tf-enabled">tf={String(enabled)}</span>
+      <button type="button" onClick={() => onToggled(true, false)}>
+        mock-tf-toggle
+      </button>
+    </div>
+  ),
+}))
+vi.mock('../weekly-digest/WeeklyDigestCard', () => ({
+  WeeklyDigestCard: ({ enabled, onChange }: { enabled: boolean; onChange: (enabled: boolean) => void }) => (
+    <div>
+      <span data-testid="mock-digest-enabled">digest={String(enabled)}</span>
+      <button type="button" onClick={() => onChange(true)}>
+        mock-digest-change
+      </button>
+    </div>
+  ),
+}))
+
 const PROFILE = {
   id: STUDENT.id,
   name: 'Ana',
@@ -104,5 +147,53 @@ describe('MyProfilePage', () => {
 
     // The abort is swallowed; the component falls through to the loadFailed fallback once loading finishes.
     expect(await screen.findByText(t('profile.loadFailed'))).toBeVisible()
+  })
+
+  it('given the mock avatar card emits a change then updates the profile', async () => {
+    answer('get', {
+      '/members/me': PROFILE,
+      '/members/me/favorites/saved-searches': { items: [] },
+      '/members/me/blocks': { items: [] },
+    })
+    const { user } = open()
+    await screen.findByText('Ana')
+    await user.click(screen.getByRole('button', { name: 'mock-avatar-change' }))
+    expect(screen.getByTestId('mock-avatar-url')).toHaveTextContent('https://new-avatar.test/x.png')
+  })
+
+  it('given the mock details form emits a name change then updates the profile', async () => {
+    answer('get', {
+      '/members/me': PROFILE,
+      '/members/me/favorites/saved-searches': { items: [] },
+      '/members/me/blocks': { items: [] },
+    })
+    const { user } = open()
+    await screen.findByText('Ana')
+    await user.click(screen.getByRole('button', { name: 'mock-details-change' }))
+    expect(screen.getByTestId('mock-details-name')).toHaveTextContent('New Name')
+  })
+
+  it('given the mock two-factor card toggles then updates the profile', async () => {
+    answer('get', {
+      '/members/me': PROFILE,
+      '/members/me/favorites/saved-searches': { items: [] },
+      '/members/me/blocks': { items: [] },
+    })
+    const { user } = open()
+    await screen.findByText('Ana')
+    await user.click(screen.getByRole('button', { name: 'mock-tf-toggle' }))
+    expect(screen.getByTestId('mock-tf-enabled')).toHaveTextContent('true')
+  })
+
+  it('given the mock weekly digest card changes then updates the profile', async () => {
+    answer('get', {
+      '/members/me': PROFILE,
+      '/members/me/favorites/saved-searches': { items: [] },
+      '/members/me/blocks': { items: [] },
+    })
+    const { user } = open()
+    await screen.findByText('Ana')
+    await user.click(screen.getByRole('button', { name: 'mock-digest-change' }))
+    expect(screen.getByTestId('mock-digest-enabled')).toHaveTextContent('true')
   })
 })

@@ -135,4 +135,15 @@ describe('MapPickerControls', () => {
 
     expect(screen.getByText(t('mapPicker.locationFailed'))).toBeInTheDocument()
   })
+
+  it('given geolocation never answers when the user asks then the button shows the locating label', async () => {
+    // Never-resolving getCurrentPosition keeps `locating` true, exposing the locating-label branch.
+    const getCurrentPosition = vi.fn(() => undefined)
+    vi.stubGlobal('navigator', { ...globalThis.navigator, geolocation: { getCurrentPosition } })
+
+    const { user } = renderPage(<MapPickerControls onPick={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: t('mapPicker.useMyLocation') }))
+
+    expect(await screen.findByRole('button', { name: t('mapPicker.locating') })).toBeVisible()
+  })
 })

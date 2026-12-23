@@ -140,4 +140,126 @@ describe('ConversationPage', () => {
 
     expect(screen.getByRole('button', { name: t('offers.panel.make') })).toBeDisabled()
   })
+
+  it('given a pending offer the seller can accept when the seller accepts then calls POST /offers/:id/accept', async () => {
+    answer('get', {
+      '/conversations/c-1': conversation({
+        sellerId: STUDENT.id,
+        buyerId: OTHER.id,
+        offers: [
+          {
+            id: 'o-1',
+            listingId: 'l-1',
+            buyerId: OTHER.id,
+            sellerId: STUDENT.id,
+            proposedById: OTHER.id,
+            amount: 50,
+            status: 'Pending',
+            parentOfferId: null,
+            createdAt: '2026-01-01T00:00:00Z',
+            respondedAt: null,
+          },
+        ],
+      }),
+    })
+    vi.mocked(api.post).mockResolvedValue(undefined)
+
+    const { user } = open()
+    await screen.findByText(/Manual/)
+    await user.click(screen.getByRole('button', { name: t('offers.card.accept') }))
+
+    expect(api.post).toHaveBeenCalledWith('/offers/o-1/accept', undefined)
+  })
+
+  it('given the seller accept fails when clicked then shows the offer error', async () => {
+    answer('get', {
+      '/conversations/c-1': conversation({
+        sellerId: STUDENT.id,
+        buyerId: OTHER.id,
+        offers: [
+          {
+            id: 'o-1',
+            listingId: 'l-1',
+            buyerId: OTHER.id,
+            sellerId: STUDENT.id,
+            proposedById: OTHER.id,
+            amount: 50,
+            status: 'Pending',
+            parentOfferId: null,
+            createdAt: '2026-01-01T00:00:00Z',
+            respondedAt: null,
+          },
+        ],
+      }),
+    })
+    vi.mocked(api.post).mockRejectedValue(new Error('boom'))
+
+    const { user } = open()
+    await screen.findByText(/Manual/)
+    await user.click(screen.getByRole('button', { name: t('offers.card.accept') }))
+
+    expect(await screen.findAllByRole('alert')).not.toHaveLength(0)
+  })
+
+  it('given the buyer sends an offer when submitted then calls POST /listings/:id/offers', async () => {
+    answer('get', { '/conversations/c-1': conversation() })
+    vi.mocked(api.post).mockResolvedValue(undefined)
+
+    const { user } = open()
+    await screen.findByText(/Manual/)
+    await user.click(screen.getByRole('button', { name: t('offers.panel.make') }))
+    const amount = await screen.findByLabelText(t('offers.panel.howMuch'))
+    await user.type(amount, '80')
+    await user.click(screen.getByRole('button', { name: t('offers.panel.submit') }))
+
+    expect(api.post).toHaveBeenCalledWith('/listings/l-1/offers', { amount: 80 })
+  })
+
+  it('given the buyer offer fails when submitted then shows the offer error', async () => {
+    answer('get', { '/conversations/c-1': conversation() })
+    vi.mocked(api.post).mockRejectedValue(new Error('boom'))
+
+    const { user } = open()
+    await screen.findByText(/Manual/)
+    await user.click(screen.getByRole('button', { name: t('offers.panel.make') }))
+    const amount = await screen.findByLabelText(t('offers.panel.howMuch'))
+    await user.type(amount, '80')
+    await user.click(screen.getByRole('button', { name: t('offers.panel.submit') }))
+
+    // The offer error renders as an Alert inside the composer area.
+    expect(await screen.findAllByRole('alert')).not.toHaveLength(0)
+  })
+
+  it('given the seller counters a pending offer when submitted then calls POST /offers/:id/counter', async () => {
+    answer('get', {
+      '/conversations/c-1': conversation({
+        sellerId: STUDENT.id,
+        buyerId: OTHER.id,
+        offers: [
+          {
+            id: 'o-1',
+            listingId: 'l-1',
+            buyerId: OTHER.id,
+            sellerId: STUDENT.id,
+            proposedById: OTHER.id,
+            amount: 50,
+            status: 'Pending',
+            parentOfferId: null,
+            createdAt: '2026-01-01T00:00:00Z',
+            respondedAt: null,
+          },
+        ],
+      }),
+    })
+    vi.mocked(api.post).mockResolvedValue(undefined)
+
+    const { user } = open()
+    await screen.findByText(/Manual/)
+    await user.click(screen.getByRole('button', { name: t('offers.card.counter') }))
+    const amount = await screen.findByLabelText(t('offers.card.counterLabel'))
+    await user.type(amount, '60')
+    await user.click(screen.getByRole('button', { name: t('offers.card.counterSubmit') }))
+
+    await vi.waitFor(() => expect(api.post).toHaveBeenCalledWith('/offers/o-1/counter', { amount: 60 }))
+  })
 })

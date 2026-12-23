@@ -53,4 +53,15 @@ describe('SaveSearchButton', () => {
 
     expect(await screen.findByText(t('error.Network.Unreachable'))).toBeVisible()
   })
+
+  it('given no criteria when the save button is clicked via fireEvent then the save() guard returns without calling the api', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    renderPage(<SaveSearchButton params={params({})} />, { member: STUDENT })
+
+    // The button is disabled when criteria is null; fireEvent.click bypasses the disabled gate
+    // and reaches the save() function, whose "if (!criteria) return" guard then short-circuits.
+    fireEvent.click(screen.getByRole('button', { name: t('savedSearches.save') }))
+
+    expect(api.post).not.toHaveBeenCalled()
+  })
 })

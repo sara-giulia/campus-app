@@ -102,4 +102,49 @@ describe('useSearchByPhoto', () => {
     expect(api.post).toHaveBeenCalledTimes(2)
     restore()
   })
+
+  it('given the English language when uploaded then uses the ?lang=en suffix', async () => {
+    const restore = fakeImage()
+    answer('post', { '/listings/search/photo?lang=en': { visualMatches: [], titleMatches: [] } })
+    const { applyLanguage } = await import('../../i18n/store')
+    applyLanguage('en')
+    const { result } = renderHook(() => useSearchByPhoto(), { wrapper })
+
+    await act(async () => {
+      result.current.upload(new File(['x'], 'photo.jpg', { type: 'image/jpeg' }))
+      await Promise.resolve()
+    })
+
+    expect(api.post).toHaveBeenCalledWith('/listings/search/photo?lang=en', expect.any(FormData), expect.any(Object))
+    applyLanguage('ro')
+    restore()
+  })
+
+  it('given the api aborts when uploading then does not set an error state', async () => {
+    const restore = fakeImage()
+    answer('post', { '/listings/search/photo': new DOMException('aborted', 'AbortError') })
+    const { result } = renderHook(() => useSearchByPhoto(), { wrapper })
+
+    await act(async () => {
+      result.current.upload(new File(['x'], 'photo.jpg', { type: 'image/jpeg' }))
+      await Promise.resolve()
+    })
+
+    // The state remains "loading" because the abort path returns early.
+    expect(result.current.state.status).not.toBe('error')
+    restore()
+  })
+
+  it('given reset is called from idle when fired then stays idle and does not revoke', () => {
+    const restore = fakeImage()
+    const { result } = renderHook(() => useSearchByPhoto(), { wrapper })
+
+    act(() => {
+      result.current.reset()
+    })
+
+    expect(result.current.state.status).toBe('idle')
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+    restore()
+  })
 })

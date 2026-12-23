@@ -84,4 +84,18 @@ describe('ConfirmSaleButton', () => {
 
     expect(screen.queryByRole('button', { name: t('confirmSale.yes') })).not.toBeInTheDocument()
   })
+
+  it('given onConfirmed throws after the api succeeds then shows the error next to the button (dialog closed)', async () => {
+    answer('post', { '/listings/l-1/reservations/r-1/confirm': undefined })
+    const onConfirmed = vi.fn().mockRejectedValue(new Error('post-hook boom'))
+    const { user } = renderPage(<ConfirmSaleButton listingId="l-1" title="Algebra" reservationId="r-1" onConfirmed={onConfirmed} />)
+
+    await user.click(screen.getByRole('button', { name: t('confirmSale.button') }))
+    await user.click(screen.getByRole('button', { name: t('confirmSale.yes') }))
+
+    // The dialog closed after setAsking(false) ran, but the caught onConfirmed error is now shown
+    // outside the dialog via the "!asking && error" alert.
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(screen.queryByRole('button', { name: t('confirmSale.yes') })).not.toBeInTheDocument()
+  })
 })

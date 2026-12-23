@@ -73,4 +73,20 @@ describe('ReportMemberButton', () => {
     expect(send).toBeDisabled()
     expect(api.post).not.toHaveBeenCalled()
   })
+
+  it('given only whitespace in the reason when the form submits directly then shows the empty-reason error', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    const { user } = renderPage(<ReportMemberButton memberId="u-2" name="Ana" />, { member: STUDENT })
+    await user.click(screen.getByRole('button', { name: t('memberReports.open') }))
+
+    const textarea = screen.getByLabelText(t('memberReports.why', { name: 'Ana' }))
+    fireEvent.change(textarea, { target: { value: '   ' } })
+    // Submit via the form element: the Button is disabled while reason is empty, so fireEvent.submit
+    // is the only way to reach the guard.
+    const form = textarea.closest('form')!
+    fireEvent.submit(form)
+
+    expect(await screen.findByText(t('memberReports.error.ReasonEmpty'))).toBeVisible()
+    expect(api.post).not.toHaveBeenCalled()
+  })
 })

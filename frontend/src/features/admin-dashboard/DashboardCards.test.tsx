@@ -54,6 +54,12 @@ describe('PaymentsCard', () => {
 
     expect(screen.getByRole('heading', { name: t('dashboard.payments.title') })).toBeVisible()
   })
+
+  it('given no collected currencies when rendered then still shows a collected stat', () => {
+    renderPage(<PaymentsCard payments={{ pending: 0, succeeded: 0, failed: 0, collected: [] }} />)
+
+    expect(screen.getByText(t('dashboard.payments.collected'))).toBeVisible()
+  })
 })
 
 describe('ReviewsCard', () => {
@@ -97,6 +103,26 @@ describe('MlCard', () => {
     )
 
     expect(screen.getByRole('heading', { name: t('dashboard.ml.title') })).toBeVisible()
+  })
+
+  it('given a running retraining when rendered then shows the progress', () => {
+    renderPage(
+      <MlCard
+        ml={{
+          activeVersions: [],
+          lastRetraining: {
+            id: 'r-2',
+            status: 'Running',
+            stage: 'TrainingCategory',
+            progress: 42,
+            requestedAt: '2026-01-01T10:00:00Z',
+            finishedAt: null,
+          },
+        }}
+      />,
+    )
+
+    expect(screen.getByText(t('dashboard.ml.progress'))).toBeVisible()
   })
 })
 

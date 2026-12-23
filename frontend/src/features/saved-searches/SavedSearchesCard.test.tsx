@@ -106,4 +106,24 @@ describe('SavedSearchesCard', () => {
 
     expect(await screen.findByText(t('error.Network.Unreachable'))).toBeVisible()
   })
+
+  it('given a saved search with a category when opened then shows the category label', async () => {
+    answer('get', {
+      '/categories': { items: [{ key: 'Textbook', displayName: 'Manuale', description: null, isActive: true }], count: 1 },
+      [SEARCHES_PATH]: listed([search({ keyword: null, category: 'Textbook' })]),
+    })
+
+    renderPage(<SavedSearchesCard />)
+
+    expect(await screen.findByText(/Manuale/)).toBeVisible()
+  })
+
+  it('given the api aborts when unmounted then does not set the error', async () => {
+    answer('get', { '/categories': CATEGORIES, [SEARCHES_PATH]: new DOMException('aborted', 'AbortError') })
+
+    renderPage(<SavedSearchesCard />)
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText(t('error.Network.Unreachable'))).not.toBeInTheDocument()
+  })
 })

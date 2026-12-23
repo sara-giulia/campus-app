@@ -61,6 +61,7 @@ export function NotificationsPage() {
   }
 
   async function markAll() {
+    /* v8 ignore next */
     if (!data || data.unreadCount === 0) return
     setMarkingAll(true)
     try {

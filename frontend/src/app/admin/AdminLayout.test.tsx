@@ -31,4 +31,32 @@ describe('AdminLayout', () => {
     expect(screen.getByRole('link', { name: t('menu.dashboard') })).toHaveAttribute('href', '/admin')
     expect(screen.getByRole('link', { name: t('menu.metrics') })).toHaveAttribute('href', '/admin/metrics')
   })
+
+  it('given the tab bar is wider than the viewport when the active link is offset then it scrolls the bar to center it', () => {
+    // jsdom's layout is 0×0, so the scroll branch would normally early-return. Stub the sizes and
+    // bounding boxes so scrollWidth > clientWidth and the active tab sits off-centre.
+    const original = {
+      scrollWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth'),
+      clientWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth'),
+      getBoundingClientRect: HTMLElement.prototype.getBoundingClientRect,
+    }
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => 600 })
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 200 })
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      if (this.classList.contains('admin__link') && this.classList.contains('active')) {
+        return { left: 400, top: 0, right: 500, bottom: 40, width: 100, height: 40, x: 400, y: 0, toJSON: () => ({}) } as DOMRect
+      }
+      return { left: 0, top: 0, right: 200, bottom: 40, width: 200, height: 40, x: 0, y: 0, toJSON: () => ({}) } as DOMRect
+    }
+
+    try {
+      renderPage(<AdminLayout />, { route: '/admin', member: ADMIN })
+      const nav = document.querySelector<HTMLElement>('.admin__nav')!
+      expect(nav.scrollLeft).toBeGreaterThan(0)
+    } finally {
+      if (original.scrollWidth) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', original.scrollWidth)
+      if (original.clientWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', original.clientWidth)
+      HTMLElement.prototype.getBoundingClientRect = original.getBoundingClientRect
+    }
+  })
 })

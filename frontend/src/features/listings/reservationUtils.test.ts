@@ -11,6 +11,10 @@ describe('reservationUtils', () => {
     ] as const)('given status %s then tone is %s', (status, tone) => {
       expect(reservationTone(status)).toBe(tone)
     })
+
+    it('given an unknown status when called then returns neutral', () => {
+      expect(reservationTone('something-else' as never)).toBe('neutral')
+    })
   })
 
   describe('formatReservationDate', () => {

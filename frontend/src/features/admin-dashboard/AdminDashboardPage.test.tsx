@@ -73,4 +73,25 @@ describe('AdminDashboardPage', () => {
     // Button exists, no crash
     expect(screen.getByRole('button', { name: t('dashboard.refresh') })).toBeVisible()
   })
+
+  it('given the api aborts when unmounted then does not set an error', async () => {
+    answer('get', { '/admin/dashboard?period=7d': new DOMException('aborted', 'AbortError') })
+
+    renderPage(<AdminDashboardPage />, { member: ADMIN })
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('given the current period when the admin clicks the same tab then no-op', async () => {
+    answer('get', { '/admin/dashboard?period=7d': dashboard() })
+
+    const { user } = renderPage(<AdminDashboardPage />, { member: ADMIN })
+    await screen.findByRole('heading', { name: t('dashboard.title') })
+
+    // Clicking the already-active period calls choosePeriod which returns early.
+    await user.click(screen.getByRole('button', { name: t('dashboard.period.7d') }))
+
+    expect(screen.getByRole('button', { name: t('dashboard.period.7d') })).toHaveAttribute('aria-pressed', 'true')
+  })
 })

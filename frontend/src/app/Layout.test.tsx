@@ -130,4 +130,38 @@ describe('Layout', () => {
     const notifLink = await screen.findByRole('link', { name: new RegExp(t('menu.notifications')) })
     expect(notifLink.querySelector('.nav__badge')).toBeNull()
   })
+
+  it('given over 99 unread notifications when rendered then shows the 99+ badge', async () => {
+    answer('get', {
+      '/members/me/notifications?page=1&pageSize=1': { items: [], unreadCount: 150, totalCount: 150 },
+      '/members/me/conversations/unread': { unreadMessages: 0 },
+    })
+
+    renderPage(<Layout />, { member: STUDENT })
+
+    const notifLink = await screen.findByRole('link', { name: new RegExp(t('menu.notifications')) })
+    expect(notifLink.querySelector('.nav__badge')?.textContent).toBe('99+')
+  })
+
+  it('given an email with no dot in the local part when rendered then uses one-letter initials', async () => {
+    renderPage(<Layout />, { member: { id: 'u-x', email: 'single@test.ro', role: 'Student' } })
+
+    expect(await screen.findByText('S')).toBeVisible()
+  })
+
+  it('given an email with an empty local part when rendered then falls back to "?" initials', async () => {
+    renderPage(<Layout />, { member: { id: 'u-x', email: '@test.ro', role: 'Student' } })
+
+    expect(await screen.findByText('?')).toBeVisible()
+  })
+
+  it('given the account menu is already open when the avatar is clicked again then it closes', async () => {
+    const { user } = renderPage(<Layout />, { member: STUDENT })
+
+    const avatar = await screen.findByRole('button', { name: t('layout.myAccount', { email: STUDENT.email }) })
+    await user.click(avatar)
+    expect(screen.getByText(STUDENT.email)).toBeVisible()
+    await user.click(avatar)
+    expect(screen.queryByText(STUDENT.email)).not.toBeInTheDocument()
+  })
 })
