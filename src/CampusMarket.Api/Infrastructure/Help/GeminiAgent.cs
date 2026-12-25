@@ -11,7 +11,7 @@ namespace CampusMarket.Api.Infrastructure.Help;
 // the Features/Help/Ask handler inside its tool-loop; the handler owns the loop, this class
 // only translates one AgentRequest into one wire call and back.
 //
-// Free tier: gemini-2.0-flash on the public v1beta endpoint, 15 requests/min and 1500/day.
+// Free tier: gemini-3.5-flash on the public v1beta endpoint, 15 requests/min and 1500/day.
 // The API key is read from Options at every call so a secret rotated through env vars takes
 // effect without restarting; it is never embedded in the committed configuration.
 public sealed partial class GeminiAgent(
