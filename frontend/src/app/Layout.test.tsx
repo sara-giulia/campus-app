@@ -152,7 +152,7 @@ describe('Layout', () => {
   it('given an email with an empty local part when rendered then falls back to "?" initials', async () => {
     renderPage(<Layout />, { member: { id: 'u-x', email: '@test.ro', role: 'Student' } })
 
-    expect(await screen.findByText('?')).toBeVisible()
+    expect(await screen.findByText('?', { selector: '.account__picture' })).toBeVisible()
   })
 
   it('given the account menu is already open when the avatar is clicked again then it closes', async () => {
