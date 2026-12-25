@@ -9,7 +9,7 @@ public sealed class AgentOptions
 
     public string ApiKey { get; set; } = string.Empty;
 
-    public string Model { get; set; } = "gemini-2.0-flash";
+    public string Model { get; set; } = "gemini-3.5-flash";
 
     public int MaxToolIterations { get; set; } = 4;
 }

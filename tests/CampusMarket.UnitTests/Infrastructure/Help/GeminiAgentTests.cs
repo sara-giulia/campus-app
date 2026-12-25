@@ -430,7 +430,7 @@ public class GeminiAgentTests
         {
             BaseAddress = new Uri("https://generativelanguage.googleapis.com/"),
         };
-        var options = Options.Create(new AgentOptions { ApiKey = apiKey, Model = "gemini-2.0-flash" });
+        var options = Options.Create(new AgentOptions { ApiKey = apiKey, Model = "gemini-3.5-flash" });
         return new GeminiAgent(httpClient, options, NullLogger<GeminiAgent>.Instance);
     }
 }
