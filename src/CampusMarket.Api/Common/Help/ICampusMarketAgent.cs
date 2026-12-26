@@ -23,7 +23,11 @@ public sealed record AgentRequest(
 //   Role = AgentMessageRole.ToolResponse, then call GenerateAsync again.
 public sealed record AgentReply(string? Text, IReadOnlyList<AgentToolCall> ToolCalls);
 
-public sealed record AgentToolCall(string Name, string ArgumentsJson);
+// ThoughtSignature is an opaque provider-side blob emitted alongside a tool call on thinking
+// models (Gemini 3.x and later). It must be echoed back verbatim on the next request when this
+// same tool call is replayed in the model turn, otherwise the API rejects the request with 400
+// INVALID_ARGUMENT. Non-thinking models and older providers return null here.
+public sealed record AgentToolCall(string Name, string ArgumentsJson, string? ThoughtSignature = null);
 
 // A single conversation turn. The shape is wide on purpose so the Features handler can keep
 // one list, append to it, and hand it to the agent again. The Gemini-side adapter maps each

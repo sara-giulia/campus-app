@@ -77,6 +77,7 @@ public sealed partial class GeminiAgent(
                             modelParts.Add(new GeminiPart
                             {
                                 FunctionCall = new GeminiFunctionCall(call.Name, ParseArgs(call.ArgumentsJson)),
+                                ThoughtSignature = call.ThoughtSignature,
                             });
                     }
                     if (modelParts.Count == 0)
@@ -132,7 +133,7 @@ public sealed partial class GeminiAgent(
                 var argsJson = part.FunctionCall.Args is null
                     ? "{}"
                     : part.FunctionCall.Args.ToJsonString();
-                toolCalls.Add(new AgentToolCall(part.FunctionCall.Name, argsJson));
+                toolCalls.Add(new AgentToolCall(part.FunctionCall.Name, argsJson, part.ThoughtSignature));
             }
             else if (!string.IsNullOrEmpty(part.Text))
             {
@@ -180,6 +181,9 @@ public sealed partial class GeminiAgent(
 
         [JsonPropertyName("functionResponse"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public GeminiFunctionResponse? FunctionResponse { get; set; }
+
+        [JsonPropertyName("thoughtSignature"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ThoughtSignature { get; set; }
     }
 
     private sealed record GeminiFunctionCall(

@@ -404,6 +404,66 @@ public class GeminiAgentTests
     }
 
     [Fact]
+    public async Task Given_FunctionCallWithThoughtSignature_When_Generating_Then_CapturesItOnTheToolCall()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """
+            {"candidates":[{"content":{"role":"model","parts":[
+              {"thoughtSignature":"sig-abc","functionCall":{"name":"search_listings","args":{"query":"x"}}}
+            ]}}]}
+            """,
+        };
+        var agent = BuildAgent(handler);
+
+        var reply = await agent.GenerateAsync(new AgentRequest("", Array.Empty<AgentMessage>(), NoTools), CancellationToken.None);
+
+        reply.ToolCalls.Should().ContainSingle();
+        reply.ToolCalls[0].ThoughtSignature.Should().Be("sig-abc");
+    }
+
+    [Fact]
+    public async Task Given_ModelMessageWithToolCallAndSignature_When_Generating_Then_EchoesSignatureOnThatPart()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """{"candidates":[{"content":{"role":"model","parts":[{"text":"ok"}]}}]}""",
+        };
+        var agent = BuildAgent(handler);
+        var modelTurn = new AgentMessage(
+            AgentMessageRole.Model,
+            ToolCalls: new[] { new AgentToolCall("search_listings", "{\"query\":\"x\"}", "sig-abc") });
+        var request = new AgentRequest("sys", new[] { modelTurn }, NoTools);
+
+        _ = await agent.GenerateAsync(request, CancellationToken.None);
+
+        using var json = JsonDocument.Parse(handler.Requests[0].Body);
+        var part = json.RootElement.GetProperty("contents")[0].GetProperty("parts")[0];
+        part.GetProperty("functionCall").GetProperty("name").GetString().Should().Be("search_listings");
+        part.GetProperty("thoughtSignature").GetString().Should().Be("sig-abc");
+    }
+
+    [Fact]
+    public async Task Given_ModelMessageWithToolCallWithoutSignature_When_Generating_Then_OmitsThoughtSignatureField()
+    {
+        var handler = new FakeHttpMessageHandler
+        {
+            ResponseBody = """{"candidates":[{"content":{"role":"model","parts":[{"text":"ok"}]}}]}""",
+        };
+        var agent = BuildAgent(handler);
+        var modelTurn = new AgentMessage(
+            AgentMessageRole.Model,
+            ToolCalls: new[] { new AgentToolCall("search_listings", "{\"query\":\"x\"}") });
+        var request = new AgentRequest("sys", new[] { modelTurn }, NoTools);
+
+        _ = await agent.GenerateAsync(request, CancellationToken.None);
+
+        using var json = JsonDocument.Parse(handler.Requests[0].Body);
+        var part = json.RootElement.GetProperty("contents")[0].GetProperty("parts")[0];
+        part.TryGetProperty("thoughtSignature", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Given_ToolResultJsonIsBareNull_When_Generating_Then_SendsEmptyObjectResponse()
     {
         var handler = new FakeHttpMessageHandler
