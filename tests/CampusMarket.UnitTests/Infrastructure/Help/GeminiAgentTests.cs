@@ -47,14 +47,15 @@ public class GeminiAgentTests
     }
 
     [Fact]
-    public async Task Given_ApiKeyConfigured_When_Generating_Then_SendsKeyAsQueryParameter()
+    public async Task Given_ApiKeyConfigured_When_Generating_Then_SendsKeyInGoogleApiKeyHeader()
     {
         var handler = new FakeHttpMessageHandler { ResponseBody = """{"candidates":[]}""" };
         var agent = BuildAgent(handler, apiKey: "secret-key");
 
         _ = await agent.GenerateAsync(new AgentRequest("", Array.Empty<AgentMessage>(), NoTools), CancellationToken.None);
 
-        handler.Requests[0].Request.RequestUri!.ToString().Should().Contain("key=secret-key");
+        handler.Requests[0].Request.Headers.GetValues("x-goog-api-key").Should().ContainSingle().Which.Should().Be("secret-key");
+        handler.Requests[0].Request.RequestUri!.ToString().Should().NotContain("key=");
     }
 
     [Fact]
