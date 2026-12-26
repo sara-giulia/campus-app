@@ -19,7 +19,7 @@ public sealed partial class GeminiAgent(
     IOptions<AgentOptions> options,
     ILogger<GeminiAgent> logger) : ICampusMarketAgent
 {
-    private const string EndpointTemplate = "v1beta/models/{0}:generateContent?key={1}";
+    private const string EndpointTemplate = "v1beta/models/{0}:generateContent";
 
     private static readonly JsonSerializerOptions WireOptions = new(JsonSerializerDefaults.Web)
     {
@@ -33,9 +33,15 @@ public sealed partial class GeminiAgent(
             throw new InvalidOperationException("Gemini:ApiKey is not configured. Set the Gemini__ApiKey environment variable or add it to user secrets.");
 
         var payload = BuildPayload(request);
-        var endpoint = string.Format(System.Globalization.CultureInfo.InvariantCulture, EndpointTemplate, settings.Model, Uri.EscapeDataString(settings.ApiKey));
+        var endpoint = string.Format(System.Globalization.CultureInfo.InvariantCulture, EndpointTemplate, settings.Model);
 
-        using var response = await httpClient.PostAsJsonAsync(endpoint, payload, WireOptions, ct);
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, endpoint)
+        {
+            Content = JsonContent.Create(payload, options: WireOptions),
+        };
+        httpRequest.Headers.Add("x-goog-api-key", settings.ApiKey);
+
+        using var response = await httpClient.SendAsync(httpRequest, ct);
         if (!response.IsSuccessStatusCode)
         {
             var status = (int)response.StatusCode;
