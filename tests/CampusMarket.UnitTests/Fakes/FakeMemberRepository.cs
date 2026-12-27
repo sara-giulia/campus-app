@@ -123,4 +123,26 @@ public sealed class FakeMemberRepository : IMemberRepository
         IReadOnlyList<Member> found = Items.Values.Where(m => ids.Contains(m.Id)).ToList();
         return Task.FromResult(found);
     }
+
+    public int GetByEmailCount { get; private set; }
+
+    public int IsEmailTakenCount { get; private set; }
+
+    public Guid? LastExcludedMemberId { get; private set; }
+
+    // Like EfMemberRepository.GetByEmailAsync: an exact match on the stored, normalized Email
+    // (Email.Create already trimmed and lower-cased it), so "ada@ubb.ro.x" is not "ada@ubb.ro".
+    public Task<Member?> GetByEmailAsync(Email email, CancellationToken ct = default)
+    {
+        GetByEmailCount++;
+        return Task.FromResult(Items.Values.FirstOrDefault(m => m.Email == email));
+    }
+
+    // Like EfMemberRepository.IsEmailTakenAsync: the same match, leaving out excludedMemberId when it is given.
+    public Task<bool> IsEmailTakenAsync(Email email, Guid? excludedMemberId = null, CancellationToken ct = default)
+    {
+        IsEmailTakenCount++;
+        LastExcludedMemberId = excludedMemberId;
+        return Task.FromResult(Items.Values.Any(m => m.Id != excludedMemberId && m.Email == email));
+    }
 }

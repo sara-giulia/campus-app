@@ -214,4 +214,102 @@ public class UpdateMemberHandlerTests
         member.Email.Value.Should().Be("ada@ubb.ro");
         unitOfWork.SaveCount.Should().Be(0);
     }
+
+    [Fact]
+    public async Task Given_ExistingMember_When_KeepingOwnEmail_Then_ExcludesItselfFromTheEmailCheck()
+    {
+        var member = BuildMember();
+        var repository = new FakeMemberRepository();
+        repository.Items[member.Id] = member;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new UpdateMemberHandler(repository, unitOfWork);
+        var command = new UpdateMemberCommand(member.Id, member.Id, false, "Ada Lovelace", "ada@ubb.ro");
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        repository.IsEmailTakenCount.Should().Be(1);
+        repository.LastExcludedMemberId.Should().Be(member.Id);
+        repository.GetAllCount.Should().Be(0);
+        repository.UpdateCount.Should().Be(1);
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_NewEmailUsedByAnotherMember_When_Handling_Then_ChecksInTheRepositoryWithoutLoadingAllMembers()
+    {
+        var member = BuildMember();
+        var other = Member.Create("Bob", "bob@ubb.ro", Now).Value;
+        var repository = new FakeMemberRepository();
+        repository.Items[member.Id] = member;
+        repository.Items[other.Id] = other;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new UpdateMemberHandler(repository, unitOfWork);
+        var command = new UpdateMemberCommand(member.Id, member.Id, false, "Ada", "bob@ubb.ro");
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Error.Conflict("Member.EmailTaken", "A member with email 'bob@ubb.ro' already exists."));
+        repository.LastExcludedMemberId.Should().Be(member.Id);
+        repository.GetAllCount.Should().Be(0);
+        repository.UpdateCount.Should().Be(0);
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_AdminEditsAnotherMember_When_SendingTheAdminsOwnEmail_Then_ReturnsEmailTakenConflict()
+    {
+        var member = BuildMember();
+        var admin = Member.Create("Admin", "admin@ubb.ro", Now).Value;
+        var repository = new FakeMemberRepository();
+        repository.Items[member.Id] = member;
+        repository.Items[admin.Id] = admin;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new UpdateMemberHandler(repository, unitOfWork);
+        var command = new UpdateMemberCommand(member.Id, admin.Id, true, "Ada", "admin@ubb.ro");
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Error.Conflict("Member.EmailTaken", "A member with email 'admin@ubb.ro' already exists."));
+        repository.LastExcludedMemberId.Should().Be(member.Id);
+        member.Email.Value.Should().Be("ada@ubb.ro");
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_AnotherMemberWithALongerEmail_When_ChangingToTheShorterOne_Then_UpdatesBecauseTheMatchIsExact()
+    {
+        var member = BuildMember();
+        var other = Member.Create("Bob", "bob@ubb.ro.ro", Now).Value;
+        var repository = new FakeMemberRepository();
+        repository.Items[member.Id] = member;
+        repository.Items[other.Id] = other;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new UpdateMemberHandler(repository, unitOfWork);
+        var command = new UpdateMemberCommand(member.Id, member.Id, false, "Ada", "bob@ubb.ro");
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        member.Email.Value.Should().Be("bob@ubb.ro");
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_ExistingMember_When_HandlingWithInvalidEmail_Then_DoesNotAskTheRepositoryAboutTheEmail()
+    {
+        var member = BuildMember();
+        var repository = new FakeMemberRepository();
+        repository.Items[member.Id] = member;
+        var handler = new UpdateMemberHandler(repository, new FakeUnitOfWork());
+        var command = new UpdateMemberCommand(member.Id, member.Id, false, "Ada", "not-an-email");
+
+        var result = await handler.HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Email.Invalid");
+        repository.IsEmailTakenCount.Should().Be(0);
+    }
 }

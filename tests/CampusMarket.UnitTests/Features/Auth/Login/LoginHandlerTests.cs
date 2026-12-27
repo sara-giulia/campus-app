@@ -214,4 +214,54 @@ public class LoginHandlerTests
         tokenService.RefreshTokenCount.Should().Be(0);
         unitOfWork.SaveCount.Should().Be(1);
     }
+
+    [Fact]
+    public async Task Given_ValidCredentials_When_Handling_Then_LooksTheMemberUpByEmailWithoutLoadingAll()
+    {
+        var member = BuildRegisteredMember();
+        var repository = new FakeMemberRepository();
+        repository.Items[member.Id] = member;
+        var handler = BuildHandler(repository);
+
+        var result = await handler.HandleAsync(new LoginCommand("ada@ubb.ro", "secret12"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        repository.GetByEmailCount.Should().Be(1);
+        repository.GetAllCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_UnknownEmailWhileOtherMembersExist_When_Handling_Then_ReturnsInvalidCredentialsAndSavesNothing()
+    {
+        var member = BuildRegisteredMember("ada@ubb.ro.ro");
+        var repository = new FakeMemberRepository();
+        repository.Items[member.Id] = member;
+        var hasher = new FakePasswordHasher();
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = BuildHandler(repository, hasher: hasher, unitOfWork: unitOfWork);
+
+        var result = await handler.HandleAsync(new LoginCommand("ada@ubb.ro", "secret12"), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Error.Validation("Auth.InvalidCredentials", "The email or the password is wrong."));
+        repository.GetByEmailCount.Should().Be(1);
+        repository.GetAllCount.Should().Be(0);
+        repository.UpdateCount.Should().Be(0);
+        hasher.VerifyCount.Should().Be(0);
+        member.FailedLoginCount.Should().Be(0);
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_InvalidEmailFormat_When_Handling_Then_DoesNotAskTheRepository()
+    {
+        var repository = new FakeMemberRepository();
+        var handler = BuildHandler(repository);
+
+        var result = await handler.HandleAsync(new LoginCommand("not-an-email", "secret12"), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Auth.InvalidCredentials");
+        repository.GetByEmailCount.Should().Be(0);
+    }
 }

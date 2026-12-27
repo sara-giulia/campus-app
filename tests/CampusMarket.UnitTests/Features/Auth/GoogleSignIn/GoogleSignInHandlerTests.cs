@@ -323,4 +323,52 @@ public class GoogleSignInHandlerTests
 
         name.Should().Be("Al");
     }
+
+    [Fact]
+    public async Task Given_ExistingMember_When_Handling_Then_LooksItUpByEmailWithoutLoadingAll()
+    {
+        var (handler, fakes) = BuildHandler();
+        var member = BuildMember();
+        fakes.Members.Items[member.Id] = member;
+        fakes.Verifier.ReturnPayload(GoogleSubject, "ada@ubb.ro", "Ada");
+
+        var result = await handler.HandleAsync(new GoogleSignInCommand("token"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        fakes.Members.GetByEmailCount.Should().Be(1);
+        fakes.Members.GetAllCount.Should().Be(0);
+        fakes.Members.Items.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_UnknownEmailWhileOtherMembersExist_When_Handling_Then_CreatesANewMember()
+    {
+        var (handler, fakes) = BuildHandler();
+        var other = BuildMember("ada@ubb.ro.ro");
+        fakes.Members.Items[other.Id] = other;
+        fakes.Verifier.ReturnPayload(GoogleSubject, "ada@ubb.ro", "Ada Pop");
+
+        var result = await handler.HandleAsync(new GoogleSignInCommand("token"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        fakes.Members.GetByEmailCount.Should().Be(1);
+        fakes.Members.GetAllCount.Should().Be(0);
+        fakes.Members.Items.Should().HaveCount(2);
+        var created = fakes.Members.Items.Values.Single(m => m.Id != other.Id);
+        created.Email.Value.Should().Be("ada@ubb.ro");
+        result.Value.Token.Should().Be($"token-{created.Id}");
+        fakes.UnitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_VerifierReturnsInvalidEmail_When_Handling_Then_DoesNotAskTheRepository()
+    {
+        var (handler, fakes) = BuildHandler();
+        fakes.Verifier.ReturnPayload(GoogleSubject, "not-an-email", "Ada");
+
+        var result = await handler.HandleAsync(new GoogleSignInCommand("token"), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        fakes.Members.GetByEmailCount.Should().Be(0);
+    }
 }

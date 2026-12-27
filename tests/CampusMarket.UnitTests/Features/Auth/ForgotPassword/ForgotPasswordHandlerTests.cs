@@ -108,4 +108,58 @@ public class ForgotPasswordHandlerTests
         var end = body.IndexOfAny(TokenLinkTerminators, start);
         return end < 0 ? body[start..] : body[start..end];
     }
+
+    [Fact]
+    public async Task Given_UnknownEmailWhileOtherMembersExist_When_Handling_Then_ReturnsSameResponseAndSendsNothing()
+    {
+        var other = Member.Register("Ada", "ada@student.ro.ro", "hashed:secret", Now).Value;
+        var members = new FakeMemberRepository();
+        members.Items[other.Id] = other;
+        var tokens = new FakePasswordResetTokenRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var emailSender = new FakeEmailSender();
+        var handler = BuildHandler(members, tokens, unitOfWork, emailSender);
+
+        var result = await handler.HandleAsync(new ForgotPasswordCommand("ada@student.ro"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be(ForgotPasswordResponse.Default);
+        members.GetByEmailCount.Should().Be(1);
+        members.GetAllCount.Should().Be(0);
+        tokens.Items.Should().BeEmpty();
+        unitOfWork.SaveCount.Should().Be(0);
+        emailSender.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_ExistingEmailCasedDifferently_When_Handling_Then_LooksTheMemberUpByEmailAndSendsOneEmail()
+    {
+        var member = Member.Register("Ada", "ada@student.ro", "hashed:secret", Now).Value;
+        var members = new FakeMemberRepository();
+        members.Items[member.Id] = member;
+        var tokens = new FakePasswordResetTokenRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var emailSender = new FakeEmailSender();
+        var handler = BuildHandler(members, tokens, unitOfWork, emailSender);
+
+        var result = await handler.HandleAsync(new ForgotPasswordCommand("  ADA@Student.RO "), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        members.GetByEmailCount.Should().Be(1);
+        members.GetAllCount.Should().Be(0);
+        emailSender.Items.Should().ContainSingle().Which.To.Should().Be("ada@student.ro");
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_InvalidEmailFormat_When_Handling_Then_DoesNotAskTheRepository()
+    {
+        var members = new FakeMemberRepository();
+        var handler = BuildHandler(members, new FakePasswordResetTokenRepository(), new FakeUnitOfWork(), new FakeEmailSender());
+
+        var result = await handler.HandleAsync(new ForgotPasswordCommand("not-an-email"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        members.GetByEmailCount.Should().Be(0);
+    }
 }
