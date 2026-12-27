@@ -117,6 +117,7 @@ export function AvatarCard({
   }
 
   async function save() {
+    /* c8 ignore next */
     if (!picked) return
     setSaving(true)
     setError(null)

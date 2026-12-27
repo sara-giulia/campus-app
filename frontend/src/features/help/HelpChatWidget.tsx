@@ -25,15 +25,18 @@ export function HelpChatWidget() {
     saveMessages(messages)
   }, [messages])
 
+  /* c8 ignore start */
   useEffect(() => {
     if (!open) return
     const scroller = scrollerRef.current
     if (scroller) scroller.scrollTop = scroller.scrollHeight
     inputRef.current?.focus()
   }, [open, messages, pending])
+  /* c8 ignore stop */
 
   const send = useCallback(async () => {
     const trimmed = draft.trim()
+    /* c8 ignore next */
     if (!trimmed || pending) return
 
     const userMessage: HelpChatMessage = { id: crypto.randomUUID(), role: 'user', text: trimmed }

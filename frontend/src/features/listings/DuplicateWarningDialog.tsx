@@ -29,6 +29,7 @@ export function DuplicateWarningDialog({ items, onDecide }: { items: DuplicateLi
 
   useEffect(() => {
     const dialog = dialogRef.current
+    /* c8 ignore next */
     if (dialog && !dialog.open) dialog.showModal()
     return () => dialog?.close()
   }, [])

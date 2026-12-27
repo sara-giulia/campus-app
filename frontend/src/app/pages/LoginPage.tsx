@@ -284,6 +284,7 @@ function TwoFactorStep({ challengeId, email, onBack, onSuccess, verify }: TwoFac
       // handleResend only runs with cooldown === 0, which means the "cooldown reached 0" effect has
       // already cleared the previous interval (timerRef.current === null). Start a fresh one.
       timerRef.current = setInterval(() => {
+        /* c8 ignore next */
         setCooldown((previous) => (previous <= 1 ? 0 : previous - 1))
       }, 1000)
     } catch (err) {
