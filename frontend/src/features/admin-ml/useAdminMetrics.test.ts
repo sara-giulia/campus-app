@@ -84,6 +84,27 @@ describe('useAdminMetrics', () => {
     await waitFor(() => expect(result.current.error).not.toBeNull())
   })
 
+  it('given showOptions true when the hook sorts then keeps OPTIONS routes in the view', async () => {
+    vi.mocked(api.get).mockResolvedValue(metricsBody())
+
+    const { result } = renderHook(() => useAdminMetrics())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    act(() => {
+      result.current.setShowOptions(true)
+    })
+
+    expect(result.current.sorted.map((e) => e.route)).toContain('OPTIONS /listings')
+  })
+
+  it('given showOptions false when the hook sorts then hides OPTIONS routes', async () => {
+    vi.mocked(api.get).mockResolvedValue(metricsBody())
+
+    const { result } = renderHook(() => useAdminMetrics())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current.sorted.map((e) => e.route)).not.toContain('OPTIONS /listings')
+  })
+
   it('given an endpoint missing the sort metric when sorted then uses -1 as the nullish fallback', async () => {
     const body = metricsBody()
     // Second endpoint lacks the requests count: the sort's `?? -1` fallback kicks in for it.

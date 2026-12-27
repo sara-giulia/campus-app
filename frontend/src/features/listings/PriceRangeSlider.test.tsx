@@ -101,4 +101,20 @@ describe('PriceRangeSlider', () => {
     await user.click(screen.getByRole('button', { name: 'max +' }))
     expect(onChange).toHaveBeenCalledWith(20, 60)
   })
+
+  it('given from pinned to the min when the - step fires via fireEvent then onChange is not called', () => {
+    const onChange = vi.fn()
+    open({ from: 0, to: 80, onChange })
+    // Bypass the disabled attribute: the stepFrom internal guard "if (next !== from)" takes the no-op branch.
+    fireEvent.click(screen.getByRole('button', { name: 'min -' }))
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('given to already at max when the + step fires via fireEvent then onChange is not called', () => {
+    const onChange = vi.fn()
+    open({ from: 20, to: 100, onChange })
+    // Bypass disabled: the stepTo internal guard "if (next !== to)" takes the no-op branch.
+    fireEvent.click(screen.getByRole('button', { name: 'max +' }))
+    expect(onChange).not.toHaveBeenCalled()
+  })
 })

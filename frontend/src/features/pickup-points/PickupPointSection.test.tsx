@@ -124,6 +124,19 @@ describe('PickupPointSection', () => {
     expect(await screen.findByText(t('pickupPoints.distance.unavailable'))).toBeInTheDocument()
   })
 
+  it('given geolocation is pending when the user asks for distance then the "checking" message is shown', async () => {
+    // getCurrentPosition is called but never calls its success/fail callback, leaving geo.status === 'loading'.
+    Object.defineProperty(globalThis.navigator, 'geolocation', {
+      value: { getCurrentPosition: () => {} },
+      configurable: true,
+    })
+
+    const { user } = renderPage(<PickupPointSection pickupPointId={DORM.id} />)
+    await user.click(screen.getByRole('button', { name: t('pickupPoints.distance.show') }))
+
+    expect(await screen.findByText(t('pickupPoints.distance.checking'))).toBeInTheDocument()
+  })
+
   it('given no geolocation at all when the user asks for distance then the unavailable message is shown', async () => {
     // Removing the API entirely exercises the "error" (no geolocation) branch of the hook.
     Object.defineProperty(globalThis.navigator, 'geolocation', { value: undefined, configurable: true })

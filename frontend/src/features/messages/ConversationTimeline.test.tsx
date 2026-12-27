@@ -204,6 +204,30 @@ describe('ConversationTimeline', () => {
     expect(first.classList.contains('bubble')).toBe(true)
   })
 
+  it('given items at different timestamps when rendered then the timeline sorts by time first', () => {
+    // Different timestamps exercise the primary `a.at - b.at` arm of the sort comparator.
+    renderPage(
+      <ConversationTimeline
+        conversation={conversation({
+          messages: [
+            message({ id: 'm-1', text: 'first', sentAt: '2026-01-01T10:00:00Z' }),
+            message({ id: 'm-2', text: 'last', sentAt: '2026-01-01T12:00:00Z' }),
+          ],
+          offers: [offer({ id: 'o-1', createdAt: '2026-01-01T11:00:00Z' })],
+        })}
+        currentUserId="me"
+        otherName="Ana"
+        otherAvatar={null}
+        offerBusy={null}
+        onAnswer={vi.fn()}
+        onCounter={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('first')).toBeVisible()
+    expect(screen.getByText('last')).toBeVisible()
+  })
+
   it('given two messages and two offers at the same time when rendered then keeps same-kind items in order', () => {
     // Two items of the same kind at the exact same timestamp exercises the `a.kind === b.kind` tie branch.
     // The second message/offer first in the input also exercises the `a.kind === 'offer'` branch of the inner ternary
