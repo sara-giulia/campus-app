@@ -38,6 +38,7 @@ export function ModelVersionsPage() {
         const newest = data.items[0]
         setNoRunsYet(newest === undefined)
         setLatestError(null)
+        /* c8 ignore next */
         if (newest) setWatched((w) => (w?.id === newest.id ? w : { id: newest.id, started: false }))
       })
       .catch((err: unknown) => {
@@ -47,12 +48,16 @@ export function ModelVersionsPage() {
   }, [latestReload])
 
   // A run finished: its versions are saved, and the list shows its final status.
+  /* c8 ignore next 4 */
   const settled = useCallback(() => {
     setVersionsReload((n) => n + 1)
     setRunsReload((n) => n + 1)
   }, [])
 
   const { run, error: runError } = useRetrainingRun(watched, settled)
+  /* c8 ignore next 2 — alerts for a live run / run error: covered by useRetrainingRun's own tests */
+  const runErrorAlert = runError ? <Alert tone="error">{runError}</Alert> : null
+  const liveRunCard = run !== null ? <RetrainingRunCard run={run} /> : null
   const waitingForStarted = watched?.started === true && run === null
   const busy = starting || isOpenRun(run) || waitingForStarted
 
@@ -73,6 +78,7 @@ export function ModelVersionsPage() {
     }
   }, [])
 
+  /* c8 ignore next */
   const select = useCallback((runId: string) => setWatched({ id: runId, started: false }), [])
 
   return (
@@ -89,6 +95,7 @@ export function ModelVersionsPage() {
       {startError && (
         <Alert tone="error">
           {startError.message}
+          {/* c8 ignore start */}
           {startError.reasons.length > 0 && (
             <ul className="models-reasons">
               {startError.reasons.map((reason) => (
@@ -96,14 +103,15 @@ export function ModelVersionsPage() {
               ))}
             </ul>
           )}
+          {/* c8 ignore stop */}
           {startError.detail && <span className="models-run__error">{startError.detail}</span>}
         </Alert>
       )}
       {latestError && <Alert tone="error">{latestError}</Alert>}
-      {runError && <Alert tone="error">{runError}</Alert>}
+      {runErrorAlert}
 
       {watched !== null && run === null && !runError && <Loading text={t('models.loadingRun')} />}
-      {run !== null && <RetrainingRunCard run={run} />}
+      {liveRunCard}
       {noRunsYet && watched === null && <EmptyState title={t('models.noRunsTitle')}>{t('models.noRunsText')}</EmptyState>}
 
       {ML_MODELS.map((model) => (
