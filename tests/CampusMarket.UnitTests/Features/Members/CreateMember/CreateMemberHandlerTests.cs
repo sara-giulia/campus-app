@@ -101,4 +101,52 @@ public class CreateMemberHandlerTests
         repository.Items[existing.Id].Should().BeSameAs(existing);
         unitOfWork.SaveCount.Should().Be(0);
     }
+
+    [Fact]
+    public async Task Given_EmailAlreadyUsed_When_Handling_Then_ChecksEveryMemberWithoutLoadingAll()
+    {
+        var existing = Member.Create("Ada", "ada@ubb.ro", Now).Value;
+        var repository = new FakeMemberRepository();
+        repository.Items[existing.Id] = existing;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new CreateMemberHandler(repository, unitOfWork, new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new CreateMemberCommand("Bob", " ada@ubb.ro "), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Error.Conflict("Member.EmailTaken", "A member with email 'ada@ubb.ro' already exists."));
+        repository.IsEmailTakenCount.Should().Be(1);
+        repository.LastExcludedMemberId.Should().BeNull();
+        repository.GetAllCount.Should().Be(0);
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_MemberWithALongerEmail_When_CreatingWithTheShorterOne_Then_StoresBecauseTheMatchIsExact()
+    {
+        var existing = Member.Create("Ada", "ada@ubb.ro.ro", Now).Value;
+        var repository = new FakeMemberRepository();
+        repository.Items[existing.Id] = existing;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new CreateMemberHandler(repository, unitOfWork, new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new CreateMemberCommand("Bob", "ada@ubb.ro"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        repository.Items.Should().HaveCount(2);
+        unitOfWork.SaveCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_InvalidEmail_When_Handling_Then_DoesNotAskTheRepositoryAboutTheEmail()
+    {
+        var repository = new FakeMemberRepository();
+        var handler = new CreateMemberHandler(repository, new FakeUnitOfWork(), new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new CreateMemberCommand("Bob", "not-an-email"), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Email.Invalid");
+        repository.IsEmailTakenCount.Should().Be(0);
+    }
 }

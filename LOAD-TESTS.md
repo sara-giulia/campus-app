@@ -28,6 +28,18 @@ RPS = load requests / 30 s. No threshold failed; the API log of the run has no `
 
 Highest single times: 48.8 ms (cached search), 2 307 ms (filtered search), 312.8 ms (login), 202.9 ms (photo).
 
+### Login before and after the lookup by email (27 December 2026)
+
+`login.js` with 5 007 members in the test database (5 000 of them seeded for this test), 20 VUs, 30 s, same machine and same API settings for both runs. Before: `LoginHandler` loaded every member (`GetAllAsync`). After: it looks up the one member by email in the database (`GetByEmailAsync`).
+
+| Login, 5 007 members | p50 | p95 | p99 | Max | Requests/s | Errors |
+|---|---|---|---|---|---|---|
+| Before | 295.7 ms | 538.6 ms | 720.1 ms | 1 084.8 ms | 61.4 | 0.00% |
+| After | 198.0 ms | 280.8 ms | 344.7 ms | 458.5 ms | 96.8 | 0.00% |
+| Change | -33% | -48% | -52% | -58% | +58% | |
+
+One run each. The after run started with 5 008 members, one more than the before run. These numbers are not in `load-tests/results/login.json`, which keeps the run of 7 December.
+
 ### Thresholds and why these values
 
 Every script has the same three kinds of thresholds: error rate `http_req_failed < 1%`, a p95 latency and a minimum `http_reqs` rate. They are budgets for what a student notices, for a campus app (hundreds of users, not thousands at the same second), not limits copied from the measured numbers, so they still pass on a slower laptop or CI runner but catch a real regression (a missing index, an N+1, a rate limit left at 5).
@@ -44,7 +56,7 @@ The `http_reqs` rate threshold is computed by k6 over the whole run, setup inclu
 ### Conclusions
 
 - Every scenario passed every threshold with a lot of room: the worst p95 is login at 217 ms (budget 800 ms), and nothing returned an error at 20 VUs.
-- Login is the slowest endpoint and that is by design: about 114 logins/s with p95 217 ms, almost all of it the PBKDF2 hash. `LoginHandler` also loads every member (`GetAllAsync`) to find one email; with 4 members in the test database (the seeded Admin and the three test members) this costs nothing, but it grows with the number of members and is the first thing to change if login gets slower in production.
+- Login is the slowest endpoint and that is by design: about 114 logins/s with p95 217 ms, almost all of it the PBKDF2 hash. **Fixed (27 December 2026):** in this run `LoginHandler` also loaded every member (`GetAllAsync`) to find one email, which cost nothing with 4 members but grew with the number of members. Members are now looked up by email in the database (`GetByEmailAsync`); with 5 007 members the login p95 went from 539 ms to 281 ms (see the before/after table above).
 - Search without the cache does ~423 req/s at p95 64 ms on 200 published listings. `GetListingsHandler` sorts and pages all the matches in memory, so this cost grows with the size of the catalog; 200 listings is a small campus catalog. The single 2.3 s request is most likely the first search, before the embedding model and the connection pool were warm (only one request out of 12 686; p99 is 80 ms).
 - The cached home page list does ~2 076 req/s. The earlier run (below) measured 5 204 req/s for the same request, but k6 ran natively then; now it runs in a container and goes through Docker Desktop's network to the host, which most likely explains the difference (the cached response never touches the database), so the two numbers should not be compared.
 - Publishing is fast: 66 complete listings/s (create + photo + publish) with 10 sellers at once. The photo step is the most expensive (p95 116 ms, image processing) and still far below its budget.

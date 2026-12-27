@@ -32,8 +32,7 @@ public sealed class LoginHandler(
         if (email.IsFailure || string.IsNullOrEmpty(command.Password))
             return Result<LoginResponse>.Failure(InvalidCredentials);
 
-        var members = await repository.GetAllAsync(ct);
-        var member = members.FirstOrDefault(m => m.Email == email.Value);
+        var member = await repository.GetByEmailAsync(email.Value, ct);
 
         // Unknown emails are not tracked: there is no account to lock.
         if (member?.PasswordHash is null)

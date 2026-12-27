@@ -164,4 +164,39 @@ public class RegisterHandlerTests
         repository.Items.Should().BeEmpty();
         unitOfWork.SaveCount.Should().Be(0);
     }
+
+    [Fact]
+    public async Task Given_EmailAlreadyUsed_When_Handling_Then_ChecksEveryMemberWithoutLoadingAll()
+    {
+        var existing = Member.Create("Bob", "ada@ubb.ro", Now).Value;
+        var repository = new FakeMemberRepository();
+        repository.Items[existing.Id] = existing;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new RegisterHandler(repository, unitOfWork, new FakePasswordHasher(), new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new RegisterCommand("Ada", " ada@ubb.ro ", "secret12", "secret12"), CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Error.Conflict("Member.EmailTaken", "A member with email 'ada@ubb.ro' already exists."));
+        repository.IsEmailTakenCount.Should().Be(1);
+        repository.LastExcludedMemberId.Should().BeNull();
+        repository.GetAllCount.Should().Be(0);
+        unitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_MemberWithALongerEmail_When_RegisteringWithTheShorterOne_Then_StoresBecauseTheMatchIsExact()
+    {
+        var existing = Member.Create("Bob", "ada@ubb.ro.ro", Now).Value;
+        var repository = new FakeMemberRepository();
+        repository.Items[existing.Id] = existing;
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new RegisterHandler(repository, unitOfWork, new FakePasswordHasher(), new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new RegisterCommand("Ada", "ada@ubb.ro", "secret12", "secret12"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        repository.Items.Should().HaveCount(2);
+        unitOfWork.SaveCount.Should().Be(1);
+    }
 }
