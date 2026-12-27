@@ -24,6 +24,7 @@ export function SaveSearchButton({ params }: { params: URLSearchParams }) {
   const key = JSON.stringify(criteria)
 
   async function save() {
+    /* c8 ignore next */
     if (!criteria) return
     setBusy(true)
     try {

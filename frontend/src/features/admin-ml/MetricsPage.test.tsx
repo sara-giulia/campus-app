@@ -58,4 +58,14 @@ describe('MetricsPage', () => {
 
     expect(await screen.findByText(t('common.networkUnreachable'))).toBeVisible()
   })
+
+  it('given the admin toggles the OPTIONS checkbox when clicked then its checked state flips', async () => {
+    answer('get', { '/admin/metrics': metrics() })
+    const { user } = renderPage(<MetricsPage />)
+
+    const toggle = await screen.findByRole('checkbox', { name: new RegExp(t('metrics.showOptions')) })
+    expect(toggle).not.toBeChecked()
+    await user.click(toggle)
+    expect(toggle).toBeChecked()
+  })
 })

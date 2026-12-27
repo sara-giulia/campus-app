@@ -171,6 +171,47 @@ describe('AdminMembersPage', () => {
     expect(await screen.findByText(t('adminMembers.suspendedPermanent'))).toBeVisible()
   })
 
+  it('given a suspended-until date when the page opens then shows the "suspended until" badge', async () => {
+    answer('get', { [PATH]: listed([member({ isSuspended: true, suspendedUntil: '2027-01-01T00:00:00Z', reportCount: 0, reports: [] })]) })
+
+    renderPage(<AdminMembersPage />, { member: ADMIN })
+
+    expect(await screen.findByText(new RegExp(t('adminMembers.suspendedUntil', { date: '' }).trim(), 'i'))).toBeVisible()
+  })
+
+  it('given many hidden listings when the page opens then shows the plural hidden badge', async () => {
+    answer('get', { [PATH]: listed([member({ hiddenListingsCount: 4 })]) })
+
+    renderPage(<AdminMembersPage />, { member: ADMIN })
+
+    expect(await screen.findByText(t('adminMembers.hiddenMany', { count: 4 }))).toBeVisible()
+  })
+
+  it('given a report with a conversation id when the page opens then marks the report as "from conversation"', async () => {
+    const reportFromChat: ReportedMemberItem['reports'][number] = {
+      id: 'r-1',
+      reporterId: 'u-x',
+      reason: 'Spam',
+      conversationId: 'c-1',
+      createdAt: '2026-01-01T10:00:00Z',
+    }
+    answer('get', { [PATH]: listed([member({ reports: [reportFromChat] })]) })
+
+    renderPage(<AdminMembersPage />, { member: ADMIN })
+
+    expect(await screen.findByText(new RegExp(t('adminMembers.fromConversation')))).toBeVisible()
+  })
+
+  it('given the suspend form when the admin cancels then closes the form', async () => {
+    answer('get', { [PATH]: listed([member()]) })
+    const { user } = renderPage(<AdminMembersPage />, { member: ADMIN })
+
+    await user.click(await screen.findByRole('button', { name: t('adminMembers.suspend') }))
+    await user.click(screen.getByRole('button', { name: t('adminMembers.suspend.cancel') }))
+
+    expect(screen.queryByRole('button', { name: t('adminMembers.suspend.submit') })).not.toBeInTheDocument()
+  })
+
   it('given deleting the last item of page 2 when it reloads then goes back to page 1', async () => {
     const ONE_P2 = listed([member()])
     answer('get', {

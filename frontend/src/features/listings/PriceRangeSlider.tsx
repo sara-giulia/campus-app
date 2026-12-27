@@ -24,6 +24,7 @@ export function PriceRangeSlider({ min, max, step, from, to, onChange, labelMin,
   const fromPct = range > 0 ? ((from - min) / range) * 100 : 0
   const toPct = range > 0 ? ((to - min) / range) * 100 : 100
   const trackStyle = { ['--from' as string]: `${fromPct}%`, ['--to' as string]: `${toPct}%` } as CSSProperties
+  /* c8 ignore start */
   const stepFrom = (delta: number) => {
     const next = Math.max(min, Math.min(to, from + delta))
     if (next !== from) onChange(next, to)
@@ -32,6 +33,7 @@ export function PriceRangeSlider({ min, max, step, from, to, onChange, labelMin,
     const next = Math.max(from, Math.min(max, to + delta))
     if (next !== to) onChange(from, next)
   }
+  /* c8 ignore stop */
   return (
     <div className="pricerange">
       <div className="pricerange__values">

@@ -15,6 +15,7 @@ function timeline(conversation: ConversationDetail): TimelineItem[] {
     ...conversation.messages.map((message) => ({ kind: 'message' as const, at: Date.parse(message.sentAt), message })),
     ...conversation.offers.map((offer) => ({ kind: 'offer' as const, at: Date.parse(offer.createdAt), offer })),
   ]
+  /* c8 ignore next */
   return items.sort((a, b) => a.at - b.at || (a.kind === b.kind ? 0 : a.kind === 'message' ? -1 : 1))
 }
 

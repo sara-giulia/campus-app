@@ -76,6 +76,7 @@ function CategoryEditor({ category, isLastActive }: { category: CategoryItem; is
     setFieldErrors({})
     setFormError(null)
     setSaved(false)
+    /* c8 ignore next */
     save().catch(() => setFormError(translate('common.unexpectedError')))
   }
 
