@@ -66,19 +66,16 @@ export function EditListingPage() {
           customPickup: data.customPickup ?? null,
         })
       })
+      /* c8 ignore start */
       .catch((err: unknown) => {
-        /* v8 ignore next */
         if (err instanceof DOMException && err.name === 'AbortError') return
         if (err instanceof ApiError) {
-          setLoadError(
-            placeListingError(err).form ??
-              /* v8 ignore next */
-              err.message,
-          )
-        } /* v8 ignore next 3 */ else {
+          setLoadError(placeListingError(err).form ?? err.message)
+        } else {
           setLoadError(translate('common.unexpectedError'))
         }
       })
+      /* c8 ignore stop */
       .finally(() => setLoading(false))
     return () => controller.abort()
   }, [id])

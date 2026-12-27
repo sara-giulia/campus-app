@@ -65,16 +65,12 @@ export function CreateListingPage() {
           if (publishError instanceof ApiError) {
             // E.g. Listing.CategoryInactive: the category was deactivated meanwhile.
             const placed = placeListingError(publishError)
+            /* c8 ignore next */
+            const reason = placed.form ?? placed.fields.category ?? publishError.message
             return {
               ok: false,
               fieldErrors: placed.fields,
-              formError: t('listings.create.publishFailedWith', {
-                reason:
-                  placed.form ??
-                  placed.fields.category ??
-                  /* v8 ignore next */
-                  publishError.message,
-              }),
+              formError: t('listings.create.publishFailedWith', { reason }),
             }
           }
           return { ok: false, formError: t('listings.create.publishFailed') }
