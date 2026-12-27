@@ -57,4 +57,18 @@ public interface IMemberRepository
     /// loaded in the database. Read-only, not tracked, like GetAllAsync.
     /// </summary>
     Task<IReadOnlyList<Member>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
+
+    /// <summary>
+    /// The member with this email, or null if there is none. Matched in the database on the
+    /// normalized value (Email.Create trims and lower-cases it; it is stored that way), so it finds
+    /// exactly what the in-memory m.Email == email did. Read-only, not tracked, like GetAllAsync.
+    /// </summary>
+    Task<Member?> GetByEmailAsync(Email email, CancellationToken ct = default);
+
+    /// <summary>
+    /// Whether a member other than excludedMemberId already has this email (pass null to check every
+    /// member, when creating one; pass the member's own id when changing its email). Same matching as
+    /// GetByEmailAsync, answered in the database without loading members.
+    /// </summary>
+    Task<bool> IsEmailTakenAsync(Email email, Guid? excludedMemberId = null, CancellationToken ct = default);
 }

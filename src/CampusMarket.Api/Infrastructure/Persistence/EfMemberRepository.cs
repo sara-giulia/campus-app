@@ -102,4 +102,19 @@ public sealed class EfMemberRepository(CampusMarketDbContext db) : IMemberReposi
             .Where(m => wanted.Contains(m.Id))
             .ToListAsync(ct);
     }
+
+    // Email is stored through the converter as Email.Value (already trimmed and lower-cased by
+    // Email.Create), so a plain = on the column is the same ordinal comparison as the record equality the
+    // handlers used in memory; it is served by the unique index IX_Members_Email.
+    // Not tracked, like GetAllAsync, which these callers used before: LoginHandler saves its changes
+    // through Update(member), exactly as it did with the member loaded by GetAllAsync.
+    public Task<Member?> GetByEmailAsync(Email email, CancellationToken ct = default) =>
+        db.Members
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Email == email, ct);
+
+    public Task<bool> IsEmailTakenAsync(Email email, Guid? excludedMemberId = null, CancellationToken ct = default) =>
+        excludedMemberId is { } excluded
+            ? db.Members.AnyAsync(m => m.Id != excluded && m.Email == email, ct)
+            : db.Members.AnyAsync(m => m.Email == email, ct);
 }

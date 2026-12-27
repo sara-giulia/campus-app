@@ -35,8 +35,7 @@ public sealed class RegisterHandler(
 
         var member = registered.Value;
 
-        var existingMembers = await repository.GetAllAsync(ct);
-        if (existingMembers.Any(m => m.Email == member.Email))
+        if (await repository.IsEmailTakenAsync(member.Email, ct: ct))
             return Result<RegisterResponse>.Failure(
                 Error.Conflict("Member.EmailTaken", $"A member with email '{member.Email.Value}' already exists."));
 

@@ -23,13 +23,9 @@ public sealed class UpdateMemberHandler(
                 Error.Forbidden("Member.NotOwner", "Only the member or an Admin can change this profile."));
 
         var newEmail = Email.Create(command.Email);
-        if (newEmail.IsSuccess)
-        {
-            var existingMembers = await repository.GetAllAsync(ct);
-            if (existingMembers.Any(m => m.Id != member.Id && m.Email == newEmail.Value))
-                return Result<Guid>.Failure(
-                    Error.Conflict("Member.EmailTaken", $"A member with email '{newEmail.Value.Value}' already exists."));
-        }
+        if (newEmail.IsSuccess && await repository.IsEmailTakenAsync(newEmail.Value, member.Id, ct))
+            return Result<Guid>.Failure(
+                Error.Conflict("Member.EmailTaken", $"A member with email '{newEmail.Value.Value}' already exists."));
 
         var updated = member.Update(command.Name, command.Email);
 

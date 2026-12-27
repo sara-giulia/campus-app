@@ -33,8 +33,7 @@ public sealed class GoogleSignInHandler(
             return Result<LoginResponse>.Failure(emailResult.Error);
 
         var now = timeProvider.GetUtcNow();
-        var members = await repository.GetAllAsync(ct);
-        var existing = members.FirstOrDefault(m => m.Email == emailResult.Value);
+        var existing = await repository.GetByEmailAsync(emailResult.Value, ct);
 
         if (existing is not null)
             return await SignInExistingAsync(existing, now, ct);

@@ -25,7 +25,7 @@ public sealed class ForgotPasswordHandler(
         if (emailResult.IsFailure)
             return ForgotPasswordResponse.Default;
 
-        var member = (await members.GetAllAsync(ct)).FirstOrDefault(m => m.Email == emailResult.Value);
+        var member = await members.GetByEmailAsync(emailResult.Value, ct);
         if (member is null)
             return ForgotPasswordResponse.Default;
 
