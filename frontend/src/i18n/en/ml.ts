@@ -226,7 +226,7 @@ export const enMl = {
   'pickupQr.lead': 'Show this QR to the buyer at the meeting point — they scan it with their phone and confirm the receipt.',
   'pickupQr.loading': 'Requesting a fresh QR…',
   'pickupQr.canvasLabel': 'QR code with the signed pickup token',
-  'pickupQr.expiresIn': 'Expires in {seconds} seconds',
+  'pickupQr.expiresIn': 'Expires in {hours}h {minutes}m {seconds}s',
   'pickupQr.expired': 'The QR has expired — refresh to get a new one.',
   'pickupQr.refresh': 'Refresh QR',
   'pickupQr.close': 'Close',

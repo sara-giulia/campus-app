@@ -293,6 +293,20 @@ describe('EditListingPage', () => {
     expect(router.state.location.pathname).toBe('/my/listings')
   })
 
+  it('given a Sold listing when the page opens then shows the sold alert and the back link instead of the form', async () => {
+    answer('get', {
+      '/categories': CATEGORIES,
+      '/listings/l-1/photos': { items: [], count: 0 },
+      '/listings/l-1': listing({ status: 'Sold' }),
+    })
+
+    open()
+
+    expect(await screen.findByText(t('listings.error.Sold'))).toBeVisible()
+    expect(screen.getByRole('link', { name: t('listings.edit.back') })).toHaveAttribute('href', '/my/listings')
+    expect(screen.queryByTestId('listing-form')).toBeNull()
+  })
+
   it('given a loaded listing with server photos when the page opens then collects their server ids', async () => {
     // Driving the flatMap filter branch on line 57 (server vs non-server entries); the second item
     // has isGenerated=true so loadServerPhotos filters it out, but if present as 'server' it is kept.

@@ -91,7 +91,17 @@ describe('PickupQrDialog', () => {
 
     await waitFor(() => expect(toCanvasSpy).toHaveBeenCalled())
     await vi.advanceTimersByTimeAsync(5_000)
-    expect(screen.getByText(t('pickupQr.expiresIn', { seconds: 25 }))).toBeInTheDocument()
+    expect(screen.getByText(t('pickupQr.expiresIn', { hours: 0, minutes: 0, seconds: 25 }))).toBeInTheDocument()
+  })
+
+  it('given more than an hour left when rendered then shows hours, minutes and seconds', async () => {
+    const expiresAt = new Date(Date.now() + (3600 + 2 * 60 + 15) * 1000).toISOString()
+    answer('get', { [TOKEN_PATH]: { token: 'abc.123', expiresAt } })
+
+    open()
+
+    await waitFor(() => expect(toCanvasSpy).toHaveBeenCalled())
+    expect(screen.getByText(t('pickupQr.expiresIn', { hours: 1, minutes: 2, seconds: 15 }))).toBeInTheDocument()
   })
 
   it('given the close button when it is pressed then calls onClose', async () => {
