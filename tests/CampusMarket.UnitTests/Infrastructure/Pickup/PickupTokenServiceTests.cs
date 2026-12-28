@@ -89,6 +89,22 @@ public class PickupTokenServiceTests
     }
 
     [Fact]
+    public void Given_SignatureWithLengthRequiringTwoPadChars_When_Verified_Then_FailsWithInvalidSignature()
+    {
+        // 22 base64url chars (length % 4 == 2) exercise the two-pad branch of Base64UrlDecode.
+        // Real HMAC-SHA256 signatures are 32 bytes (43 chars, one-pad branch), so the two-pad branch is
+        // otherwise never hit by a signature the service itself issued. Decodes to 16 bytes; FixedTimeEquals
+        // with the 32-byte expected value returns false, so the verification fails with InvalidSignature.
+        var service = Build();
+        var token = "11111111111111111111111111111111.22222222222222222222222222222222.1800000000.AAAAAAAAAAAAAAAAAAAAAA";
+
+        var verification = service.Verify(token, Now);
+
+        verification.IsValid.Should().BeFalse();
+        verification.FailureCode.Should().Be("PickupToken.InvalidSignature");
+    }
+
+    [Fact]
     public void Given_SameInputsAtTheSameMoment_When_Signed_Then_ProducesTheSameToken()
     {
         var service = Build();
