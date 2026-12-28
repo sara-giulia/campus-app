@@ -42,4 +42,26 @@ public class EmailTests
         result.Error.Code.Should().Be("Email.Invalid");
         result.Error.Message.Should().Be("Email must contain one @ with text before and after it.");
     }
+
+    [Theory]
+    [InlineData("sara@info.uaic.ro")]
+    [InlineData("  Sara.Student@INFO.UAIC.RO  ")]
+    public void Given_UniversityEmail_When_CheckingStudentDomain_Then_ReturnsTrue(string value)
+    {
+        var email = Email.Create(value).Value;
+
+        email.IsFromStudentDomain.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("sara@yahoo.com")]
+    [InlineData("sara@uaic.ro")]
+    [InlineData("sara@info.uaic.ro.other.com")]
+    [InlineData("info.uaic.ro@other.com")]
+    public void Given_NonUniversityEmail_When_CheckingStudentDomain_Then_ReturnsFalse(string value)
+    {
+        var email = Email.Create(value).Value;
+
+        email.IsFromStudentDomain.Should().BeFalse();
+    }
 }

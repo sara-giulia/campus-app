@@ -36,7 +36,18 @@ public sealed class GetListingsHandler(
 
         var now = timeProvider.GetUtcNow();
         var listings = await repository.GetAllAsync(ct);
-        var suspendedIds = await members.GetSuspendedIdsAsync(now, ct);
+        var allMembers = await members.GetAllAsync(ct);
+        var suspendedIds = allMembers
+            .Where(m => m.IsSuspended(now))
+            .Select(m => m.Id)
+            .ToHashSet();
+        // The seller-verified set powers two things: the badge on each listing card (SellerStudentVerified
+        // on the item), and the VerifiedSellerOnly filter when it is on. One pass, one set, no repeated
+        // lookups per listing.
+        var verifiedSellerIds = allMembers
+            .Where(m => m.IsStudentVerified)
+            .Select(m => m.Id)
+            .ToHashSet();
         // Only Active listings that have Category, Condition and Price. The domain never publishes a listing
         // without them, but a row changed outside it (a draft from before a migration, a manual fix) must
         // not make the price filter, the price sort or the projection below fail the whole search.
@@ -59,6 +70,8 @@ public sealed class GetListingsHandler(
             filtered = filtered.Where(l => l.Price!.Amount <= query.MaxPrice);
         if (query.PickupPointId is { } pickupPointId)
             filtered = filtered.Where(l => l.PickupPointId == pickupPointId);
+        if (query.VerifiedSellerOnly)
+            filtered = filtered.Where(l => verifiedSellerIds.Contains(l.SellerId));
 
         var found = await SearchAsync(filtered, query.Search?.Trim(), now, ct);
 
@@ -81,7 +94,7 @@ public sealed class GetListingsHandler(
             .ToList();
         var titles = await TranslatedTitles.EnglishAsync(translations, query.Lang, pageItems.Select(f => f.Listing).ToList(), ct);
         var items = pageItems
-            .Select(f => GetListingsItem.From(f.Listing, f.Match, now) with
+            .Select(f => GetListingsItem.From(f.Listing, f.Match, now, verifiedSellerIds.Contains(f.Listing.SellerId)) with
             {
                 Title = titles.GetValueOrDefault(f.Listing.Id, f.Listing.Title)
             })

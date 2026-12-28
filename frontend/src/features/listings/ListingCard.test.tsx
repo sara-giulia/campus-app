@@ -83,6 +83,32 @@ describe('ListingCard', () => {
     expect(await screen.findByText(t('listings.card.byMeaning'))).toBeVisible()
   })
 
+  it('given a verified seller when rendered then shows the verified badge', async () => {
+    answer('get', { '/categories': CATEGORIES })
+
+    renderPage(<ListingCard listing={listing({ coverPhotoUrl: null, sellerStudentVerified: true })} />)
+
+    expect(await screen.findByText(t('profile.studentVerified.label'))).toBeVisible()
+  })
+
+  it('given sellerStudentVerified is false when rendered then does not show the verified badge', async () => {
+    answer('get', { '/categories': CATEGORIES })
+
+    renderPage(<ListingCard listing={listing({ coverPhotoUrl: null, sellerStudentVerified: false })} />)
+
+    await screen.findByText('Algebra')
+    expect(screen.queryByText(t('profile.studentVerified.label'))).not.toBeInTheDocument()
+  })
+
+  it('given sellerStudentVerified is omitted when rendered then does not show the verified badge', async () => {
+    answer('get', { '/categories': CATEGORIES })
+
+    renderPage(<ListingCard listing={listing({ coverPhotoUrl: null })} />)
+
+    await screen.findByText('Algebra')
+    expect(screen.queryByText(t('profile.studentVerified.label'))).not.toBeInTheDocument()
+  })
+
   it('given the photos api fails when fetched then falls back to the illustration', async () => {
     answer('get', { '/categories': CATEGORIES, '/listings/l-1/photos': new Error('down') })
 

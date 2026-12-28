@@ -24,4 +24,14 @@ public sealed record Email
 
         return new Email(normalized);
     }
+
+    // The domain that stamps a Student-verified badge on the member. One domain for now (the
+    // Information Faculty of the Alexandru Ioan Cuza University in Iași); add more here if the list grows.
+    // Matched exactly, with the `@`, so a `@info.uaic.ro.other.com` or `info.uaic.ro` plain string is not accepted.
+    public const string StudentDomainSuffix = "@info.uaic.ro";
+
+    // True when this email is from a recognized university domain. Set at registration (and when the
+    // profile email is updated) to flip Member.IsStudentVerified on or off.
+    public bool IsFromStudentDomain =>
+        Value.EndsWith(StudentDomainSuffix, StringComparison.Ordinal);
 }

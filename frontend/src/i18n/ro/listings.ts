@@ -48,6 +48,8 @@ export const roListings = {
   'listings.browse.priceMinShort': 'Minim',
   'listings.browse.priceMaxShort': 'Maxim',
   'listings.browse.order': 'Ordine',
+  'listings.browse.verifiedSellers': 'Vânzători verificați',
+  'listings.browse.verifiedSellersLabel': 'Doar studenți verificați',
   'listings.browse.reset': 'Resetează',
   'listings.browse.loading': 'Se încarcă anunțurile…',
   'listings.browse.noneTitle': 'Niciun anunț nu se potrivește.',

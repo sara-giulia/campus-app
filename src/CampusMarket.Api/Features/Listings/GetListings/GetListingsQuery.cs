@@ -18,7 +18,10 @@ public sealed record GetListingsQuery(
     string? Lang = null,
     // Filter: only listings tied to this pickup point. The "closest" sort is client-side,
     // so this is just an exact-match filter (no coordinates reach the server).
-    Guid? PickupPointId = null) : IQuery<GetListingsResponse>
+    Guid? PickupPointId = null,
+    // Filter: only listings posted by a Student-verified seller (Admin, or a university-domain email —
+    // see Member.IsStudentVerified). The frontend ticks this box in the search sidebar.
+    bool VerifiedSellerOnly = false) : IQuery<GetListingsResponse>
 {
     public const int DefaultPage = 1;
     public const int DefaultPageSize = 20;

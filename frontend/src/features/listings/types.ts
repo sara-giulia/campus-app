@@ -62,6 +62,9 @@ export interface ListingSummary {
   match?: SearchMatch | null
   // The seller paid for a 7-day promotion that has not ended yet.
   isPromoted: boolean
+  // The seller has the Student-verified badge (Admin, or a @info.uaic.ro email). Defaults to false to
+  // stay compatible with API answers from before this field was added.
+  sellerStudentVerified?: boolean
 }
 
 export interface GetListingsResponse {

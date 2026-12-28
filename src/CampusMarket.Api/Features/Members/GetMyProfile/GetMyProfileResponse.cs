@@ -17,7 +17,10 @@ public sealed record GetMyProfileResponse(
     bool TwoFactorEnabled,
     bool TwoFactorRequired,
     string? AvatarUrl,
-    bool WeeklyDigestEnabled = false)
+    bool WeeklyDigestEnabled = false,
+    // StudentVerified: the member's email is from a recognized university domain, or they are an Admin
+    // (Admins get the badge unconditionally). The field is the JSON contract the frontend reads.
+    bool StudentVerified = false)
 {
     public static GetMyProfileResponse From(Member member) => new(
         member.Id,
@@ -28,5 +31,6 @@ public sealed record GetMyProfileResponse(
         member.IsTwoFactorEnabled,
         member.IsTwoFactorRequired,
         AvatarUrls.For(member),
-        member.IsWeeklyDigestEnabled);
+        member.IsWeeklyDigestEnabled,
+        member.IsStudentVerified);
 }

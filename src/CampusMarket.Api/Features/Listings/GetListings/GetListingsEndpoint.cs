@@ -32,7 +32,8 @@ public static class GetListingsEndpoint
         [FromQuery(Name = "page")] int? Page,
         [FromQuery(Name = "pageSize")] int? PageSize,
         [FromQuery(Name = "lang")] string? Lang,
-        [FromQuery(Name = "pickupPointId")] Guid? PickupPointId);
+        [FromQuery(Name = "pickupPointId")] Guid? PickupPointId,
+        [FromQuery(Name = "verifiedSellerOnly")] bool? VerifiedSellerOnly);
 
     private static async Task<Results<Ok<GetListingsResponse>, ProblemHttpResult>> HandleAsync(
         ClaimsPrincipal user,
@@ -51,7 +52,8 @@ public static class GetListingsEndpoint
             filters.Sort,
             user.GetMemberIdOrNull(),
             filters.Lang,
-            filters.PickupPointId);
+            filters.PickupPointId,
+            filters.VerifiedSellerOnly ?? false);
 
         var result = await handler.HandleAsync(query, ct);
 

@@ -48,6 +48,8 @@ export const enListings = {
   'listings.browse.priceMinShort': 'Min',
   'listings.browse.priceMaxShort': 'Max',
   'listings.browse.order': 'Order',
+  'listings.browse.verifiedSellers': 'Verified sellers',
+  'listings.browse.verifiedSellersLabel': 'Only verified students',
   'listings.browse.reset': 'Reset',
   'listings.browse.loading': 'Loading the listings…',
   'listings.browse.noneTitle': 'No listing matches.',

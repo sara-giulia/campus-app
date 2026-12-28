@@ -218,6 +218,32 @@ public class GetPublicProfileHandlerTests
     }
 
     [Fact]
+    public async Task Given_SellerWithUniversityEmail_When_Handling_Then_StudentVerifiedIsTrue()
+    {
+        var seller = Member.Create("Ana Pop", "ana@info.uaic.ro", Now).Value;
+        var members = BuildMembers(seller);
+        var handler = new GetPublicProfileHandler(members, new FakeListingRepository(), new FakeReviewRepository(), new FakePhotoRepository(), new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new GetPublicProfileQuery(seller.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.StudentVerified.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_SellerWithNonUniversityEmail_When_Handling_Then_StudentVerifiedIsFalse()
+    {
+        var seller = BuildSeller();
+        var members = BuildMembers(seller);
+        var handler = new GetPublicProfileHandler(members, new FakeListingRepository(), new FakeReviewRepository(), new FakePhotoRepository(), new FixedTimeProvider(Now));
+
+        var result = await handler.HandleAsync(new GetPublicProfileQuery(seller.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.StudentVerified.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Given_TwoActiveListingsWithSameCreatedAt_When_Handling_Then_AreOrderedByIdAscending()
     {
         var seller = BuildSeller();
