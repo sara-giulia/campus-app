@@ -245,7 +245,7 @@ public class ConfirmPickupHandlerTests
         saleRecords.Items.Should().BeEmpty();
         logger.Entries.Should().Equal(new FakeLogger<ConfirmPickupHandler>.LogEntry(
             LogLevel.Warning,
-            "Price suggester threw while recording a pickup confirmation; no SaleRecord saved."));
+            "Price suggester threw while recording a sale; no SaleRecord saved for this confirmation."));
     }
 
     [Fact]

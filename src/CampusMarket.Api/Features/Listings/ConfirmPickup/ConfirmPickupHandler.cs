@@ -11,7 +11,7 @@ namespace CampusMarket.Api.Features.Listings.ConfirmPickup;
 // the sale and records the SaleRecord — the same post-confirm bookkeeping ConfirmSaleHandler does for
 // the seller-driven path. The buyer-driven confirmation is a shortcut for the physical handoff; it goes
 // through the same domain method (Listing.ConfirmSale) so the two paths stay in sync.
-public sealed partial class ConfirmPickupHandler(
+public sealed class ConfirmPickupHandler(
     IListingRepository repository,
     ISaleRecordRepository saleRecords,
     INotificationRepository notifications,
@@ -50,7 +50,7 @@ public sealed partial class ConfirmPickupHandler(
             return Result<ConfirmPickupResponse>.Failure(confirmed.Error);
 
         repository.Update(listing);
-        TryAddSaleRecord(listing, reservation.PriceFor(listing), now);
+        SaleRecording.TryRecord(listing, reservation.PriceFor(listing), now, suggester, saleRecords, logger);
 
         // Notify the seller, mirroring the buyer notification ConfirmSaleHandler sends to the buyer.
         var notification = Notification.Create(
@@ -67,39 +67,4 @@ public sealed partial class ConfirmPickupHandler(
         return new ConfirmPickupResponse(listing.Id, listing.Title);
     }
 
-    // Same price-feedback bookkeeping as ConfirmSaleHandler — the sale is already recorded above, so a
-    // suggester error or an empty suggestion only skips this row, never fails the confirmation.
-    private void TryAddSaleRecord(Listing listing, decimal soldPrice, DateTimeOffset now)
-    {
-        int suggested;
-        try
-        {
-            suggested = suggester.Suggest(listing.Title, listing.Description, listing.Category!.Value, listing.Condition!.Value);
-        }
-        catch (Exception ex)
-        {
-            LogSuggesterFailed(logger, ex);
-            return;
-        }
-
-        if (suggested <= 0)
-        {
-            LogSuggesterReturnedNothing(logger, listing.Id);
-            return;
-        }
-
-        var record = SaleRecord.Create(
-            listing.Id, listing.Category!.Value, listing.Condition!.Value,
-            suggestedPrice: suggested,
-            soldPrice: soldPrice,
-            soldAt: now);
-
-        saleRecords.Add(record.Value);
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Price suggester threw while recording a pickup confirmation; no SaleRecord saved.")]
-    private static partial void LogSuggesterFailed(ILogger logger, Exception exception);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Price suggester returned no usable suggestion (<= 0) for listing {ListingId}; no SaleRecord saved.")]
-    private static partial void LogSuggesterReturnedNothing(ILogger logger, Guid listingId);
 }

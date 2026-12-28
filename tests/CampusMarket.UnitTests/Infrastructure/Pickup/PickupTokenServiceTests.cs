@@ -61,15 +61,16 @@ public class PickupTokenServiceTests
 
     [Theory]
     [InlineData("")]
+    [InlineData(null)]
     [InlineData("only.three.parts")]
     [InlineData("not-a-guid.22222222222222222222222222222222.1800000000.signature")]
     [InlineData("11111111111111111111111111111111.not-a-guid.1800000000.signature")]
     [InlineData("11111111111111111111111111111111.22222222222222222222222222222222.not-a-number.signature")]
-    public void Given_MalformedToken_When_Verified_Then_FailsWithInvalidFormat(string token)
+    public void Given_MalformedToken_When_Verified_Then_FailsWithInvalidFormat(string? token)
     {
         var service = Build();
 
-        var verification = service.Verify(token, Now);
+        var verification = service.Verify(token!, Now);
 
         verification.IsValid.Should().BeFalse();
         verification.FailureCode.Should().Be("PickupToken.InvalidFormat");
