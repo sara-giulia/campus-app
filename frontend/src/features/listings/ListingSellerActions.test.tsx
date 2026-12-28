@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
+import { answer } from '../../test/apiClient'
 import { renderPage, t } from '../../test/render'
 import { ListingSellerActions } from './ListingSellerActions'
 import type { ListingDetail } from './types'
@@ -8,6 +9,14 @@ import type { ListingDetail } from './types'
 vi.mock('../../api/client', () => import('../../test/apiClient'))
 vi.mock('./ConfirmSaleButton', () => ({
   ConfirmSaleButton: ({ onConfirmed }: { onConfirmed: () => void }) => <button onClick={onConfirmed}>mock-confirm</button>,
+}))
+vi.mock('./PickupQrDialog', () => ({
+  PickupQrDialog: ({ reservationId, onClose }: { reservationId: string; onClose: () => void }) => (
+    <div role="dialog" aria-label="mock-qr-dialog">
+      <span>qr for {reservationId}</span>
+      <button onClick={onClose}>mock-qr-close</button>
+    </div>
+  ),
 }))
 
 function listing(partial: Partial<ListingDetail> = {}): ListingDetail {
@@ -57,13 +66,52 @@ describe('ListingSellerActions', () => {
 
   it('given a reserved listing when confirm fires then fetches the refreshed detail and bubbles it up', async () => {
     const refreshed = listing({ status: 'Sold' })
-    vi.mocked(api.get).mockResolvedValue(refreshed)
+    answer('get', {
+      '/members/me/listings': { items: [{ id: 'l-1', reservationId: 'r-1' }] },
+      '/listings/l-1': refreshed,
+    })
     const { user, onSaleConfirmed } = render({ listing: listing({ status: 'Reserved' }) })
 
     await user.click(screen.getByRole('button', { name: 'mock-confirm' }))
 
     expect(api.get).toHaveBeenCalledWith('/listings/l-1')
     expect(onSaleConfirmed).toHaveBeenCalledWith(refreshed)
+  })
+
+  it('given a reserved listing with an active reservation when "Show pickup QR" is clicked then opens the QR dialog', async () => {
+    answer('get', { '/members/me/listings': { items: [{ id: 'l-1', reservationId: 'r-1' }] } })
+    const { user } = render({ listing: listing({ status: 'Reserved' }) })
+
+    await user.click(await screen.findByRole('button', { name: t('pickupQr.open') }))
+
+    expect(screen.getByRole('dialog', { name: 'mock-qr-dialog' })).toBeVisible()
+    expect(screen.getByText('qr for r-1')).toBeVisible()
+  })
+
+  it('given the QR dialog is open when the close button is pressed then the dialog disappears', async () => {
+    answer('get', { '/members/me/listings': { items: [{ id: 'l-1', reservationId: 'r-1' }] } })
+    const { user } = render({ listing: listing({ status: 'Reserved' }) })
+    await user.click(await screen.findByRole('button', { name: t('pickupQr.open') }))
+
+    await user.click(screen.getByRole('button', { name: 'mock-qr-close' }))
+
+    expect(screen.queryByRole('dialog', { name: 'mock-qr-dialog' })).toBeNull()
+  })
+
+  it('given a reserved listing without an active reservation when rendered then the QR button is not shown', async () => {
+    answer('get', { '/members/me/listings': { items: [] } })
+    render({ listing: listing({ status: 'Reserved' }) })
+
+    await screen.findByRole('button', { name: 'mock-confirm' })
+    expect(screen.queryByRole('button', { name: t('pickupQr.open') })).toBeNull()
+  })
+
+  it('given the reservation lookup fails when rendered then the QR button stays hidden', async () => {
+    answer('get', { '/members/me/listings': new Error('down') })
+    render({ listing: listing({ status: 'Reserved' }) })
+
+    await screen.findByRole('button', { name: 'mock-confirm' })
+    expect(screen.queryByRole('button', { name: t('pickupQr.open') })).toBeNull()
   })
 
   it('given any status when rendered then the edit link is shown', () => {
