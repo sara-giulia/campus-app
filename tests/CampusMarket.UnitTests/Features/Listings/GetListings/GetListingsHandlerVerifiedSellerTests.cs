@@ -29,6 +29,7 @@ public class GetListingsHandlerVerifiedSellerTests
         _fromVerified = Active(_verifiedStudent.Id, "Algebra book", Now.AddHours(-1));
         _fromRegular = Active(_regularStudent.Id, "Physics notes", Now.AddHours(-2));
         _fromAdmin = Active(_admin.Id, "Calculus manual", Now.AddHours(-3));
+        _repository.VerifiedSellerIds.UnionWith([_verifiedStudent.Id, _admin.Id]);
         _handler = new GetListingsHandler(_repository, _semanticSearch, new FakeMemberBlockRepository(), _members, new FakeListingTranslationRepository(), _clock);
     }
 
@@ -59,6 +60,7 @@ public class GetListingsHandlerVerifiedSellerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Items.Select(i => i.Id).Should().BeEquivalentTo(new[] { _fromVerified.Id, _fromAdmin.Id });
         result.Value.TotalCount.Should().Be(2);
+        _repository.LastSearchFilter!.VerifiedSellerOnly.Should().BeTrue();
     }
 
     [Fact]
@@ -68,5 +70,6 @@ public class GetListingsHandlerVerifiedSellerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.TotalCount.Should().Be(3);
+        _repository.LastSearchFilter!.VerifiedSellerOnly.Should().BeFalse();
     }
 }
