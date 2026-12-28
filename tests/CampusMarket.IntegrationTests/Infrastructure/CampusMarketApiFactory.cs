@@ -26,6 +26,10 @@ public sealed class CampusMarketApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Storage:PhotosPath", PhotosPath);
         builder.UseSetting("Seed:AdminEmail", "");
         builder.UseSetting("Jwt:Key", TestTokens.Key);
+        // The Production guard rejects a missing / dev-prefixed / short pickup token secret at startup
+        // (ValidateCampusMarketProductionConfiguration). Tests never exercise the real QR flow in Prod
+        // mode, so a fixed non-"dev-" random-looking string long enough to pass the check is enough.
+        builder.UseSetting("PickupToken:Secret", "integration-test-pickup-token-secret-32chars");
         // The Production check needs a connection string; the DbContext itself is re-registered below on the same database.
         builder.UseSetting("ConnectionStrings:CampusMarket", SharedPostgres.ConnectionStringFor(_database));
         // The reservation expiry background service must not run during tests.

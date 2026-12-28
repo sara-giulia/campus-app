@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using CampusMarket.Api.Common.Auth;
 using CampusMarket.Api.Common.CQRS;
 using CampusMarket.Api.Common.Email;
+using CampusMarket.Api.Common.Pickup;
 using CampusMarket.Api.Common.Storage;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Members;
@@ -27,6 +28,7 @@ using CampusMarket.Api.Features.Views;
 using CampusMarket.Api.Features.WeeklyDigest;
 using CampusMarket.Api.Infrastructure.Mailing;
 using CampusMarket.Api.Infrastructure.ML;
+using CampusMarket.Api.Infrastructure.Pickup;
 using CampusMarket.Api.Infrastructure.Persistence;
 using CampusMarket.Api.Infrastructure.Persistence.Seed;
 using CampusMarket.Api.Infrastructure.Search;
@@ -71,6 +73,15 @@ public static partial class CampusMarketSetup
         services.AddCampusMarketPush(configuration);
         services.AddCampusMarketHelp(configuration);
 
+        // Pickup QR tokens: HMAC-signed, short-lived handles that let a buyer confirm the handoff by
+        // scanning the seller's QR. The secret must be at least PickupTokenOptions.MinSecretLength chars;
+        // the production guard rejects a default or too-short value at startup.
+        services.AddOptions<PickupTokenOptions>()
+            .Bind(configuration.GetSection(PickupTokenOptions.SectionName))
+            .Validate(o => o.LifetimeMinutes > 0, "PickupToken:LifetimeMinutes must be positive.")
+            .ValidateOnStart();
+        services.AddSingleton<IPickupTokenService, PickupTokenService>();
+
         // Enums are sent as text in JSON ("Active"), not as numbers (1)
         services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -109,6 +120,15 @@ public static partial class CampusMarketSetup
                 "Set the ConnectionStrings__CampusMarket environment variable to a PostgreSQL connection string " +
                 "in key/value form (Host=...;Database=...;Username=...;Password=...;SSL Mode=Require), " +
                 "not a postgresql:// URL, before starting the API in Production.");
+        }
+
+        var pickupSecret = app.Configuration[$"{PickupTokenOptions.SectionName}:Secret"];
+        if (string.IsNullOrWhiteSpace(pickupSecret) || pickupSecret.Length < PickupTokenOptions.MinSecretLength || pickupSecret.StartsWith("dev-", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"{PickupTokenOptions.SectionName}:Secret is missing, uses the development default, or is shorter than {PickupTokenOptions.MinSecretLength} characters. " +
+                $"Set the {PickupTokenOptions.SectionName}__Secret environment variable to a random value of at least " +
+                $"{PickupTokenOptions.MinSecretLength} characters before starting the API in Production.");
         }
 
         var emailHost = app.Configuration[$"{EmailOptions.SectionName}:{nameof(EmailOptions.Host)}"];

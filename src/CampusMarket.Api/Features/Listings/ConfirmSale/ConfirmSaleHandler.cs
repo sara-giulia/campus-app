@@ -6,7 +6,7 @@ using CampusMarket.Api.Domain.Notifications;
 
 namespace CampusMarket.Api.Features.Listings.ConfirmSale;
 
-public sealed partial class ConfirmSaleHandler(
+public sealed class ConfirmSaleHandler(
     IListingRepository repository,
     ISaleRecordRepository saleRecords,
     INotificationRepository notifications,
@@ -40,7 +40,7 @@ public sealed partial class ConfirmSaleHandler(
 
         repository.Update(listing);
         // ConfirmSale succeeded, so the reservation exists; the sold price is the one agreed through an offer, if any.
-        TryAddSaleRecord(listing, reservation!.PriceFor(listing), now);
+        SaleRecording.TryRecord(listing, reservation!.PriceFor(listing), now, suggester, saleRecords, logger);
 
         // Notify the buyer, in the same unit of work.
         if (buyerId is not null)
@@ -60,42 +60,4 @@ public sealed partial class ConfirmSaleHandler(
         return command.ReservationId;
     }
 
-    // Ask the price suggester for what it would have asked for this listing, pair
-    // it with what the seller actually got, and add a SaleRecord. The sale itself
-    // is already confirmed above — a suggester throw or a missing suggestion
-    // (<= 0) only means we skip this feedback row, never that we lose the sale.
-    private void TryAddSaleRecord(Listing listing, decimal soldPrice, DateTimeOffset now)
-    {
-        int suggested;
-        try
-        {
-            // A reserved listing was published, so it has a category and a condition.
-            suggested = suggester.Suggest(listing.Title, listing.Description, listing.Category!.Value, listing.Condition!.Value);
-        }
-        catch (Exception ex)
-        {
-            LogSuggesterFailed(logger, ex);
-            return;
-        }
-
-        if (suggested <= 0)
-        {
-            LogSuggesterReturnedNothing(logger, listing.Id);
-            return;
-        }
-
-        var record = SaleRecord.Create(
-            listing.Id, listing.Category!.Value, listing.Condition!.Value,
-            suggestedPrice: suggested,
-            soldPrice: soldPrice,
-            soldAt: now);
-
-        saleRecords.Add(record.Value);
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Price suggester threw while recording a sale; no SaleRecord saved for this confirmation.")]
-    private static partial void LogSuggesterFailed(ILogger logger, Exception exception);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Price suggester returned no usable suggestion (<= 0) for listing {ListingId}; no SaleRecord saved.")]
-    private static partial void LogSuggesterReturnedNothing(ILogger logger, Guid listingId);
 }
