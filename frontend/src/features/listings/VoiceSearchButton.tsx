@@ -15,8 +15,19 @@ interface SpeechRecognitionLike {
   abort: () => void
 }
 
+interface SpeechRecognitionAlternativeLike {
+  transcript: string
+  confidence: number
+}
+
+interface SpeechRecognitionResultLike {
+  [index: number]: SpeechRecognitionAlternativeLike
+  length: number
+  isFinal: boolean
+}
+
 interface SpeechRecognitionResultEventLike {
-  results: ArrayLike<ArrayLike<{ transcript: string; confidence: number }> & { isFinal: boolean }>
+  results: { [index: number]: SpeechRecognitionResultLike; length: number }
 }
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike
@@ -57,8 +68,13 @@ export function VoiceSearchButton({ onTranscript }: Props) {
     [],
   )
 
-  const Ctor = getRecognitionCtor()
-  if (!Ctor) return null
+  const ctor = getRecognitionCtor()
+  if (!ctor) return null
+
+  // Narrowed-and-re-exported to a const whose type is no longer nullable, so TypeScript keeps it
+  // non-null inside the closures below. The inner functions do not re-narrow outer closure variables
+  // under strict mode, so the alias is the simplest fix that avoids a `!` non-null assertion.
+  const Ctor: SpeechRecognitionCtor = ctor
 
   function errorLabelFromCode(code: string): string {
     switch (code) {
@@ -74,6 +90,25 @@ export function VoiceSearchButton({ onTranscript }: Props) {
     }
   }
 
+  // Picks the final result if any, otherwise the first partial. The SpeechRecognition result list is
+  // non-empty whenever onresult fires, but noUncheckedIndexedAccess treats indexing as nullable, so the
+  // defensive early return keeps strict TS happy and also covers the (never seen in practice) empty
+  // event; an empty return string falls through to "no transcript" in the caller.
+  function extractTranscript(event: SpeechRecognitionResultEventLike): string {
+    let chosen: SpeechRecognitionResultLike | undefined
+    for (let i = 0; i < event.results.length; i++) {
+      const result = event.results[i]
+      if (!result) continue
+      if (result.isFinal) {
+        chosen = result
+        break
+      }
+      chosen ??= result
+    }
+    const alternative = chosen?.[0]
+    return alternative ? alternative.transcript.trim() : ''
+  }
+
   function start() {
     setErrorKey(null)
     const recognition = new Ctor()
@@ -81,9 +116,7 @@ export function VoiceSearchButton({ onTranscript }: Props) {
     recognition.interimResults = false
     recognition.continuous = false
     recognition.onresult = (event) => {
-      const results = Array.from({ length: event.results.length }, (_, i) => event.results[i])
-      const final = results.find((r) => r.isFinal) ?? results[0]
-      const transcript = final[0].transcript.trim()
+      const transcript = extractTranscript(event)
       if (transcript) onTranscript(transcript)
     }
     recognition.onerror = (event) => {

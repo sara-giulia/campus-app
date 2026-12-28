@@ -7,11 +7,18 @@ import { VoiceSearchButton } from './VoiceSearchButton'
 
 // Minimal shape mirrors the one in VoiceSearchButton.tsx — just enough to drive its handlers from a
 // test and inspect what the component passed to the Web Speech API.
+interface FakeResultsEvent {
+  results: {
+    length: number
+    [index: number]: { length: number; isFinal: boolean; [altIndex: number]: { transcript: string; confidence: number } }
+  }
+}
+
 interface FakeRecognition {
   lang: string
   interimResults: boolean
   continuous: boolean
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string; confidence: number }> & { isFinal: boolean }> }) => void) | null
+  onresult: ((event: FakeResultsEvent) => void) | null
   onerror: ((event: { error: string }) => void) | null
   onend: (() => void) | null
   start: ReturnType<typeof vi.fn>
@@ -19,28 +26,10 @@ interface FakeRecognition {
   abort: ReturnType<typeof vi.fn>
 }
 
-function makeRecognition(overrides: Partial<FakeRecognition> = {}): FakeRecognition {
-  return {
-    lang: '',
-    interimResults: false,
-    continuous: false,
-    onresult: null,
-    onerror: null,
-    onend: null,
-    start: vi.fn(),
-    stop: vi.fn(),
-    abort: vi.fn(),
-    ...overrides,
-  }
-}
-
-function makeResultsEvent(transcript: string, isFinal = true) {
-  const result = Object.assign([{ transcript, confidence: 0.9 }], { isFinal }) as ArrayLike<{
-    transcript: string
-    confidence: number
-  }> & { isFinal: boolean }
-  const results = Object.assign([result], { length: 1 }) as ArrayLike<typeof result>
-  return { results }
+function makeResultsEvent(transcript: string, isFinal = true): FakeResultsEvent {
+  const alternative = { transcript, confidence: 0.9 }
+  const result = { 0: alternative, length: 1, isFinal }
+  return { results: { 0: result, length: 1 } }
 }
 
 function installRecognition(ctor: new () => FakeRecognition, key: 'SpeechRecognition' | 'webkitSpeechRecognition' = 'SpeechRecognition') {
@@ -153,6 +142,38 @@ describe('VoiceSearchButton', () => {
     })
 
     expect(onTranscript).not.toHaveBeenCalled()
+  })
+
+  it('given an empty results event when it arrives then does not fire onTranscript', async () => {
+    setupSupport()
+    const onTranscript = vi.fn()
+    renderButton(onTranscript)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: label() }))
+
+    act(() => {
+      currentRecognition!.onresult!({ results: { length: 0 } } as FakeResultsEvent)
+    })
+
+    expect(onTranscript).not.toHaveBeenCalled()
+  })
+
+  it('given a results event with a hole before the final entry then still fires onTranscript', async () => {
+    setupSupport()
+    const onTranscript = vi.fn()
+    renderButton(onTranscript)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: label() }))
+    const alternative = { transcript: 'casio', confidence: 0.9 }
+    const finalResult = { 0: alternative, length: 1, isFinal: true }
+
+    act(() => {
+      currentRecognition!.onresult!({
+        results: { length: 2, 1: finalResult },
+      } as unknown as FakeResultsEvent)
+    })
+
+    expect(onTranscript).toHaveBeenCalledWith('casio')
   })
 
   it('given a non-final result when it arrives then still falls back to the first alternative', async () => {
