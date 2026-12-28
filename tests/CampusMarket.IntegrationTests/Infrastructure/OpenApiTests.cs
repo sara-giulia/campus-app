@@ -20,6 +20,10 @@ public sealed class OpenApiTests : IntegrationTestBase
         """{ "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" }""";
     private const string StringSchema = """{ "type": "string" }""";
 
+    // The Theory below (Given_OpenApiDocument_When_ReadingAGetListingsParameter_Then_ItsSchemaIsTheOnePublishedToday)
+    // pins the exact schema for primitives whose OpenAPI shape depends on query-string binding. `verifiedSellerOnly`
+    // (bool?) is checked separately in Given_OpenApiDocument_When_ReadingVerifiedSellerOnlyParameter_Then_IsBoolean
+    // so a .NET minor update that tweaks the bool schema shape only changes one test.
     public static readonly TheoryData<string, string> ListingsQueryParameters = new()
     {
         { "category", """{ "$ref": "#/components/schemas/Category" }""" },
@@ -35,7 +39,7 @@ public sealed class OpenApiTests : IntegrationTestBase
     };
 
     private static readonly string[] ListingsQueryParameterNames =
-        ["category", "minPrice", "maxPrice", "search", "condition", "sort", "page", "pageSize", "lang", "pickupPointId"];
+        ["category", "minPrice", "maxPrice", "search", "condition", "sort", "page", "pageSize", "lang", "pickupPointId", "verifiedSellerOnly"];
 
     [Fact]
     public async Task Given_DevelopmentEnvironment_When_GettingOpenApiDocument_Then_Returns200WithApiPaths()
@@ -56,7 +60,7 @@ public sealed class OpenApiTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_OpenApiDocument_When_ReadingGetListingsParameters_Then_PublishesExactlyTheTenCamelCaseQueryParametersNoneRequired()
+    public async Task Given_OpenApiDocument_When_ReadingGetListingsParameters_Then_PublishesExactlyTheElevenCamelCaseQueryParametersNoneRequired()
     {
         // Act
         var response = await Client.GetAsync("/openapi/v1.json");
@@ -89,6 +93,28 @@ public sealed class OpenApiTests : IntegrationTestBase
         var schema = parameter["schema"]!;
         JsonNode.DeepEquals(schema, JsonNode.Parse(expectedSchema)).Should().BeTrue(
             $"the schema of '{name}' must stay {expectedSchema}, but it is {schema.ToJsonString()}");
+
+        var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
+        count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_OpenApiDocument_When_ReadingVerifiedSellerOnlyParameter_Then_IsBoolean()
+    {
+        // Act
+        var response = await Client.GetAsync("/openapi/v1.json");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var parameters = await ListingsGetParametersAsync(response);
+
+        var parameter = parameters.Should().ContainSingle(p => p["name"]!.GetValue<string>() == "verifiedSellerOnly").Subject;
+        var schema = parameter["schema"]!.ToJsonString();
+        // The exact bool?-from-query shape depends on the ASP.NET Core OpenAPI generator version (plain
+        // { "type": "boolean" } on some, { "type": ["boolean", "string"] } with a pattern on others); the
+        // test keeps the loose invariant that "boolean" appears in the type while still proving the
+        // parameter is published.
+        schema.Should().Contain("boolean");
 
         var count = await QueryDbAsync(db => db.Set<Listing>().CountAsync());
         count.Should().Be(0);
