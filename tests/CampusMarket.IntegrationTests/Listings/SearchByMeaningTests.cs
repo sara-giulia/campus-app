@@ -663,4 +663,77 @@ public sealed class SearchByMeaningTests : IntegrationTestBase
 
         (await QueryDbAsync(db => db.Set<Listing>().CountAsync())).Should().Be(0);
     }
+
+    // Characterization tests written before the search moves into PostgreSQL (listings search plan, PR 1).
+    // With all four concept groups in the search, a listing with the four has similarity 1 and one with three of them
+    // 0.87: farther, but still within MaxDistanceFromBest (0.15), so both are found by meaning.
+    private const string FourConceptsSearch = "/api/v1/listings?search=laptop%20casti%20bicicleta%20geaca";
+    private const string CloseTitle = "Geaca, bicicleta, casti, laptop";
+    private const string FartherTitle = "Laptop, casti, bicicleta";
+
+    [Theory]
+    [InlineData(1, new[] { "Set laptop casti bicicleta geaca C", "Set laptop casti bicicleta geaca B" }, new[] { SearchMatch.Text, SearchMatch.Text })]
+    [InlineData(2, new[] { "Set laptop casti bicicleta geaca A", CloseTitle }, new[] { SearchMatch.Text, SearchMatch.Meaning })]
+    [InlineData(3, new[] { FartherTitle }, new[] { SearchMatch.Meaning })]
+    public async Task Given_ThreeTextAndTwoMeaningMatches_When_GettingAPageOfTwo_Then_MeaningMatchesContinueAfterTheLastTextMatch(
+        int page, string[] expectedTitles, SearchMatch[] expectedMatches)
+    {
+        // Arrange: the farther meaning match is the newest listing, so an order by date would show.
+        await SeedAsync(
+            Published(CloseTitle, Category.Other, 40m, CreatedAt),
+            Published("Set laptop casti bicicleta geaca A", Category.Other, 40m, CreatedAt.AddHours(1)),
+            Published("Set laptop casti bicicleta geaca B", Category.Other, 40m, CreatedAt.AddHours(2)),
+            Published("Set laptop casti bicicleta geaca C", Category.Other, 40m, CreatedAt.AddHours(3)),
+            Published(FartherTitle, Category.Other, 40m, CreatedAt.AddHours(4)));
+        await using var app = WithSearch();
+        using var client = app.CreateClient();
+        await WaitForIndexedAsync(1);
+
+        // Act
+        var response = await client.GetAsync($"{FourConceptsSearch}&page={page}&pageSize=2");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<GetListingsResponse>(Json);
+        body!.Items.Select(i => i.Title).Should().Equal(expectedTitles);
+        body.Items.Select(i => i.Match!.Value).Should().Equal(expectedMatches);
+        body.Count.Should().Be(expectedTitles.Length);
+        body.TotalCount.Should().Be(5);
+
+        (await EmbeddingsAsync()).Should().HaveCount(5);
+    }
+
+    // The 10 candidates (MaxResults) are chosen before the filters: the ones the filters drop are not replaced by the
+    // next closest listings, although those pass the filters (the test above shows that they are close enough).
+    [Theory]
+    [InlineData("&category=Electronics")]
+    [InlineData("&maxPrice=1000")]
+    public async Task Given_MoreThanTenCloseListings_When_TheFiltersDropSome_Then_TheyAreNotReplaced(string filter)
+    {
+        // Arrange
+        var kept = Enumerable.Range(1, 7)
+            .Select(n => Published($"{CloseTitle} {n}", Category.Electronics, 500m, CreatedAt.AddHours(n))).ToList();
+        var dropped = Enumerable.Range(8, 3)
+            .Select(n => Published($"{CloseTitle} {n}", Category.Textbook, 5000m, CreatedAt.AddHours(n))).ToList();
+        var next = Enumerable.Range(1, 2)
+            .Select(n => Published($"{FartherTitle} {n}", Category.Electronics, 500m, CreatedAt.AddHours(20 + n))).ToList();
+        await SeedAsync([.. kept, .. dropped, .. next]);
+        await using var app = WithSearch();
+        using var client = app.CreateClient();
+        await WaitForIndexedAsync(1);
+
+        // Act
+        var response = await client.GetAsync(FourConceptsSearch + filter);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<GetListingsResponse>(Json);
+        body!.Items.Select(i => i.Id).Should().Equal(kept.Select(l => l.Id).OrderBy(id => id.ToString(), StringComparer.Ordinal));
+        body.Items.Should().OnlyContain(i => i.Match == SearchMatch.Meaning);
+        body.TotalCount.Should().Be(7);
+
+        (await EmbeddingsAsync()).Should().HaveCount(12);
+    }
 }
