@@ -61,7 +61,7 @@ describe('PickupQrDialog', () => {
   })
 
   it('given refresh is pressed after an error then issues a second token request', async () => {
-    api.get
+    vi.mocked(api.get)
       .mockImplementationOnce(() => Promise.reject(new ApiError(500, 'Http.500', 'down')))
       .mockImplementationOnce(() => Promise.resolve({ token: 'abc.123', expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString() }))
     const { user } = open()

@@ -1,7 +1,6 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { api, ApiError } from '../../api/client'
-import { answer } from '../../test/apiClient'
 import { renderPage, STUDENT, t } from '../../test/render'
 import { PickupConfirmPage } from './PickupConfirmPage'
 
@@ -40,7 +39,7 @@ describe('PickupConfirmPage', () => {
   })
 
   it('given the api confirms the pickup when the button is pressed then shows the success card', async () => {
-    api.post.mockResolvedValue({ listingId: 'l-1', listingTitle: 'Manual POO' })
+    vi.mocked(api.post).mockResolvedValue({ listingId: 'l-1', listingTitle: 'Manual POO' })
     const { user } = openLoggedIn('abc.123')
 
     await user.click(screen.getByRole('button', { name: t('pickupConfirm.confirm') }))
@@ -50,7 +49,7 @@ describe('PickupConfirmPage', () => {
   })
 
   it('given the api fails the confirmation then shows the error and keeps the button', async () => {
-    api.post.mockRejectedValue(new ApiError(400, 'PickupToken.Expired', 'expired'))
+    vi.mocked(api.post).mockRejectedValue(new ApiError(400, 'PickupToken.Expired', 'expired'))
     const { user } = openLoggedIn('abc.123')
 
     await user.click(screen.getByRole('button', { name: t('pickupConfirm.confirm') }))
@@ -60,7 +59,7 @@ describe('PickupConfirmPage', () => {
   })
 
   it('given the cancel button on the confirm screen when pressed then goes to listings', async () => {
-    api.post.mockResolvedValue({ listingId: 'l-1', listingTitle: 'Manual POO' })
+    vi.mocked(api.post).mockResolvedValue({ listingId: 'l-1', listingTitle: 'Manual POO' })
     const { user, router } = openLoggedIn('abc.123')
 
     await user.click(screen.getByRole('button', { name: t('pickupConfirm.cancel') }))
@@ -69,7 +68,7 @@ describe('PickupConfirmPage', () => {
   })
 
   it('given the "back to listings" button on the success screen when pressed then goes to listings', async () => {
-    api.post.mockResolvedValue({ listingId: 'l-1', listingTitle: 'Manual POO' })
+    vi.mocked(api.post).mockResolvedValue({ listingId: 'l-1', listingTitle: 'Manual POO' })
     const { user, router } = openLoggedIn('abc.123')
     await user.click(screen.getByRole('button', { name: t('pickupConfirm.confirm') }))
 
