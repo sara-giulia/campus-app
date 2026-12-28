@@ -4,6 +4,7 @@ import { api } from '../../api/client'
 import { errorMessage, isAbort } from '../../app/errorMessage'
 import { Alert, Button, Loading } from '../../app/ui'
 import { useT } from '../../i18n/LanguageContext'
+import { splitHms } from './pickupCountdown'
 
 // POST /api/v1/listings/{id}/reservations/{reservationId}/pickup-token — seller-only endpoint that signs
 // a short-lived HMAC token the buyer will scan.
@@ -80,6 +81,7 @@ export function PickupQrDialog({ listingId, reservationId, onClose }: Props) {
   }, [token])
 
   const expired = secondsLeft !== null && secondsLeft === 0
+  const countdown = secondsLeft !== null && secondsLeft > 0 ? splitHms(secondsLeft) : null
 
   return (
     <div className="pickup-qr-overlay" role="dialog" aria-modal="true" aria-label={t('pickupQr.title')}>
@@ -93,9 +95,7 @@ export function PickupQrDialog({ listingId, reservationId, onClose }: Props) {
         {token && (
           <>
             <canvas ref={canvasRef} className="pickup-qr-dialog__canvas" aria-label={t('pickupQr.canvasLabel')} />
-            <p className="pickup-qr-dialog__countdown">
-              {expired ? t('pickupQr.expired') : secondsLeft !== null ? t('pickupQr.expiresIn', { seconds: secondsLeft }) : ''}
-            </p>
+            <p className="pickup-qr-dialog__countdown">{expired ? t('pickupQr.expired') : countdown ? t('pickupQr.expiresIn', countdown) : ''}</p>
           </>
         )}
 
