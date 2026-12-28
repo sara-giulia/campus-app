@@ -51,6 +51,9 @@ export interface PublicProfile {
   reviewCount: number
   activeListings: PublicListingItem[]
   avatarUrl: string | null
+  // The member has the Student-verified badge (Admin, or a @info.uaic.ro email). Defaults to false
+  // to stay compatible with API answers from before this field was added.
+  studentVerified?: boolean
 }
 
 // An Active listing on the public profile, with what its card shows. coverPhotoUrl: the cover's thumbnail,

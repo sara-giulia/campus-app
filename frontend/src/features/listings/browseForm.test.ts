@@ -12,11 +12,14 @@ describe('browseForm', () => {
         maxPrice: '',
         sort: '',
         pickupPointId: '',
+        verifiedSellerOnly: '',
       })
     })
 
     it('given values in params when read then returns them', () => {
-      const params = new URLSearchParams('search=casio&category=Electronics&minPrice=10&maxPrice=50&sort=price_asc&pickupPointId=pp-1&condition=Good')
+      const params = new URLSearchParams(
+        'search=casio&category=Electronics&minPrice=10&maxPrice=50&sort=price_asc&pickupPointId=pp-1&condition=Good&verifiedSellerOnly=true',
+      )
 
       expect(readForm(params)).toEqual({
         search: 'casio',
@@ -26,6 +29,7 @@ describe('browseForm', () => {
         maxPrice: '50',
         sort: 'price_asc',
         pickupPointId: 'pp-1',
+        verifiedSellerOnly: 'true',
       })
     })
   })

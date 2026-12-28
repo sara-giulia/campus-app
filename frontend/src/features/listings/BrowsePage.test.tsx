@@ -154,6 +154,45 @@ describe('BrowsePage', () => {
     expect(router.state.location.search).toBe('?maxPrice=1990')
   })
 
+  it('given the "verified sellers only" checkbox when the filters are applied then asks for the flag and puts it in the address', async () => {
+    const path = '/listings?verifiedSellerOnly=true&page=1&pageSize=12'
+    serveFiltered(path)
+    const { user, router } = openPage()
+    await pageLoaded()
+
+    await user.click(screen.getByRole('checkbox', { name: t('listings.browse.verifiedSellersLabel') }))
+    await user.click(screen.getByRole('button', { name: t('listings.browse.apply') }))
+
+    await filteredResultShown()
+    expect(api.get).toHaveBeenCalledWith(path, expect.anything())
+    expect(router.state.location.search).toBe('?verifiedSellerOnly=true')
+  })
+
+  it('given "verified sellers only" is ticked and then unticked when the filters are applied then drops the flag', async () => {
+    const path = '/listings?verifiedSellerOnly=true&page=1&pageSize=12'
+    serveFiltered(path)
+    const { user, router } = openPage()
+    await pageLoaded()
+    const checkbox = screen.getByRole('checkbox', { name: t('listings.browse.verifiedSellersLabel') })
+
+    await user.click(checkbox)
+    await user.click(checkbox)
+    await user.click(screen.getByRole('button', { name: t('listings.browse.apply') }))
+
+    expect(router.state.location.search).toBe('')
+  })
+
+  it('given "verified sellers only" is already in the address when the page opens then counts it among the active filters', async () => {
+    const path = '/listings?verifiedSellerOnly=true&page=1&pageSize=12'
+    serve({ [path]: results([LISTING]) })
+
+    openPage('/listings?verifiedSellerOnly=true')
+
+    await filteredResultShown()
+    expect(screen.getByRole('button', { name: t('listings.browse.filtersShowCount', { count: 1 }) })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: t('listings.browse.verifiedSellersLabel') })).toBeChecked()
+  })
+
   it('given an order when the filters are applied then asks for that order and puts it in the address', async () => {
     const path = '/listings?sort=price_desc&page=1&pageSize=12'
     serveFiltered(path)

@@ -214,4 +214,60 @@ public class MemberTests
 
         member.PasswordHash.Should().Be("hashed:new");
     }
+
+    // Feature: Student-verified badge (Member.IsStudentVerified).
+
+    [Fact]
+    public void Given_UniversityEmail_When_Creating_Then_IsStudentVerified()
+    {
+        var member = Member.Create("Ada", "ada@info.uaic.ro", Now).Value;
+
+        member.IsStudentVerified.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_NonUniversityEmail_When_Creating_Then_IsNotStudentVerified()
+    {
+        var member = Member.Create("Ada", "ada@yahoo.com", Now).Value;
+
+        member.IsStudentVerified.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_AdminWithNonUniversityEmail_When_Registering_Then_IsStudentVerified()
+    {
+        var member = Member.Register("Ada", "ada@yahoo.com", "hashed", Now, MemberRole.Admin).Value;
+
+        member.IsStudentVerified.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_StudentWithNonUniversityEmail_When_UpdatingToUniversityEmail_Then_BecomesVerified()
+    {
+        var member = Member.Create("Ada", "ada@yahoo.com", Now).Value;
+
+        member.Update("Ada", "ada@info.uaic.ro");
+
+        member.IsStudentVerified.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_VerifiedStudent_When_UpdatingToNonUniversityEmail_Then_LosesVerification()
+    {
+        var member = Member.Create("Ada", "ada@info.uaic.ro", Now).Value;
+
+        member.Update("Ada", "ada@yahoo.com");
+
+        member.IsStudentVerified.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_AdminWithNonUniversityEmail_When_UpdatingToAnotherNonUniversityEmail_Then_StaysVerified()
+    {
+        var member = Member.Register("Ada", "ada@yahoo.com", "hashed", Now, MemberRole.Admin).Value;
+
+        member.Update("Ada", "ada@gmail.com");
+
+        member.IsStudentVerified.Should().BeTrue();
+    }
 }

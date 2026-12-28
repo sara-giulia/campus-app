@@ -116,6 +116,18 @@ export function BrowseFilters({ form, onFormChange, activePickupPoints, closestO
         </fieldset>
 
         <fieldset className="browse__group">
+          <legend className="browse__group-title">{t('listings.browse.verifiedSellers')}</legend>
+          <label className="browse__closest">
+            <input
+              type="checkbox"
+              checked={form.verifiedSellerOnly === 'true'}
+              onChange={(e) => onFormChange({ ...form, verifiedSellerOnly: e.target.checked ? 'true' : '' })}
+            />
+            <span>{t('listings.browse.verifiedSellersLabel')}</span>
+          </label>
+        </fieldset>
+
+        <fieldset className="browse__group">
           <legend className="browse__group-title">{t('listings.browse.order')}</legend>
           <SelectField label={t('listings.browse.order')} value={form.sort} onChange={(v) => onFormChange({ ...form, sort: v })}>
             <option value="">{form.search.trim() ? SORT_LABELS.relevance : SORT_LABELS.newest}</option>

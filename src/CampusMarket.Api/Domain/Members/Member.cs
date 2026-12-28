@@ -93,6 +93,11 @@ public sealed class Member
         LockedUntil = null;
     }
 
+    // Student-verified badge: true when the member is an Admin or their email is from a recognized
+    // university domain (see Email.StudentDomainSuffix). Computed — no column, no migration — so it
+    // automatically follows a role change or an email update. Admins get the badge unconditionally.
+    public bool IsStudentVerified => IsAdmin || Email.IsFromStudentDomain;
+
     // The profile picture: null without one. Every upload gets a new id, so the file names and the URL
     // change with the picture and a browser can cache it. The files are in IPhotoStorage under the member's id.
     public Guid? AvatarId { get; private set; }

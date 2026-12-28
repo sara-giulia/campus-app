@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../api/client'
-import { Badge } from '../../app/ui'
+import { Badge, VerifiedBadge } from '../../app/ui'
 import { formatPrice, photoSrc, shownPhotos, type GetListingPhotosResponse, type PhotoItem } from './publicTypes'
 import { useCategories } from './categories'
 import { categoryIllustration } from '../../shared/illustrations'
@@ -21,6 +21,9 @@ interface CardListing {
   // The cover's thumbnail URL when the API already sent it (the public profile): null means no photo, and
   // the card does not ask for the photos. Left out, the card loads the listing's photos itself.
   coverPhotoUrl?: string | null
+  // The seller has the Student-verified badge (API: sellerStudentVerified on each ListingSummary).
+  // Only the browse lists send it (GET /listings); other grids leave it out and the badge is not shown.
+  sellerStudentVerified?: boolean
 }
 
 // A listing in a grid: the first photo (or a coloured tile with the category), title, price.
@@ -64,6 +67,11 @@ export function ListingCard({ listing }: { listing: CardListing }) {
         <p className="lcard__meta">
           {labelOf(listing.category)} · {CONDITION_LABELS[listing.condition]}
         </p>
+        {listing.sellerStudentVerified && (
+          <p className="lcard__verified">
+            <VerifiedBadge size="sm" />
+          </p>
+        )}
         {listing.match === 'Meaning' && (
           <p className="lcard__match">
             <Badge tone="accent">{t('listings.card.byMeaning')}</Badge>

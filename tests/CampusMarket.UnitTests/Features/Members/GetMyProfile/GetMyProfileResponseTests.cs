@@ -30,4 +30,34 @@ public class GetMyProfileResponseTests
 
         response.WeeklyDigestEnabled.Should().BeFalse();
     }
+
+    [Fact]
+    public void Given_MemberWithUniversityEmail_When_Mapping_Then_StudentVerifiedIsTrue()
+    {
+        var member = Member.Create("Ana", "ana@info.uaic.ro", Now).Value;
+
+        var response = GetMyProfileResponse.From(member);
+
+        response.StudentVerified.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_MemberWithNonUniversityEmail_When_Mapping_Then_StudentVerifiedIsFalse()
+    {
+        var member = BuildMember();
+
+        var response = GetMyProfileResponse.From(member);
+
+        response.StudentVerified.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_Admin_When_Mapping_Then_StudentVerifiedIsTrue()
+    {
+        var member = Member.Register("Admin", "admin@yahoo.com", "hashed", Now, MemberRole.Admin).Value;
+
+        var response = GetMyProfileResponse.From(member);
+
+        response.StudentVerified.Should().BeTrue();
+    }
 }

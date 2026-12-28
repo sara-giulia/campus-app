@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
-import { Alert, Badge, Card, Loading, PageHeader } from '../../app/ui'
+import { Alert, Badge, Card, Loading, PageHeader, VerifiedBadge } from '../../app/ui'
 import { formatDate } from '../../i18n/format'
 import { BlockedMembersCard } from '../blocks/BlockedMembersCard'
 import { SavedSearchesCard } from '../saved-searches/SavedSearchesCard'
@@ -25,6 +25,9 @@ interface MyProfile {
   twoFactorRequired: boolean
   avatarUrl: string | null
   weeklyDigestEnabled: boolean
+  // See Member.IsStudentVerified on the API: Admin or a university-domain email. Optional for old API
+  // responses, and defaults to false when the field is missing.
+  studentVerified?: boolean
 }
 
 function formatMemberDate(iso: string): string {
@@ -87,6 +90,12 @@ export function MyProfilePage() {
             <dt>{t('profile.details.role')}</dt>
             <dd>
               <Badge tone={profile.role === 'Admin' ? 'accent' : 'neutral'}>{roleLabel}</Badge>
+              {profile.studentVerified && (
+                <>
+                  {' '}
+                  <VerifiedBadge size="md" />
+                </>
+              )}
             </dd>
           </div>
           <div>

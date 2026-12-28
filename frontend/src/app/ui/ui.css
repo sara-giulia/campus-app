@@ -269,6 +269,29 @@
   color: var(--warning);
 }
 
+.verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.verified-badge--sm {
+  height: 18px;
+  font-size: 0.68rem;
+}
+
+.verified-badge--md {
+  height: 22px;
+  font-size: 0.75rem;
+}
+
 .badge--danger {
   background: var(--danger-soft);
   color: var(--danger);

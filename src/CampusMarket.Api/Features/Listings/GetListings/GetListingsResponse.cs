@@ -17,10 +17,13 @@ public sealed record GetListingsItem(
     // True while the paid "Promovează 7 zile" promotion is still running; the frontend renders the
     // "Promovat" label when it is true.
     bool IsPromoted,
+    // True when the seller has the Student-verified badge (Admin or a university-domain email —
+    // Member.IsStudentVerified). The listing card renders a small badge next to the seller's name.
+    bool SellerStudentVerified = false,
     // How the search found it (Text or Meaning); null when there is no search.
     SearchMatch? Match = null)
 {
-    public static GetListingsItem From(Listing listing, SearchMatch? match, DateTimeOffset currentTime) => new(
+    public static GetListingsItem From(Listing listing, SearchMatch? match, DateTimeOffset currentTime, bool sellerStudentVerified) => new(
         listing.Id,
         listing.SellerId,
         listing.Title,
@@ -32,5 +35,6 @@ public sealed record GetListingsItem(
         listing.PickupPointId,
         CustomPickupDto.From(listing.CustomPickup),
         listing.IsPromotedAt(currentTime),
+        sellerStudentVerified,
         match);
 }

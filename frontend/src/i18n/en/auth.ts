@@ -107,6 +107,8 @@ export const enAuth = {
   'profile.details.email': 'Email',
   'profile.details.role': 'Role',
   'profile.details.memberSince': 'Member since',
+  'profile.studentVerified.label': 'Verified student',
+  'profile.studentVerified.title': 'This account signed up with a university email (@info.uaic.ro) or is an admin.',
   'profile.name.title': 'Change the name',
   'profile.name.label': 'Name',
   'profile.name.updated': 'The name was updated.',

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { api } from '../../api/client'
 import { errorMessage, isAbort } from '../../app/errorMessage'
-import { Alert, Avatar, Card, EmptyState, Loading, Pagination } from '../../app/ui'
+import { Alert, Avatar, Card, EmptyState, Loading, Pagination, VerifiedBadge } from '../../app/ui'
 import { BlockButton } from '../blocks/BlockButton'
 import { ReportMemberButton } from '../member-reports/ReportMemberButton'
 import { ListingGrid } from '../listings/ListingCard'
@@ -77,7 +77,15 @@ function SellerProfile({ id }: { id: string }) {
       <header className="seller__head">
         <Avatar url={profile.avatarUrl} initials={profile.name.slice(0, 1).toUpperCase()} className="seller__avatar" />
         <div>
-          <h1 className="seller__name">{profile.name}</h1>
+          <h1 className="seller__name">
+            {profile.name}
+            {profile.studentVerified && (
+              <>
+                {' '}
+                <VerifiedBadge size="md" />
+              </>
+            )}
+          </h1>
           <p className="seller__meta">
             {t('reviews.seller.memberSince', { date: formatDate(profile.memberSince) })}
             {' · '}

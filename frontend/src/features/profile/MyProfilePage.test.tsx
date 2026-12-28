@@ -196,4 +196,29 @@ describe('MyProfilePage', () => {
     await user.click(screen.getByRole('button', { name: 'mock-digest-change' }))
     expect(screen.getByTestId('mock-digest-enabled')).toHaveTextContent('true')
   })
+
+  it('given studentVerified is true when loaded then shows the verified badge', async () => {
+    answer('get', {
+      '/members/me': { ...PROFILE, studentVerified: true },
+      '/members/me/favorites/saved-searches': { items: [] },
+      '/members/me/blocks': { items: [] },
+    })
+
+    open()
+
+    expect(await screen.findByText(t('profile.studentVerified.label'))).toBeVisible()
+  })
+
+  it('given studentVerified is false when loaded then does not show the verified badge', async () => {
+    answer('get', {
+      '/members/me': { ...PROFILE, studentVerified: false },
+      '/members/me/favorites/saved-searches': { items: [] },
+      '/members/me/blocks': { items: [] },
+    })
+
+    open()
+
+    await screen.findByText('Ana')
+    expect(screen.queryByText(t('profile.studentVerified.label'))).not.toBeInTheDocument()
+  })
 })

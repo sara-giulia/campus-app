@@ -107,6 +107,8 @@ export const roAuth = {
   'profile.details.email': 'Email',
   'profile.details.role': 'Rol',
   'profile.details.memberSince': 'Membru din',
+  'profile.studentVerified.label': 'Student verificat',
+  'profile.studentVerified.title': 'Contul s-a înregistrat cu un email universitar (@info.uaic.ro) sau este administrator.',
   'profile.name.title': 'Schimbă numele',
   'profile.name.label': 'Nume',
   'profile.name.updated': 'Numele a fost actualizat.',

@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { answer } from '../../test/apiClient'
-import { renderPage, STUDENT } from '../../test/render'
+import { renderPage, STUDENT, t } from '../../test/render'
 import { SellerProfilePage } from './SellerProfilePage'
 import type { PublicProfile } from '../listings/publicTypes'
 
@@ -124,6 +124,31 @@ describe('SellerProfilePage', () => {
     })
     open()
     expect(await screen.findByText('Ana')).toBeVisible()
+  })
+
+  it('given studentVerified is true when the page opens then shows the verified badge next to the name', async () => {
+    answer('get', {
+      '/categories': CATEGORIES,
+      '/members/m-1/profile': profile({ studentVerified: true }),
+      '/members/m-1/reviews?page=1&pageSize=10': reviews(),
+    })
+
+    open()
+
+    expect(await screen.findByText(t('profile.studentVerified.label'))).toBeVisible()
+  })
+
+  it('given studentVerified is false when the page opens then does not show the verified badge', async () => {
+    answer('get', {
+      '/categories': CATEGORIES,
+      '/members/m-1/profile': profile({ studentVerified: false }),
+      '/members/m-1/reviews?page=1&pageSize=10': reviews(),
+    })
+
+    open()
+
+    await screen.findByText('Ana')
+    expect(screen.queryByText(t('profile.studentVerified.label'))).not.toBeInTheDocument()
   })
 
   it('given a profile with active listings when the page opens then shows the listing grid', async () => {
