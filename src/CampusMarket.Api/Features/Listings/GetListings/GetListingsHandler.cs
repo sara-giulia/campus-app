@@ -116,6 +116,7 @@ public sealed class GetListingsHandler(
 
         // long: for a very large page the int product overflows to a negative offset, which is the first page.
         var offset = (long)(query.Page - 1) * query.PageSize;
+        // Stryker disable once Equality : at exactly ranked.Count, Skip already gives the same empty page and total
         if (offset >= ranked.Count)
             return ([], ranked.Count);
 
