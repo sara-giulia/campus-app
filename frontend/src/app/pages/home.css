@@ -1,11 +1,11 @@
-/* Landing page from the sketches: big title on the left, a 2×2 collage on the right. */
+/* Landing page from the sketches: big title on the left, a stacked card deck on the right. */
 
 .home {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 64px;
   align-items: center;
-  padding: 40px 0 24px;
+  padding: 8px 0 24px;
 }
 
 .home__title {
@@ -36,56 +36,81 @@
   color: var(--ink-soft);
 }
 
-.home__collage {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+/* ---------- stacked card deck (Tinder-style) ---------- */
+
+.home__deck {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  aspect-ratio: 1 / 1.1;
+  touch-action: pan-y;
 }
 
-.home__tile {
-  position: relative;
-  aspect-ratio: 1 / 1.05;
+.home__card {
+  position: absolute;
+  inset: 0;
   border-radius: var(--radius-lg);
   display: flex;
-  align-items: flex-end;
-  padding: 16px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 24px;
+  box-shadow: var(--shadow-lg);
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.home__tile img {
+.home__card--front {
+  cursor: grab;
+}
+
+.home__card--front:active {
+  cursor: grabbing;
+}
+
+.home__card img {
   position: absolute;
-  inset: 10% 14% 22%;
-  width: 72%;
-  height: 68%;
+  inset: 8% 10% 22%;
+  width: 80%;
+  height: 72%;
   object-fit: contain;
+  pointer-events: none;
 }
 
-.home__tile span {
+.home__card span {
   position: relative;
-  padding: 6px 12px;
+  padding: 8px 16px;
   border-radius: 999px;
   background: var(--surface);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 650;
   box-shadow: var(--shadow-sm);
 }
 
-.home__tile--blue {
+.home__card--blue {
   background: var(--tile-blue);
 }
-.home__tile--yellow {
+.home__card--yellow {
   background: var(--tile-yellow);
 }
-.home__tile--green {
+.home__card--green {
   background: var(--tile-green);
 }
-.home__tile--peach {
+.home__card--peach {
   background: var(--tile-peach);
 }
 
 @media (max-width: 900px) {
   .home {
     grid-template-columns: 1fr;
-    gap: 40px;
-    padding-top: 16px;
+    gap: 32px;
+    padding-top: 4px;
+  }
+
+  .home__deck {
+    max-width: 360px;
   }
 }

@@ -1,20 +1,20 @@
 import { LatestListings } from '../../features/listings/LatestListings'
 import { useT } from '../../i18n/LanguageContext'
 import type { TKey } from '../../i18n/ro'
-import { categoryIllustration } from '../../shared/illustrations'
 import { useAuth } from '../auth/AuthContext'
 import { ArrowRightIcon, ButtonLink } from '../ui'
+import { StackedCardDeck, type StackedCardDeckTile } from './StackedCardDeck'
 import './home.css'
 
-// Four of the API categories, shown as the photo collage of the sketch until listings have photos.
-const tiles = [
-  { label: 'home.tile.books', category: 'Textbook', tone: 'blue' },
-  { label: 'home.tile.electronics', category: 'Electronics', tone: 'yellow' },
-  { label: 'home.tile.notes', category: 'Notes', tone: 'green' },
-  { label: 'home.tile.lab', category: 'LabEquipment', tone: 'peach' },
-] as const satisfies { label: TKey; category: string; tone: string }[]
+// Four of the API categories, shown as a stacked card deck (Tinder-style) until listings have photos.
+const tiles: readonly StackedCardDeckTile[] = [
+  { label: 'home.tile.books' satisfies TKey, category: 'Textbook', tone: 'blue' },
+  { label: 'home.tile.electronics' satisfies TKey, category: 'Electronics', tone: 'yellow' },
+  { label: 'home.tile.notes' satisfies TKey, category: 'Notes', tone: 'green' },
+  { label: 'home.tile.lab' satisfies TKey, category: 'LabEquipment', tone: 'peach' },
+]
 
-// Landing page from the sketches (hero + collage), then the newest listings.
+// Landing page from the sketches (hero + stacked card deck), then the newest listings.
 export function HomePage() {
   const { user } = useAuth()
   const t = useT()
@@ -42,14 +42,7 @@ export function HomePage() {
           </div>
         </div>
 
-        <div className="home__collage" aria-hidden="true">
-          {tiles.map((tile) => (
-            <div key={tile.label} className={`home__tile home__tile--${tile.tone}`}>
-              <img src={categoryIllustration(tile.category)} alt="" />
-              <span>{t(tile.label)}</span>
-            </div>
-          ))}
-        </div>
+        <StackedCardDeck tiles={tiles} />
       </section>
       <LatestListings />
     </>
