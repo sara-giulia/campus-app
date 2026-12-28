@@ -8,7 +8,9 @@ using CampusMarket.Api.Features.Listings.UpdateListing;
 using CampusMarket.Api.Features.Listings.PublishListing;
 using CampusMarket.Api.Features.Listings.ReserveListing;
 using CampusMarket.Api.Features.Listings.CancelReservation;
+using CampusMarket.Api.Features.Listings.ConfirmPickup;
 using CampusMarket.Api.Features.Listings.ConfirmSale;
+using CampusMarket.Api.Features.Listings.GeneratePickupToken;
 using CampusMarket.Api.Features.Listings.SuggestPrice;
 using CampusMarket.Api.Features.Listings.SuggestCategory;
 using CampusMarket.Api.Features.Listings.SuggestPhotoCategory;
@@ -38,6 +40,8 @@ public static class ListingsEndpoints
         ReserveListingEndpoint.Map(group);
         CancelReservationEndpoint.Map(group);
         ConfirmSaleEndpoint.Map(group);
+        GeneratePickupTokenEndpoint.Map(group);
+        ConfirmPickupEndpoint.Map(group);
         SuggestPriceEndpoint.Map(group);
         SuggestCategoryEndpoint.Map(group);
         SuggestPhotoCategoryEndpoint.Map(group);
