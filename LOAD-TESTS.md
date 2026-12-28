@@ -6,6 +6,7 @@ Critical endpoints: search listings, login and publish a listing. Scripts in `lo
 |---|---|
 | `search.js` | `GET /api/v1/listings?page=1&pageSize=20`, always the same URL, so it is served from the output cache (30 s) after the first request |
 | `search-filtered.js` | `GET /api/v1/listings?search=...` with a category, price range, sort and page that change every time, plus a unique `nocache` value so the output cache never answers: the full search (words + meaning) runs every time |
+| `browse-filtered.js` | `GET /api/v1/listings` without a search text: a category, price range, sort and page (1 to 5) that change every time, plus a unique `nocache` value, so every request filters, sorts, counts and pages the listings |
 | `login.js` | `POST /api/v1/auth/login` for one test member registered in `setup()` (2FA is off for a new member, so the response has the tokens) |
 | `publish-listing.js` | `POST /api/v1/listings` (draft) → `POST /api/v1/listings/{id}/photos` (12 KB JPEG, `frontend/e2e/fixtures/listing-photo.jpg`) → `POST /api/v1/listings/{id}/publish`, for one seller registered and logged in in `setup()` |
 | `price-suggestion.js` | unchanged, from the earlier run |
@@ -48,6 +49,7 @@ Every script has the same three kinds of thresholds: error rate `http_req_failed
 |---|---|---|---|
 | Search, cached | < 100 ms | > 500 req/s | Served from memory; anything near 100 ms means the cache stopped working. |
 | Search with filters | < 500 ms | > 50 req/s | The page a student types into; under half a second still feels instant. It runs the word search, the meaning search (ONNX embedding of the query, cached per text) and a sort. |
+| Browse with filters | < 500 ms | > 50 req/s | Same page and same budget as the search with filters, without the word and meaning search. |
 | Login | < 800 ms | > 20 req/s | The password check is PBKDF2 (ASP.NET Core Identity hasher), slow on purpose; a login once in a while may take most of a second. 20 logins/s is far above the real peak (the start of a semester). |
 | Publish: create / photo / publish | < 300 / 800 / 500 ms | > 15 req/s (5 listings/s) | Create and publish are a few rows; the photo is decoded, resized, turned to WebP with a thumbnail and saved, so it gets the largest budget. |
 
@@ -89,7 +91,7 @@ Needs Docker and the .NET SDK. No k6 install: k6 runs from the pinned image `gra
 3. In a second terminal, run the scripts one by one (search first: it seeds the 200 published listings):
 
    ```bash
-   for s in search search-filtered login publish-listing; do
+   for s in search search-filtered browse-filtered login publish-listing; do
      MSYS_NO_PATHCONV=1 docker run --rm -u 0 -v "$(pwd -W):/work" -w /work \
        -e BASE_URL=http://host.docker.internal:5112 \
        grafana/k6:2.4.0 run --quiet load-tests/$s.js
@@ -97,6 +99,8 @@ Needs Docker and the .NET SDK. No k6 install: k6 runs from the pinned image `gra
    ```
 
    On Linux or macOS use `-v "$(pwd):/work"` and drop `MSYS_NO_PATHCONV=1`; on Linux add `--add-host=host.docker.internal:host-gateway`. The repository is mounted so k6 can read the photo in `frontend/e2e` and write `load-tests/results/`. A threshold that fails makes k6 exit with code 99.
+
+   To run only one script, put its name in the loop, for example `for s in browse-filtered; do`. `browse-filtered.js` and `search-filtered.js` need only the 200 seeded listings; for a much larger catalog seed the database with SQL first, because creating thousands of listings in `setup()` takes longer than k6's 60 s setup limit.
 
    `price-suggestion.js` also needs a token: `-e TOKEN=<token from POST /api/v1/auth/login>`.
 

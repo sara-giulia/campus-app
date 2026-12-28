@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using CampusMarket.Api.Domain.Blocks;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.Members;
 using CampusMarket.Api.Domain.PickupPoints;
 using CampusMarket.Api.Domain.Translations;
 using CampusMarket.Api.Features.Listings.GetListings;
@@ -14,6 +16,7 @@ namespace CampusMarket.IntegrationTests.Listings;
 public sealed class GetListingsTests : IntegrationTestBase
 {
     private static readonly Guid SellerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid AdminId = Guid.Parse("33333333-3333-3333-3333-333333333333");
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
@@ -548,4 +551,419 @@ public sealed class GetListingsTests : IntegrationTestBase
         listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
         return listing;
     }
+
+    // --- Characterization tests written before the search moves into PostgreSQL (listings search plan, PR 1).
+    // They pin today's order, totals and matches; the refactor must keep every one of them green.
+    // Not pinned on purpose: page=2147483647. Today the offset overflows and the first page comes back; it was
+    // decided that it returns an empty page with the correct total after the refactor, so its test comes with PR 2.
+
+    [Theory]
+    [InlineData("newest", "Carte B", "Carte C", "Carte A")]
+    [InlineData("price_desc", "Carte A", "Carte B", "Carte C")]
+    public async Task Given_ListingsWithDifferentPricesAndDates_When_Sorting_Then_Returns200InThatOrder(string sort, params string[] expectedTitles)
+    {
+        // Arrange
+        await SeedAsync(
+            Published("Carte A", 90m, CreatedAt),
+            Published("Carte B", 40m, CreatedAt.AddHours(2)),
+            Published("Carte C", 10m, CreatedAt.AddHours(1)));
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?sort={sort}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Title).Should().Equal(expectedTitles);
+        body.TotalCount.Should().Be(3);
+
+        (await CountListingsAsync()).Should().Be(3);
+    }
+
+    public static TheoryData<string, int> EverySortAndPage()
+    {
+        var data = new TheoryData<string, int>();
+        foreach (var sort in new[] { "", "sort=relevance&", "sort=newest&", "sort=price_asc&", "sort=price_desc&" })
+        {
+            for (var page = 1; page <= 3; page++)
+                data.Add(sort, page);
+        }
+
+        return data;
+    }
+
+    // One row per page: the pages of one order never repeat or miss a listing only if each is exactly its slice by id.
+    [Theory]
+    [MemberData(nameof(EverySortAndPage))]
+    public async Task Given_ListingsWithTheSamePriceAndDate_When_GettingAPage_Then_TheyAreOrderedById(string sort, int page)
+    {
+        // Arrange
+        var byId = await SeedFiveWithTheSamePriceAndDateAsync();
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?{sort}page={page}&pageSize=2");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Id).Should().Equal(byId.Skip((page - 1) * 2).Take(2));
+        body.TotalCount.Should().Be(5);
+
+        (await CountListingsAsync()).Should().Be(5);
+    }
+
+    [Theory]
+    [InlineData("price_asc")]
+    [InlineData("price_desc")]
+    public async Task Given_ListingsWithTheSamePriceAndDifferentDates_When_SortingByPrice_Then_TheTieIsBrokenByIdNotByDate(string sort)
+    {
+        // Arrange: the bigger the id, the newer the listing, so newest first would be the opposite order.
+        var byId = await SeedFiveWithTheSamePriceAndDateAsync();
+        await MakeNewerInOrderAsync(byId);
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?sort={sort}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Id).Should().Equal(byId);
+
+        (await CountListingsAsync()).Should().Be(5);
+    }
+
+    // P = promoted now, E = the promotion ended, N = never promoted (PromotedUntil is NULL). Only P comes first:
+    // E and N are one group, so a NULL sorted before the others in SQL would show here.
+    [Theory]
+    [InlineData("", "Carte P2", "Carte P1", "Carte E2", "Carte N2", "Carte E1", "Carte N1")]
+    [InlineData("?sort=relevance", "Carte P2", "Carte P1", "Carte E2", "Carte N2", "Carte E1", "Carte N1")]
+    [InlineData("?sort=newest", "Carte P2", "Carte P1", "Carte E2", "Carte N2", "Carte E1", "Carte N1")]
+    [InlineData("?sort=price_asc", "Carte P2", "Carte P1", "Carte N2", "Carte E1", "Carte E2", "Carte N1")]
+    [InlineData("?sort=price_desc", "Carte P1", "Carte P2", "Carte N1", "Carte E2", "Carte E1", "Carte N2")]
+    [InlineData("?search=carte", "Carte P2", "Carte P1", "Carte E2", "Carte N2", "Carte E1", "Carte N1")]
+    [InlineData("?search=carte&sort=price_desc", "Carte P1", "Carte P2", "Carte N1", "Carte E2", "Carte E1", "Carte N2")]
+    public async Task Given_PromotedExpiredAndNeverPromotedListings_When_GettingListings_Then_OnlyTheRunningPromotionsComeFirst(
+        string query, params string[] expectedTitles)
+    {
+        // Arrange
+        var running = DateTimeOffset.UtcNow.AddDays(7).ToMicroseconds();
+        var ended = DateTimeOffset.UtcNow.AddDays(-1).ToMicroseconds();
+        var p1 = Published("Carte P1", 60m, CreatedAt);
+        var p2 = Published("Carte P2", 20m, CreatedAt.AddHours(3));
+        var e1 = Published("Carte E1", 30m, CreatedAt.AddHours(2));
+        var e2 = Published("Carte E2", 40m, CreatedAt.AddHours(5));
+        var n1 = Published("Carte N1", 50m, CreatedAt.AddHours(1));
+        var n2 = Published("Carte N2", 10m, CreatedAt.AddHours(4));
+        p1.Promote(running);
+        p2.Promote(running);
+        e1.Promote(ended);
+        e2.Promote(ended);
+        await SeedAsync(p1, p2, e1, e2, n1, n2);
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings{query}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Title).Should().Equal(expectedTitles);
+        body.Items.Select(i => i.IsPromoted).Should().Equal(true, true, false, false, false, false);
+        body.TotalCount.Should().Be(6);
+
+        (await CountListingsAsync()).Should().Be(6);
+    }
+
+    [Theory]
+    [InlineData("""UPDATE "Listings" SET "Price" = NULL WHERE "Title" = 'Carte incompleta'""", "")]
+    [InlineData("""UPDATE "Listings" SET "Price" = NULL WHERE "Title" = 'Carte incompleta'""", "?sort=price_asc")]
+    [InlineData("""UPDATE "Listings" SET "Price" = NULL WHERE "Title" = 'Carte incompleta'""", "?minPrice=1&maxPrice=1000")]
+    [InlineData("""UPDATE "Listings" SET "Price" = NULL WHERE "Title" = 'Carte incompleta'""", "?search=carte")]
+    [InlineData("""UPDATE "Listings" SET "Category" = NULL WHERE "Title" = 'Carte incompleta'""", "")]
+    [InlineData("""UPDATE "Listings" SET "Condition" = NULL WHERE "Title" = 'Carte incompleta'""", "")]
+    public async Task Given_ActiveRowMadeIncompleteInTheDatabase_When_GettingListings_Then_Returns200WithoutIt(string sql, string query)
+    {
+        // Arrange
+        var complete = Published("Carte completa", 40m, CreatedAt);
+        await SeedAsync(complete, Published("Carte incompleta", 40m, CreatedAt.AddHours(1)));
+        (await QueryDbAsync(db => db.Database.ExecuteSqlRawAsync(sql))).Should().Be(1);
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings{query}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Id).Should().Equal(complete.Id);
+        body.TotalCount.Should().Be(1);
+
+        var active = await QueryDbAsync(db => db.Set<Listing>().CountAsync(l => l.Status == ListingStatus.Active));
+        active.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData("minPrice=10.50", "Carte 10.51", "Carte 10.50")]
+    [InlineData("maxPrice=10.50", "Carte 10.50", "Carte 10.49")]
+    public async Task Given_PricesWithDecimals_When_FilteringByOneLimit_Then_TheLimitIsInclusive(string filter, params string[] expectedTitles)
+    {
+        // Arrange
+        await SeedAsync(
+            Published("Carte 10.49", 10.49m, CreatedAt),
+            Published("Carte 10.50", 10.50m, CreatedAt.AddHours(1)),
+            Published("Carte 10.51", 10.51m, CreatedAt.AddHours(2)));
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?{filter}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Title).Should().Equal(expectedTitles);
+        body.TotalCount.Should().Be(2);
+
+        (await CountListingsAsync()).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Given_SuspendedSellers_When_GettingListings_Then_OnlyAnEndedSuspensionIsBackInItemsAndTotal()
+    {
+        // Arrange
+        var now = DateTimeOffset.UtcNow.ToMicroseconds();
+        var permanent = Member.Create("Ana Pop", "ana@student.ro", CreatedAt).Value;
+        var temporary = Member.Create("Dan Ion", "dan@student.ro", CreatedAt).Value;
+        var ended = Member.Create("Ion Radu", "ion@student.ro", CreatedAt).Value;
+        permanent.Suspend(AdminId, "spam", null, now.AddDays(-10)).IsSuccess.Should().BeTrue();
+        temporary.Suspend(AdminId, "spam", now.AddDays(1), now.AddDays(-10)).IsSuccess.Should().BeTrue();
+        ended.Suspend(AdminId, "spam", now.AddDays(-1), now.AddDays(-10)).IsSuccess.Should().BeTrue();
+        var fromEnded = Published("Carte ended", 40m, CreatedAt.AddHours(2), ended.Id);
+        var fromOther = Published("Carte other", 40m, CreatedAt);
+        await SeedAsync(
+            permanent, temporary, ended, fromEnded, fromOther,
+            Published("Carte permanent", 40m, CreatedAt.AddHours(3), permanent.Id),
+            Published("Carte temporary", 40m, CreatedAt.AddHours(1), temporary.Id));
+
+        // Act
+        var response = await Client.GetAsync("/api/v1/listings");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Id).Should().Equal(fromEnded.Id, fromOther.Id);
+        body.TotalCount.Should().Be(2);
+
+        (await CountListingsAsync()).Should().Be(4);
+    }
+
+    // The block works one way: the seller who blocked the viewer is still shown.
+    [Theory]
+    [InlineData(1, "Carte 5", "Carte 3")]
+    [InlineData(2, "Carte 1")]
+    public async Task Given_BlockedSeller_When_GettingAPage_Then_TheirListingsAreInNoPageAndNotInTheTotal(int page, params string[] expectedTitles)
+    {
+        // Arrange
+        var viewer = Member.Create("Ana Pop", "ana@student.ro", CreatedAt).Value;
+        var blocked = Member.Create("Dan Ion", "dan@student.ro", CreatedAt).Value;
+        var blockedTheViewer = Member.Create("Ion Radu", "ion@student.ro", CreatedAt).Value;
+        await SeedAsync(viewer, blocked, blockedTheViewer);
+        await SeedAsync(
+            MemberBlock.Create(viewer.Id, blocked.Id, CreatedAt).Value,
+            MemberBlock.Create(blockedTheViewer.Id, viewer.Id, CreatedAt).Value,
+            Published("Carte 1", 40m, CreatedAt.AddHours(1)),
+            Published("Carte 2", 40m, CreatedAt.AddHours(2), blocked.Id),
+            Published("Carte 3", 40m, CreatedAt.AddHours(3), blockedTheViewer.Id),
+            Published("Carte 4", 40m, CreatedAt.AddHours(4), blocked.Id),
+            Published("Carte 5", 40m, CreatedAt.AddHours(5)));
+        AuthenticateAs(viewer.Id);
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?page={page}&pageSize=2");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Title).Should().Equal(expectedTitles);
+        body.TotalCount.Should().Be(3);
+
+        (await CountListingsAsync()).Should().Be(5);
+    }
+
+    [Theory]
+    [InlineData(1, "Carte student 2", "Carte admin")]
+    [InlineData(2, "Carte student 1")]
+    public async Task Given_SellersWithSimilarEmailDomains_When_GettingAPageOfVerifiedSellersOnly_Then_OnlyAdminsAndTheExactDomainCount(
+        int page, params string[] expectedTitles)
+    {
+        // Arrange
+        var student = Member.Create("Ana Pop", "ana@info.uaic.ro", CreatedAt).Value;
+        var admin = Member.Register("Admin", "admin@yahoo.com", "hashed", CreatedAt, MemberRole.Admin).Value;
+        var longer = Member.Create("Dan Ion", "dan@info.uaic.ro.other.com", CreatedAt).Value;
+        var subdomain = Member.Create("Ion Radu", "ion@student.info.uaic.ro", CreatedAt).Value;
+        await SeedAsync(
+            student, admin, longer, subdomain,
+            Published("Carte student 1", 40m, CreatedAt, student.Id),
+            Published("Carte longer", 40m, CreatedAt.AddHours(1), longer.Id),
+            Published("Carte admin", 40m, CreatedAt.AddHours(2), admin.Id),
+            Published("Carte subdomain", 40m, CreatedAt.AddHours(3), subdomain.Id),
+            Published("Carte student 2", 40m, CreatedAt.AddHours(4), student.Id));
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?verifiedSellerOnly=true&page={page}&pageSize=2");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Title).Should().Equal(expectedTitles);
+        body.Items.Should().OnlyContain(i => i.SellerStudentVerified);
+        body.TotalCount.Should().Be(3);
+
+        (await CountListingsAsync()).Should().Be(5);
+    }
+
+    // The last two would find a listing if % and _ were LIKE wildcards.
+    [Theory]
+    [InlineData("%", "Reducere 50% la carte")]
+    [InlineData("_", "Caiet_A4")]
+    [InlineData(@"\", @"Disc C:\temp")]
+    [InlineData("man%")]
+    [InlineData("man_al")]
+    public async Task Given_SearchWithLikeWildcards_When_Searching_Then_TheyAreOrdinaryCharacters(string search, params string[] expectedTitles)
+    {
+        // Arrange
+        await SeedAsync(
+            Published("Reducere 50% la carte", 40m, CreatedAt),
+            Published("Caiet_A4", 40m, CreatedAt.AddHours(1)),
+            Published(@"Disc C:\temp", 40m, CreatedAt.AddHours(2)),
+            Published("Manual simplu", 40m, CreatedAt.AddHours(3)));
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?search={Uri.EscapeDataString(search)}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Title).Should().Equal(expectedTitles);
+        body.TotalCount.Should().Be(expectedTitles.Length);
+
+        (await CountListingsAsync()).Should().Be(4);
+    }
+
+    // The last title is written with the old cedilla letters (U+015E, U+0162), the search with the comma ones.
+    [Theory]
+    [InlineData("Căști wireless", "casti")]
+    [InlineData("Casti wireless", "Căști")]
+    [InlineData("CALCULATOR ȘTIINȚIFIC", "stiintific")]
+    [InlineData("CALCULATOR \u015ETIIN\u0162IFIC", "științific")]
+    public async Task Given_TitleOrSearchWithDiacritics_When_Searching_Then_TheListingIsFoundByItsWords(string title, string search)
+    {
+        // Arrange
+        var match = Published(title, 40m, CreatedAt);
+        await SeedAsync(match, Published("Manual simplu", 40m, CreatedAt.AddHours(1)));
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?search={Uri.EscapeDataString(search)}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Id).Should().Equal(match.Id);
+        body.Items[0].Title.Should().Be(title);
+        body.Items[0].Match.Should().Be(SearchMatch.Text);
+        body.TotalCount.Should().Be(1);
+
+        (await CountListingsAsync()).Should().Be(2);
+    }
+
+    // PostgreSQL refuses a NUL character in a text parameter, so a search text sent to SQL must not become a 500.
+    [Theory]
+    [InlineData("%00")]
+    [InlineData("Manual%00")]
+    public async Task Given_NulCharacterInTheSearch_When_Searching_Then_Returns200WithNoListings(string encodedSearch)
+    {
+        // Arrange
+        await SeedAsync(Published("Manual simplu", 40m, CreatedAt));
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?search={encodedSearch}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Should().BeEmpty();
+        body.TotalCount.Should().Be(0);
+
+        (await CountListingsAsync()).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("page=3&pageSize=2", 3, 3)]
+    [InlineData("search=oop&page=2&pageSize=2", 2, 2)]
+    public async Task Given_ThreeListings_When_RequestingAPagePastTheEnd_Then_Returns200WithNoItemsAndTheSameTotal(string query, int page, int total)
+    {
+        // Arrange
+        await SeedThreeListingsAsync();
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?{query}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Should().BeEmpty();
+        body.Count.Should().Be(0);
+        body.TotalCount.Should().Be(total);
+        body.Page.Should().Be(page);
+        body.PageSize.Should().Be(2);
+
+        (await CountListingsAsync()).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Given_SellerWithoutAMemberRow_When_GettingListings_Then_TheListingIsShownWithoutTheBadge()
+    {
+        // Arrange
+        var student = Member.Create("Ana Pop", "ana@info.uaic.ro", CreatedAt).Value;
+        var orphan = Published("Carte orfana", 40m, CreatedAt.AddHours(1));
+        var fromStudent = Published("Carte student", 40m, CreatedAt, student.Id);
+        await SeedAsync(student, orphan, fromStudent);
+
+        // Act
+        var response = await Client.GetAsync("/api/v1/listings");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Id).Should().Equal(orphan.Id, fromStudent.Id);
+        body.Items.Select(i => i.SellerStudentVerified).Should().Equal(false, true);
+        body.TotalCount.Should().Be(2);
+
+        (await QueryDbAsync(db => db.Set<Member>().AnyAsync(m => m.Id == SellerId))).Should().BeFalse();
+    }
+
+    private static Listing Published(string title, decimal price, DateTimeOffset createdAt, Guid? sellerId = null)
+    {
+        var listing = Listing.Create(new Listing.NewListing(
+            sellerId ?? SellerId, title, Category.Textbook, Condition.Good, price, createdAt)).Value;
+        listing.Publish(DateTimeOffset.UtcNow.AddDays(30).ToMicroseconds());
+        return listing;
+    }
+
+    // Returns the ids in ascending order. The rows are saved one by one in the opposite order, so a query without
+    // the id tie-break would not get the right order from the table itself. PostgreSQL orders uuid like their text.
+    private async Task<List<Guid>> SeedFiveWithTheSamePriceAndDateAsync()
+    {
+        var listings = Enumerable.Range(1, 5)
+            .Select(n => Published($"Carte {n}", 40m, CreatedAt))
+            .OrderByDescending(l => l.Id.ToString(), StringComparer.Ordinal)
+            .ToList();
+        foreach (var listing in listings)
+            await SeedAsync(listing);
+
+        return listings.Select(l => l.Id).Reverse().ToList();
+    }
+
+    private async Task MakeNewerInOrderAsync(List<Guid> ids)
+    {
+        for (var i = 0; i < ids.Count; i++)
+        {
+            var id = ids[i];
+            var createdAt = CreatedAt.AddHours(i);
+            await QueryDbAsync(db => db.Set<Listing>().Where(l => l.Id == id)
+                .ExecuteUpdateAsync(update => update.SetProperty(l => l.CreatedAt, createdAt)));
+        }
+    }
+
+    private static async Task<GetListingsResponse> ReadOkAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = (await response.Content.ReadFromJsonAsync<GetListingsResponse>(Json))!;
+        body.Count.Should().Be(body.Items.Count);
+        return body;
+    }
+
+    private Task<int> CountListingsAsync() => QueryDbAsync(db => db.Set<Listing>().CountAsync());
 }

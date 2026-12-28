@@ -5724,3 +5724,19 @@ Prompt: upgrade the frontend dev dependency `vitest` to the latest major (4.x to
 - **Caveat:** jsdom 31.3.0 declares `engines.node: ^22.22.2 || ^24.15.0 || >=26`. The local Node is 24.14.1, so npm prints EBADENGINE warnings (not errors). CI uses `node-version: 22`, which resolves to a version that satisfies it.
 - **Changes:** only `frontend/package.json` and `frontend/package-lock.json`. No config, test or code changes were needed.
 - **Result:** `npm ci`, `npm run build`, `npm run lint` and `npm test` (52 files, 515 tests) pass.
+
+## listings-search-characterization
+
+Characterization tests for `GET /api/v1/listings`, written before the search moves into PostgreSQL (listings search plan, option A, PR 1), on branch `test/listings-search-characterization`, with Claude Code and the integration-testing skill.
+
+### Run 1
+
+- **Prompt:** "Use the integration-testing skill. A previous session was interrupted ... while writing the characterization integration tests from listings-search-plan.md (PR 1 section) for GET /api/v1/listings": compare what was written with the plan's list, keep what is correct, fix what is half-written, write what is missing; do not touch `src/`; every new test passes on the current code; do not pin `page=2147483647`; run the new tests and the existing GetListings / ListingSearch / OpenApi classes 3 times; no commit.
+- **Skill version:** the conventions of the integration-testing skill were followed; no SKILL.md changed.
+- **Decisions:**
+    - Tests 1-13 of the plan are in `GetListingsTests`, tests 14-15 in `SearchByMeaningTests`: 16 test methods, 58 cases. No existing test was changed.
+    - Ties are checked page by page against the exact slice by id, and the rows are saved in the opposite order, so a query without the id tie-break fails.
+    - Promoted, ended and never promoted listings are mixed in every sort, so a NULL `PromotedUntil` sorted first in SQL would show.
+    - Not pinned on purpose: `page=2147483647`. Today the offset overflows and the first page comes back; PR 2 makes it an empty page with the correct total and adds its test.
+- **Result:** the tests were already complete after the interruption; only this entry was missing. Build 0 errors, no analyzer diagnostic in the two files; 148 integration tests and 131 unit tests of the filter pass 3 times. The k6 script `browse-filtered.js` and the "before" numbers of PR 1 are not part of this run.
+- **Commits:** fab37ed
