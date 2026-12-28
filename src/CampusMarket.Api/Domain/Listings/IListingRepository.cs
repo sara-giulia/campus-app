@@ -20,6 +20,22 @@ public interface IListingRepository
     Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken ct = default);
 
     /// <summary>
+    /// One page of the listings that match the filter and how many match in total. The listings promoted
+    /// at this moment (Listing.IsPromotedAt) come first, then the sort applies, then the Id.
+    /// A page beyond the last one is empty. Filtered, sorted and paged in the database.
+    /// Read-only: not tracked, without the reservations.
+    /// </summary>
+    Task<(IReadOnlyList<Listing> Items, int TotalCount)> SearchAsync(
+        ListingSearchFilter filter, ListingSort sort, DateTimeOffset now, int page, int pageSize,
+        CancellationToken ct = default);
+
+    /// <summary>
+    /// Every listing that matches the filter, in no particular order, for a text search that is ranked in
+    /// memory. Filtered in the database. Read-only: not tracked, without the reservations.
+    /// </summary>
+    Task<IReadOnlyList<Listing>> GetSearchCandidatesAsync(ListingSearchFilter filter, CancellationToken ct = default);
+
+    /// <summary>
     /// Saves the changes of a listing. Usage: call GetByIdAsync first, answer 404
     /// if it returns null, then call Update with the loaded listing.
     /// </summary>
