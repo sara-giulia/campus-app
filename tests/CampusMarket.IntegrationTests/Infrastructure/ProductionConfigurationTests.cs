@@ -73,6 +73,64 @@ public sealed class ProductionConfigurationTests : IntegrationTestBase
     }
 
     [Fact]
+    public void Given_ProductionAndMissingPickupTokenSecret_When_StartingTheApp_Then_ThrowsWithPickupTokenMessage()
+    {
+        // Arrange
+        using var production = Factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.UseSetting("Jwt:Key", MakeTestJwtKey(LongEnoughJwtKeyLength));
+            builder.UseSetting("PickupToken:Secret", "");
+        });
+
+        // Act
+        Action act = () => production.CreateClient();
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*PickupToken__Secret*");
+    }
+
+    [Fact]
+    public void Given_ProductionAndShortPickupTokenSecret_When_StartingTheApp_Then_ThrowsWithPickupTokenMessage()
+    {
+        // Arrange — 20 characters, below the 32-char minimum.
+        using var production = Factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.UseSetting("Jwt:Key", MakeTestJwtKey(LongEnoughJwtKeyLength));
+            builder.UseSetting("PickupToken:Secret", new string('p', 20));
+        });
+
+        // Act
+        Action act = () => production.CreateClient();
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*PickupToken__Secret*");
+    }
+
+    [Fact]
+    public void Given_ProductionAndDevDefaultPickupTokenSecret_When_StartingTheApp_Then_ThrowsWithPickupTokenMessage()
+    {
+        // Arrange — a long-enough value that still carries the "dev-" prefix the guard rejects
+        // so nobody can ship the development default by accident.
+        using var production = Factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.UseSetting("Jwt:Key", MakeTestJwtKey(LongEnoughJwtKeyLength));
+            builder.UseSetting("PickupToken:Secret", "dev-" + new string('p', 40));
+        });
+
+        // Act
+        Action act = () => production.CreateClient();
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*PickupToken__Secret*");
+    }
+
+    [Fact]
     public void Given_ProductionAndSmtpHostWithoutTls_When_StartingTheApp_Then_ThrowsWithUseSslMessage()
     {
         // Arrange

@@ -525,3 +525,65 @@
   gap: 8px;
   margin-top: 16px;
 }
+
+/* Pickup QR confirmation (seller shows QR, buyer scans and confirms on /pickup/confirm). */
+.pickup-qr-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: grid;
+  place-items: center;
+  z-index: 1000;
+  padding: 16px;
+}
+.pickup-qr-dialog {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 24px;
+  max-width: 360px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.2);
+}
+.pickup-qr-dialog__title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.pickup-qr-dialog__lead {
+  margin: 0;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+.pickup-qr-dialog__canvas {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 8px;
+}
+.pickup-qr-dialog__countdown {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.pickup-qr-dialog__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pickup-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.pickup-confirm__buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}

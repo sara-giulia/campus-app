@@ -6,6 +6,7 @@ import { EditListingPage } from './EditListingPage'
 import { ListingPage } from './ListingPage'
 import { MyListingsPage } from './MyListingsPage'
 import { MyReservationsPage } from './MyReservationsPage'
+import { PickupConfirmPage } from './PickupConfirmPage'
 import { SearchByPhotoPage } from './SearchByPhotoPage'
 
 export const listingsRoutes: RouteObject[] = [
@@ -43,5 +44,6 @@ export const listingsRoutes: RouteObject[] = [
   },
   { path: 'listings', element: <BrowsePage /> },
   { path: 'listings/search/photo', element: <SearchByPhotoPage /> },
+  { path: 'pickup/confirm', element: <PickupConfirmPage /> },
   { path: 'listings/:id', element: <ListingPage /> },
 ]
