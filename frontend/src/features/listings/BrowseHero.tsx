@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../app/ui'
 import { useT } from '../../i18n/LanguageContext'
+import { VoiceSearchButton } from './VoiceSearchButton'
 
 type Props = {
   searchText: string
@@ -14,6 +15,7 @@ type Props = {
 // Apply click from the sidebar sees the latest typed value.
 export function BrowseHero({ searchText, onSearchChange, onSubmit }: Props) {
   const t = useT()
+
   return (
     <section className="browse__hero" aria-labelledby="browse-hero-title">
       <div className="browse__hero-text">
@@ -37,6 +39,7 @@ export function BrowseHero({ searchText, onSearchChange, onSubmit }: Props) {
             value={searchText}
             onChange={(e) => onSearchChange(e.target.value)}
           />
+          <VoiceSearchButton onTranscript={onSearchChange} />
           <Button type="submit" className="browse__hero-submit">
             {t('listings.browse.search')}
           </Button>
