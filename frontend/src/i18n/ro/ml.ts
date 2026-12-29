@@ -227,7 +227,7 @@ export const roMl = {
   'pickupQr.lead': 'Arată acest QR cumpărătorului la întâlnire — îl scanează cu telefonul și confirmă primirea.',
   'pickupQr.loading': 'Se generează un QR nou…',
   'pickupQr.canvasLabel': 'Cod QR cu token-ul semnat pentru predare',
-  'pickupQr.expiresIn': 'Expiră în {seconds} secunde',
+  'pickupQr.expiresIn': 'Expiră în {hours}h {minutes}m {seconds}s',
   'pickupQr.expired': 'QR-ul a expirat — reîmprospătează pentru unul nou.',
   'pickupQr.refresh': 'Reîmprospătează QR',
   'pickupQr.close': 'Închide',

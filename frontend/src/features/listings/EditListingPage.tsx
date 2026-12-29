@@ -125,6 +125,20 @@ export function EditListingPage() {
     )
   }
 
+  if (status === 'Sold') {
+    return (
+      <div className="listings-page">
+        <PageHeader eyebrow={t('listings.edit.eyebrow')} title={t('listings.edit.title')} />
+        <Alert tone="info">{t('listings.error.Sold')}</Alert>
+        <div>
+          <ButtonLink to="/my/listings" variant="secondary">
+            {t('listings.edit.back')}
+          </ButtonLink>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="listings-page">
       <PageHeader eyebrow={t('listings.edit.eyebrow')} title={t('listings.edit.title')} />
