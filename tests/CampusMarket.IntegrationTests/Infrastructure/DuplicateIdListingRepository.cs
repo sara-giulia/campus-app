@@ -14,6 +14,14 @@ public sealed class DuplicateIdListingRepository(CampusMarketDbContext db) : ILi
 
     public Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken ct = default) => _inner.GetAllAsync(ct);
 
+    public Task<(IReadOnlyList<Listing> Items, int TotalCount)> SearchAsync(
+        ListingSearchFilter filter, ListingSort sort, DateTimeOffset now, int page, int pageSize,
+        CancellationToken ct = default) =>
+        _inner.SearchAsync(filter, sort, now, page, pageSize, ct);
+
+    public Task<IReadOnlyList<Listing>> GetSearchCandidatesAsync(ListingSearchFilter filter, CancellationToken ct = default) =>
+        _inner.GetSearchCandidatesAsync(filter, ct);
+
     public void Update(Listing listing) => _inner.Update(listing);
 
     public void Delete(Listing listing) => _inner.Delete(listing);

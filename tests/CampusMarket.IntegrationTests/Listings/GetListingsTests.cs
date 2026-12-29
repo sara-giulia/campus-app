@@ -16,6 +16,7 @@ namespace CampusMarket.IntegrationTests.Listings;
 public sealed class GetListingsTests : IntegrationTestBase
 {
     private static readonly Guid SellerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid BuyerId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid AdminId = Guid.Parse("33333333-3333-3333-3333-333333333333");
     private static readonly DateTimeOffset CreatedAt = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
 
@@ -554,8 +555,8 @@ public sealed class GetListingsTests : IntegrationTestBase
 
     // --- Characterization tests written before the search moves into PostgreSQL (listings search plan, PR 1).
     // They pin today's order, totals and matches; the refactor must keep every one of them green.
-    // Not pinned on purpose: page=2147483647. Today the offset overflows and the first page comes back; it was
-    // decided that it returns an empty page with the correct total after the refactor, so its test comes with PR 2.
+    // One behaviour changed with PR 2: page=2147483647 used to overflow the offset and return the first page. It now
+    // returns an empty page with the correct total (Given_ThreeListings_When_RequestingTheLargestOrTheFirstMissingPage...).
 
     [Theory]
     [InlineData("newest", "Carte B", "Carte C", "Carte A")]
@@ -901,6 +902,56 @@ public sealed class GetListingsTests : IntegrationTestBase
         body.PageSize.Should().Be(2);
 
         (await CountListingsAsync()).Should().Be(3);
+    }
+
+    // page=2147483647: as an int, (page - 1) * pageSize overflows to a negative offset. In the other two cases the
+    // offset is exactly the total, so it is the first page without a listing.
+    [Theory]
+    [InlineData("page=2147483647", int.MaxValue, 20, 3)]
+    [InlineData("search=oop&page=2147483647", int.MaxValue, 20, 2)]
+    [InlineData("page=2&pageSize=3", 2, 3, 3)]
+    [InlineData("search=oop&page=3&pageSize=1", 3, 1, 2)]
+    public async Task Given_ThreeListings_When_RequestingTheLargestOrTheFirstMissingPage_Then_Returns200WithNoItemsAndTheCorrectTotal(
+        string query, int page, int pageSize, int total)
+    {
+        // Arrange
+        await SeedThreeListingsAsync();
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings?{query}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Should().BeEmpty();
+        body.TotalCount.Should().Be(total);
+        body.Page.Should().Be(page);
+        body.PageSize.Should().Be(pageSize);
+
+        (await CountListingsAsync()).Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?search=carte")]
+    public async Task Given_SoldAndActiveListing_When_GettingListings_Then_Returns200WithOnlyTheActiveOne(string query)
+    {
+        // Arrange
+        var active = Published("Carte activa", 40m, CreatedAt);
+        var sold = Published("Carte vanduta", 40m, CreatedAt.AddHours(1));
+        var reservation = sold.Reserve(BuyerId, CreatedAt.AddHours(2)).Value;
+        sold.ConfirmSale(reservation.Id, CreatedAt.AddHours(3)).IsSuccess.Should().BeTrue();
+        await SeedAsync(active, sold);
+
+        // Act
+        var response = await Client.GetAsync($"/api/v1/listings{query}");
+
+        // Assert
+        var body = await ReadOkAsync(response);
+        body.Items.Select(i => i.Id).Should().Equal(active.Id);
+        body.TotalCount.Should().Be(1);
+
+        var saved = await QueryDbAsync(db => db.Set<Listing>().AsNoTracking().SingleAsync(l => l.Id == sold.Id));
+        saved.Status.Should().Be(ListingStatus.Sold);
     }
 
     [Fact]

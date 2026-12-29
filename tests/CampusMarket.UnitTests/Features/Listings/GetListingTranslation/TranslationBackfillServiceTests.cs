@@ -208,6 +208,8 @@ public class TranslationBackfillServiceTests
         public Task<bool> AddAsync(Listing listing, CancellationToken ct = default) => throw new InvalidOperationException("db down");
         public Task<Listing?> GetByIdAsync(Guid id, CancellationToken ct = default) => throw new InvalidOperationException("db down");
         public Task<IReadOnlyList<Listing>> GetAllAsync(CancellationToken ct = default) => throw new InvalidOperationException("db down");
+        public Task<(IReadOnlyList<Listing> Items, int TotalCount)> SearchAsync(ListingSearchFilter filter, ListingSort sort, DateTimeOffset now, int page, int pageSize, CancellationToken ct = default) => throw new InvalidOperationException("db down");
+        public Task<IReadOnlyList<Listing>> GetSearchCandidatesAsync(ListingSearchFilter filter, CancellationToken ct = default) => throw new InvalidOperationException("db down");
         public void Update(Listing listing) => throw new InvalidOperationException("db down");
         public void Delete(Listing listing) => throw new InvalidOperationException("db down");
         public Task<IReadOnlyList<Listing>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) => throw new InvalidOperationException("db down");

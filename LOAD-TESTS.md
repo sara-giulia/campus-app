@@ -41,6 +41,32 @@ Highest single times: 48.8 ms (cached search), 2 307 ms (filtered search), 312.8
 
 One run each. The after run started with 5 008 members, one more than the before run. These numbers are not in `load-tests/results/login.json`, which keeps the run of 7 December.
 
+### Listings search before and after filtering in SQL (28 and 29 December 2026)
+
+`browse-filtered.js` (no search text) and `search-filtered.js` (with a search text), 20 VUs, 30 s, 5 009 members, with 200 and with 5 000 published listings; same machine, API settings and database dumps for both runs.
+
+- Before (28 December): `GetListingsHandler` loaded every listing and every member on each request, then filtered, sorted and paged in memory.
+- After (29 December): the filters, the sorting (promoted listings first), the paging and the total count run in PostgreSQL, so a request without a search text reads only the listings of its page. With a search text, the filters run in PostgreSQL, but the ranking (words, then meaning) stays in memory on the listings that pass the filters, and so do the sort, the count and the paging that follow it.
+
+| Scenario | Listings | Run | p50 | p95 | p99 | Max | Requests/s | Errors | Thresholds |
+|---|---|---|---|---|---|---|---|---|---|
+| `browse-filtered.js` | 200 | Before | 157.0 ms | 237.1 ms | 295.2 ms | 441.0 ms | 120.7 | 0.00% | 3/3 passed |
+| | | After | 32.1 ms | 48.0 ms | 59.0 ms | 233.6 ms | 590.2 | 0.00% | 3/3 passed |
+| | | Change | -80% | -80% | -80% | -47% | +389% | | |
+| `search-filtered.js` | 200 | Before | 167.7 ms | 227.5 ms | 272.3 ms | 484.9 ms | 116.4 | 0.00% | 3/3 passed |
+| | | After | 35.6 ms | 49.2 ms | 58.2 ms | 81.2 ms | 538.2 | 0.00% | 3/3 passed |
+| | | Change | -79% | -78% | -79% | -83% | +362% | | |
+| `browse-filtered.js` | 5 000 | Before | 566.4 ms | 780.0 ms | 909.1 ms | 1 232.7 ms | 34.7 | 0.00% | **1/3 passed** (p95 and rate failed) |
+| | | After | 42.2 ms | 61.0 ms | 77.7 ms | 188.8 ms | 452.3 | 0.00% | 3/3 passed |
+| | | Change | -93% | -92% | -91% | -85% | +1 203% | | |
+| `search-filtered.js` | 5 000 | Before | 559.6 ms | 755.4 ms | 820.4 ms | 898.0 ms | 35.0 | 0.00% | **1/3 passed** (p95 and rate failed) |
+| | | After | 123.9 ms | 215.4 ms | 248.1 ms | 383.3 ms | 153.7 | 0.00% | 3/3 passed |
+| | | Change | -78% | -71% | -70% | -57% | +339% | | |
+
+With 25 times more listings, the p95 without a search text goes only from 48 ms to 61 ms; with a search text it goes from 49 ms to 215 ms, because the ranking still reads every listing that passes the filters.
+
+One run each. The before numbers with 200 listings are not comparable with the 7 December run above (423 req/s): that database had about 4 members, and the old handler loaded all of them on every request. These numbers are not in `load-tests/results/`, which keeps the runs of 7 December.
+
 ### Thresholds and why these values
 
 Every script has the same three kinds of thresholds: error rate `http_req_failed < 1%`, a p95 latency and a minimum `http_reqs` rate. They are budgets for what a student notices, for a campus app (hundreds of users, not thousands at the same second), not limits copied from the measured numbers, so they still pass on a slower laptop or CI runner but catch a real regression (a missing index, an N+1, a rate limit left at 5).
@@ -59,7 +85,7 @@ The `http_reqs` rate threshold is computed by k6 over the whole run, setup inclu
 
 - Every scenario passed every threshold with a lot of room: the worst p95 is login at 217 ms (budget 800 ms), and nothing returned an error at 20 VUs.
 - Login is the slowest endpoint and that is by design: about 114 logins/s with p95 217 ms, almost all of it the PBKDF2 hash. **Fixed (27 December 2026):** in this run `LoginHandler` also loaded every member (`GetAllAsync`) to find one email, which cost nothing with 4 members but grew with the number of members. Members are now looked up by email in the database (`GetByEmailAsync`); with 5 007 members the login p95 went from 539 ms to 281 ms (see the before/after table above).
-- Search without the cache does ~423 req/s at p95 64 ms on 200 published listings. `GetListingsHandler` sorts and pages all the matches in memory, so this cost grows with the size of the catalog; 200 listings is a small campus catalog. The single 2.3 s request is most likely the first search, before the embedding model and the connection pool were warm (only one request out of 12 686; p99 is 80 ms).
+- Search without the cache does ~423 req/s at p95 64 ms on 200 published listings. **Fixed (28 December 2026):** in this run `GetListingsHandler` filtered, sorted and paged in memory, so the cost grew with the size of the catalog, and 200 listings is a small campus catalog. This work now runs in PostgreSQL, except the ranking of a search text; with 5 000 listings the p95 went from 780 ms to 61 ms without a search text and from 755 ms to 215 ms with one (see the before/after table above). Ranking the text in SQL too (a stored folded title, which needs a migration) is the next step, only if it is needed: at 5 000 listings the search is well inside its 500 ms budget. The single 2.3 s request is most likely the first search, before the embedding model and the connection pool were warm (only one request out of 12 686; p99 is 80 ms).
 - The cached home page list does ~2 076 req/s. The earlier run (below) measured 5 204 req/s for the same request, but k6 ran natively then; now it runs in a container and goes through Docker Desktop's network to the host, which most likely explains the difference (the cached response never touches the database), so the two numbers should not be compared.
 - Publishing is fast: 66 complete listings/s (create + photo + publish) with 10 sellers at once. The photo step is the most expensive (p95 116 ms, image processing) and still far below its budget.
 - Limits of this run: k6 and the API ran on the same machine (16 logical CPUs) and competed for CPU; all logins are for one member and all listings from one seller; the rate limits were raised for the run (in production one IP gets 5 logins per minute, so a real user never sends this load to `/auth/login`). Development logs every SQL command; the API output went to a file, not to a console.

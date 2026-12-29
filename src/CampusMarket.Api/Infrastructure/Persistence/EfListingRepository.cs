@@ -1,4 +1,5 @@
 using CampusMarket.Api.Domain.Listings;
+using CampusMarket.Api.Domain.Members;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.Api.Infrastructure.Persistence;
@@ -25,6 +26,77 @@ public sealed class EfListingRepository(CampusMarketDbContext db) : IListingRepo
         await db.Listings
             .Include(l => l.Reservations)
             .ToListAsync(ct);
+
+    public async Task<(IReadOnlyList<Listing> Items, int TotalCount)> SearchAsync(
+        ListingSearchFilter filter, ListingSort sort, DateTimeOffset now, int page, int pageSize,
+        CancellationToken ct = default)
+    {
+        var query = Matching(filter);
+        var total = await query.CountAsync(ct);
+
+        // long: for a very large page the int product overflows to a negative offset, which PostgreSQL rejects.
+        var offset = (long)(page - 1) * pageSize;
+        if (offset >= total)
+            return ([], total);
+
+        // Listing.IsPromotedAt in SQL. The null check stays: without it a listing that was never promoted
+        // compares as NULL, and PostgreSQL puts NULL first in a descending order.
+        var promotedFirst = query.OrderByDescending(l => l.PromotedUntil != null && l.PromotedUntil > now);
+        var sorted = sort switch
+        {
+            ListingSort.PriceAsc => promotedFirst.ThenBy(l => (decimal)(object)l.Price!),
+            ListingSort.PriceDesc => promotedFirst.ThenByDescending(l => (decimal)(object)l.Price!),
+            _ => promotedFirst.ThenByDescending(l => l.CreatedAt)
+        };
+
+        var items = await sorted
+            .ThenBy(l => l.Id)
+            .Skip((int)offset)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return (items, total);
+    }
+
+    public async Task<IReadOnlyList<Listing>> GetSearchCandidatesAsync(
+        ListingSearchFilter filter, CancellationToken ct = default) =>
+        await Matching(filter).ToListAsync(ct);
+
+    // The filters shared by SearchAsync and GetSearchCandidatesAsync. Domain properties computed in C#
+    // (Listing.IsComplete, Money.Amount, Member.IsStudentVerified) do not translate to SQL, so their
+    // rules are written on the columns; the casts read the column behind a value converter.
+    private IQueryable<Listing> Matching(ListingSearchFilter filter)
+    {
+        // The domain never publishes a listing without these three, but a row changed outside it (a manual
+        // fix, an old draft) must not make the whole search fail.
+        var query = db.Listings
+            .AsNoTracking()
+            .Where(l => l.Status == ListingStatus.Active
+                        && l.Category != null && l.Condition != null && l.Price != null);
+
+        if (filter.ExcludedSellerIds.Count > 0)
+        {
+            var excluded = filter.ExcludedSellerIds.ToArray();
+            query = query.Where(l => !excluded.Contains(l.SellerId));
+        }
+
+        if (filter.Category is { } category)
+            query = query.Where(l => l.Category == category);
+        if (filter.Condition is { } condition)
+            query = query.Where(l => l.Condition == condition);
+        if (filter.MinPrice is { } minPrice)
+            query = query.Where(l => (decimal)(object)l.Price! >= minPrice);
+        if (filter.MaxPrice is { } maxPrice)
+            query = query.Where(l => (decimal)(object)l.Price! <= maxPrice);
+        if (filter.PickupPointId is { } pickupPointId)
+            query = query.Where(l => l.PickupPointId == pickupPointId);
+        if (filter.VerifiedSellerOnly)
+            query = query.Where(l => db.Members.Any(m =>
+                m.Id == l.SellerId
+                && (m.Role == MemberRole.Admin || ((string)(object)m.Email).EndsWith(Email.StudentDomainSuffix))));
+
+        return query;
+    }
 
     public void Update(Listing listing) => db.Listings.Update(listing);
 

@@ -8,9 +8,10 @@ using CampusMarket.Api.Domain.Translations;
 
 namespace CampusMarket.Api.Features.Listings.GetListings;
 
-// With a search, the listings found by words come first and then the ones found by meaning
-// (ListingSearch); "relevance" (the default when searching) keeps that order, the other sorts reorder
-// all of them. Without a search the default stays "newest". The listings of a suspended member are left out.
+// The filters always run in the database. Without a search text the database also sorts, counts and pages.
+// With one, the listings found by words come first and then the ones found by meaning (ListingSearch, in
+// memory, on the filtered candidates); "relevance" (the default when searching) keeps that order, the other
+// sorts reorder all of them. The listings of a suspended member are left out.
 public sealed class GetListingsHandler(
     IListingRepository repository, ISemanticSearch semanticSearch, IMemberBlockRepository blocks,
     IMemberRepository members, IListingTranslationRepository translations, TimeProvider timeProvider)
@@ -35,92 +36,95 @@ public sealed class GetListingsHandler(
                 Error.Validation("Listings.InvalidSort", "Sort must be relevance, newest, price_asc or price_desc."));
 
         var now = timeProvider.GetUtcNow();
-        var listings = await repository.GetAllAsync(ct);
-        var allMembers = await members.GetAllAsync(ct);
-        var suspendedIds = allMembers
-            .Where(m => m.IsSuspended(now))
-            .Select(m => m.Id)
-            .ToHashSet();
-        // The seller-verified set powers two things: the badge on each listing card (SellerStudentVerified
-        // on the item), and the VerifiedSellerOnly filter when it is on. One pass, one set, no repeated
-        // lookups per listing.
-        var verifiedSellerIds = allMembers
-            .Where(m => m.IsStudentVerified)
-            .Select(m => m.Id)
-            .ToHashSet();
-        // Only Active listings that have Category, Condition and Price. The domain never publishes a listing
-        // without them, but a row changed outside it (a draft from before a migration, a manual fix) must
-        // not make the price filter, the price sort or the projection below fail the whole search.
-        IEnumerable<Listing> filtered = listings.Where(l =>
-            l.Status == ListingStatus.Active && l.IsComplete && !suspendedIds.Contains(l.SellerId));
+        var filter = new ListingSearchFilter(
+            await GetExcludedSellerIdsAsync(query.ViewerId, now, ct),
+            query.Category,
+            query.Condition,
+            query.MinPrice,
+            query.MaxPrice,
+            query.PickupPointId,
+            query.VerifiedSellerOnly);
+        var search = query.Search?.Trim();
 
-        if (query.ViewerId is { } viewerId)
-        {
-            var blockedIds = await blocks.GetBlockedIdsAsync(viewerId, ct);
-            filtered = filtered.Where(l => !blockedIds.Contains(l.SellerId));
-        }
+        var (found, totalCount) = string.IsNullOrEmpty(search)
+            ? await BrowseAsync(filter, query, now, ct)
+            : await SearchAsync(filter, search, query, now, ct);
 
-        if (query.Category is not null)
-            filtered = filtered.Where(l => l.Category == query.Category);
-        if (query.Condition is not null)
-            filtered = filtered.Where(l => l.Condition == query.Condition);
-        if (query.MinPrice is not null)
-            filtered = filtered.Where(l => l.Price!.Amount >= query.MinPrice);
-        if (query.MaxPrice is not null)
-            filtered = filtered.Where(l => l.Price!.Amount <= query.MaxPrice);
-        if (query.PickupPointId is { } pickupPointId)
-            filtered = filtered.Where(l => l.PickupPointId == pickupPointId);
-        if (query.VerifiedSellerOnly)
-            filtered = filtered.Where(l => verifiedSellerIds.Contains(l.SellerId));
-
-        var found = await SearchAsync(filtered, query.Search?.Trim(), now, ct);
-
-        // Every sort still puts the currently promoted listings first. "relevance" keeps the order
-        // computed by SearchAsync (which already pulled promoted ones to the top within each group);
-        // the price and "newest" sorts prepend an IsPromotedAt key so the paid promotion is never
-        // sent to the back of the list by a user-chosen sort.
-        var sorted = (query.Sort switch
-        {
-            "price_asc" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenBy(f => f.Listing.Price!.Amount).ThenBy(f => f.Listing.Id),
-            "price_desc" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenByDescending(f => f.Listing.Price!.Amount).ThenBy(f => f.Listing.Id),
-            "newest" => found.OrderByDescending(f => f.Listing.IsPromotedAt(now)).ThenByDescending(f => f.Listing.CreatedAt).ThenBy(f => f.Listing.Id),
-            // relevance, or no sort: the order of SearchAsync
-            _ => found.AsEnumerable()
-        }).ToList();
-
-        var pageItems = sorted
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
-            .ToList();
-        var titles = await TranslatedTitles.EnglishAsync(translations, query.Lang, pageItems.Select(f => f.Listing).ToList(), ct);
-        var items = pageItems
+        var pageListings = found.Select(f => f.Listing).ToList();
+        var titles = await TranslatedTitles.EnglishAsync(translations, query.Lang, pageListings, ct);
+        // The badge on each listing card, only for the sellers on this page.
+        var sellers = await members.GetByIdsAsync(pageListings.Select(l => l.SellerId).ToHashSet(), ct);
+        var verifiedSellerIds = sellers.Where(m => m.IsStudentVerified).Select(m => m.Id).ToHashSet();
+        var items = found
             .Select(f => GetListingsItem.From(f.Listing, f.Match, now, verifiedSellerIds.Contains(f.Listing.SellerId)) with
             {
                 Title = titles.GetValueOrDefault(f.Listing.Id, f.Listing.Title)
             })
             .ToList();
 
-        return new GetListingsResponse(items, items.Count, sorted.Count, query.Page, query.PageSize);
+        return new GetListingsResponse(items, items.Count, totalCount, query.Page, query.PageSize);
     }
 
-    // Without a search: every filtered listing, promoted first, then the newest.
-    private async Task<IReadOnlyList<(Listing Listing, SearchMatch? Match)>> SearchAsync(
-        IEnumerable<Listing> filtered, string? search, DateTimeOffset now, CancellationToken ct)
+    // Suspended sellers, and the sellers blocked by the viewer when someone is logged in.
+    private async Task<IReadOnlySet<Guid>> GetExcludedSellerIdsAsync(
+        Guid? viewerId, DateTimeOffset now, CancellationToken ct)
     {
-        if (string.IsNullOrEmpty(search))
-            return filtered
-                .OrderByDescending(l => l.IsPromotedAt(now))
-                .ThenByDescending(l => l.CreatedAt)
-                .ThenBy(l => l.Id)
-                .Select(l => (l, (SearchMatch?)null))
-                .ToList();
+        var suspended = await members.GetSuspendedIdsAsync(now, ct);
+        if (viewerId is not { } viewer)
+            return suspended;
 
+        var blocked = await blocks.GetBlockedIdsAsync(viewer, ct);
+        return suspended.Union(blocked).ToHashSet();
+    }
+
+    // Without a search text: "relevance" and no sort mean the newest first.
+    private async Task<(IReadOnlyList<(Listing Listing, SearchMatch? Match)> Page, int TotalCount)> BrowseAsync(
+        ListingSearchFilter filter, GetListingsQuery query, DateTimeOffset now, CancellationToken ct)
+    {
+        var sort = query.Sort switch
+        {
+            "price_asc" => ListingSort.PriceAsc,
+            "price_desc" => ListingSort.PriceDesc,
+            _ => ListingSort.Newest
+        };
+
+        var (listings, totalCount) = await repository.SearchAsync(filter, sort, now, query.Page, query.PageSize, ct);
+        return (listings.Select(l => (l, (SearchMatch?)null)).ToList(), totalCount);
+    }
+
+    private async Task<(IReadOnlyList<(Listing Listing, SearchMatch? Match)> Page, int TotalCount)> SearchAsync(
+        ListingSearchFilter filter, string search, GetListingsQuery query, DateTimeOffset now, CancellationToken ct)
+    {
+        var candidates = await repository.GetSearchCandidatesAsync(filter, ct);
         IReadOnlyList<SemanticMatch> meaning = search.Length >= ListingSearch.MinLengthForMeaning
             ? await semanticSearch.FindAsync(search, ct)
             : [];
+        var ranked = ListingSearch.Rank(candidates, search, meaning, now);
 
-        return ListingSearch.Rank(filtered, search, meaning, now)
+        // Every sort still puts the currently promoted listings first. "relevance" keeps the order of
+        // ListingSearch.Rank (which already pulled promoted ones to the top within each group);
+        // the price and "newest" sorts prepend an IsPromotedAt key so the paid promotion is never
+        // sent to the back of the list by a user-chosen sort.
+        IEnumerable<(Listing Listing, SearchMatch Match)> sorted = query.Sort switch
+        {
+            "price_asc" => ranked.OrderByDescending(r => r.Listing.IsPromotedAt(now)).ThenBy(r => r.Listing.Price!.Amount).ThenBy(r => r.Listing.Id),
+            "price_desc" => ranked.OrderByDescending(r => r.Listing.IsPromotedAt(now)).ThenByDescending(r => r.Listing.Price!.Amount).ThenBy(r => r.Listing.Id),
+            "newest" => ranked.OrderByDescending(r => r.Listing.IsPromotedAt(now)).ThenByDescending(r => r.Listing.CreatedAt).ThenBy(r => r.Listing.Id),
+            // relevance, or no sort
+            _ => ranked
+        };
+
+        // long: for a very large page the int product overflows to a negative offset, which is the first page.
+        var offset = (long)(query.Page - 1) * query.PageSize;
+        // Stryker disable once Equality : at exactly ranked.Count, Skip already gives the same empty page and total
+        if (offset >= ranked.Count)
+            return ([], ranked.Count);
+
+        var page = sorted
+            .Skip((int)offset)
+            .Take(query.PageSize)
             .Select(r => (r.Listing, (SearchMatch?)r.Match))
             .ToList();
+        return (page, ranked.Count);
     }
 }

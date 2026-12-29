@@ -5740,3 +5740,36 @@ Characterization tests for `GET /api/v1/listings`, written before the search mov
     - Not pinned on purpose: `page=2147483647`. Today the offset overflows and the first page comes back; PR 2 makes it an empty page with the correct total and adds its test.
 - **Result:** the tests were already complete after the interruption; only this entry was missing. Build 0 errors, no analyzer diagnostic in the two files; 148 integration tests and 131 unit tests of the filter pass 3 times. The k6 script `browse-filtered.js` and the "before" numbers of PR 1 are not part of this run.
 - **Commits:** fab37ed
+
+## listings-search-sql-unit-tests
+
+Unit tests of `GetListingsHandler` after the search moved into PostgreSQL (listings search plan, PR 2), on branch `refactor/listings-search-sql`, with Claude Code and the unit-testing skill.
+
+### Run 1
+
+- **Prompt:** "Use the unit-testing skill. On this branch GetListingsHandler now uses IListingRepository.SearchAsync / GetSearchCandidatesAsync with ListingSearchFilter and ListingSort instead of loading all listings and members": fix the verified-seller test, make the handler tests check the filter, sort, page and size passed to the repository instead of the fake's own filtering, add the page past the end with and without a search (`page=2147483647`, `GetAllCount` 0), test the new domain files if they have logic; 100% coverage and Stryker on the handler and the new domain files; no git command that changes the repository.
+- **Skill version:** the current unit-testing SKILL.md (7f52391e); not changed.
+- **Decisions:**
+    - `FakeListingRepository` records what it was asked (`LastSearchFilter`, `LastSearchSort`, `LastSearchNow`, `LastSearchPage`, `LastSearchPageSize`, `LastCandidatesFilter`, the call counts), like `FakeMemberRepository`. With `SearchResult` a test sets the exact page and total returned, so the mapping is checked without the fake's filtering.
+    - Without a search, the tests check the arguments and the mapping. With a search, ranking, sorting and paging still run in the handler, so those tests keep checking the order; the id tie-breaks and "promoted first" moved to the search tests.
+    - Tests whose meaning changed were renamed (`..._Then_PassesOnlyTheCategory`). Tests of rules that are now only SQL (inclusive prices, non-Active rows, rows without a price) were removed here: `GetListingsTests` and `SearchByMeaningTests` (integration) cover them.
+    - `ListingSearchFilter` (a record) and `ListingSort` (an enum) have no logic, so they have no test file.
+    - One equivalent mutant is marked in `GetListingsHandler.cs` with `// Stryker disable once Equality`: `offset >= ranked.Count` vs `>`; at exactly the count, `Skip` gives the same empty page and total.
+- **Result:** 3836 unit tests pass (before: 1 of 3832 failed). `GetListingsHandler.cs` and `ListingSearchFilter.cs` at 100% lines, the handler at 100% branches (34 of 34); `ListingSort.cs` has nothing to cover. Stryker on the three files: 100% (98.11% before the equivalent mutant was marked); the two domain files have no mutants. The integration tests were not run.
+- **Commits:** f37e0b1
+
+## listings-search-sql-integration-tests
+
+Integration tests of `GET /api/v1/listings` after the search moved into PostgreSQL (listings search plan, PR 2), on branch `refactor/listings-search-sql`, with Claude Code and the integration-testing skill.
+
+### Run 1
+
+- **Prompt:** "Use the integration-testing skill. On this branch (git log main..HEAD) listings search runs in PostgreSQL (EfListingRepository.SearchAsync / GetSearchCandidatesAsync). Some unit tests for SQL-only rules were removed because the integration tests cover them": add the test left for this PR (`page=2147483647` and a page just past the last, with and without a search text); check that every rule whose unit test was removed has an integration test and add only what is missing; run the listed classes 3 times and the ML tests once; no git command that changes the repository.
+- **Skill version:** the current integration-testing SKILL.md (7f52391e); not changed.
+- **Decisions:**
+    - Two new theories in `GetListingsTests` (6 cases), no existing test changed. The comment that said `page=2147483647` was not pinned now says what changed.
+    - The largest page and the first missing page (offset exactly equal to the total) are checked with and without a search text: 200, no items, the correct total.
+    - Already covered, nothing added: inclusive min and max price, rows without a price, suspended sellers, blocked sellers, verified sellers only (`GetListingsTests`, `GetListingsVerifiedSellerTests`, `BlockedVisibilityTests`, `SuspensionEffectsTests`); draft, expired, reserved and hidden listings (`GetListingsTests`, `ListingsCacheTests`, `HideListingTests`).
+    - Missing and added: a `Sold` listing is not returned, with and without a search text.
+- **Result:** build 0 errors, no analyzer diagnostic in `GetListingsTests.cs`. 246 integration tests of the filter pass 3 times (the listed classes, plus `HideListingTests`, the similar-listings and the saved-search classes, which use the same repository). ML tests: 104 passed, 7 skipped, 2 failed (the known `PriceSuggesterTests` failures with the ro-RO culture). The full integration suite was not run.
+- **Commits:** bbad8ed
