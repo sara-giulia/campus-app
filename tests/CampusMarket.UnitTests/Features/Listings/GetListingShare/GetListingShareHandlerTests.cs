@@ -222,6 +222,20 @@ public class GetListingShareHandlerTests
     }
 
     [Fact]
+    public async Task Given_DraftWithoutPrice_When_SellerAsks_Then_ReturnsNullPrice()
+    {
+        var listing = Listing.Create(new Listing.NewListing(SellerId, "Algebra book", Category.Textbook, Condition.Good, null, Now)).Value;
+        var listings = new FakeListingRepository();
+        listings.Items[listing.Id] = listing;
+        var handler = BuildHandler(listings, new FakePhotoRepository(), new FakeMemberRepository());
+
+        var result = await handler.HandleAsync(new GetListingShareQuery(listing.Id, SellerId), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Price.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Given_Draft_When_AdminAsks_Then_ReturnsShareInfo()
     {
         var listing = BuildListing(publish: false);

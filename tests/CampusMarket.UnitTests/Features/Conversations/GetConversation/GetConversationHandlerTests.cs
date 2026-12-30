@@ -1,3 +1,4 @@
+using System.Reflection;
 using CampusMarket.Api.Domain.Offers;
 using CampusMarket.Api.Domain.Common;
 using CampusMarket.Api.Domain.Conversations;
@@ -236,6 +237,33 @@ public class GetConversationHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Offers.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_ListingPriceIsNull_When_Handling_Then_ReturnsNullListingPrice()
+    {
+        var seller = BuildSeller();
+        var buyer = BuildBuyer();
+        var listing = BuildActiveListing(seller.Id);
+        var conversation = BuildConversationWithThreeMessages(buyer.Id, seller.Id, listing);
+        // Conversation.Open refuses a non-Active/Reserved listing (which must have a Price), so a
+        // listing with a null Price is only reachable by forcing the state. This test covers the
+        // listing.Price?.Amount null branch the handler keeps as a defence.
+        typeof(Listing).GetProperty(nameof(Listing.Price), BindingFlags.Instance | BindingFlags.Public)!
+            .SetValue(listing, null);
+        var conversations = new FakeConversationRepository();
+        conversations.Items.Add(conversation);
+        var listings = new FakeListingRepository();
+        listings.Items[listing.Id] = listing;
+        var members = new FakeMemberRepository();
+        members.Items[seller.Id] = seller;
+        members.Items[buyer.Id] = buyer;
+        var handler = BuildHandler(conversations, listings, members);
+
+        var result = await handler.HandleAsync(new GetConversationQuery(buyer.Id, conversation.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.ListingPrice.Should().BeNull();
     }
 
     [Fact]

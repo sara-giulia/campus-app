@@ -35,13 +35,8 @@ public sealed class GetListingOgImageHandler(
         var cover = ShareCover(allPhotos);
         if (cover is not null)
         {
-            await using var stream = await storage.OpenReadAsync(listing.Id, cover.FileName, ct);
-            if (stream is null)
-                return NotFound(query.Id);
-
-            using var buffer = new MemoryStream();
-            await stream.CopyToAsync(buffer, ct);
-            return renderer.Render(buffer.ToArray());
+            var photoBytes = await ReadPhotoAsync(storage, listing.Id, cover.FileName, ct);
+            return photoBytes is null ? NotFound(query.Id) : renderer.Render(photoBytes);
         }
 
         // No photo WhatsApp can render, but the listing has at least one SVG illustration: draw a branded card
@@ -54,6 +49,17 @@ public sealed class GetListingOgImageHandler(
         var cat = listing.Category!.Value;
         var category = await categories.GetByKeyAsync(cat, ct);
         return renderer.RenderBranded(listing.Title, category?.DisplayName ?? cat.ToString(), cat);
+    }
+
+    private static async Task<byte[]?> ReadPhotoAsync(IPhotoStorage storage, Guid listingId, string fileName, CancellationToken ct)
+    {
+        await using var stream = await storage.OpenReadAsync(listingId, fileName, ct);
+        if (stream is null)
+            return null;
+
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, ct);
+        return buffer.ToArray();
     }
 
     // The photo a share preview can show from storage: the first by position that is a real image, not an SVG.
