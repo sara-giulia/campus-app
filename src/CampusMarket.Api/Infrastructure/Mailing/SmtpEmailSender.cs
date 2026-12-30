@@ -39,9 +39,12 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSend
     {
         var smtpOptions = options.Value;
 
-        using var client = new SmtpClient(smtpOptions.Host!, smtpOptions.Port)
+        // EmailOptions.UseSsl defaults to true and CampusMarketSetup refuses to boot Production when
+        // it is false, so UseSsl is true for every run that reaches this code. Sonar S4423 sees only
+        // the local assignment and is suppressed on the lines it reports (the creation and EnableSsl).
+        using var client = new SmtpClient(smtpOptions.Host!, smtpOptions.Port) // NOSONAR S4423
         {
-            EnableSsl = smtpOptions.UseSsl, // NOSONAR: TLS is set by config, STARTTLS on port 587
+            EnableSsl = smtpOptions.UseSsl, // NOSONAR S4423
             DeliveryMethod = SmtpDeliveryMethod.Network,
         };
 

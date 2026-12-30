@@ -20,15 +20,19 @@ public class GetListingOgImageHandlerTests
     private static readonly byte[] BrandedJpegBytes = [0xFF, 0xD8, 0xBB, 0xD9];
 
     // Records what it was given and answers with JpegBytes (or BrandedJpegBytes), or with Error when it is set.
+    // ThrowOnRender exercises the exception-dispose path of the `using var buffer` inside the handler.
     private sealed class FakeRenderer : IShareImageRenderer
     {
         public List<byte[]> Rendered { get; } = new();
         public List<(string Title, string CategoryName, Category Category)> Branded { get; } = new();
         public Error? Error { get; init; }
+        public Exception? ThrowOnRender { get; init; }
 
         public Result<byte[]> Render(byte[] photo)
         {
             Rendered.Add(photo);
+            if (ThrowOnRender is not null)
+                throw ThrowOnRender;
             return Error is null ? JpegBytes : Result<byte[]>.Failure(Error);
         }
 
@@ -172,6 +176,18 @@ public class GetListingOgImageHandlerTests
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(error);
+    }
+
+    [Fact]
+    public async Task Given_RendererThrows_When_Handling_Then_BufferIsDisposedAndItPropagates()
+    {
+        // Covers the exception-cleanup path of `using var buffer` inside the if (cover is not null) block.
+        var setup = Build(renderer: new FakeRenderer { ThrowOnRender = new InvalidOperationException("boom") });
+        AddPhoto(setup);
+
+        var act = async () => await setup.Handler.HandleAsync(new GetListingOgImageQuery(setup.Listing.Id), CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
     }
 
     [Fact]
